@@ -1,6 +1,6 @@
 # Plano de melhorias — DG Folha Ponto
 
-## GLOBAL v19 EM EXECUÇÃO — resultado registrado (2026-11-12)
+## v19 concluída — canônica segue v18; v20 em curso (2026-11-12)
 
 - **v19 finalizou verde**: 1.596 passed / 0 failed/errors/skipped,
   fontes congeladas mas o `source-verification.json` reportou `changed`
