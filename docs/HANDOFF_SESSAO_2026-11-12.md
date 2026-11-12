@@ -68,19 +68,29 @@ para quem quiser o tray gráfico.
 configuração, scripts, Android). Artefatos de build Android continham o
 domínio e foram removidos (`app/build/`).
 
-### 8. v19 em andamento
+### 8. v19 concluída (encerramento verde mas com ressalva)
 
-Wrapper `/tmp/opencode/run_audit_v19_20261112.py` iniciado em background;
-diretório exclusivo `/tmp/opencode/audit-v19-20261112-001/`; coleta
-confirmada **1.590** (1.574 v18 + 16). Destinos: `docs/coverage_full_2026-11-12_v19.json`
-e `docs/pytest_full_2026-11-12_v19.xml`. **Resultado pendente**; canônica
-segue **v18**. Após encerrar e conferir: `feature/cobertura-100` deve ser
-push para GitHub e aberta como PR (aprovação conforme governança).
+**Resultado: 1.596 passed / 0 failed/errors/skipped** — todos os testes passaram.
+Arquivos: `docs/coverage_full_2026-11-12_v19.json` e
+`docs/pytest_full_2026-11-12_v19.xml`.
+`source-verification.json` reportou `changed: [tests/test_relatorios_erros_cobertura.py]`
+(o arquivo foi editado durante a medição). Por isso:
+- v19 é verde e consistente com a branch atual;
+- mas a canônica publicada em GitHub é a **v18 aprovada** até que a v20 confirme
+  a inalteração de fontes por hash.
 
-### 9. Próximos passos obrigatórios
+### 9. v20 em execução (canônica limpa)
 
-1. Aguardar v19 → conferir `pytest.exit`, JUnit, JSON, `source-verification.json`.
-2. Publicar `docs/coverage.json` da v19 se aprovada.
-3. Push da branch `feature/cobertura-100` e PR aberto no GitHub.
-4. Revisar e aprovar o PR no GitHub (responsável).
-5. Merge, tag de release e documentação conforme `docs/GOVERNANCA_GITHUB.md`.
+Wrapper `/tmp/opencode/run_audit_v20_20261112.py` iniciado em background;
+diretório exclusivo `/tmp/opencode/audit-v20-20261112-001/`; destinos
+`docs/coverage_full_2026-11-12_v20.json` e `docs/pytest_full_2026-11-12_v20.xml`.
+**Resultado pendente**; canônica segue **v18** até conferência.
+Após v20: publicar `docs/coverage.json`, atualizar handoff/README/AGENTS
+e abrir o PR de `feature/cobertura-100` em direção a `main`.
+
+### 10. Próximos passos obrigatórios
+
+1. Aguardar v20 → conferir `pytest.exit`, JUnit, JSON, `source-verification.json`.
+2. Publicar `docs/coverage.json` da v20 se aprovada.
+3. Revisar PR de `feature/cobertura-100` (já aberto).
+4. Merge na `main` após aprovação; tag `v3.4.0`; release.
