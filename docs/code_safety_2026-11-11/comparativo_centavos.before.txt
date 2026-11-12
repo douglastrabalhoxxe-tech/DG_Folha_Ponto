@@ -1,0 +1,9 @@
+Trecho original de rotas/funcionarios_rotas.py::_build_resumo_salario_comparativo.
+Backup circunscrito da alteração; não é cópia integral do arquivo.
+
+    valor_anterior = _to_float(resumo_anterior.get("valor_bruto"))
+    tem_base = bool(resumo_anterior)
+    delta = valor_atual - valor_anterior
+
+    if valor_anterior > 0:
+        percentual = (delta / valor_anterior) * 100.0

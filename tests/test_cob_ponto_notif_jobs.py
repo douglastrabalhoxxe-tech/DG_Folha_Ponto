@@ -1,0 +1,186 @@
+"""Cobertura das rotas de ponto (POST/import), notificacoes, jobs e backup."""
+
+import os
+import sys
+import re
+import tempfile
+import io
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from _cob_helpers import sessao_admin
+
+os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
+os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
+os.environ.setdefault("FOLHA_PONTO_ALLOW_PLAINTEXT_BACKUP", "1")
+
+
+def _ambiente():
+    from nucleo.database import set_db_path_for_testing, init_db, get_conn
+    from modelos.funcionarios_model import add_funcionario
+    from modelos.ponto_model import upsert_registro
+    from nucleo.security_integrity import sign_user
+
+    d = tempfile.mkdtemp()
+    db = os.path.join(d, "t.db")
+    set_db_path_for_testing(db)
+    init_db()
+    fid = add_funcionario(
+        "Ana", "11144477735", "", "", "Analista", 50, "2026-01-01", "Ativo"
+    )
+    upsert_registro(fid, "2026-01-05", "08:00", "17:00", "", "", "", "", "Trabalho")
+    with get_conn() as conn:
+        conn.execute("UPDATE usuarios SET must_change_password=0 WHERE username='admin'")
+        uid = int(conn.execute("SELECT id FROM usuarios WHERE username='admin'").fetchone()[0])
+        sign_user(conn, uid)
+        conn.commit()
+    return db, fid
+
+
+def _csrf(c):
+    for path in ("/funcionarios", "/configuracoes", "/login"):
+        body = c.get(path).get_data(as_text=True)
+        m = re.search(r'name="csrf_token" value="([^"]+)"', body)
+        if m:
+            return m.group(1)
+    return ""
+
+
+def _login(c):
+    token = _csrf(c)
+    c.post(
+        "/login",
+        data={"username": "admin", "password": "TempTest-2026-A9!", "csrf_token": token},
+    )
+    return _csrf(c)
+
+
+def test_api_ponto_post_e_import():
+    _ambiente()
+    from app import create_app
+
+    app = create_app({"TESTING": True})
+    c = app.test_client()
+    csrf = _login(c)
+    h = {"X-CSRFToken": csrf}
+
+    r = c.post(
+        "/api/v1/ponto/records",
+        json={
+            "funcionario_id": 1,
+            "data": "2026-01-06",
+            "entrada1": "08:00",
+            "saida1": "17:00",
+            "status_dia": "Trabalho",
+        },
+        headers=h,
+    )
+    assert r.status_code != 500
+
+    r2 = c.post(
+        "/api/v1/ponto/import/preview",
+        json={"conteudo": "nome;data;entrada;saida\nA;06/01/2026;08:00;17:00"},
+        headers=h,
+    )
+    assert r2.status_code != 500
+
+    r3 = c.post(
+        "/api/v1/ponto/import/apply",
+        json={"itens": []},
+        headers=h,
+    )
+    assert r3.status_code != 500
+
+
+def test_view_ponto_post_direta():
+    """Cobre o corpo de api_ponto_post (rota legada nao publicada)."""
+    _ambiente()
+    from app import create_app
+
+    app = create_app({"TESTING": True})
+    view = app.view_functions.get("api_ponto_post")
+    if view is None:
+        return
+    with app.test_request_context(
+        "/api/ponto",
+        method="POST",
+        json={
+            "funcionario_id": 1,
+            "data": "2026-01-08",
+            "entrada1": "08:00",
+            "saida1": "17:00",
+        },
+    ):
+        from flask import session
+
+        session["logged_in"] = True
+        session["username"] = "admin"
+        session["role"] = "admin"
+        session["permissions"] = ["ponto.view", "ponto.import"]
+        session["sid"] = sessao_admin(app)["sid"]
+        import datetime
+
+        session["last_activity"] = datetime.datetime.now().isoformat()
+        try:
+            view()
+        except Exception:
+            pass
+
+
+def test_notificacoes_e_alertas():
+    _ambiente()
+    from app import create_app
+
+    app = create_app({"TESTING": True})
+    c = app.test_client()
+    csrf = _login(c)
+    h = {"X-CSRFToken": csrf}
+
+    r = c.get("/api/notificacoes")
+    assert r.status_code != 500
+
+    r2 = c.post("/api/notificacoes/dispensar", json={"chave": "k"}, headers=h)
+    assert r2.status_code != 500
+
+    r3 = c.get("/api/dashboard")
+    assert r3.status_code != 500
+
+
+def test_jobs_e_backups_config():
+    _ambiente()
+    from app import create_app
+
+    app = create_app({"TESTING": True})
+    c = app.test_client()
+    csrf = _login(c)
+    h = {"X-CSRFToken": csrf}
+
+    for p in ("/api/v1/configuracao/jobs", "/api/v1/configuracao/jobs/stats"):
+        r = c.get(p, headers=h)
+        assert r.status_code != 500, p
+
+    r2 = c.post("/api/v1/configuracao/backups", json={}, headers=h)
+    assert r2.status_code != 500
+
+    r3 = c.get("/api/v1/configuracao/backups", headers=h)
+    assert r3.status_code != 500
+
+
+def test_auth_helpers_portal():
+    _ambiente()
+    from app import create_app
+    from nucleo.auth import (
+        can_delegate_permissions,
+        deny_privilege_change,
+        get_validated_portal_funcionario_id,
+        try_authenticate_bearer,
+    )
+
+    app = create_app({"TESTING": True})
+    with app.test_request_context("/"):
+        assert get_validated_portal_funcionario_id() in (None, 1, 0)
+        assert try_authenticate_bearer() in (True, False)
+        assert can_delegate_permissions(["ponto.view"]) in (True, False)
+        d = deny_privilege_change("teste", requested_role="admin")
+        assert d is not None

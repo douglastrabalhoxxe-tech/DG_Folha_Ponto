@@ -1,0 +1,184 @@
+/* Extraido de templates/funcionario_app_preferencias.html. */
+.fa-pref-main {
+    width: 100%;
+    max-width: 470px;
+    margin: 0 auto;
+    padding: 10px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    overflow-y: auto;
+    height: calc(100dvh - var(--fa-header-h, 112px) - var(--fa-bottom-nav-h, 76px) - env(safe-area-inset-bottom, 0px));
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+}
+.fa-pref-main .fa-card {
+    margin: 0;
+    overflow: visible;
+    background: var(--surface);
+    border: 1px solid var(--border);
+}
+.fa-pref-main .fa-card-header {
+    min-height: 44px;
+    padding: 10px 12px;
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--text);
+    background: color-mix(in srgb, var(--surface-raised) 90%, var(--accent) 10%);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.fa-pref-main .fa-card-body {
+    padding: 12px;
+    color: var(--text);
+}
+.fa-pref-muted {
+    color: var(--text-secondary) !important;
+    font-size: 12px;
+    line-height: 1.4;
+}
+.fa-pref-top h1 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 850;
+    color: var(--text);
+}
+.fa-pref-top p {
+    margin: 4px 0 0;
+    color: var(--text-secondary);
+    font-size: 12px;
+    line-height: 1.35;
+}
+
+/* Tema: chips */
+.fa-pref-theme-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 4px;
+}
+.fa-pref-theme-btn {
+    min-height: 38px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface-raised);
+    color: var(--text) !important;
+    font-size: 13px;
+    font-weight: 750;
+    cursor: pointer;
+}
+.fa-pref-theme-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--text-inverse) !important;
+}
+
+/* Push */
+.fa-pref-push-status {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 10px;
+}
+.fa-pref-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+
+.fa-pref-apk-status {
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 800;
+    line-height: 1.4;
+}
+.fa-pref-apk-versions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+}
+.fa-pref-apk-versions span {
+    min-width: 0;
+    padding: 9px 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface-raised);
+    color: var(--text-secondary);
+    font-size: 11px;
+    overflow-wrap: anywhere;
+}
+.fa-pref-apk-versions strong {
+    display: block;
+    margin-top: 2px;
+    color: var(--text);
+    font-size: 12px;
+}
+
+/* Sessoes: cards, sem tabela */
+.fa-pref-sess-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.fa-pref-sess {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface-raised);
+    padding: 12px;
+    color: var(--text);
+}
+.fa-pref-sess.atual {
+    border-color: color-mix(in srgb, var(--success) 45%, var(--border));
+    background: color-mix(in srgb, var(--surface-raised) 88%, var(--success) 12%);
+}
+.fa-pref-sess-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+}
+.fa-pref-sess-title {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--text);
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+.fa-pref-sess-meta {
+    margin-top: 6px;
+    font-size: 11px;
+    color: var(--text-secondary);
+    line-height: 1.35;
+}
+.fa-pref-sess-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+}
+.fa-pref-empty {
+    text-align: center;
+    padding: 16px 8px;
+    color: var(--text-secondary);
+    font-size: 13px;
+}
+.fa-pref-back {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 46px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface-raised);
+    color: var(--text) !important;
+    text-decoration: none !important;
+    font-weight: 800;
+    font-size: 13px;
+}

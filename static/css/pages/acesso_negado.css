@@ -1,0 +1,75 @@
+/* Extraido de templates/acesso_negado.html. */
+.access-denied-wrap {
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: grid;
+    place-items: center;
+    padding: 24px 16px calc(24px + env(safe-area-inset-bottom, 0px));
+    background:
+        radial-gradient(circle at 50% 18%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 42%),
+        var(--bg);
+}
+.access-denied-card {
+    width: min(420px, 100%);
+    text-align: center;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-md);
+    padding: 36px 28px 28px;
+}
+.access-denied-logo {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin-bottom: 18px;
+    min-height: 72px;
+}
+.access-denied-logo img {
+    max-height: 72px;
+    max-width: min(220px, 70vw);
+    width: auto;
+    height: auto;
+    object-fit: contain;
+}
+.access-denied-icon {
+    width: 72px;
+    height: 72px;
+    border-radius: 999px;
+    display: grid;
+    place-items: center;
+    margin: 0 auto;
+    font-size: 34px;
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--border));
+}
+.access-denied-company {
+    margin: 0 0 8px;
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--text);
+    letter-spacing: 0.02em;
+}
+.access-denied-title {
+    margin: 0 0 10px;
+    font-size: 20px;
+    font-weight: 850;
+    color: var(--text);
+    line-height: 1.25;
+}
+.access-denied-detail {
+    margin: 0 auto 22px;
+    max-width: 32ch;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--text-secondary);
+}
+.access-denied-actions {
+    display: grid;
+    gap: 10px;
+}
+.access-denied-actions .btn {
+    min-height: 44px;
+    font-weight: 700;
+}

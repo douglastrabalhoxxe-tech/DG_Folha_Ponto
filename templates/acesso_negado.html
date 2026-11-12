@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Acesso negado — Folha de Ponto{% endblock %}
+{% block head_extra %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/acesso_negado.css') }}?v={{ static_asset_version('css/pages/acesso_negado.css') }}">
+{% endblock %}
+
+{% block content %}
+
+
+<div class="access-denied-wrap">
+    <div class="access-denied-card">
+        <div class="access-denied-logo">
+            {% if empresa and empresa.logo_path %}
+            <img src="{{ empresa.logo_path }}" alt="Logo {{ empresa.nome if empresa.nome else 'da empresa' }}">
+            {% else %}
+            <div class="access-denied-icon" aria-hidden="true">
+                <i class="bi bi-shield-lock"></i>
+            </div>
+            {% endif %}
+        </div>
+
+        {% if empresa and empresa.nome %}
+        <p class="access-denied-company">{{ empresa.nome }}</p>
+        {% endif %}
+
+        <h1 class="access-denied-title">{{ message or "O usuário não tem permissão para isso" }}</h1>
+        <p class="access-denied-detail">
+            {{ detail or "Contate o setor de RH/Admin para obter acesso." }}
+        </p>
+
+        <div class="access-denied-actions">
+            {% if session.get('logged_in') %}
+                {% if session.get('role') == 'admin' %}
+                <a class="btn btn-primary" href="{{ url_for('dashboard') }}">
+                    <i class="bi bi-house-door me-1"></i>Voltar ao painel
+                </a>
+                {% elif session.get('funcionario_id') %}
+                <a class="btn btn-primary" href="{{ url_for('funcionario_app_home', fid=session.get('funcionario_id')) }}">
+                    <i class="bi bi-house-door me-1"></i>Voltar ao portal
+                </a>
+                {% else %}
+                <a class="btn btn-primary" href="{{ url_for('login') }}">
+                    <i class="bi bi-box-arrow-in-right me-1"></i>Ir para o login
+                </a>
+                {% endif %}
+                {% if session.get('funcionario_id') and session.get('role') != 'admin' %}
+                <form method="post" action="{{ url_for('funcionario_app_logout') }}" class="d-inline">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-outline-secondary">Sair</button>
+                </form>
+                {% else %}
+                <form method="post" action="{{ url_for('logout') }}" class="d-inline">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-outline-secondary">Sair</button>
+                </form>
+                {% endif %}
+            {% else %}
+                <a class="btn btn-primary" href="{{ url_for('login') }}">
+                    <i class="bi bi-box-arrow-in-right me-1"></i>Ir para o login
+                </a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

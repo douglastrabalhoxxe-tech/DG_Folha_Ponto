@@ -1,0 +1,10 @@
+{
+  "include": ["app.py", "nucleo", "rotas", "servicos", "modelos", "scripts"],
+  "exclude": ["**/__pycache__", ".venv", "runtime", "tools", "dist", "android"],
+  "ignore": ["runtime", "tools", "dist"],
+  "venvPath": ".",
+  "venv": ".venv",
+  "stubPath": "typings",
+  "pythonVersion": "3.14",
+  "typeCheckingMode": "strict"
+}

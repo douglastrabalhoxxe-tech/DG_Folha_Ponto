@@ -1,0 +1,67 @@
+<div class="card analytics-filter-card shadow-sm border-0 mb-4">
+    <div class="card-body">
+        <div class="row g-3 align-items-end">
+            <div class="col-xl-3 col-md-6">
+                <label class="form-label fw-semibold analytics-filter-label">Período</label>
+                <input
+                    type="month"
+                    id="periodo"
+                    class="form-control"
+                    value="{{ ano_selecionado }}-{{ '%02d' % mes_selecionado }}"
+                >
+            </div>
+            <div class="col-xl-3 col-md-6">
+                <label class="form-label fw-semibold analytics-filter-label">Setor</label>
+                <select id="filtro-departamento" class="form-select">
+                    <option value="">Todos</option>
+                    {% for departamento in filtros_disponiveis.departamentos %}
+                    <option value="{{ departamento }}" {% if filtros.get('departamento') == departamento %}selected{% endif %}>
+                        {{ departamento }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-xl-2 col-md-6">
+                <label class="form-label fw-semibold analytics-filter-label">Turno</label>
+                <select id="filtro-turno" class="form-select">
+                    <option value="">Todos</option>
+                    {% for turno in filtros_disponiveis.turnos %}
+                    <option value="{{ turno }}" {% if filtros.get('turno') == turno %}selected{% endif %}>
+                        {{ turno|capitalize }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-xl-2 col-md-6">
+                <label class="form-label fw-semibold analytics-filter-label">Funcionário</label>
+                <select id="filtro-funcionario" class="form-select">
+                    <option value="">Todos</option>
+                    {% for funcionario in filtros_disponiveis.funcionarios %}
+                    <option value="{{ funcionario.id }}" {% if filtros.get('funcionario_id') == funcionario.id %}selected{% endif %}>
+                        {{ funcionario.nome }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-xl-2 col-md-12 d-grid d-sm-flex gap-2 analytics-filter-actions">
+                <button class="btn btn-analytics-apply flex-fill" type="button" data-app-event="click" data-app-action="aplicarFiltrosAnalytics">
+                    <i class="bi bi-funnel me-1"></i>Aplicar
+                </button>
+                <button class="btn btn-analytics-clear" type="button" data-app-event="click" data-app-action="limparFiltrosAnalytics">
+                    <i class="bi bi-x-lg me-1"></i>Limpar
+                </button>
+            </div>
+        </div>
+        <div class="mt-3 d-flex flex-wrap gap-2">
+            {% if filtros %}
+                {% for chave, valor in filtros.items() %}
+                <span class="badge analytics-pill">{{ chave }}: {{ valor }}</span>
+                {% endfor %}
+            {% else %}
+                <span class="analytics-filter-note small">Sem filtros avançados aplicados.</span>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/pages/analytics___filtros_avancados.js') }}?v={{ static_asset_version('js/pages/analytics___filtros_avancados.js') }}"></script>

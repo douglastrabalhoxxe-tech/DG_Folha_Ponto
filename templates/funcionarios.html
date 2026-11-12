@@ -1,0 +1,247 @@
+{% extends "layout.html" %}
+{% block page_title %}Funcionários{% endblock %}
+{% block page_heading %}Funcionários{% endblock %}
+
+{% block content_inner %}
+{% set menu_grupo = 'pessoas' %}
+{% set menu_ativo = 'funcionarios' %}
+{% include '_menu_modulos.html' %}
+
+<div class="funcionarios-toolbar d-flex justify-content-between align-items-center mb-3">
+    <div class="d-flex align-items-center gap-3">
+        <span class="text-muted small" id="count-func"></span>
+        <div class="form-check form-switch mb-0">
+            <input class="form-check-input" type="checkbox" id="toggle-inativos" role="switch">
+            <label class="form-check-label small text-muted" for="toggle-inativos">
+                Exibir inativos
+            </label>
+        </div>
+    </div>
+    <button class="btn btn-primary btn-sm" id="btn-novo">
+        <i class="bi bi-person-plus-fill me-1"></i>Novo Funcionário
+    </button>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body p-2">
+        <div class="table-responsive">
+            <table class="table table-hover table-sm align-middle mb-0 funcionarios-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Relógio</th>
+                        <th>Foto</th>
+                        <th>Nome</th>
+                        <th>CPF</th>
+                        <th>Cargo</th>
+                        <th>Setor</th>
+                        <th class="text-end">Valor/h</th>
+                        <th>PIX</th>
+                        <th>Status</th>
+                        <th class="text-center">Ações</th>
+                    </tr>
+                </thead>
+                <tbody id="tbody-func">
+                    <tr><td colspan="11" class="text-center text-muted">Carregando...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Add/Edit -->
+<div class="modal fade" id="modalFunc" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="modalFuncTitle">
+                    <i class="bi bi-person-fill text-primary me-2"></i>Funcionário
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="mf-id">
+                <div class="row g-3">
+                    <div class="col-12">
+                        <div class="funcionario-photo-field">
+                            <div class="funcionario-photo-avatar">
+                                <img id="mf-foto-preview" alt="Foto do funcionário" hidden>
+                                <i class="bi bi-person-fill" id="mf-foto-placeholder"></i>
+                            </div>
+                            <div class="funcionario-photo-body">
+                                <div class="d-flex flex-wrap align-items-center gap-2">
+                                    <div>
+                                        <div class="fw-semibold">Foto do funcionário</div>
+                                        <div class="small text-muted" id="mf-foto-status">Nenhuma foto selecionada</div>
+                                    </div>
+                                    <div class="ms-auto d-flex flex-wrap gap-2">
+                                        <label class="btn btn-outline-primary btn-sm mb-0" for="mf-foto-file">
+                                            <i class="bi bi-camera-fill me-1"></i>Escolher foto
+                                        </label>
+                                        <button type="button" class="btn btn-outline-danger btn-sm" id="btn-mf-remove-foto">
+                                            <i class="bi bi-trash me-1"></i>Remover
+                                        </button>
+                                    </div>
+                                </div>
+                                <input type="file" class="visually-hidden" id="mf-foto-file" accept="image/png,image/jpeg" capture="user">
+                                <div class="form-text text-muted mt-2">Usada no ponto facial quando não houver foto biométrica específica.</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label fw-semibold">Nome *</label>
+                        <input type="text" class="form-control" id="mf-nome" required>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label fw-semibold">ID Relógio</label>
+                        <input type="number" class="form-control" id="mf-relogio-id" min="1" step="1">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">Cargo *</label>
+                        <input type="text" class="form-control" id="mf-cargo" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">Setor *</label>
+                        <input type="text" class="form-control" id="mf-departamento" placeholder="Ex: Corte, RH, Solda">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">CPF</label>
+                        <input type="text" class="form-control" id="mf-cpf" placeholder="000.000.000-00" maxlength="14" data-app-event="input" data-app-action="formatarCPF" data-app-args='["__APP_EVENT_SELF__"]'>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">CNPJ Terceirizado</label>
+                        <input type="text" class="form-control" id="mf-cnpj" placeholder="00.000.000/0000-00" maxlength="18" data-app-event="input" data-app-action="formatarCNPJ" data-app-args='["__APP_EVENT_SELF__"]'>
+                        <div class="form-text text-muted">
+                            Use somente para PJ/terceirizado. Em cadastro CLT mensalista, deixe vazio;
+                            o preenchimento desativa recursos exclusivos de CLT no portal.
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">PIX</label>
+                        <input type="text" class="form-control" id="mf-pix">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Tipo de Pagamento *</label>
+                        <select class="form-select" id="mf-tipo-pagamento" data-app-event="change" data-app-action="toggleTipoPagamento">
+                            <option value="hora">Por Hora</option>
+                            <option value="mensal">Mensal</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4" id="mf-campo-valor-hora">
+                        <label class="form-label fw-semibold">Valor/Hora (R$) *</label>
+                        <input type="number" class="form-control" id="mf-valor-hora" step="0.01" min="0">
+                    </div>
+                    <div class="col-md-4" id="mf-campo-salario-mensal" hidden>
+                        <label class="form-label fw-semibold">Salário Mensal (R$) *</label>
+                        <input type="number" class="form-control" id="mf-salario-mensal" step="0.01" min="0">
+                    </div>
+                    <div class="col-md-4" id="mf-campo-carga-mensal" hidden>
+                        <label class="form-label fw-semibold">Carga Horária Mensal (h)</label>
+                        <input type="number" class="form-control" id="mf-carga-horaria-mensal" step="0.5" min="1" value="220">
+                        <div class="form-text text-muted">Ex: 220h (44h/sem) ou 180h (36h/sem)</div>
+                    </div>
+                    <div class="col-md-4" id="mf-campo-carga-diaria" hidden>
+                        <label class="form-label fw-semibold">Jornada Diária</label>
+                        <input type="time" class="form-control" id="mf-carga-horaria" value="08:45">
+                        <div class="form-text text-muted">Horário contratual por dia útil</div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Data Admissão</label>
+                        <input type="date" class="form-control" id="mf-admissao">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Status</label>
+                        <select class="form-select" id="mf-status">
+                            <option value="Ativo">Ativo</option>
+                            <option value="Inativo">Inativo</option>
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <hr class="my-1">
+                        <div class="fw-semibold small text-secondary mb-2">
+                            <i class="bi bi-toggles me-1"></i>Recursos opcionais
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="mf-assinatura-digital">
+                                    <label class="form-check-label fw-semibold" for="mf-assinatura-digital">Assinatura digital do espelho</label>
+                                    <div class="form-text text-muted">Desligado: mantém assinatura no relatório impresso.</div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="mf-banco-horas">
+                                    <label class="form-check-label fw-semibold" for="mf-banco-horas">Banco de horas</label>
+                                    <div class="form-text text-muted">Desligado: não calcula saldo nem gera alerta.</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12" id="mf-jornada-section" hidden>
+                        <hr class="my-1">
+                        <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between">
+                            <div>
+                                <div class="fw-semibold small text-secondary">
+                                    <i class="bi bi-calendar-week me-1"></i>Jornada e escala formal
+                                </div>
+                                <div class="form-text text-muted">Cadastro usado pelos analytics para conferir carga e horários do funcionário.</div>
+                            </div>
+                            <a class="btn btn-outline-secondary btn-sm" id="mf-link-escala" href="{{ url_for('analytics_gestao') }}#tab-escalas">
+                                Configurar escala
+                            </a>
+                        </div>
+                    </div>
+                    <div class="col-12" id="mf-login-section">
+                        <hr class="my-1">
+                        <!-- Modo: novo funcionário -->
+                        <div id="mf-login-novo">
+                            <div class="form-check form-switch mb-2">
+                                <input class="form-check-input" type="checkbox" id="mf-criar-login">
+                                <label class="form-check-label fw-semibold" for="mf-criar-login">Criar acesso ao sistema</label>
+                            </div>
+                            <div id="mf-login-fields" class="row g-2" hidden>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold">Usuário *</label>
+                                    <input type="text" class="form-control form-control-sm" id="mf-login-username" autocomplete="off">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold">Senha *</label>
+                                    <input type="password" class="form-control form-control-sm" id="mf-login-password" autocomplete="new-password">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold">Perfil</label>
+                                    <select class="form-select form-select-sm" id="mf-login-role">
+                                        <option value="padrao">Padrão</option>
+                                        <option value="admin">Administrador</option>
+                                    </select>
+                                </div>
+                                <div class="col-12">
+                                    <div class="form-text text-muted">O acesso será vinculado automaticamente a este funcionário.</div>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Modo: editar funcionário -->
+                        <div id="mf-login-editar" hidden>
+                            <div class="fw-semibold mb-2 small text-secondary"><i class="bi bi-key-fill me-1"></i>Acesso ao Sistema</div>
+                            <div id="mf-login-existente" class="row g-2">
+                                <!-- preenchido via JS -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-mf-save">
+                    <i class="bi bi-floppy-fill me-1"></i>Salvar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block page_scripts %}
+<script src="{{ url_for('static', filename='js/pages/funcionarios.js') }}?v={{ static_asset_version('js/pages/funcionarios.js') }}"></script>
+{% endblock %}

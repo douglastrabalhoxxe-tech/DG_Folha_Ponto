@@ -1,0 +1,106 @@
+{% extends "layout.html" %}
+{% block page_title %}Indicadores do mês{% endblock %}
+{% block page_heading %}Indicadores do mês — gestão{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/dashboard.css') }}?v={{ static_asset_version('css/pages/dashboard.css') }}">
+{% endblock %}
+
+{% block content_inner %}
+{% set menu_grupo = 'fechamento' %}
+{% set menu_ativo = 'indicadores' %}
+{% include '_menu_modulos.html' %}
+
+{% set c = clima.ciencia %}
+{% set p = clima.ponto %}
+{% set bh = clima.banco_horas %}
+<div class="d-flex flex-wrap gap-2 align-items-end justify-content-between mb-3">
+    <p class="text-muted small mb-0">Visão rápida de ciência, pendências, extras e banco de horas a vencer.</p>
+    <form class="d-flex gap-2 align-items-end" method="get">
+        <div>
+            <label class="form-label small mb-0">Mês</label>
+            <select class="form-select form-select-sm" name="mes">
+                {% for m in range(1,13) %}
+                <option value="{{ m }}" {% if m == mes %}selected{% endif %}>{{ '%02d'|format(m) }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label class="form-label small mb-0">Ano</label>
+            <input class="form-control form-control-sm control-w-6rem" type="number" name="ano" value="{{ ano }}">
+        </div>
+        <button class="btn btn-sm btn-primary" type="submit">Atualizar</button>
+        <a class="btn btn-sm btn-outline-success" href="/api/v1/relatorios/fechamentos/pacote-rh?mes={{ mes }}&ano={{ ano }}">
+            Pacote RH
+        </a>
+    </form>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-6 col-md-3">
+        <a class="card h-100 shadow-sm text-decoration-none text-reset dash-clima-detail-link" href="/aceites-eletronicos?mes={{ mes }}&amp;ano={{ ano }}">
+            <div class="card-body">
+                <div class="small text-muted">% Ciência aceita</div>
+                <div class="display-6 fw-bold text-success">
+                    {% if c.percentual_aceito is not none %}{{ c.percentual_aceito }}%{% else %}—{% endif %}
+                </div>
+                <div class="small text-muted">{{ c.assinados }}/{{ c.obrigatorios }} obrigatórios</div>
+            </div>
+        </a>
+    </div>
+    <div class="col-6 col-md-3">
+        <a class="card h-100 shadow-sm text-decoration-none text-reset dash-clima-detail-link" href="/aceites-eletronicos?mes={{ mes }}&amp;ano={{ ano }}&amp;status=pendente">
+            <div class="card-body">
+                <div class="small text-muted">Ciência pendente</div>
+                <div class="display-6 fw-bold text-warning">{{ c.pendentes }}</div>
+                <div class="small text-muted">Sem bio: {{ c.sem_biometria }}</div>
+            </div>
+        </a>
+    </div>
+    <div class="col-6 col-md-3">
+        <a class="card h-100 shadow-sm text-decoration-none text-reset dash-clima-detail-link" href="/ponto/pendencias?mes={{ mes }}&amp;ano={{ ano }}">
+            <div class="card-body">
+                <div class="small text-muted">Func. c/ pendência ponto</div>
+                <div class="display-6 fw-bold">{{ p.funcionarios_com_pendencia }}</div>
+            </div>
+        </a>
+    </div>
+    <div class="col-6 col-md-3">
+        <a class="card h-100 shadow-sm text-decoration-none text-reset dash-clima-detail-link" href="/relatorios/fechamento?mes={{ mes }}&amp;ano={{ ano }}#fechamento-pendencias">
+            <div class="card-body">
+                <div class="small text-muted">Contestações abertas</div>
+                <div class="display-6 fw-bold text-danger">{{ clima.contestacoes_abertas }}</div>
+            </div>
+        </a>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <a class="card shadow-sm h-100 text-decoration-none text-reset dash-clima-detail-link" href="/ponto?mes={{ mes }}&amp;ano={{ ano }}">
+            <div class="card-header fw-semibold">Extras do mês</div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between"><span>50%</span><strong>{{ p.extras_50_fmt }}</strong></div>
+                <div class="d-flex justify-content-between mt-2"><span>100%</span><strong>{{ p.extras_100_fmt }}</strong></div>
+            </div>
+        </a>
+    </div>
+    <div class="col-md-6">
+        <div class="card shadow-sm h-100" id="indicadores-banco-horas" tabindex="-1">
+            <div class="card-header fw-semibold">Banco de horas a vencer (30d)</div>
+            <div class="card-body">
+                <div class="fs-3 fw-bold">{{ bh.a_vencer_30d_fmt }}</div>
+                <div class="small text-muted">
+                    {{ bh.funcionarios_com_credito_a_vencer_30d }} funcionário(s) · política {{ bh.politica }} ({{ bh.validade_meses }}m)
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="mt-3 d-flex flex-wrap gap-2">
+    <a class="btn btn-outline-primary btn-sm" href="/aceites-eletronicos?mes={{ mes }}&amp;ano={{ ano }}">Aceites eletrônicos</a>
+    <a class="btn btn-outline-secondary btn-sm" href="/api/v1/relatorios/ciencia/falhas?dias=7">Falhas ciência (7d JSON)</a>
+    <a class="btn btn-outline-secondary btn-sm" href="/sistema/saude-mobile">Saúde mobile</a>
+</div>
+{% endblock %}

@@ -1,0 +1,292 @@
+/* Extraido de templates/funcionario_app_perfil.html. */
+.fa-profile-main {
+    display: grid;
+    gap: 12px;
+}
+
+.fa-profile-section-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.fa-profile-identity {
+    display: grid;
+    gap: 8px;
+}
+
+.fa-profile-name {
+    color: var(--text);
+    font-size: 22px;
+    font-weight: 850;
+    line-height: 1.15;
+}
+
+.fa-profile-line {
+    color: var(--text);
+    font-size: 14px;
+}
+
+.fa-profile-line span {
+    color: var(--text-secondary);
+}
+
+.fa-profile-money {
+    color: var(--success);
+    font-weight: 850;
+}
+
+.fa-profile-table-wrap {
+    overflow-x: visible;
+    padding: 0 14px 4px;
+}
+
+/* No desktop a tabela usa a largura disponível; no mobile vira cards. */
+.fa-profile-table {
+    width: 100%;
+    min-width: 0;
+    border-collapse: collapse;
+    font-size: 12px;
+}
+
+.fa-profile-table th,
+.fa-profile-table td {
+    padding: 8px 4px;
+    border-bottom: 1px solid var(--border-subtle);
+    color: var(--text);
+    white-space: nowrap;
+}
+
+.fa-profile-table th {
+    color: var(--text-secondary);
+    font-size: 11px;
+    text-transform: uppercase;
+}
+
+.fa-profile-table .text-end {
+    text-align: right;
+}
+
+/* PJ/Horista: 2–3 colunas, sem barra horizontal, colunas equilibradas */
+.fa-profile-table-wrap--compact {
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: auto;
+}
+
+.fa-profile-table--compact {
+    min-width: 0 !important;
+    width: 100%;
+    table-layout: fixed;
+}
+
+.fa-profile-table--compact th,
+.fa-profile-table--compact td {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    vertical-align: middle;
+    padding: 10px 6px;
+}
+
+.fa-profile-table--compact th:first-child,
+.fa-profile-table--compact td:first-child {
+    width: 32%;
+    text-align: left;
+}
+
+.fa-profile-table--compact th:not(:first-child),
+.fa-profile-table--compact td:not(:first-child) {
+    text-align: right;
+}
+
+.fa-profile-table--compact.fa-profile-table--2col th:first-child,
+.fa-profile-table--compact.fa-profile-table--2col td:first-child {
+    width: 42%;
+}
+
+.fa-profile-table--compact.fa-profile-table--3col th:nth-child(2),
+.fa-profile-table--compact.fa-profile-table--3col td:nth-child(2) {
+    width: 28%;
+}
+
+.fa-profile-table--compact.fa-profile-table--3col th:nth-child(3),
+.fa-profile-table--compact.fa-profile-table--3col td:nth-child(3) {
+    width: 40%;
+}
+
+.fa-profile-projection-value {
+    color: var(--success);
+    font-size: 34px;
+    font-weight: 850;
+    line-height: 1;
+}
+
+@media (max-width: 640px) {
+    .fa-profile-table-wrap {
+        overflow-x: visible;
+        padding: 0 12px 4px;
+    }
+
+    .fa-profile-table,
+    .fa-profile-table--compact {
+        min-width: 0 !important;
+    }
+
+    .fa-profile-table thead {
+        display: none;
+    }
+
+    .fa-profile-table tbody,
+    .fa-profile-table tr,
+    .fa-profile-table td {
+        display: block;
+        width: 100% !important;
+    }
+
+    .fa-profile-table tr {
+        margin: 10px 0;
+        padding: 8px 10px;
+        border: 1px solid var(--border-subtle);
+        border-radius: 12px;
+        background: var(--surface);
+    }
+
+    .fa-profile-table td,
+    .fa-profile-table--compact td {
+        display: grid;
+        grid-template-columns: minmax(92px, 42%) minmax(0, 1fr);
+        gap: 10px;
+        padding: 6px 0;
+        border: 0;
+        text-align: right !important;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .fa-profile-table td::before {
+        content: attr(data-label);
+        color: var(--text-secondary);
+        font-family: var(--font-family, sans-serif);
+        font-size: 11px;
+        font-weight: 750;
+        text-align: left;
+        text-transform: uppercase;
+    }
+}
+
+.fa-profile-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.fa-profile-kpi {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface-raised);
+    padding: 10px;
+}
+
+.fa-profile-kpi span {
+    display: block;
+    color: var(--text-secondary);
+    font-size: 11px;
+}
+
+.fa-profile-kpi strong {
+    display: block;
+    margin-top: 2px;
+    color: var(--text);
+    font-size: 14px;
+}
+
+.fa-profile-vale-history {
+    display: grid;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.fa-profile-vale-item {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface-raised);
+    padding: 10px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+}
+
+.fa-profile-vale-item-title {
+    color: var(--text);
+    font-weight: 800;
+}
+
+.fa-profile-vale-item-detail {
+    color: var(--text-secondary);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.fa-profile-vale-item-value {
+    color: var(--danger);
+    font-weight: 850;
+    white-space: nowrap;
+}
+
+.fa-profile-actions {
+    display: grid;
+    gap: 10px;
+}
+
+.fa-profile-logout {
+    min-height: 48px;
+    border: 1px solid var(--danger);
+    border-radius: var(--radius-sm);
+    background: var(--danger-subtle);
+    color: var(--danger);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    text-decoration: none;
+    font-weight: 850;
+}
+
+.fa-profile-logout-form {
+    margin: 0;
+}
+
+.fa-profile-logout-form .fa-profile-logout {
+    width: 100%;
+    cursor: pointer;
+    font: inherit;
+}
+
+.fa-profile-logout i {
+    font-size: 18px;
+}
+
+@media (max-width: 420px) {
+    .fa-profile-kpi-grid {
+        grid-template-columns: 1fr;
+    }
+}
+.fa-privacy-card .fa-card-body{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.fa-privacy-card button,.fa-profile-hub button,.fa-profile-hub a{min-height:44px}
+.fa-privacy-auth{padding:0 14px 14px}.fa-privacy-auth label,.fa-profile-hub-panel label{display:block;margin-bottom:5px;font-size:12px;font-weight:750;color:var(--text-secondary)}
+#portal-privacy-message[data-tone="error"],#profile-request-message[data-tone="error"]{color:var(--danger)}
+#portal-privacy-message[data-tone="success"],#profile-request-message[data-tone="success"]{color:var(--success)}
+.fa-profile-hub{overflow:hidden}.fa-profile-hub>summary{list-style:none;cursor:pointer}.fa-profile-hub>summary::-webkit-details-marker{display:none}
+.fa-profile-hub-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.fa-profile-hub-actions button:first-child{grid-column:1/-1}
+.fa-profile-hub-panel{margin-top:14px;padding-top:14px;border-top:1px solid var(--border)}.fa-profile-hub-panel h3{font-size:14px;margin:0 0 8px}
+.fa-profile-contact-current{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 12px}
+.fa-profile-contact-current div{padding:9px 10px;border:1px solid var(--border);border-radius:10px;background:var(--surface-raised)}
+.fa-profile-contact-current dt{font-size:10px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.04em}
+.fa-profile-contact-current dd{margin:2px 0 0;overflow-wrap:anywhere}
+.fa-profile-document{display:grid;grid-template-columns:32px 1fr 28px;align-items:center;gap:8px;padding:10px 0;color:var(--text);text-decoration:none;border-bottom:1px solid var(--border)}
+.fa-profile-document span{min-width:0}.fa-profile-document strong,.fa-profile-document small{display:block}.fa-profile-document small{color:var(--text-secondary);font-size:11px}
+.fa-profile-documents-subtitle{margin:14px 0 2px;color:var(--text-secondary);font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0}
+.fa-profile-request-item{display:grid;grid-template-columns:1fr auto;gap:6px 10px;padding:11px 0;border-bottom:1px solid var(--border)}
+.fa-profile-request-item strong,.fa-profile-request-item small{display:block}.fa-profile-request-item small{color:var(--text-secondary);font-size:11px}.fa-profile-request-item p,.fa-profile-request-item a{grid-column:1/-1;margin:0;font-size:12px}
+@media (max-width:380px){.fa-privacy-card .fa-card-body{align-items:flex-start;flex-direction:column}.fa-privacy-card button{width:100%}}
+@media (max-width:420px){.fa-profile-contact-current{grid-template-columns:1fr}}

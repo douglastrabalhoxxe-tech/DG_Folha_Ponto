@@ -1,0 +1,1123 @@
+import configparser as _cp
+import gzip
+import ipaddress
+import logging
+import os
+import socket
+import subprocess
+import sys
+import threading
+import time
+from collections.abc import Collection, Mapping
+from datetime import datetime, timedelta
+from typing import TypeAlias, cast
+
+from flasgger import Flasgger
+from flask import (
+    Flask,
+    Response,
+    g,
+    jsonify,
+    redirect,
+    render_template,
+    request,
+    session,
+    url_for,
+)
+from flask.typing import ResponseReturnValue
+from flask_wtf.csrf import CSRFError, CSRFProtect
+from werkzeug.exceptions import HTTPException
+from werkzeug.middleware.proxy_fix import ProxyFix
+
+ConfigOverrides: TypeAlias = Mapping[str, object] | None
+ContextValues: TypeAlias = dict[str, object]
+
+
+def _load_local_env() -> None:
+    env_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env")
+    try:
+        with open(env_path, encoding="utf-8") as env_file:
+            lines = env_file.readlines()
+    except OSError:
+        return
+
+    for raw_line in lines:
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+
+        name, value = line.split("=", 1)
+        name = name.strip()
+        value = value.strip().strip('"').strip("'")
+        if name and os.getenv(name) is None:
+            os.environ[name] = value
+
+
+_load_local_env()
+
+
+def _read_app_version() -> str:
+    version_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "VERSION")
+    try:
+        with open(version_path, encoding="utf-8") as version_file:
+            return version_file.read().strip() or "3.3.1"
+    except OSError:
+        return "3.3.1"
+
+
+def _read_git_commit_short() -> str:
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    git_dir = os.path.join(base_dir, ".git")
+    head_path = os.path.join(git_dir, "HEAD")
+    try:
+        with open(head_path, encoding="utf-8") as head_file:
+            head = head_file.read().strip()
+    except OSError:
+        return ""
+    if not head.startswith("ref:"):
+        return head[:7]
+    ref_name = head.split(" ", 1)[1].strip()
+    ref_path = os.path.join(git_dir, *ref_name.split("/"))
+    try:
+        with open(ref_path, encoding="utf-8") as ref_file:
+            return ref_file.read().strip()[:7]
+    except OSError:
+        packed_refs = os.path.join(git_dir, "packed-refs")
+        try:
+            with open(packed_refs, encoding="utf-8") as refs_file:
+                for raw_line in refs_file:
+                    line = raw_line.strip()
+                    if not line or line.startswith("#") or " " not in line:
+                        continue
+                    commit, name = line.split(" ", 1)
+                    if name == ref_name:
+                        return commit[:7]
+        except OSError:
+            return ""
+    return ""
+
+
+def _read_git_worktree_state() -> str:
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    if not os.path.isdir(os.path.join(base_dir, ".git")):
+        return "packaged"
+    try:
+        result = subprocess.run(
+            ["git", "status", "--porcelain", "--untracked-files=normal"],
+            cwd=base_dir,
+            capture_output=True,
+            text=True,
+            timeout=3,
+            check=False,
+        )
+        if result.returncode != 0:
+            return "unknown"
+        return "dirty" if result.stdout.strip() else "clean"
+    except (OSError, subprocess.SubprocessError):
+        return "unknown"
+
+
+APP_VERSION = _read_app_version()
+APP_COMMIT_SHORT = _read_git_commit_short()
+APP_WORKTREE_STATE = _read_git_worktree_state()
+DEFAULT_TRUSTED_HOSTS = ()
+
+from modelos.empresa_model import get_empresa
+from nucleo.api_retirement import is_retired_api_path, retire_legacy_api_routes
+from nucleo.auth import has_permission
+from nucleo.database import (
+    get_conn,
+    init_db,
+    is_demo_mode_enabled,
+    set_current_session,
+)
+from nucleo.database import (
+    init_app as init_database_app,
+)
+from nucleo.openapi_schemas import OPENAPI_DEFINITIONS
+from nucleo.security_headers import request_is_secure as _request_is_secure
+from rotas import init_app_routes
+from servicos.branding_service import branding_version
+from servicos.demo_service import seed_demo_data_if_enabled
+from servicos.jobs_service import jobs_service
+from servicos.monitoring_service import (
+    build_database_readiness_snapshot,
+    runtime_monitor,
+)
+from servicos.security_monitor import SecurityMonitor
+from servicos.tablet_piloto_db import init_tablet_piloto_db, migrate_legacy_tablet_db
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(message)s",
+    datefmt="%Y-%m-%d %H:%M:%S",
+)
+logger = logging.getLogger(__name__)
+
+_BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+_CONFIG_PATH = os.path.join(_BASE_DIR, "config.ini")
+_default_app: Flask | None = None
+_STARTED_AT = datetime.now().astimezone()
+_BACKGROUND_LOCK = threading.Lock()
+_background_started = False
+
+
+def _compress_static_response(response: Response) -> Response:
+    """Aplica gzip aos assets textuais locais quando o cliente oferece suporte."""
+    if (
+        not request.path.startswith("/static/")
+        or request.method == "HEAD"
+        or response.status_code != 200
+        or response.headers.get("Content-Encoding")
+        or response.headers.get("Content-Range")
+        or "gzip" not in request.headers.get("Accept-Encoding", "").lower()
+    ):
+        return response
+
+    mimetype = str(response.mimetype or "").lower()
+    if not (
+        mimetype.startswith("text/")
+        or mimetype
+        in {
+            "application/javascript",
+            "application/json",
+            "application/xml",
+            "image/svg+xml",
+        }
+    ):
+        return response
+
+    response.direct_passthrough = False
+    payload = response.get_data()
+    if len(payload) < 1024:
+        return response
+    compressed = gzip.compress(payload, compresslevel=5)
+    if len(compressed) >= len(payload) - 64:
+        return response
+
+    response.set_data(compressed)
+    response.headers["Content-Encoding"] = "gzip"
+    response.headers["Content-Length"] = str(len(compressed))
+    response.headers.pop("ETag", None)
+    response.vary.add("Accept-Encoding")
+    return response
+
+
+def _limit_response_body(response: Response, limit: int) -> Response:
+    """Recusa respostas materializadas maiores que o limite configurado."""
+    if limit <= 0 or response.status_code in {204, 304}:
+        return response
+    raw_length = response.headers.get("Content-Length")
+    try:
+        content_length = int(raw_length) if raw_length is not None else None
+    except (TypeError, ValueError):
+        content_length = None
+    # get_data() esgota geradores (inclusive SSE) antes do primeiro byte.
+    # Streams sem tamanho declarado não são respostas materializadas.
+    if content_length is None and not response.direct_passthrough and not response.is_streamed:
+        content_length = len(response.get_data())
+    if content_length is None or content_length <= limit:
+        return response
+    replacement = jsonify({"error": "resposta_excede_limite"})
+    replacement.status_code = 413
+    replacement.headers["X-Response-Limit"] = str(limit)
+    return replacement
+
+
+def _env_bool(name: str, default: bool = False) -> bool:
+    raw = os.getenv(name)
+    if raw is None:
+        return bool(default)
+    return raw.strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _cfg_bool(
+    cfg: _cp.ConfigParser,
+    section: str,
+    key: str,
+    default: bool = False,
+) -> bool:
+    try:
+        return cfg.getboolean(section, key, fallback=default)
+    except ValueError:
+        return bool(default)
+
+
+def _load_runtime_config() -> _cp.ConfigParser:
+    cfg = _cp.ConfigParser()
+    cfg.read(_CONFIG_PATH, encoding="utf-8")
+    return cfg
+
+
+def _config_int(value: object, default: int) -> int:
+    try:
+        return int(str(value))
+    except (TypeError, ValueError):
+        return default
+
+
+def _app_config_value(app: Flask, key: str, default: object = None) -> object:
+    config = cast(Mapping[str, object], app.config)
+    return config.get(key, default)
+
+
+def _resolve_secret(
+    cfg: _cp.ConfigParser,
+    config_overrides: ConfigOverrides = None,
+) -> str:
+    overrides = config_overrides or {}
+    testing = bool(overrides.get("TESTING"))
+    secret = (
+        os.getenv("FOLHA_PONTO_SECRET")
+        or overrides.get("SECRET_KEY")
+        or cfg.get("server", "secret_key", fallback="")
+    )
+    secret = str(secret or "").strip()
+
+    if testing and not secret:
+        return "pytest-secret-key"
+
+    if not secret or secret == "sua_chave_secreta_aqui":
+        raise RuntimeError(
+            "secret_key nao configurada em config.ini. "
+            "Crie a chave [server] secret_key=<valor seguro> antes de iniciar."
+        )
+
+    return secret
+
+
+def create_app(config_overrides: ConfigOverrides = None) -> Flask:
+    cfg = _load_runtime_config()
+    app = Flask(__name__)
+    if _env_bool("FOLHA_PONTO_TRUST_PROXY", False):
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_port=1)
+
+    secret = _resolve_secret(cfg, config_overrides)
+    testing = bool((config_overrides or {}).get("TESTING"))
+    production = os.getenv("FLASK_ENV", "").strip().lower() == "production"
+    force_https = _env_bool(
+        "FOLHA_PONTO_FORCE_HTTPS",
+        _cfg_bool(cfg, "server", "force_https", production),
+    )
+    cookie_secure = _env_bool(
+        "FOLHA_PONTO_COOKIE_SECURE",
+        _cfg_bool(cfg, "server", "cookie_secure", production or force_https),
+    )
+    local_network_hosts = _discover_local_network_hosts()
+    trusted_hosts = _resolve_trusted_hosts(local_network_hosts)
+    trusted_proxy_ips = {
+        item.strip()
+        for item in os.getenv("FOLHA_PONTO_TRUSTED_PROXY_IPS", "127.0.0.1,::1").split(
+            ","
+        )
+        if item.strip()
+    }
+
+    timeout_mins = int(cfg.get("server", "session_timeout_minutes", fallback="10"))
+    funcionario_app_timeout_days = int(
+        os.getenv(
+            "FOLHA_PONTO_FUNCIONARIO_APP_SESSION_DAYS",
+            cfg.get("server", "funcionario_app_session_days", fallback="30"),
+        )
+    )
+    funcionario_app_timeout_minutes = max(1, funcionario_app_timeout_days) * 24 * 60
+
+    runtime_settings: dict[str, object] = {
+        "SECRET_KEY": secret,
+        "SESSION_COOKIE_HTTPONLY": True,
+        "SESSION_COOKIE_SAMESITE": "Lax",
+        "SESSION_COOKIE_SECURE": False if testing else cookie_secure,
+        "PREFERRED_URL_SCHEME": "https" if force_https or cookie_secure else "http",
+        # Cadastro facial envia 2 imagens em base64 no JSON.
+        "MAX_CONTENT_LENGTH": 16 * 1024 * 1024,
+        "MAX_RESPONSE_CONTENT_LENGTH": 128 * 1024 * 1024,
+        "MAX_FORM_MEMORY_SIZE": 2 * 1024 * 1024,
+        "MAX_FORM_PARTS": 200,
+        "TRUSTED_HOSTS": trusted_hosts or None,
+        "LOCAL_NETWORK_HOSTS": local_network_hosts,
+        "TRUSTED_PROXY_IPS": trusted_proxy_ips,
+        "SESSION_TIMEOUT_MINUTES": timeout_mins,
+        "FUNCIONARIO_APP_SESSION_TIMEOUT_MINUTES": funcionario_app_timeout_minutes,
+        "FORCE_HTTPS": False if testing else force_https,
+        "WTF_CSRF_ENABLED": True,
+        "APP_VERSION": APP_VERSION,
+        "APP_COMMIT_SHORT": APP_COMMIT_SHORT,
+        "APP_WORKTREE_STATE": APP_WORKTREE_STATE,
+        "APP_STARTED_AT": _STARTED_AT.isoformat(timespec="seconds"),
+        "APP_PROCESS_ID": os.getpid(),
+    }
+    for key, value in runtime_settings.items():
+        app.config[key] = value
+
+    if config_overrides:
+        for key, value in config_overrides.items():
+            app.config[key] = value
+
+    init_database_app(app)
+    app.secret_key = app.config["SECRET_KEY"]
+    app.permanent_session_lifetime = timedelta(
+        minutes=max(
+            _config_int(_app_config_value(app, "SESSION_TIMEOUT_MINUTES"), timeout_mins),
+            _config_int(
+                _app_config_value(app, "FUNCIONARIO_APP_SESSION_TIMEOUT_MINUTES"),
+                funcionario_app_timeout_minutes,
+            ),
+        )
+    )
+
+    if bool(_app_config_value(app, "TESTING", False)):
+        def _test_error_route() -> ResponseReturnValue:
+            raise RuntimeError("Teste de tratamento de erro 500")
+
+        app.add_url_rule("/__test__/raise-error", view_func=_test_error_route)
+
+    csrf = CSRFProtect(app)
+
+    def inject_asset_version() -> ContextValues:
+        static_root = os.path.abspath(
+            app.static_folder or os.path.join(app.root_path, "static")
+        )
+
+        def static_asset_version(filename: object) -> int:
+            candidate = os.path.abspath(os.path.join(static_root, str(filename or "")))
+            if os.path.commonpath((static_root, candidate)) != static_root:
+                return int(time.time())
+            try:
+                return int(os.path.getmtime(candidate))
+            except OSError:
+                return int(time.time())
+
+        return {
+            "asset_version": static_asset_version("style.css"),
+            "static_asset_version": static_asset_version,
+            "app_version": APP_VERSION,
+            "app_commit_short": APP_COMMIT_SHORT,
+            "app_worktree_state": APP_WORKTREE_STATE,
+            "app_started_at": _STARTED_AT.isoformat(timespec="seconds"),
+        }
+
+    app.context_processor(inject_asset_version)
+
+    def _include_swagger_item(_item: object) -> bool:
+        return True
+
+    swagger_config: dict[str, object] = {
+        "headers": [],
+        "specs": [
+            {
+                "endpoint": "apispec",
+                "route": "/apispec.json",
+                "rule_filter": _include_swagger_item,
+                "model_filter": _include_swagger_item,
+            }
+        ],
+        "static_url_path": "/flasgger_static",
+        "swagger_ui": True,
+        "specs_route": "/api/docs",
+    }
+    swagger_template: dict[str, object] = {
+        "swagger": "2.0",
+        "info": {
+            "title": "Folha Ponto API",
+            "version": "1.0",
+        },
+        "securityDefinitions": {
+            "BearerAuth": {
+                "type": "apiKey",
+                "name": "Authorization",
+                "in": "header",
+                "description": "Authorization: Bearer <token>",
+            },
+            "CookieSession": {
+                "type": "apiKey",
+                "name": "Cookie",
+                "in": "header",
+                "description": "Sessao autenticada do painel ou portal.",
+            },
+        },
+        "definitions": OPENAPI_DEFINITIONS,
+    }
+    Flasgger(app, config=swagger_config, template=swagger_template)
+
+    # Otimizacao interna da suite: nunca permite pular migracoes fora de TESTING.
+    skip_db_bootstrap = testing and bool(
+        _app_config_value(app, "SKIP_DB_BOOTSTRAP", False)
+    )
+    if not skip_db_bootstrap:
+        init_db()
+        init_tablet_piloto_db()
+    if not testing:
+        tablet_migration = migrate_legacy_tablet_db()
+        if tablet_migration.get("migrated"):
+            logger.info(
+                "Banco mobile/tablet unificado no banco principal: %s",
+                tablet_migration.get("copied"),
+            )
+    if not skip_db_bootstrap:
+        demo_activation = seed_demo_data_if_enabled()
+        if demo_activation:
+            logger.info("Modo demonstracao ativo: base ficticia validada.")
+            if isinstance(demo_activation, dict) and demo_activation.get("password"):
+                logger.warning(
+                    "Credencial demo temporaria (exibir uma unica vez): usuario=%s senha=%s expira=%s",
+                    demo_activation.get("username", "demo_admin"),
+                    demo_activation["password"],
+                    demo_activation.get("expires_at", ""),
+                )
+    # Nao bloqueia o startup com rebuild pesado: enfileira job (P-32).
+    # Em TESTING o worker nao sobe; testes que precisam de analytics montam sob demanda.
+    if not testing:
+        try:
+            from servicos.jobs_service import jobs_service
+
+            job_id = jobs_service.enqueue_analytics_refresh(
+                created_by="startup",
+                source="boot",
+            )
+            logger.info(
+                "Analytics enfileirado para sincronizacao assincrona no boot (job_id=%s).",
+                job_id,
+            )
+        except Exception as exc:  # pragma: no cover - degradacao operacional segura
+            logger.warning(
+                "Falha ao enfileirar analytics na inicializacao: %s",
+                exc,
+            )
+
+    def sync_db_session() -> ResponseReturnValue | None:
+        from nucleo.maintenance import register_request
+        from nucleo.maintenance import status as maintenance_status
+
+        if (
+            not testing
+            and _env_bool("FOLHA_PONTO_TRUST_PROXY", False)
+            and _request_has_forwarded_headers()
+        ):
+            original_value = request.environ.get("werkzeug.proxy_fix.orig")
+            original: Mapping[str, object] = (
+                cast(Mapping[str, object], original_value)
+                if isinstance(original_value, dict)
+                else {}
+            )
+            proxy_ip = str(original.get("REMOTE_ADDR") or "")
+            if proxy_ip not in app.config["TRUSTED_PROXY_IPS"]:
+                logger.warning(
+                    "Requisicao rejeitada de proxy nao confiavel: %s", proxy_ip
+                )
+                return jsonify({"error": "Proxy nao confiavel."}), 400
+            # R-03: somente depois da origem validada os cabecalhos de proxy
+            # (inclusive CF-Visitor) podem ser consumidos.
+            g.proxy_origin_trusted = True
+
+        if not register_request():
+            state = maintenance_status()
+            if request.path.startswith("/api/v1/"):
+                from nucleo.api_response import api_v1_error
+
+                return api_v1_error(
+                    "manutencao_em_andamento",
+                    "Sistema temporariamente em manutencao.",
+                    status=503,
+                    detail=str(state.get("reason") or ""),
+                )
+            if request.path.startswith("/api/"):
+                return (
+                    jsonify(
+                        {
+                            "error": "Sistema temporariamente em manutencao.",
+                            "reason": state.get("reason"),
+                        }
+                    ),
+                    503,
+                )
+            return (
+                render_template(
+                    "error.html",
+                    message="Sistema temporariamente em manutenção. Tente novamente em instantes.",
+                ),
+                503,
+            )
+        g.maintenance_request_registered = True
+        g.request_started_at = time.perf_counter()
+        if is_retired_api_path(request.path):
+            runtime_monitor.record_retired_api_attempt(request.path, request.method)
+        lightweight_probe = request.path in {
+            "/health",
+            "/api/health",
+            "/live",
+            "/ready",
+            "/api/v1/system/health",
+            "/api/v1/system/live",
+            "/api/v1/system/ready",
+        }
+        local_health_probe = request.remote_addr in {
+            "127.0.0.1",
+            "::1",
+        } and lightweight_probe
+        if (
+            bool(_app_config_value(app, "FORCE_HTTPS", False))
+            and not _request_is_secure()
+            and not local_health_probe            and not _request_is_direct_lan(app)
+        ):
+            return redirect(request.url.replace("http://", "https://", 1), code=301)
+
+        username_value = session.get("username")
+        role_value = session.get("role")
+        employee_value = session.get("funcionario_id")
+        set_current_session(
+            username_value if isinstance(username_value, str) else None,
+            role_value if isinstance(role_value, str) else None,
+            employee_value if isinstance(employee_value, (int, str)) else None,
+        )
+        if not lightweight_probe:
+            try:
+                SecurityMonitor.maybe_scan(app)
+            except Exception as exc:
+                logger.warning("Falha no monitor de seguranca: %s", exc)
+
+        if _is_documentation_path(request.path) and session.get("role") != "admin":
+            if "logged_in" not in session:
+                if request.path.startswith("/api/") or request.path == "/apispec.json":
+                    return jsonify({"error": "Nao autenticado"}), 401
+                return redirect(url_for("login"))
+            from nucleo.auth import access_denied
+
+            return access_denied(
+                "O usuário não tem permissão para isso",
+                detail="Contate o setor de RH/Admin para obter acesso.",
+            )
+
+        return None
+
+    app.before_request(sync_db_session)
+
+    def release_maintenance_request(_exc: BaseException | None) -> None:
+        if getattr(g, "maintenance_request_registered", False):
+            from nucleo.maintenance import unregister_request
+
+            unregister_request()
+
+    app.teardown_request(release_maintenance_request)
+
+    def capture_request_metrics(response: Response) -> Response:
+        started_at = getattr(g, "request_started_at", None)
+        if started_at is not None and not request.path.startswith("/static/"):
+            route = request.url_rule.rule if request.url_rule else request.path
+            runtime_monitor.record_request(
+                route=route,
+                method=request.method,
+                status_code=response.status_code,
+                duration_ms=(time.perf_counter() - started_at) * 1000,
+            )
+        from nucleo.security_headers import apply_security_headers
+
+        apply_security_headers(response)
+        app_config = cast(Mapping[str, object], app.config)
+        raw_response_limit = app_config.get(            "MAX_RESPONSE_CONTENT_LENGTH", 128 * 1024 * 1024
+        )
+        response_limit = 128 * 1024 * 1024
+        if isinstance(raw_response_limit, int) and raw_response_limit > 0:
+            response_limit = raw_response_limit
+        elif isinstance(raw_response_limit, str):
+            try:
+                parsed_response_limit = int(raw_response_limit)
+            except ValueError:
+                parsed_response_limit = 0
+            if parsed_response_limit > 0:
+                response_limit = parsed_response_limit
+        response = _limit_response_body(
+            response,
+            response_limit,
+        )
+        return _compress_static_response(response)
+
+    app.after_request(capture_request_metrics)
+
+    def inject_security_helpers() -> ContextValues:
+        return {"has_permission": has_permission}
+
+    app.context_processor(inject_security_helpers)
+
+    def inject_empresa_global() -> ContextValues:
+        try:
+            empresa = get_empresa()
+        except Exception:
+            empresa = {}
+        try:
+            version = branding_version(empresa.get("logo_path"), app.root_path)
+        except Exception:
+            version = branding_version("", app.root_path)
+        return {"empresa": empresa, "branding_version": version}
+
+    app.context_processor(inject_empresa_global)
+
+    def inject_demo_mode() -> ContextValues:
+        return {"demo_mode": is_demo_mode_enabled()}
+
+    app.context_processor(inject_demo_mode)
+
+    def horas_hm(valor: object) -> str:
+        try:
+            val = float(str(valor))
+            sinal = "-" if val < 0 else ""
+            val = abs(val)
+            horas = int(val)
+            minutos = int(round((val - horas) * 60))
+            if minutos == 60:
+                horas += 1
+                minutos = 0
+            return f"{sinal}{horas:02d}:{minutos:02d}"
+        except (ValueError, TypeError):
+            return "00:00"
+
+    app.add_template_filter(horas_hm, "horas_hm")
+
+    def health() -> Response:
+        # Liveness nao consulta SQLite, Redis, auditoria ou servicos externos.
+        return jsonify({"status": "ok"})
+
+    app.add_url_rule("/health", endpoint="health", view_func=health)
+    app.add_url_rule("/api/health", endpoint="health", view_func=health)
+
+    def live() -> Response:
+        return jsonify({"status": "ok"})
+
+    app.add_url_rule("/live", endpoint="live", view_func=live)
+    app.add_url_rule("/api/v1/system/live", endpoint="live", view_func=live)
+
+    def ready() -> tuple[Response, int]:
+        readiness = build_database_readiness_snapshot()
+        database_ok = readiness["database_ok"]
+        migrations = readiness["migrations"]
+        ready_ok = database_ok and not migrations.get("pending_versions")
+        return jsonify({"status": "ready" if ready_ok else "not_ready"}), (
+            200 if ready_ok else 503
+        )
+
+    app.add_url_rule("/ready", endpoint="ready", view_func=ready)
+    app.add_url_rule("/api/v1/system/ready", endpoint="ready", view_func=ready)
+
+    def handle_forbidden(exc: Exception) -> ResponseReturnValue:
+        from nucleo.auth import access_denied
+
+        description = (
+            getattr(exc, "description", None) or "O usuário não tem permissão para isso"
+        )
+        return access_denied(
+            (
+                description
+                if description and description != "403 Forbidden: Forbidden"
+                else "O usuário não tem permissão para isso"
+            ),
+            detail="Contate o setor de RH/Admin para obter acesso.",
+        )
+
+    app.register_error_handler(403, handle_forbidden)
+
+    def handle_csrf_error(exc: CSRFError) -> ResponseReturnValue:
+        logger.info("%s", exc.description)
+
+        mensagem = "Sessao expirada ou formulario antigo. Tente novamente pela pagina carregada agora."
+
+        if request.path == "/login":
+            session.clear()
+            return (
+                render_template(
+                    "login.html",
+                    error=mensagem,
+                    empresa=get_empresa(),
+                ),
+                400,
+            )
+
+        if request.path.startswith("/api/"):
+            if request.path.startswith("/api/v1/"):
+                from nucleo.api_response import api_v1_error
+
+                return api_v1_error(
+                    "csrf_invalido",
+                    mensagem,
+                    status=400,
+                    detail=exc.description or "",
+                )
+            return jsonify({"error": mensagem}), 400
+
+        return (
+            render_template(
+                "login.html",
+                error=mensagem,
+                empresa=get_empresa(),
+            ),
+            400,
+        )
+
+    app.register_error_handler(CSRFError, handle_csrf_error)
+
+    def handle_generic_exception(exc: Exception) -> ResponseReturnValue:
+        if isinstance(exc, HTTPException):
+            if request.path.startswith("/api/v1/"):
+                from nucleo.api_response import api_v1_error
+
+                status = int(exc.code or 500)
+                return api_v1_error(
+                    f"http_{status}",
+                    exc.name or "Erro HTTP",
+                    status=status,
+                )
+            return exc
+
+        logger.exception("Unhandled exception: %s", exc)
+        if request.path.startswith("/api/"):
+            if request.path.startswith("/api/v1/"):
+                from nucleo.api_response import api_v1_error
+
+                return api_v1_error(
+                    "erro_interno",
+                    "Erro interno no servidor",
+                    status=500,
+                )
+            return jsonify({"error": "Erro interno no servidor"}), 500
+
+        message = str(exc) if app.debug else "Ocorreu um erro interno no servidor."
+        return render_template("error.html", message=message), 500
+
+    app.register_error_handler(Exception, handle_generic_exception)
+
+    init_app_routes(app)
+
+    retired_api_routes = retire_legacy_api_routes(app)
+    if retired_api_routes:
+        logger.info(
+            "APIs antigas retiradas do mapa público: %s rota(s).",
+            len(retired_api_routes),
+        )
+
+    # Garante cobertura OpenAPI para toda rota v1 registrada. Docstrings YAML
+    # especificas continuam complementando/sobrescrevendo este inventario base.
+    from nucleo.openapi_inventory import install_v1_openapi_inventory
+
+    install_v1_openapi_inventory(app)
+
+    from nucleo.auth import register_access_guards
+
+    register_access_guards(app)
+
+    def db_migrate_command() -> None:
+        """Aplica migracoes pendentes e falha se alguma nao puder ser concluida."""
+        import click
+
+        from nucleo.migrations import migration_status, run_migrations
+
+        applied = []
+        status = {"current": 0, "target": 0, "pending": 0}
+        with get_conn() as conn:
+            applied = run_migrations(conn)
+            status = migration_status(conn)
+        click.echo(
+            f"Migracoes aplicadas: {len(applied)}; versao {status['current']}/{status['target']}."
+        )
+
+    app.cli.command("db-migrate")(db_migrate_command)
+
+    def db_migration_status_command() -> None:
+        """Exibe a versao atual do schema principal."""
+        import click
+
+        from nucleo.migrations import migration_status
+
+        status = {"current": 0, "target": 0, "pending": 0}
+        with get_conn() as conn:
+            status = migration_status(conn)
+        click.echo(
+            f"Schema {status['current']}/{status['target']}; pendentes={status['pending']}."
+        )
+
+    app.cli.command("db-migration-status")(db_migration_status_command)
+
+    _exempt_public_tablet_csrf(app, csrf)
+    _start_background_services(app)
+    return app
+
+
+def _exempt_public_tablet_csrf(app: Flask, csrf: CSRFProtect) -> None:
+    for endpoint in (
+        "api_tablet_parear",
+        "api_tablet_batidas",
+        "api_tablet_reconhecer",
+        "api_tablet_sync",
+        "api_tablet_apk_atualizacao",
+        "download_android_apk_dispositivo",
+        "api_tablet_offline_provisionar",
+        "api_tablet_offline_modelo",
+        # T7: auth por Bearer — cliente externo sem cookie/CSRF
+        "api_auth_login",
+        "api_auth_refresh",
+        "api_auth_logout",
+    ):
+        view = app.view_functions.get(endpoint)
+        if view:
+            csrf.exempt(view)
+    for view in app.view_functions.values():
+        if getattr(view, "_device_csrf_exempt", False):
+            csrf.exempt(view)
+
+
+def _is_documentation_path(path: str) -> bool:
+    return (
+        path == "/apispec.json"
+        or path == "/api/docs"
+        or path.startswith("/api/docs/")
+        or path.startswith("/flasgger_static/")
+    )
+
+
+def _discover_local_network_hosts() -> set[str]:
+    hosts = {"127.0.0.1", "::1", "localhost"}
+    try:
+        addresses = socket.getaddrinfo(socket.gethostname(), None)
+    except OSError:
+        return hosts
+    for address in addresses:
+        raw_host = str(address[4][0]).split("%", 1)[0]
+        try:
+            parsed = ipaddress.ip_address(raw_host)
+        except ValueError:
+            continue
+        if parsed.is_private or parsed.is_loopback or parsed.is_link_local:
+            hosts.add(raw_host)
+    return hosts
+
+
+def _resolve_trusted_hosts(local_network_hosts: set[str]) -> list[str]:
+    configured_hosts = [
+        item.strip()
+        for item in os.getenv("FOLHA_PONTO_TRUSTED_HOSTS", "").split(",")
+        if item.strip()
+    ]
+    return list(
+        dict.fromkeys(
+            [
+                *DEFAULT_TRUSTED_HOSTS,
+                *configured_hosts,
+                *sorted(local_network_hosts),
+            ]
+        )
+    )
+
+
+def _request_has_forwarded_headers() -> bool:
+    return any(
+        request.headers.get(header)
+        for header in (
+            "X-Forwarded-For",
+            "X-Forwarded-Host",
+            "X-Forwarded-Port",
+            "X-Forwarded-Proto",
+            # R-03: o Cloudflare Tunnel tambem anuncia o protocolo externo por
+            # aqui. Sem entrar na verificacao, um cliente que atinja o servico
+            # diretamente poderia se passar por HTTPS sem passar pela origem
+            # confiavel.
+            "CF-Visitor",
+        )
+    )
+
+
+def _request_is_direct_lan(app: Flask) -> bool:
+    host = request.host.split(":", 1)[0].strip("[]").split("%", 1)[0]
+    remote_addr = str(request.remote_addr or "").split("%", 1)[0]
+    try:
+        remote_ip = ipaddress.ip_address(remote_addr)
+    except ValueError:
+        return False
+    remote_is_private = (
+        remote_ip.is_private or remote_ip.is_loopback or remote_ip.is_link_local
+    )
+    local_hosts_value = _app_config_value(app, "LOCAL_NETWORK_HOSTS", set[str]())
+    local_hosts: Collection[object] = (
+        cast(Collection[object], local_hosts_value)
+        if isinstance(local_hosts_value, (set, list, tuple))
+        else ()
+    )
+    return remote_is_private and host in local_hosts
+
+
+def get_app(
+    config_overrides: ConfigOverrides = None,
+    force_recreate: bool = False,
+) -> Flask:
+    global _default_app
+
+    if config_overrides:
+        return create_app(config_overrides)
+
+    if force_recreate or _default_app is None:
+        _default_app = create_app()
+
+    return _default_app
+
+
+def _running_under_pytest() -> bool:
+    """Detecta execucao sob pytest.
+
+    Importar ``app`` cria a aplicacao quando FOLHA_PONTO_EAGER_APP esta
+    ligado. Durante os testes isso aplicaria migracoes no banco operacional.
+    """
+    if os.getenv("PYTEST_CURRENT_TEST"):
+        return True
+    return "pytest" in sys.modules
+
+
+def _should_eager_load_app() -> bool:
+    if _running_under_pytest():
+        return False
+    return os.getenv("FOLHA_PONTO_EAGER_APP", "1") != "0"
+
+
+def _is_production_mode() -> bool:
+    return os.getenv("FLASK_ENV", "").strip().lower() == "production"
+
+
+def _should_use_waitress() -> bool:
+    return _is_production_mode() or _env_bool("FOLHA_PONTO_USE_WAITRESS", False)
+
+
+def _waitress_thread_count() -> int:
+    try:
+        return max(1, int(os.getenv("WAITRESS_THREADS", "4")))
+    except (TypeError, ValueError):
+        return 4
+
+
+def _rotina_backup_automatico() -> None:
+    while True:
+        from nucleo.maintenance import status as maintenance_status
+
+        if maintenance_status()["active"]:
+            time.sleep(1)
+            continue
+        try:
+            cfg = _load_runtime_config()
+            backup_hora = int(cfg.get("server", "backup_hora", fallback="12"))
+            from nucleo.time_utils import local_now
+
+            _agendar_backup_automatico(local_now(), backup_hora)
+        except Exception as exc:
+            logger.error("Erro no backup automatico: %s", exc)
+        time.sleep(30)
+
+
+def _agendar_backup_automatico(agora: datetime, backup_hora: int) -> tuple[int, bool, str] | None:
+    """Recupera a janela perdida usando a chave diaria persistida do job."""
+    if not 0 <= backup_hora <= 23:
+        raise ValueError("Hora do backup automatico fora de 0..23.")
+    if agora.hour < backup_hora:
+        return None
+    result = jobs_service.enqueue_backup_job_with_status(
+        created_by="scheduler", source="scheduled"
+    )
+    if result[1]:
+        logger.info("Backup automatico enfileirado com sucesso: job=%s", result[0])
+    return result
+
+
+def _rotina_limpeza_sessoes() -> None:
+    """Revoga tokens expirados e purga sessoes antigas (manutencao leve)."""
+    import time
+
+    # Primeira passagem apos boot (evita pico no start)
+    time.sleep(45)
+    while True:
+        try:
+            from nucleo.maintenance import status as maintenance_status
+
+            if maintenance_status()["active"]:
+                time.sleep(5)
+                continue
+            from modelos.sessoes_model import cleanup_expired_sessions
+
+            stats = cleanup_expired_sessions()
+            total = sum(int(v or 0) for v in stats.values())
+            if total:
+                logger.info("Limpeza de sessoes: %s", stats)
+        except Exception as exc:
+            logger.warning("Falha na limpeza de sessoes: %s", exc)
+        # A cada 6 horas
+        time.sleep(6 * 3600)
+
+
+def _start_background_services(app: Flask) -> None:
+    global _background_started
+
+    if bool(_app_config_value(app, "TESTING", False)):
+        return
+
+    if not _should_use_waitress() and os.getenv("WERKZEUG_RUN_MAIN") != "true":
+        return
+
+    with _BACKGROUND_LOCK:
+        if _background_started:
+            return
+
+        jobs_service.start_worker()
+        from servicos.telemetry_service import telemetry_service
+
+        telemetry_service.start()
+        if os.getenv("FOLHA_PONTO_ENABLE_SCHEDULER", "1") != "0":
+            threading.Thread(
+                target=_rotina_backup_automatico,
+                daemon=True,
+                name="folha-ponto-backup-scheduler",
+            ).start()
+            threading.Thread(
+                target=_rotina_limpeza_sessoes,
+                daemon=True,
+                name="folha-ponto-sessoes-cleanup",
+            ).start()
+
+        _background_started = True
+
+
+app = get_app() if _should_eager_load_app() else None
+
+
+if __name__ == "__main__":
+    cfg = _load_runtime_config()
+    port = int(
+        os.getenv("FOLHA_PONTO_PORT") or cfg.get("server", "port", fallback="5000")
+    )
+    threads = _waitress_thread_count()
+
+    if _should_use_waitress():
+        from waitress import serve
+
+        logger.info("Servidor iniciando na porta %d", port)
+        if is_demo_mode_enabled():
+            configured_demo_host = os.getenv(
+                "FOLHA_PONTO_DEMO_HOST", "127.0.0.1"
+            ).strip()
+            bind_host = (
+                configured_demo_host
+                if _env_bool("FOLHA_PONTO_DEMO_ALLOW_LAN", False)
+                else "127.0.0.1"
+            )
+        else:
+            bind_host = (
+                os.getenv("FOLHA_PONTO_HOST", "0.0.0.0").strip() or "0.0.0.0"
+            )
+        serve(get_app(), host=bind_host, port=port, threads=threads)
+    else:
+        server_app = get_app()
+        dev_debug = _env_bool("FOLHA_PONTO_DEV_DEBUG", False)
+        dev_host = os.getenv("FOLHA_PONTO_DEV_HOST", "127.0.0.1").strip()
+        logger.info(
+            "Servidor de desenvolvimento iniciando em %s:%d (debug=%s)",
+            dev_host,
+            port,
+            dev_debug,
+        )
+        server_app.run(
+            host=dev_host,
+            port=port,
+            debug=dev_debug,
+            use_reloader=dev_debug,
+        )

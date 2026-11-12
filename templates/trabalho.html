@@ -1,0 +1,115 @@
+{% extends "layout.html" %}
+{% block page_title %}Central de Trabalho{% endblock %}
+{% block page_heading %}Central de Trabalho{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/trabalho.css') }}?v={{ static_asset_version('css/pages/trabalho.css') }}">
+{% endblock %}
+
+{% block content_inner %}
+<section class="work-hero mb-3" aria-labelledby="work-title">
+    <div>
+        <span class="analytics-eyebrow">Home de {{ profile_label }}</span>
+        <h1 id="work-title" class="work-title">O que exige ação</h1>
+        <p class="work-subtitle">Pendências de todos os módulos, com prioridade, responsável e próximo passo.</p>
+    </div>
+    <button type="button" class="btn btn-primary" id="work-refresh">
+        <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>Atualizar
+    </button>
+</section>
+
+<section class="work-summary" aria-label="Resumo da fila">
+    <article><span>Abertas</span><strong id="work-open">—</strong></article>
+    <article><span>Em andamento</span><strong id="work-progress">—</strong></article>
+    <article class="work-summary-critical"><span>Críticas</span><strong id="work-critical">—</strong></article>
+    <article class="work-summary-late"><span>Atrasadas</span><strong id="work-late">—</strong></article>
+</section>
+
+<div class="app-section-switcher" data-section-switcher data-default-section="ativas" data-hash-prefix="trabalho-">
+    <nav class="app-section-nav app-section-nav--3" aria-label="Situação das tarefas">
+        <button type="button" class="app-section-nav-button active" data-section-target="ativas" data-work-status="ativas" aria-pressed="true">
+            <i class="bi bi-inbox-fill" aria-hidden="true"></i>
+            <span class="app-section-nav-label">Ativas</span>
+            <span class="app-section-nav-hint">Abertas e em andamento</span>
+        </button>
+        <button type="button" class="app-section-nav-button" data-section-target="abertas" data-work-status="aberta" aria-pressed="false">
+            <i class="bi bi-exclamation-circle" aria-hidden="true"></i>
+            <span class="app-section-nav-label">Não iniciadas</span>
+            <span class="app-section-nav-hint">Ainda sem tratamento</span>
+        </button>
+        <button type="button" class="app-section-nav-button" data-section-target="historico" data-work-status="todas" aria-pressed="false">
+            <i class="bi bi-clock-history" aria-hidden="true"></i>
+            <span class="app-section-nav-label">Histórico</span>
+            <span class="app-section-nav-hint">Inclui itens resolvidos</span>
+        </button>
+    </nav>
+
+    <div class="work-toolbar">
+        <div>
+            <label for="work-search" class="form-label">Buscar</label>
+            <input id="work-search" class="form-control" type="search" placeholder="Funcionário, origem ou descrição">
+        </div>
+        <div>
+            <label for="work-priority-filter" class="form-label">Prioridade</label>
+            <select id="work-priority-filter" class="form-select">
+                <option value="">Todas</option>
+                <option value="critica">Crítica</option>
+                <option value="alta">Alta</option>
+                <option value="media">Média</option>
+                <option value="baixa">Baixa</option>
+            </select>
+        </div>
+        <div>
+            <label for="work-source-filter" class="form-label">Origem</label>
+            <select id="work-source-filter" class="form-select"><option value="">Todas</option></select>
+        </div>
+    </div>
+
+    <div data-section-panel="ativas"><div id="work-list-active" class="work-list" aria-live="polite"></div></div>
+    <div data-section-panel="abertas" hidden><div id="work-list-open" class="work-list" aria-live="polite"></div></div>
+    <div data-section-panel="historico" hidden><div id="work-list-history" class="work-list" aria-live="polite"></div></div>
+</div>
+
+<div class="modal fade" id="work-profile-modal" tabindex="-1" aria-labelledby="work-profile-modal-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <div class="analytics-eyebrow">Atualização cadastral</div>
+                    <h2 class="modal-title fs-5" id="work-profile-modal-title">Revisar solicitação</h2>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <strong id="work-profile-employee">—</strong>
+                    <span class="badge text-bg-secondary" id="work-profile-status">—</span>
+                </div>
+                <dl class="work-profile-detail">
+                    <div><dt>Campo</dt><dd id="work-profile-field">—</dd></div>
+                    <div><dt>Protocolo</dt><dd id="work-profile-protocol">—</dd></div>
+                    <div class="work-profile-value work-profile-value--current"><dt>Valor atual</dt><dd id="work-profile-current">—</dd></div>
+                    <div class="work-profile-value work-profile-value--requested"><dt>Valor solicitado</dt><dd id="work-profile-requested">—</dd></div>
+                    <div class="work-profile-detail-wide"><dt>Observação do funcionário</dt><dd id="work-profile-reason">—</dd></div>
+                    <div><dt>Solicitado em</dt><dd id="work-profile-opened">—</dd></div>
+                    <div><dt>Responsável</dt><dd id="work-profile-owner">—</dd></div>
+                </dl>
+                <p class="small text-muted mb-0" id="work-profile-feedback" role="status" aria-live="polite"></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Fechar</button>
+                <button type="button" class="btn btn-outline-danger" data-profile-modal-decision="recusada">
+                    <i class="bi bi-x-circle me-1" aria-hidden="true"></i>Recusar
+                </button>
+                <button type="button" class="btn btn-success" data-profile-modal-decision="aprovada">
+                    <i class="bi bi-check-circle me-1" aria-hidden="true"></i>Aprovar e aplicar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block page_scripts %}
+<script src="{{ url_for('static', filename='js/pages/trabalho.js') }}?v={{ static_asset_version('js/pages/trabalho.js') }}"></script>
+{% endblock %}

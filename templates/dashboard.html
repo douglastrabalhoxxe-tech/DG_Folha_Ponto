@@ -1,0 +1,259 @@
+{% extends "layout.html" %}
+{% block page_title %}Tela Inicial{% endblock %}
+{% block page_heading %}Tela Inicial{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/dashboard.css') }}?v={{ static_asset_version('css/pages/dashboard.css') }}">
+{% endblock %}
+
+{% block content_inner %}
+<!-- Filter -->
+<div class="card mb-3 shadow-sm dashboard-filter">
+    <div class="card-body py-2">
+        <div class="row g-2 align-items-end">
+            <div class="col-auto">
+                <label class="form-label mb-1 small fw-semibold">Mês</label>
+                <label class="visually-hidden" for="sel-mes">Mês do dashboard</label>
+                <select id="sel-mes" class="form-select form-select-sm" aria-label="Mês do dashboard">
+                    <option value="1">Janeiro</option><option value="2">Fevereiro</option>
+                    <option value="3">Março</option><option value="4">Abril</option>
+                    <option value="5">Maio</option><option value="6">Junho</option>
+                    <option value="7">Julho</option><option value="8">Agosto</option>
+                    <option value="9">Setembro</option><option value="10">Outubro</option>
+                    <option value="11">Novembro</option><option value="12">Dezembro</option>
+                </select>
+            </div>
+            <div class="col-auto">
+                <label class="form-label mb-1 small fw-semibold">Ano</label>
+                <label class="visually-hidden" for="inp-ano">Ano do dashboard</label>
+                <input type="number" id="inp-ano" class="form-control form-control-sm table-col-w-80" aria-label="Ano do dashboard"
+                       min="2020" max="2035">
+            </div>
+            <div class="col-auto">
+                <button id="btn-carregar" class="btn btn-primary btn-sm">
+                    <i class="bi bi-arrow-clockwise me-1"></i>Atualizar
+                </button>
+            </div>
+            {% if has_permission('permissions.manage') %}
+            <div class="col-auto ms-auto">
+                <a href="{{ url_for('usuarios') }}" class="btn btn-secondary btn-sm fw-bold">
+                    <i class="bi bi-people me-1"></i>Gerenciar Usuários
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<section class="executive-strip mb-3">
+    <div class="executive-panel">
+        <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+            <div class="executive-panel-title mb-0">Resumo operacional</div>
+            <span class="status-chip" id="exec-health-chip">
+                <i class="bi bi-activity"></i>
+                <span id="exec-health">Verificando</span>
+            </span>
+        </div>
+        <div class="executive-metrics-grid">
+            <div class="executive-metric">
+                <div class="executive-metric-label">Alertas</div>
+                <div class="executive-metric-value" id="exec-alertas">—</div>
+                <div class="executive-metric-meta">ponto incompleto</div>
+            </div>
+            <div class="executive-metric">
+                <div class="executive-metric-label">Pendências</div>
+                <div class="executive-metric-value" id="exec-pendencias">—</div>
+                <div class="executive-metric-meta">dia(s) para correção</div>
+            </div>
+            <div class="executive-metric">
+                <div class="executive-metric-label">Funcionários</div>
+                <div class="executive-metric-value" id="exec-ativos">—</div>
+                <div class="executive-metric-meta">ativos no período</div>
+            </div>
+        </div>
+    </div>
+    <div class="executive-panel">
+        <div class="executive-panel-title">Atalhos principais</div>
+        <div class="dashboard-action-grid">
+            {% set employee_self_access = session.get('funcionario_id') and session.get('role') != 'admin' %}
+            {% if employee_self_access or has_permission('ponto.view') %}
+            <a class="btn btn-outline-secondary" href="{{ url_for('ponto') }}">
+                <i class="bi bi-calendar2-check me-2"></i>Registro de Ponto
+            </a>
+            {% endif %}
+            {% if session.get('role') == 'admin' or has_permission('ponto.view') or has_permission('ponto.import') %}
+            <a class="btn btn-outline-secondary" href="{{ url_for('tablet_ponto') }}">
+                <i class="bi bi-fingerprint me-2"></i>Bater Ponto
+            </a>
+            {% endif %}
+            {% if has_permission('ponto.import') %}
+            <a class="btn btn-outline-secondary" href="/ponto/import">
+                <i class="bi bi-cloud-upload me-2"></i>Upload Ponto
+            </a>
+            {% endif %}
+            {% if employee_self_access or has_permission('relatorios.view') or has_permission('relatorios.close') %}
+            <a class="btn btn-outline-secondary" href="{{ url_for('relatorios') }}">
+                <i class="bi bi-file-earmark-bar-graph me-2"></i>Relatórios
+            </a>
+            {% endif %}
+            {% if has_permission('analytics.view') %}
+            <a class="btn btn-outline-secondary" href="{{ url_for('analytics_resumo_sistema') }}" data-preserve-filters="analytics">
+                <i class="bi bi-kanban me-2"></i>Resumo do Sistema
+            </a>
+            {% endif %}
+            <a class="btn btn-outline-secondary" href="{{ url_for('dashboard_clima_mes') }}" id="dash-clima-shortcut">
+                <i class="bi bi-bar-chart-line me-2"></i>Indicadores do mês
+            </a>
+        </div>
+    </div>
+</section>
+
+<section class="dash-clima mb-3" id="dash-clima-mes" aria-live="polite">
+    <div class="dash-clima-head">
+        <div class="dash-clima-title">
+            <i class="bi bi-bar-chart-line text-primary"></i>
+            <h5>Indicadores do mês</h5>
+            <span class="meta" id="dash-clima-periodo">—</span>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <a class="btn btn-outline-primary btn-sm" id="dash-clima-detalhe" href="{{ url_for('dashboard_clima_mes') }}">
+                Ver detalhe
+            </a>
+        </div>
+    </div>
+    <div class="dash-clima-grid" id="dash-clima-grid">
+        <div class="dash-clima-kpi"><span class="lbl">Ciência</span><span class="val">—</span><span class="sub">carregando</span></div>
+        <div class="dash-clima-kpi"><span class="lbl">Pend. ciência</span><span class="val">—</span><span class="sub">obrigatórios</span></div>
+        <div class="dash-clima-kpi"><span class="lbl">Pend. ponto</span><span class="val">—</span><span class="sub">funcionários</span></div>
+        <div class="dash-clima-kpi"><span class="lbl">Contestações</span><span class="val">—</span><span class="sub">abertas</span></div>
+        <div class="dash-clima-kpi"><span class="lbl">Extras 50%</span><span class="val">—</span><span class="sub">no mês</span></div>
+        <div class="dash-clima-kpi"><span class="lbl">BH a vencer</span><span class="val">—</span><span class="sub">30 dias</span></div>
+    </div>
+</section>
+
+<section class="dash-live mb-3" id="dash-quem-bateu-hoje" aria-live="polite">
+    <div class="dash-live-head">
+        <div class="dash-live-title">
+            <span class="dash-live-dot" aria-hidden="true"></span>
+            <h5>Quem bateu hoje</h5>
+            <span class="badge text-bg-success" id="dash-live-count">0</span>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <span class="dash-live-meta" id="dash-live-updated">Carregando…</span>
+            <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('tablet_piloto_admin') }}">
+                <i class="bi bi-tablet me-1"></i>Ponto Facial
+            </a>
+            <button type="button" class="btn btn-outline-success btn-sm" id="dash-live-refresh">
+                <i class="bi bi-arrow-clockwise me-1"></i>Atualizar
+            </button>
+        </div>
+    </div>
+    <div class="dash-live-grid" id="dash-live-grid">
+        <div class="dash-live-empty">Carregando mapa ao vivo…</div>
+    </div>
+</section>
+
+<div id="ponto-alertas-wrap" class="d-none mb-3"></div>
+<div id="mobile-alertas-wrap" class="d-none mb-3"></div>
+
+<!-- Stat cards -->
+<div class="row g-3 mb-3">
+    <div class="col-6 col-xl-3">
+        <div class="stat-card stat-card-blue">
+            <div class="stat-icon"><i class="bi bi-clock-fill"></i></div>
+            <div class="stat-body">
+                <div class="stat-label">Total de Horas</div>
+                <div class="stat-value" id="card-horas">—</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="stat-card stat-card-green">
+            <div class="stat-icon"><i class="bi bi-currency-dollar"></i></div>
+            <div class="stat-body">
+                <div class="stat-label">Total a Pagar</div>
+                <div class="stat-value" id="card-pagar">—</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="stat-card stat-card-orange">
+            <div class="stat-icon"><i class="bi bi-cash-stack"></i></div>
+            <div class="stat-body">
+                <div class="stat-label">Total de Vales</div>
+                <div class="stat-value" id="card-vales">—</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="stat-card stat-card-purple">
+            <div class="stat-icon"><i class="bi bi-people-fill"></i></div>
+            <div class="stat-body">
+                <div class="stat-label">Funcionários Ativos</div>
+                <div class="stat-value" id="card-ativos">—</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Table + Calendário -->
+<div class="card shadow-sm mb-3">
+    <div class="card-header fw-semibold py-2">
+        <ul class="nav nav-tabs card-header-tabs" id="dashTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="tab-tabela" data-bs-toggle="tab" data-bs-target="#pane-tabela" type="button" role="tab">Tabela</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-calendario" data-bs-toggle="tab" data-bs-target="#pane-calendario" type="button" role="tab">Calendário</button>
+            </li>
+        </ul>
+    </div>
+    <div class="card-body p-2">
+        <div class="tab-content" id="dashTabContent">
+            <!-- Aba Tabela -->
+            <div class="tab-pane fade show active" id="pane-tabela" role="tabpanel">
+                <div class="table-responsive">
+                    <table class="table table-hover table-sm align-middle mb-0 app-cards-table" id="tbl-resumo">
+                        <thead>
+                            <tr>
+                                <th>Funcionário</th>
+                                <th class="text-end">Horas</th>
+                                <th class="text-end">Valor/h</th>
+                                <th class="text-end">Bruto</th>
+                                <th class="text-end">Vales</th>
+                                <th class="text-end">Final</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-resumo">
+                            <tr><td colspan="6" class="text-center text-muted">Carregando...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <!-- Aba Calendário -->
+            <div class="tab-pane fade" id="pane-calendario" role="tabpanel">
+                <div id="calendario-grid" class="p-2">
+                    <div class="text-center text-muted">Carregando calendário...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Chart Horas por Dia (largura total) - Chart.js sob demanda -->
+<div class="card shadow-sm" id="chart-dia-card">
+    <div class="card-header fw-semibold py-2">Horas Trabalhadas por Dia</div>
+    <div class="card-body">
+        <div id="chart-dia-skeleton" class="app-skeleton" aria-hidden="true">
+            <div class="app-skeleton-line lg skeleton-h-120"></div>
+        </div>
+        <canvas id="chart-dia" class="d-block" height="100" hidden></canvas>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block page_scripts %}
+<script src="{{ url_for('static', filename='js/pages/dashboard.js') }}?v={{ static_asset_version('js/pages/dashboard.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,108 @@
+{% extends "funcionario_app_base.html" %}
+{% block app_title %}Minhas contestações{% endblock %}
+
+{% block app_head_extra %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/funcionario_app_contestacoes.css') }}?v={{ static_asset_version('css/pages/funcionario_app_contestacoes.css') }}">
+{% endblock %}
+
+{% block app_content %}
+<div class="fa-main fa-cont-main">
+    <section class="fa-card no-print">
+        <div class="fa-card-header d-flex justify-content-between align-items-center">
+            <span>Histórico de contestações</span>
+            <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('funcionario_app_mes', fid=func.id, mes=mes, ano=ano) }}">Voltar ao Mês</a>
+        </div>
+        <div class="fa-card-body">
+            <form class="row g-2 align-items-end" method="get" action="{{ url_for('funcionario_app_contestacoes', fid=func.id) }}">
+                <div class="col-5">
+                    <label class="form-label small mb-0" for="filtro-ano">Ano</label>
+                    <select class="form-select form-select-sm" id="filtro-ano" name="ano">
+                        <option value="">Todos</option>
+                        {% for y in anos_disponiveis %}
+                        <option value="{{ y }}" {% if filtro_ano == y %}selected{% endif %}>{{ y }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-5">
+                    <label class="form-label small mb-0" for="filtro-status">Status</label>
+                    <select class="form-select form-select-sm" id="filtro-status" name="status">
+                        <option value="">Todos</option>
+                        {% for st in ['aberta','em_analise','aceita','recusada'] %}
+                        <option value="{{ st }}" {% if filtro_status == st %}selected{% endif %}>{{ st }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-2">
+                    <button type="submit" class="btn btn-sm btn-primary w-100">Filtrar</button>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    {% if contestacao_detalhe %}
+    <section class="fa-card" id="comprovante-contestacao">
+        <div class="fa-card-header d-flex justify-content-between align-items-center">
+            <span>Comprovante #{{ contestacao_detalhe.id }}</span>
+            <button type="button" class="btn btn-sm btn-outline-secondary no-print" data-app-event="click" data-app-action="window.print">
+                <i class="bi bi-printer me-1"></i>Imprimir
+            </button>
+        </div>
+        <div class="fa-card-body">
+            <div class="fa-cont-comprovante small">
+                <div class="fw-bold mb-2">Contestação de espelho de ponto</div>
+                <div><strong>Protocolo:</strong> {{ contestacao_detalhe.id }}</div>
+                <div><strong>Funcionário:</strong> {{ func.nome }}</div>
+                <div><strong>Período:</strong> {{ '%02d'|format(contestacao_detalhe.mes) }}/{{ contestacao_detalhe.ano }}</div>
+                <div><strong>Status:</strong> {{ contestacao_detalhe.status }}</div>
+                <div><strong>Aberta em:</strong> {{ (contestacao_detalhe.criado_em or '')[:19].replace('T',' ') }}</div>
+                <div><strong>Por:</strong> {{ contestacao_detalhe.criado_por or '—' }}</div>
+                <hr>
+                <div><strong>Motivo</strong></div>
+                <div class="mb-2">{{ contestacao_detalhe.motivo }}</div>
+                {% if contestacao_detalhe.parecer_rh %}
+                <div><strong>Parecer do RH</strong></div>
+                <div class="mb-2">{{ contestacao_detalhe.parecer_rh }}</div>
+                <div class="text-muted">Tratado por {{ contestacao_detalhe.tratado_por or '—' }}
+                    em {{ (contestacao_detalhe.tratado_em or '')[:19].replace('T',' ') }}</div>
+                {% else %}
+                <div class="text-muted">Aguardando parecer do RH.</div>
+                {% endif %}
+                <div class="text-muted mt-3 text-size-10">
+                    Documento gerado pelo portal do funcionário · {{ hoje.strftime('%d/%m/%Y %H:%M') if hoje else '' }}
+                </div>
+            </div>
+        </div>
+    </section>
+    {% endif %}
+
+    <section class="fa-card">
+        <div class="fa-card-header">Lista ({{ contestacoes_lista|length }})</div>
+        <div class="fa-card-body p-0">
+            {% if contestacoes_lista %}
+            <div class="list-group list-group-flush">
+                {% for c in contestacoes_lista %}
+                <a class="list-group-item list-group-item-action py-2"
+                   href="{{ url_for('funcionario_app_contestacoes', fid=func.id, id=c.id, ano=filtro_ano or '', status=filtro_status or '') }}">
+                    <div class="d-flex justify-content-between align-items-center gap-2">
+                        <div>
+                            <span class="badge
+                                {% if c.status in ['aberta','em_analise'] %}text-bg-warning
+                                {% elif c.status == 'aceita' %}text-bg-success
+                                {% elif c.status == 'recusada' %}text-bg-danger
+                                {% else %}text-bg-secondary{% endif %}">{{ c.status }}</span>
+                            <strong class="small ms-1">{{ '%02d'|format(c.mes) }}/{{ c.ano }}</strong>
+                            <span class="small text-muted">#{{ c.id }}</span>
+                        </div>
+                        <span class="small text-muted">{{ (c.criado_em or '')[:10] }}</span>
+                    </div>
+                    <div class="small text-muted mt-1">{{ (c.motivo or '')[:120] }}{% if (c.motivo or '')|length > 120 %}…{% endif %}</div>
+                </a>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="text-muted small px-3 py-3">Nenhuma contestação encontrada com este filtro.</div>
+            {% endif %}
+        </div>
+    </section>
+</div>
+{% endblock %}

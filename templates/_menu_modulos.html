@@ -1,0 +1,130 @@
+{% set modulo_atual = menu_ativo|default(active|default('')) %}
+{% set acesso_funcionario = session.get('funcionario_id') and session.get('role') != 'admin' %}
+
+{% if menu_grupo == 'pessoas' %}
+<nav class="app-section-nav app-section-nav--3" aria-label="Áreas de Pessoas e RH">
+    {% if has_permission('funcionarios.manage') %}
+    <a class="app-section-nav-button {% if modulo_atual == 'funcionarios' %}active{% endif %}" href="{{ url_for('funcionarios') }}" {% if modulo_atual == 'funcionarios' %}aria-current="page"{% endif %}>
+        <i class="bi bi-people-fill" aria-hidden="true"></i>
+        <span class="app-section-nav-label">Funcionários</span>
+        <span class="app-section-nav-hint">Cadastro, contratos e escalas</span>
+    </a>
+    {% endif %}
+    {% if session.get('role') == 'admin' or has_permission('funcionarios.manage') or has_permission('config.manage') %}
+    <a class="app-section-nav-button {% if modulo_atual == 'avisos' %}active{% endif %}" href="{{ url_for('avisos_portal_page') }}" {% if modulo_atual == 'avisos' %}aria-current="page"{% endif %}>
+        <i class="bi bi-megaphone-fill" aria-hidden="true"></i>
+        <span class="app-section-nav-label">Avisos do RH</span>
+        <span class="app-section-nav-hint">Comunicados gerais e individuais</span>
+    </a>
+    {% endif %}
+    {% if acesso_funcionario or has_permission('vales.manage') %}
+    <a class="app-section-nav-button {% if modulo_atual == 'vales' %}active{% endif %}" href="{{ url_for('vales') }}" {% if modulo_atual == 'vales' %}aria-current="page"{% endif %}>
+        <i class="bi bi-wallet2" aria-hidden="true"></i>
+        <span class="app-section-nav-label">Vales</span>
+        <span class="app-section-nav-hint">Lançamentos, saldos e histórico</span>
+    </a>
+    {% endif %}
+</nav>
+
+{% elif menu_grupo == 'jornada' %}
+<nav class="app-section-nav app-section-nav--4" aria-label="Áreas da Jornada">
+    {% if acesso_funcionario or has_permission('ponto.view') %}
+    <a class="app-section-nav-button {% if modulo_atual == 'ponto' %}active{% endif %}" href="{{ url_for('ponto') }}" {% if modulo_atual == 'ponto' %}aria-current="page"{% endif %}>
+        <i class="bi bi-calendar2-check-fill" aria-hidden="true"></i>
+        <span class="app-section-nav-label">Registro de ponto</span>
+        <span class="app-section-nav-hint">Marcações e totais do mês</span>
+    </a>
+    {% endif %}
+    {% if has_permission('ponto.import') %}
+    <a class="app-section-nav-button {% if modulo_atual == 'importacao' %}active{% endif %}" href="{{ url_for('ponto_import') }}" {% if modulo_atual == 'importacao' %}aria-current="page"{% endif %}>
+        <i class="bi bi-cloud-arrow-up-fill" aria-hidden="true"></i>
+        <span class="app-section-nav-label">Importação</span>
+        <span class="app-section-nav-hint">Arquivos do relógio e conferência</span>
+    </a>
+    <a class="app-section-nav-button {% if modulo_atual == 'pendencias' %}active{% endif %}" href="{{ url_for('ponto_pendencias') }}" {% if modulo_atual == 'pendencias' %}aria-current="page"{% endif %}>
+        <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+        <span class="app-section-nav-label">Pendências</span>
+        <span class="app-section-nav-hint">Inconsistências que exigem revisão</span>
+    </a>
+    {% endif %}
+    {% if has_permission('contingencia.manage') %}
+    <a class="app-section-nav-button {% if modulo_atual == 'contingencia' %}active{% endif %}" href="{{ url_for('contingencia_page') }}" {% if modulo_atual == 'contingencia' %}aria-current="page"{% endif %}>
+        <i class="bi bi-life-preserver" aria-hidden="true"></i>
+        <span class="app-section-nav-label">Contingência</span>
+        <span class="app-section-nav-hint">Ocorrências e correções operacionais</span>
+    </a>
+    {% endif %}
+</nav>
+
+{% elif menu_grupo == 'fechamento' %}
+<nav class="app-section-nav app-section-nav--4" aria-label="Áreas do Fechamento e Relatórios">
+    {% if acesso_funcionario or has_permission('relatorios.view') or has_permission('relatorios.close') %}
+    <a class="app-section-nav-button {% if modulo_atual == 'relatorios' %}active{% endif %}" href="{{ url_for('relatorios') }}" {% if modulo_atual == 'relatorios' %}aria-current="page"{% endif %}>
+        <i class="bi bi-file-earmark-bar-graph-fill" aria-hidden="true"></i>
+        <span class="app-section-nav-label">Relatórios</span>
+        <span class="app-section-nav-hint">Espelhos, impressão e exportações</span>
+    </a>
+    {% endif %}
+    {% if has_permission('fechamento.manage') or has_permission('relatorios.close') %}
+    <a class="app-section-nav-button {% if modulo_atual == 'fechamento' %}active{% endif %}" href="{{ url_for('relatorios_fechamento_guiado') }}" {% if modulo_atual == 'fechamento' %}aria-current="page"{% endif %}>
+        <i class="bi bi-list-check" aria-hidden="true"></i>
+        <span class="app-section-nav-label">Fechamento mensal</span>
+        <span class="app-section-nav-hint">Conferência, bloqueios e encerramento</span>
+    </a>
+    {% endif %}
+    {% if session.get('role') == 'admin' or has_permission('relatorios.view') or has_permission('relatorios.close') or has_permission('fechamento.manage') %}
+    <a class="app-section-nav-button {% if modulo_atual == 'indicadores' %}active{% endif %}" href="{{ url_for('dashboard_clima_mes') }}" {% if modulo_atual == 'indicadores' %}aria-current="page"{% endif %}>
+        <i class="bi bi-bar-chart-line-fill" aria-hidden="true"></i>
+        <span class="app-section-nav-label">Indicadores do mês</span>
+        <span class="app-section-nav-hint">Ciência, extras e banco de horas</span>
+    </a>
+    <a class="app-section-nav-button {% if modulo_atual == 'aceites' %}active{% endif %}" href="{{ url_for('aceites_eletronicos_page') }}" {% if modulo_atual == 'aceites' %}aria-current="page"{% endif %}>
+        <i class="bi bi-pen-fill" aria-hidden="true"></i>
+        <span class="app-section-nav-label">Aceites eletrônicos</span>
+        <span class="app-section-nav-hint">Assinaturas e ciência do espelho</span>
+    </a>
+    {% endif %}
+</nav>
+
+{% elif menu_grupo == 'administracao' %}
+<nav class="app-section-nav app-section-nav--6" aria-label="Áreas de Administração do Sistema">
+    {% if has_permission('config.manage') %}
+    <a class="app-section-nav-button {% if modulo_atual == 'configuracoes' %}active{% endif %}" href="{{ url_for('configuracoes') }}" {% if modulo_atual == 'configuracoes' %}aria-current="page"{% endif %}>
+        <i class="bi bi-sliders2" aria-hidden="true"></i>
+        <span class="app-section-nav-label">Configurações</span>
+        <span class="app-section-nav-hint">Empresa, jornada e ambiente</span>
+    </a>
+    {% endif %}
+    {% if session.get('role') == 'admin' %}
+    <a class="app-section-nav-button {% if modulo_atual == 'usuarios' %}active{% endif %}" href="{{ url_for('usuarios') }}" {% if modulo_atual == 'usuarios' %}aria-current="page"{% endif %}>
+        <i class="bi bi-person-gear" aria-hidden="true"></i>
+        <span class="app-section-nav-label">Usuários</span>
+        <span class="app-section-nav-hint">Contas, sessões e permissões</span>
+    </a>
+    {% endif %}
+    {% if has_permission('logs.view') %}
+    <a class="app-section-nav-button {% if modulo_atual == 'auditoria' %}active{% endif %}" href="{{ url_for('auditoria') }}" {% if modulo_atual == 'auditoria' %}aria-current="page"{% endif %}>
+        <i class="bi bi-shield-check" aria-hidden="true"></i>
+        <span class="app-section-nav-label">Auditoria</span>
+        <span class="app-section-nav-hint">Alterações funcionais e responsáveis</span>
+    </a>
+    <a class="app-section-nav-button {% if modulo_atual == 'logs' %}active{% endif %}" href="{{ url_for('logs_page') }}" {% if modulo_atual == 'logs' %}aria-current="page"{% endif %}>
+        <i class="bi bi-journal-text" aria-hidden="true"></i>
+        <span class="app-section-nav-label">Logs do sistema</span>
+        <span class="app-section-nav-hint">Eventos técnicos, falhas e exportações</span>
+    </a>
+    {% endif %}
+    {% if has_permission('system.metrics') %}
+    <a class="app-section-nav-button {% if modulo_atual == 'saude' %}active{% endif %}" href="{{ url_for('system_health_page') }}" {% if modulo_atual == 'saude' %}aria-current="page"{% endif %}>
+        <i class="bi bi-activity" aria-hidden="true"></i>
+        <span class="app-section-nav-label">Saúde técnica</span>
+        <span class="app-section-nav-hint">Banco, backup, jobs e latência</span>
+    </a>
+    <a class="app-section-nav-button {% if modulo_atual == 'suporte' %}active{% endif %}" href="{{ url_for('suporte_page') }}" {% if modulo_atual == 'suporte' %}aria-current="page"{% endif %}>
+        <i class="bi bi-tools" aria-hidden="true"></i>
+        <span class="app-section-nav-label">Suporte</span>
+        <span class="app-section-nav-hint">Diagnóstico e procedimentos internos</span>
+    </a>
+    {% endif %}
+</nav>
+{% endif %}

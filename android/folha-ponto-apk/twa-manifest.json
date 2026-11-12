@@ -1,0 +1,54 @@
+{
+  "packageId": "com.example.folhaponto",
+  "host": "ponto.example.com",
+  "name": "Portal do Funcionario",
+  "launcherName": "Portal Funcionario",
+  "display": "fullscreen",
+  "themeColor": "#050507",
+  "themeColorDark": "#000000",
+  "navigationColor": "#000000",
+  "navigationColorDark": "#000000",
+  "navigationDividerColor": "#000000",
+  "navigationDividerColorDark": "#000000",
+  "backgroundColor": "#050507",
+  "enableNotifications": true,
+  "startUrl": "/app/funcionario/login",
+  "iconUrl": "https://ponto.example.com/branding/icon-512.png",
+  "maskableIconUrl": "https://ponto.example.com/branding/icon-maskable-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "C:/Folha_ponto/runtime/keys/android/folha-ponto-internal.jks",
+    "alias": "folhaponto"
+  },
+  "appVersionName": "1.0.0-interno.8",
+  "appVersionCode": 8,
+  "shortcuts": [],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://ponto.example.com/static/ponto_tec_corte_manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {
+    "locationDelegation": {
+      "enabled": true
+    }
+  },
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://ponto.example.com/",
+  "minSdkVersion": 21,
+  "orientation": "portrait-primary",
+  "fingerprints": [],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": [],
+  "protocolHandlers": [],
+  "fileHandlers": [],
+  "launchHandlerClientMode": "",
+  "displayOverride": [
+    "fullscreen",
+    "standalone"
+  ],
+  "appVersion": "1.0.0-interno.8"
+}

@@ -1,0 +1,254 @@
+/* Extraido de templates/funcionario_app_espelho.html. */
+/*
+ * style.css global: html/body overflow:hidden + height 100%.
+ * Se o scroll ficar so num card estreito (max-width 520px), o toque nas
+ * laterais da tela nao rola. Solucao: area fixa FULL WIDTH entre header
+ * e barra inferior — arrastar em qualquer ponto dessa faixa rola a lista.
+ */
+html, body {
+    height: 100% !important;
+    max-height: 100% !important;
+    overflow: hidden !important;
+    overscroll-behavior: none;
+}
+.func-app.fa-espelho-shell {
+    height: 100dvh !important;
+    min-height: 0 !important;
+    max-height: 100dvh !important;
+    overflow: hidden !important;
+    padding-bottom: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-shadow: none !important;
+    display: flex;
+    flex-direction: column;
+}
+/* Header e nav ficam fora da area de scroll */
+.func-app.fa-espelho-shell > .fa-header {
+    flex: 0 0 auto;
+    position: relative;
+    z-index: 5;
+}
+.func-app.fa-espelho-shell > #portal-push-banner {
+    flex: 0 0 auto;
+}
+.func-app.fa-espelho-shell > .fa-bottom-nav {
+    /* ja e fixed; so garante z-index acima do scroll */
+    z-index: 30;
+}
+
+/* CAMADA DE SCROLL: largura total da tela (toque em qualquer lugar) */
+.fa-espelho-scroll {
+    position: fixed;
+    left: 0;
+    right: 0;
+    top: var(--fa-header-h, 112px);
+    bottom: calc(var(--fa-bottom-nav-h, 76px) + env(safe-area-inset-bottom, 0px));
+    z-index: 2;
+    overflow-x: hidden;
+    overflow-y: scroll; /* sempre scrollable, nao so "auto" */
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+    overscroll-behavior-y: contain;
+    background: var(--bg);
+    /* scrollbar visivel o suficiente no desktop; no mobile o pan-y basta */
+    scrollbar-width: thin;
+}
+.fa-espelho-scroll::-webkit-scrollbar {
+    width: 6px;
+}
+.fa-espelho-scroll::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--border-strong) 80%, transparent);
+    border-radius: 8px;
+}
+
+/* Conteudo centralizado, mas a area de toque continua full-width */
+.fa-espelho-main {
+    width: 100%;
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 12px 14px calc(16px + env(safe-area-inset-bottom, 0px));
+    display: grid;
+    gap: 10px;
+    align-content: start;
+    min-height: 100%;
+    box-sizing: border-box;
+    /* herda pan-y do pai; nao cria outro scroll */
+    overflow: visible !important;
+    height: auto !important;
+    max-height: none !important;
+    touch-action: pan-y;
+}
+.fa-espelho-main,
+.fa-espelho-main * {
+    /* evita elementos filhos "roubarem" o gesto de scroll no Android */
+    touch-action: pan-y;
+}
+.fa-espelho-main a,
+.fa-espelho-main button,
+.fa-espelho-main input,
+.fa-espelho-main select,
+.fa-espelho-main textarea {
+    touch-action: manipulation;
+}
+
+.fa-espelho-main .fa-card {
+    margin: 0;
+    overflow: visible;
+    background: var(--surface);
+    border: 1px solid var(--border);
+}
+.fa-espelho-main .fa-card-header {
+    color: var(--text);
+    font-weight: 800;
+    background: color-mix(in srgb, var(--surface-raised) 90%, var(--accent) 10%);
+}
+.fa-espelho-main .fa-card-body {
+    color: var(--text);
+}
+.fa-espelho-muted {
+    color: var(--text-secondary) !important;
+    font-size: 12px;
+}
+.fa-espelho-kpi {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+.fa-espelho-kpi .cell {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface-raised);
+    padding: 10px;
+}
+.fa-espelho-kpi .cell .lbl {
+    font-size: 11px;
+    color: var(--text-secondary);
+}
+.fa-espelho-kpi .cell strong {
+    display: block;
+    margin-top: 2px;
+    font-size: 15px;
+    color: var(--text);
+}
+.fa-espelho-days-card .fa-card-body {
+    max-height: none;
+    overflow: visible;
+    padding-bottom: 8px;
+}
+.fa-espelho-day {
+    display: grid;
+    grid-template-columns: 52px minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--text);
+}
+.fa-espelho-day:last-child { border-bottom: 0; }
+.fa-espelho-day strong { font-size: 13px; color: var(--text); }
+.fa-espelho-day .sub { color: var(--text-secondary); }
+.fa-espelho-day > div:nth-child(2) {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.fa-espelho-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.fa-espelho-actions .btn {
+    flex: 1 1 140px;
+    min-height: 40px;
+    font-weight: 750;
+}
+#espelho-feedback { min-height: 20px; color: var(--text-secondary); }
+
+/* Termo de ciencia */
+.fa-termo-box {
+    margin-top: 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface-raised);
+    padding: 12px;
+}
+.fa-termo-box h3 {
+    margin: 0 0 6px;
+    font-size: 13px;
+    font-weight: 850;
+    color: var(--text);
+}
+.fa-termo-meta {
+    font-size: 11px;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+}
+.fa-termo-text {
+    max-height: 140px;
+    overflow-y: auto;
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--text);
+    white-space: pre-wrap;
+    padding: 8px;
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--bg) 70%, var(--surface) 30%);
+    border: 1px solid var(--border);
+    margin-bottom: 10px;
+}
+.fa-termo-check {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    font-size: 12px;
+    color: var(--text);
+    font-weight: 650;
+    line-height: 1.35;
+}
+.fa-termo-check input {
+    margin-top: 3px;
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+}
+.fa-termo-check label { cursor: pointer; }
+#btn-aceitar-espelho:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.fa-espelho-scroll-hint {
+    text-align: center;
+    font-size: 11px;
+    color: var(--text-secondary);
+    padding: 4px 0 2px;
+}
+
+/* Banner de push, se aparecer, fica no fluxo acima do scroll fixo */
+.func-app.fa-espelho-shell > #portal-push-banner:not([hidden]) {
+    position: relative;
+    z-index: 4;
+}
+/* Se o banner estiver visivel, empurra o top do scroll via classe JS opcional */
+.func-app.fa-espelho-shell.has-push-banner .fa-espelho-scroll {
+    top: calc(var(--fa-header-h, 112px) + var(--fa-push-banner-h, 0px));
+}
+
+@media print {
+    html, body {
+        height: auto !important;
+        overflow: visible !important;
+    }
+    .func-app.fa-espelho-shell {
+        height: auto !important;
+        overflow: visible !important;
+    }
+    .fa-espelho-scroll {
+        position: static !important;
+        overflow: visible !important;
+        height: auto !important;
+        top: auto !important;
+        bottom: auto !important;
+    }
+    .fa-bottom-nav, #portal-push-banner { display: none !important; }
+}

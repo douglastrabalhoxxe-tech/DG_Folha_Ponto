@@ -1,0 +1,171 @@
+{% extends "layout.html" %}
+{% block page_title %}Logs do Sistema{% endblock %}
+{% block page_heading %}Logs do Sistema{% endblock %}
+
+{% block content_inner %}
+{% set menu_grupo = 'administracao' %}
+{% set menu_ativo = 'logs' %}
+{% include '_menu_modulos.html' %}
+
+<div class="container-fluid">
+    <!-- Cabeçalho -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <p class="text-muted mb-0">Eventos técnicos, falhas, exportações e ações sensíveis do sistema.</p>
+        </div>
+        <div class="col-md-4 text-end">
+            <button class="btn btn-success" data-app-event="click" data-app-action="exportLogs" title="Exportar como CSV">
+                <i class="bi bi-download me-1"></i>Exportar CSV
+            </button>
+        </div>
+    </div>
+
+    <!-- Filtros -->
+    <div class="card shadow-sm mb-4 app-filter-card">
+        <div class="card-header fw-semibold"><i class="bi bi-funnel me-2"></i>Filtros</div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-xl-3 col-md-6">
+                    <label class="form-label fw-semibold">Usuário</label>
+                    <input type="text" id="filterUsername" class="form-control" 
+                           placeholder="Nome ou parcial..." autocomplete="off">
+                </div>
+
+                <div class="col-xl-3 col-md-6">
+                    <label class="form-label fw-semibold">Tipo de Evento</label>
+                    <select id="filterEventType" class="form-select">
+                        <option value="">— Todos —</option>
+                        <option value="AUTH">Autenticação</option>
+                        <option value="CREATE">Criação</option>
+                        <option value="READ">Leitura</option>
+                        <option value="UPDATE">Atualização</option>
+                        <option value="DELETE">Exclusão</option>
+                        <option value="ERROR">Erro</option>
+                        <option value="EXPORT">Exportação</option>
+                        <option value="CONFIG">Configuração</option>
+                    </select>
+                </div>
+
+                <div class="col-xl-2 col-md-6">
+                    <label class="form-label fw-semibold">Status</label>
+                    <select id="filterStatus" class="form-select">
+                        <option value="">— Todos —</option>
+                        <option value="success">Sucesso</option>
+                        <option value="failure">Falha</option>
+                        <option value="warning">Aviso</option>
+                    </select>
+                </div>
+
+                <div class="col-xl-2 col-md-6">
+                    <label class="form-label fw-semibold">Registros</label>
+                    <select id="filterLimit" class="form-select">
+                        <option value="50">50</option>
+                        <option value="100" selected>100</option>
+                        <option value="200">200</option>
+                        <option value="500">500</option>
+                    </select>
+                </div>
+
+                <div class="col-xl-2 col-md-12 d-flex align-items-end">
+                    <button class="btn btn-primary w-100" data-app-event="click" data-app-action="loadLogs">
+                        <i class="bi bi-search me-1"></i>Buscar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Estatísticas Rápidas -->
+    <div class="row mb-4" id="statsRow" hidden>
+        <div class="col-md-3">
+            <div class="card bg-light">
+                <div class="card-body text-center">
+                    <h6 class="card-title text-muted">Total de Eventos</h6>
+                    <h3 id="statTotal">0</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-danger bg-opacity-10">
+                <div class="card-body text-center">
+                    <h6 class="card-title text-muted">Erros</h6>
+                    <h3 id="statErrors" class="text-danger">0</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card bg-info bg-opacity-10">
+                <div class="card-body">
+                    <h6 class="card-title text-muted">Usuários Ativos</h6>
+                    <div id="statUsers"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabela de Logs -->
+    <div class="card shadow-sm">
+        <div class="card-header fw-semibold"><i class="bi bi-table me-2"></i>Registros de Auditoria</div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0 app-cards-table" id="logsTable">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="table-col-w-160">Data/Hora</th>
+                            <th class="table-col-w-120">Usuário</th>
+                            <th class="table-col-w-100">Tipo</th>
+                            <th class="table-col-w-100">Recurso</th>
+                            <th>Ação</th>
+                            <th class="table-col-w-80">Status</th>
+                            <th class="table-col-w-50">Detalhe</th>
+                        </tr>
+                    </thead>
+                    <tbody id="logsBody">
+                        <tr>
+                            <td colspan="7">
+                                <div class="app-empty-state">
+                                    <div class="app-empty-icon"><i class="bi bi-hourglass-split"></i></div>
+                                    <div>
+                                        <div class="app-empty-title">Carregando logs</div>
+                                        <div class="app-empty-detail">Aguarde a consulta dos eventos recentes.</div>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Paginação -->
+            <div class="d-flex justify-content-between align-items-center p-3 border-top" id="pagination">
+                <small class="text-muted" id="paginationInfo"></small>
+                <div>
+                    <button class="btn btn-sm btn-outline-secondary" data-app-event="click" data-app-action="previousPage" id="btnPrev">
+                        <i class="bi bi-chevron-left me-1"></i>Anterior
+                    </button>
+                    <button class="btn btn-sm btn-outline-secondary ms-2" data-app-event="click" data-app-action="nextPage" id="btnNext">
+                        Próximo<i class="bi bi-chevron-right ms-1"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de Detalhes -->
+<div class="modal fade" id="detailsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-card-text me-2"></i>Detalhes do Evento</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="detailsBody">
+                <!-- Preenchido por JavaScript -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/pages/logs.js') }}?v={{ static_asset_version('js/pages/logs.js') }}"></script>
+{% endblock %}

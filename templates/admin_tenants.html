@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block title %}Provisionamento de Tenants{% endblock %}
+{% block content %}
+<div class="container py-4">
+    <h1 class="h3 mb-3">Nova empresa</h1>
+    <p class="text-muted">Cadastre a empresa e o dominio. O agente cria a instancia isolada, grava a empresa, o logo e o usuario admin automaticamente.</p>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <form method="post" enctype="multipart/form-data" class="card card-body mb-4">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <h2 class="h5 mb-3">Empresa</h2>
+        <div class="row g-3">
+            <div class="col-md-8">
+                <label class="form-label" for="empresa_nome">Nome da empresa</label>
+                <input class="form-control" id="empresa_nome" name="empresa_nome" required maxlength="120">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="empresa_cnpj">CNPJ</label>
+                <input class="form-control" id="empresa_cnpj" name="empresa_cnpj" maxlength="20">
+            </div>
+            <div class="col-md-8">
+                <label class="form-label" for="empresa_endereco">Endereco</label>
+                <input class="form-control" id="empresa_endereco" name="empresa_endereco" maxlength="160">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="empresa_cep">CEP</label>
+                <input class="form-control" id="empresa_cep" name="empresa_cep" maxlength="12">
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="empresa_cidade">Cidade</label>
+                <input class="form-control" id="empresa_cidade" name="empresa_cidade" maxlength="80">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label" for="empresa_estado">UF</label>
+                <input class="form-control" id="empresa_estado" name="empresa_estado" maxlength="2">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="empresa_telefone">Telefone</label>
+                <input class="form-control" id="empresa_telefone" name="empresa_telefone" maxlength="20">
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="empresa_email">E-mail</label>
+                <input class="form-control" id="empresa_email" name="empresa_email" type="email" maxlength="120">
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="logo">Logo</label>
+                <input class="form-control" id="logo" name="logo" type="file" accept=".png,.jpg,.jpeg,.gif,.webp">
+                <div class="form-text">PNG, JPG, GIF ou WEBP, ate 2 MB.</div>
+            </div>
+        </div>
+
+        <hr class="my-4">
+
+        <h2 class="h5 mb-3">Instancia e acesso</h2>
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label" for="tenant">Identificador (opcional)</label>
+                <input class="form-control" id="tenant" name="tenant" pattern="[a-z0-9][a-z0-9-]*">
+                <div class="form-text">Em branco gera a partir do nome da empresa.</div>
+            </div>
+            <div class="col-md-5">
+                <label class="form-label" for="domain">Dominio</label>
+                <input class="form-control" id="domain" name="domain" type="text" required>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="port">Porta local (opcional)</label>
+                <input class="form-control" id="port" name="port" type="number" min="1024" max="65535">
+                <div class="form-text">Em branco escolhe uma porta livre.</div>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="admin_password">Senha inicial do admin</label>
+                <input class="form-control" id="admin_password" name="admin_password" type="password" required minlength="8">
+                <div class="form-text">Usuario admin fixo. Minimo 8 caracteres, com letra e numero.</div>
+            </div>
+            <div class="col-12">
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="usar_redis" name="usar_redis" value="1">
+                    <label class="form-check-label" for="usar_redis">Usar Redis para cache e rate limit</label>
+                    <div class="form-text">Requer Redis ativo e configurado no provisionador. Sem esta opcao, o tenant usa rate limit em memoria.</div>
+                </div>
+            </div>
+            <div class="col-12">
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="emitir_https" name="emitir_https" value="1" checked>
+                    <label class="form-check-label" for="emitir_https">Emitir HTTPS com Certbot</label>
+                    <div class="form-text">Desmarque se o DNS do dominio ainda nao aponta para este servidor.</div>
+                </div>
+            </div>
+            <div class="col-12">
+                <button type="submit" class="btn btn-primary">Criar empresa</button>
+            </div>
+        </div>
+    </form>
+
+    <div class="table-responsive">
+        <table class="table table-striped align-middle">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Empresa</th>
+                    <th>Tenant</th>
+                    <th>Dominio</th>
+                    <th>Porta</th>
+                    <th>Redis</th>
+                    <th>Status</th>
+                    <th>Criado em</th>
+                    <th>Mensagem</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in requests %}
+                <tr>
+                    <td>{{ item.id }}</td>
+                    <td>{{ item.empresa_nome or item.tenant }}</td>
+                    <td>{{ item.tenant }}</td>
+                    <td>{{ item.domain }}</td>
+                    <td>{{ item.port }}</td>
+                    <td>{{ "Sim" if item.usar_redis else "Nao" }}</td>
+                    <td>{{ item.status }}</td>
+                    <td>{{ item.created_at }}</td>
+                    <td>{{ item.message }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="9" class="text-center text-muted">Nenhuma solicitacao.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

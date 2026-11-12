@@ -1,0 +1,78 @@
+{% extends "layout.html" %}
+{% block page_title %}Saúde (mobile){% endblock %}
+{% block page_heading %}Saúde rápida{% endblock %}
+
+{% block content_inner %}
+<div class="container-fluid px-2 mobile-shell-480">
+    <p class="text-muted small">Visão compacta para o celular do admin.</p>
+
+    <div class="card shadow-sm mb-3">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center">
+                <span class="fw-semibold">Status geral</span>
+                <span class="badge {% if health.status == 'ok' %}text-bg-success{% else %}text-bg-warning{% endif %}">
+                    {{ health.status }}
+                </span>
+            </div>
+            <div class="small text-muted mt-1">{{ health.timestamp }}</div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm mb-3">
+        <div class="card-header fw-semibold py-2">Banco</div>
+        <div class="card-body py-2">
+            {% set db = health.services.database %}
+            <div class="fw-bold {% if db.ok %}text-success{% else %}text-danger{% endif %}">
+                {{ 'OK' if db.ok else 'Falha' }}
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm mb-3">
+        <div class="card-header fw-semibold py-2">Backup</div>
+        <div class="card-body py-2">
+            {% if operations.backups.latest %}
+            <div class="small">{{ operations.backups.latest.filename }}</div>
+            <div class="small text-muted">
+                Idade: {{ operations.backups.age_hours if operations.backups.age_hours is not none else '—' }}h
+                {% if operations.backups.stale %}<span class="badge text-bg-warning ms-1">antigo</span>{% endif %}
+            </div>
+            {% else %}
+            <div class="text-warning small">Nenhum backup encontrado.</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card shadow-sm mb-3">
+        <div class="card-header fw-semibold py-2">Jobs</div>
+        <div class="card-body py-2">
+            <div class="small">Worker: <strong>{{ 'online' if jobs.worker_alive else 'parado' }}</strong></div>
+            <div class="small">Pendentes: {{ jobs.counts.pending or 0 }}</div>
+            <div class="small {% if (jobs.counts.failed or 0) > 0 %}text-danger fw-bold{% endif %}">
+                Falhas em aberto: {{ jobs.counts.failed or 0 }}
+            </div>
+            <div class="small text-muted">Falhas históricas: {{ jobs.counts.get('failed_history', 'Não registrado') }}</div>
+            <div class="small text-muted mt-2">O histórico inclui falhas em aberto e ocorrências encerradas. Encerrar uma ocorrência não confirma a execução do job.</div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm mb-3">
+        <div class="card-header fw-semibold py-2">Alertas</div>
+        <div class="card-body py-2">
+            <div class="fs-4 fw-bold">{{ health.alerts|length }}</div>
+            {% if health.alerts %}
+            <ul class="small mb-0 ps-3">
+                {% for a in health.alerts[:5] %}
+                <li>{{ a if a is string else (a.message or a.titulo or a) }}</li>
+                {% endfor %}
+            </ul>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="d-grid gap-2">
+        <a class="btn btn-outline-primary" href="{{ url_for('system_health_page') }}">Painel completo</a>
+        <a class="btn btn-outline-secondary" href="/api/v1/system/operations-summary">JSON ops-summary</a>
+    </div>
+</div>
+{% endblock %}

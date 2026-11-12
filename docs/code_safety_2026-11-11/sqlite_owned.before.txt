@@ -1,0 +1,5 @@
+Trecho original de tests/_sqlite_safety.py antes da otimização equivalente.
+
+    def _owned(self, path):
+        with self.lock:
+            return path in self.files or any(path.is_relative_to(root) for root in self.roots)

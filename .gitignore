@@ -1,0 +1,116 @@
+# ============================================================
+# DG Folha Ponto — .gitignore (2026-11-12)
+#
+# NADA SEGREDO / NADA OPERACIONAL VAI PARA O REPOSITÓRIO.
+# Revisar antes de qualquer primeiro push.
+# ============================================================
+
+# ---- Segredos, chaves e credenciais ----
+.env
+.env.*
+*.pem
+*.key
+*.crt
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.asc
+secrets/
+secrets*/
+ssh_keys/
+
+# ---- Config operacional (contém chave real em [server]) ----
+# Um modelo público está em config.example.ini
+config.ini
+config.local.ini
+config.*.ini
+!config.example.ini
+
+# ---- Bancos, backups, WAL (dados pessoais!) ----
+dados/
+**/*.db
+**/*.db-wal
+**/*.db-shm
+**/*.db.bak
+**/*.db.enc
+**/*.db.enc.manifest.json
+**/*.sqlite
+**/*.sqlite3
+*.dmp
+
+# ---- Chaves de app Android/Runtime e catálogos publicados ----
+runtime/
+
+# ---- App legado fora do escopo deste repo (continha bancos reais) ----
+folha_pagamento_app/
+
+# ---- Backups internos de sessão/código (ruído e cópia) ----
+.opencode/safety/
+
+# ---- Dependências e ambientes ----
+.venv/
+venv/
+ENV/
+.opencode/node_modules/
+node_modules/
+
+# ---- Logs, temporários e caches ----
+logs/
+log/
+*.log
+tmp/
+temp/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+*.whl
+
+# ---- Cobertura e artefatos de medição (artefatos vão em docs/, não se versiona data files) ----
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+
+# ---- Credenciais Android (local.properties pode conter senhas de keystore) ----
+**/local.properties
+android/*/app/build/
+android/*/.gradle/
+android/*/build/
+
+# ---- Toolchains e builds locais (716 MB vendorizado + 192 MB Android build) ----
+tools/
+dist/
+local_server.log
+local_server.pid
+*.pid
+
+# ---- Caches/artefatos ----
+.pytest_cache/
+.ruff_cache/
+__pycache__/
+.coverage
+coverage.xml
+
+# ---- Documentos de pessoas (PDFs operacionais/pessoais) ----
+documentação/
+
+# ---- Editores e SO ----
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# ---- Migrados/efêmeros de aplicativo ----
+*.sqlite-journal
+*.db.journal

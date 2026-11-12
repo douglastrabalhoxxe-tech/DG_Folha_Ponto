@@ -1,0 +1,21 @@
+[Unit]
+Description=Folha Ponto - agente privilegiado de provisionamento de tenants
+After=network.target
+Wants=network.target
+
+[Service]
+Type=simple
+User=root
+Group=root
+WorkingDirectory=/opt/folha-ponto
+EnvironmentFile=/etc/folha-ponto/provisioner.env
+ExecStart=/opt/folha-ponto/.venv/bin/python /opt/folha-ponto/deploy/oracle/provision-agent.py
+Restart=always
+RestartSec=5
+PrivateTmp=true
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=folha-ponto-provisioner
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,55 @@
+"""Destinos sintéticos inclusive para imports e testes legados sem fixture de DB.
+
+Não acelera hashes, não desliga integridade e não compartilha bases entre testes.
+Cada teste continua responsável por set_db_path_for_testing + init_db.
+"""
+
+import os
+import tempfile
+from pathlib import Path
+
+import pytest
+
+# Precisa anteceder a coleta: database.py resolve caminhos durante o import.
+_sandbox = tempfile.TemporaryDirectory(prefix="folha-pytest-")
+_root = Path(_sandbox.name)
+for _name, _value in {
+    "FOLHA_PONTO_DB": str(_root / "bootstrap.db"),
+    "FOLHA_PONTO_BACKUP_DIR": str(_root / "backup"),
+    "FOLHA_PONTO_ALLOWED_PATH_ROOTS": tempfile.gettempdir(),
+    "FOLHA_PONTO_FIELD_KEY": "synthetic-pytest-field-key-2026",
+    "FOLHA_PONTO_SECRET": "synthetic-pytest-session-secret-2026",
+    "FOLHA_PONTO_AUDIT_KEY": "synthetic-pytest-audit-key-32-characters",
+    "FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD": "TempTest-2026-A9!",
+    "FOLHA_PONTO_DISABLE_REDIS": "1",
+    "FOLHA_PONTO_DOCUMENTACAO_DIR": str(_root / "documentacao"),
+    "FOLHA_PONTO_TABLET_DATA_KEY_FILE": str(_root / "tablet.keys.json"),
+    "FOLHA_PONTO_SIGNATURE_PHOTO_KEY_FILE": str(_root / "signature.keys.json"),
+    "FOLHA_PONTO_SIGNATURE_PHOTO_DIR": str(_root / "signatures"),
+    "FOLHA_PONTO_BRANDING_DIR": str(_root / "branding"),
+}.items():
+    os.environ[_name] = _value
+
+
+@pytest.fixture(autouse=True)
+def caminhos_sinteticos(tmp_path, monkeypatch):
+    """Isola os destinos com constantes históricas, sem substituir operações."""
+    import app
+    import modelos.funcionarios_model as funcionarios
+    import nucleo.database as database
+    import nucleo.field_crypto as field_crypto
+    import rotas.config_rotas as config
+    import servicos.tablet_piloto_service as tablet
+
+    cfg = tmp_path / "config.ini"
+    cfg.write_text("[server]\nsecret_key=synthetic-test-config-secret\n", encoding="utf-8")
+    monkeypatch.setattr(app, "_CONFIG_PATH", str(cfg))
+    monkeypatch.setattr(database, "_CONFIG_PATH", str(cfg))
+    monkeypatch.setattr(field_crypto, "_CONFIG_PATH", str(cfg))
+    monkeypatch.setattr(config, "CONFIG_PATH", cfg)
+    monkeypatch.setattr(funcionarios, "BASE_DIR", tmp_path)
+    monkeypatch.setattr(funcionarios, "FUNCIONARIO_FOTO_DIR", tmp_path / "fotos")
+    monkeypatch.setattr(tablet, "BIOMETRIA_DIR", tmp_path / "biometria")
+    monkeypatch.setenv("FOLHA_PONTO_DOCUMENTACAO_DIR", str(tmp_path / "documentacao"))
+    monkeypatch.setenv("FOLHA_PONTO_BACKUP_DIR", str(tmp_path / "backup"))
+    monkeypatch.setenv("FOLHA_PONTO_BRANDING_DIR", str(tmp_path / "branding"))

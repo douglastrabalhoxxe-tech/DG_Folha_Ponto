@@ -1,0 +1,57 @@
+{% set analytics_area = analytics_area_ativa|default('operacional') %}
+<nav class="app-section-nav app-section-nav--6" aria-label="Áreas do Analytics">
+    <a
+        class="app-section-nav-button {% if analytics_area == 'resumo' %}active{% endif %}"
+        href="{{ url_for('analytics_resumo_sistema') }}?mes={{ mes_selecionado }}&ano={{ ano_selecionado }}"
+        {% if analytics_area == 'resumo' %}aria-current="page"{% endif %}
+    >
+        <i class="bi bi-grid-1x2-fill"></i>
+        <span class="app-section-nav-label">Resumo</span>
+        <span class="app-section-nav-hint">Visão comercial e executiva</span>
+    </a>
+    <a
+        class="app-section-nav-button {% if analytics_area == 'operacional' %}active{% endif %}"
+        href="{{ url_for('analytics_operacional') }}?mes={{ mes_selecionado }}&ano={{ ano_selecionado }}"
+        {% if analytics_area == 'operacional' %}aria-current="page"{% endif %}
+    >
+        <i class="bi bi-clock-history"></i>
+        <span class="app-section-nav-label">Operacional</span>
+        <span class="app-section-nav-hint">Presença, turnos e rotina</span>
+    </a>
+    <a
+        class="app-section-nav-button {% if analytics_area == 'pessoas' %}active{% endif %}"
+        href="{{ url_for('analytics_rh') }}?mes={{ mes_selecionado }}&ano={{ ano_selecionado }}"
+        {% if analytics_area == 'pessoas' %}aria-current="page"{% endif %}
+    >
+        <i class="bi bi-people-fill"></i>
+        <span class="app-section-nav-label">Pessoas</span>
+        <span class="app-section-nav-hint">Assiduidade e disciplina</span>
+    </a>
+    <a
+        class="app-section-nav-button {% if analytics_area == 'financeiro' %}active{% endif %}"
+        href="{{ url_for('analytics_financeiro') }}?mes={{ mes_selecionado }}&ano={{ ano_selecionado }}"
+        {% if analytics_area == 'financeiro' %}aria-current="page"{% endif %}
+    >
+        <i class="bi bi-cash-coin"></i>
+        <span class="app-section-nav-label">Financeiro</span>
+        <span class="app-section-nav-hint">Custos, vales e impacto</span>
+    </a>
+    <a
+        class="app-section-nav-button {% if analytics_area == 'executivo' %}active{% endif %}"
+        href="{{ url_for('analytics_executivo') }}?mes={{ mes_selecionado }}&ano={{ ano_selecionado }}"
+        {% if analytics_area == 'executivo' %}aria-current="page"{% endif %}
+    >
+        <i class="bi bi-bar-chart-fill"></i>
+        <span class="app-section-nav-label">Executivo</span>
+        <span class="app-section-nav-hint">Risco, forecast e metas</span>
+    </a>
+    <a
+        class="app-section-nav-button {% if analytics_area == 'gestao' %}active{% endif %}"
+        href="{{ url_for('analytics_gestao') }}?mes={{ mes_selecionado }}&ano={{ ano_selecionado }}"
+        {% if analytics_area == 'gestao' %}aria-current="page"{% endif %}
+    >
+        <i class="bi bi-diagram-3-fill"></i>
+        <span class="app-section-nav-label">Gestão</span>
+        <span class="app-section-nav-hint">Dossiês, contratos e ajustes</span>
+    </a>
+</nav>

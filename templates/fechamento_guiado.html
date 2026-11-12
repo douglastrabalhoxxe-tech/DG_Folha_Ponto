@@ -1,0 +1,229 @@
+{% extends "layout.html" %}
+{% block page_title %}Fechamento Mensal{% endblock %}
+{% block page_heading %}Fechamento Mensal{% endblock %}
+
+{% block content_inner %}
+{% set menu_grupo = 'fechamento' %}
+{% set menu_ativo = 'fechamento' %}
+{% include '_menu_modulos.html' %}
+
+{% set periodo = fechamento.periodo %}
+{% set dados = fechamento.fechamento %}
+<div class="analytics-page">
+    <section class="card analytics-hero shadow-sm border-0">
+        <div class="card-body">
+            <div class="row g-3 align-items-center">
+                <div class="col-lg-8">
+                    <span class="analytics-eyebrow">Fechamento mensal</span>
+                    <h2 class="analytics-hero-title">Checklist de fechamento {{ periodo.label }}</h2>
+                    <p class="analytics-hero-subtitle">Conferência única de ponto, justificativas, contingências, assinaturas, vales, pacote mensal e backup antes de encerrar o mês.</p>
+                </div>
+                <div class="col-lg-4">
+                    <div class="analytics-mini-stat">
+                        <div class="analytics-mini-stat-label">Status do mês</div>
+                        <div class="analytics-mini-stat-value" id="fechamento-status">{{ dados.status }}</div>
+                        <div class="analytics-kpi-meta" id="fechamento-bloqueios">{{ fechamento.bloqueios|length }} bloqueio(s) crítico(s)</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="app-section-switcher" data-section-switcher data-default-section="conferencia" data-hash-prefix="fechamento-">
+        <nav class="app-section-nav app-section-nav--4" aria-label="Etapas do fechamento mensal">
+            <button type="button" class="app-section-nav-button" data-section-target="resumo" aria-pressed="false">
+                <i class="bi bi-calendar3" aria-hidden="true"></i>
+                <span class="app-section-nav-label">Visão geral</span>
+                <span class="app-section-nav-hint">Período, responsável e status</span>
+            </button>
+            <button type="button" class="app-section-nav-button active" data-section-target="conferencia" aria-pressed="true">
+                <i class="bi bi-ui-checks-grid" aria-hidden="true"></i>
+                <span class="app-section-nav-label">Conferência</span>
+                <span class="app-section-nav-hint">Checklist e ações de encerramento</span>
+            </button>
+            <button type="button" class="app-section-nav-button" data-section-target="pendencias" aria-pressed="false">
+                <i class="bi bi-inboxes-fill" aria-hidden="true"></i>
+                <span class="app-section-nav-label">Pendências</span>
+                <span class="app-section-nav-hint">Ponto, assinaturas e contestações</span>
+            </button>
+            <button type="button" class="app-section-nav-button" data-section-target="historico" aria-pressed="false">
+                <i class="bi bi-clock-history" aria-hidden="true"></i>
+                <span class="app-section-nav-label">Histórico</span>
+                <span class="app-section-nav-hint">Reaberturas e responsáveis</span>
+            </button>
+        </nav>
+
+    <div data-section-panel="resumo" hidden>
+    <section class="card">
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <h5 class="mb-0">Período</h5>
+            <div class="d-flex gap-2">
+                <select id="fechamento-mes" class="form-select form-select-sm">
+                    {% for mes in range(1, 13) %}
+                    <option value="{{ mes }}" {% if mes == periodo.mes %}selected{% endif %}>{{ "%02d"|format(mes) }}</option>
+                    {% endfor %}
+                </select>
+                <input id="fechamento-ano" class="form-control form-control-sm" type="number" min="2020" max="2100" value="{{ periodo.ano }}">
+                <button class="btn btn-sm btn-outline-primary" type="button" data-app-event="click" data-app-action="trocarPeriodo">
+                    <i class="bi bi-arrow-repeat me-1"></i>Atualizar
+                </button>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="row g-3" id="fechamento-resumo">
+                <div class="col-md-4">
+                    <div class="border rounded p-3 h-100">
+                        <div class="small text-muted">Pode finalizar</div>
+                        <div class="h4 mb-0" id="fechamento-pode-finalizar">{{ 'sim' if fechamento.pode_finalizar else 'não' }}</div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="border rounded p-3 h-100">
+                        <div class="small text-muted">Fechado por</div>
+                        <div class="fw-semibold" id="fechamento-fechado-por">{{ dados.fechado_por or '-' }}</div>
+                        <div class="small text-muted" id="fechamento-fechado-em">{{ dados.fechado_em or '' }}</div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="border rounded p-3 h-100">
+                        <div class="small text-muted">Observação</div>
+                        <div id="fechamento-observacao">{{ dados.observacao or '-' }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    </div>
+
+    <div data-section-panel="conferencia">
+    <section class="card">
+        <div class="card-header"><h5 class="mb-0">Etapas de conferência</h5></div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>Etapa</th>
+                            <th>Situação</th>
+                            <th>Conferência</th>
+                            <th>Ação</th>
+                        </tr>
+                    </thead>
+                    <tbody id="fechamento-etapas-body">
+                        {% for etapa in fechamento.etapas %}
+                        <tr data-etapa="{{ etapa.key }}">
+                            <td>
+                                <div class="fw-semibold">{{ etapa.titulo }}</div>
+                                <div class="small text-muted">{{ etapa.categoria }}{% if etapa.critica %} · crítica{% endif %}</div>
+                                <div class="small">{{ etapa.detalhe }}</div>
+                            </td>
+                            <td>
+                                <span class="badge text-bg-{{ 'success' if etapa.status == 'ok' or etapa.status == 'conferido' else ('warning' if etapa.status == 'aviso' else 'danger') }}">{{ etapa.status }}</span>
+                                <div class="small text-muted">Detectado: {{ etapa.status_detectado }}</div>
+                            </td>
+                            <td>
+                                <div class="d-flex gap-2">
+                                    <select class="form-select form-select-sm js-step-status">
+                                        <option value="pendente" {% if etapa.status_manual == 'pendente' %}selected{% endif %}>Pendente</option>
+                                        <option value="conferido" {% if etapa.status_manual == 'conferido' %}selected{% endif %}>Conferido</option>
+                                        <option value="dispensado" {% if etapa.status_manual == 'dispensado' %}selected{% endif %}>Dispensado</option>
+                                    </select>
+                                    <button class="btn btn-sm btn-outline-primary js-save-step" type="button" title="Salvar etapa">
+                                        <i class="bi bi-check2"></i>
+                                    </button>
+                                </div>
+                                {% if etapa.comentario %}<div class="small text-muted mt-1">{{ etapa.comentario }}</div>{% endif %}
+                            </td>
+                            <td>
+                                <a class="btn btn-sm btn-outline-secondary" href="{{ etapa.acao_href }}?mes={{ periodo.mes }}&ano={{ periodo.ano }}">
+                                    <i class="bi bi-box-arrow-up-right"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="d-flex flex-wrap gap-2 justify-content-end mt-3">
+                <a class="btn btn-outline-secondary" href="/api/v1/relatorios/fechamentos/pacote?mes={{ periodo.mes }}&ano={{ periodo.ano }}" target="_blank" rel="noopener">
+                    <i class="bi bi-file-earmark-zip me-1"></i>Baixar pacote mensal
+                </a>
+                <a class="btn btn-outline-primary" id="btn-export-contabil" href="/api/v1/relatorios/fechamentos/exportacao-contabil?mes={{ periodo.mes }}&ano={{ periodo.ano }}">
+                    <i class="bi bi-file-earmark-excel me-1"></i>Export contábil
+                </a>
+                <button class="btn btn-outline-warning" type="button" data-app-event="click" data-app-action="reabrirFechamento">
+                    <i class="bi bi-unlock me-1"></i>Reabrir
+                </button>
+                <button class="btn btn-success" type="button" data-app-event="click" data-app-action="finalizarFechamento">
+                    <i class="bi bi-check-circle me-1"></i>Finalizar fechamento
+                </button>
+            </div>
+            <div id="fechamento-feedback" class="small mt-3"></div>
+        </div>
+    </section>
+    </div>
+
+    <div data-section-panel="pendencias" hidden>
+    <section class="card mt-3">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">Filas do mês a fechar</h5>
+            <span class="small text-muted" id="fechamento-lock-badge">
+                {% if fechamento.mes_bloqueado_edicao %}Edição de ponto/vales bloqueada{% else %}Edição liberada{% endif %}
+            </span>
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-lg-4">
+                    <h6 class="text-danger">Ponto incompleto</h6>
+                    <div class="list-group list-group-flush small" id="cockpit-ponto">
+                        <div class="list-group-item text-muted">Carregando...</div>
+                    </div>
+                </div>
+                <div class="col-lg-4">
+                    <h6 class="text-warning">Assinaturas pendentes</h6>
+                    <div class="list-group list-group-flush small" id="cockpit-assinaturas">
+                        <div class="list-group-item text-muted">Carregando...</div>
+                    </div>
+                </div>
+                <div class="col-lg-4">
+                    <h6 class="text-primary">Contestações do espelho</h6>
+                    <div class="list-group list-group-flush small" id="cockpit-contestacoes">
+                        <div class="list-group-item text-muted">Carregando...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    </div>
+
+    <div data-section-panel="historico" hidden>
+    <section class="card mt-3">
+        <div class="card-header"><h5 class="mb-0">Histórico de reaberturas</h5></div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-sm mb-0">
+                    <thead>
+                        <tr>
+                            <th>Quando</th>
+                            <th>Por</th>
+                            <th>Status anterior</th>
+                            <th>Motivo</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historico-reaberturas-body">
+                        <tr><td colspan="4" class="text-muted text-center py-3">Sem reaberturas</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+    </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<div hidden id="js-context-fechamento_guiado-1" data-values="[{{ (fechamento|tojson)|forceescape }}]"></div>
+<script src="{{ url_for('static', filename='js/pages/fechamento_guiado__context1.js') }}?v={{ static_asset_version('js/pages/fechamento_guiado__context1.js') }}"></script>
+{% endblock %}

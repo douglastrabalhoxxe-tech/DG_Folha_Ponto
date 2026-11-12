@@ -1,0 +1,242 @@
+{% extends "layout.html" %}
+{% block page_title %}Analytics Financeiro{% endblock %}
+{% block page_heading %}Analytics Financeiro{% endblock %}
+
+{% block content_inner %}
+<div class="analytics-page">
+    <section class="card analytics-hero shadow-sm border-0">
+        <div class="card-body">
+            <span class="analytics-eyebrow">Custos operacionais</span>
+            <h2 class="analytics-hero-title">Horas extras, vales e impacto financeiro</h2>
+            <p class="analytics-hero-subtitle">
+                Painel consolidado para acompanhar custo de horas extras remuneradas, uso de vales e composição financeira do período.
+            </p>
+        </div>
+    </section>
+
+    {% include "analytics/_menu_areas.html" %}
+    {% include "analytics/_filtros_avancados.html" %}
+
+    <section class="row g-3">
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card analytics-kpi-card kpi-card border-left-success">
+                <div class="card-body">
+                    <div class="card-title text-muted mb-0">Horas Extras</div>
+                    <div class="analytics-kpi-value">{{ dados.horas_extras.total }}h</div>
+                    <div class="analytics-kpi-meta">Somente horas extras remuneradas de funcionários mensalistas</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card analytics-kpi-card kpi-card border-left-danger">
+                <div class="card-body">
+                    <div class="card-title text-muted mb-0">Custo de HE</div>
+                    <div class="analytics-kpi-value">R$ {{ "%.0f"|format(dados.horas_extras.custo_estimado) }}</div>
+                    <div class="analytics-kpi-meta">Calculado com adicional de 50% e 100% para mensalistas</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card analytics-kpi-card kpi-card border-left-info">
+                <div class="card-body">
+                    <div class="card-title text-muted mb-0">Vales Utilizados</div>
+                    <div class="analytics-kpi-value">R$ {{ "%.0f"|format(dados.vales.utilizado) }}</div>
+                    <div class="analytics-kpi-meta">Consumo efetivo no período</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card analytics-kpi-card kpi-card border-left-warning">
+                <div class="card-body">
+                    <div class="card-title text-muted mb-0">Saldo de Vales</div>
+                    <div class="analytics-kpi-value">R$ {{ "%.0f"|format(dados.vales.saldo) }}</div>
+                    <div class="analytics-kpi-meta">Disponível após utilização</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="card">
+        <div class="card-header">
+            <h5 class="mb-0">Projeção de pagamento para {{ dados.projecao_pagamento.periodo_projetado_label }}</h5>
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-12 col-md-3">
+                    <div class="analytics-mini-stat">
+                        <div class="analytics-mini-stat-label">Folha bruta projetada</div>
+                        <div class="analytics-mini-stat-value">R$ {{ "%.2f"|format(dados.projecao_pagamento.total_bruto_projetado) }}</div>
+                    </div>
+                </div>
+                <div class="col-12 col-md-3">
+                    <div class="analytics-mini-stat">
+                        <div class="analytics-mini-stat-label">Vales projetados</div>
+                        <div class="analytics-mini-stat-value">R$ {{ "%.2f"|format(dados.projecao_pagamento.total_vales_projetado) }}</div>
+                    </div>
+                </div>
+                <div class="col-12 col-md-3">
+                    <div class="analytics-mini-stat">
+                        <div class="analytics-mini-stat-label">Folha líquida projetada</div>
+                        <div class="analytics-mini-stat-value">R$ {{ "%.2f"|format(dados.projecao_pagamento.total_liquido_projetado) }}</div>
+                    </div>
+                </div>
+                <div class="col-12 col-md-3">
+                    <div class="analytics-mini-stat">
+                        <div class="analytics-mini-stat-label">Base histórica</div>
+                        <div class="analytics-mini-stat-value">{{ dados.projecao_pagamento.meses_historico_medio }}</div>
+                        <div class="analytics-kpi-meta">mês(es) em média por funcionário</div>
+                    </div>
+                </div>
+            </div>
+
+            {% if dados.projecao_pagamento.top_funcionarios %}
+            <div class="table-responsive mt-3">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Funcionário</th>
+                            <th class="text-end">Horas projetadas</th>
+                            <th class="text-end">Bruto</th>
+                            <th class="text-end">Líquido</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in dados.projecao_pagamento.top_funcionarios[:3] %}
+                        <tr>
+                            <td>{{ item.nome }}</td>
+                            <td class="text-end">{{ "%.2f"|format(item.horas_projetadas) }}h</td>
+                            <td class="text-end">R$ {{ "%.2f"|format(item.valor_bruto_projetado) }}</td>
+                            <td class="text-end fw-semibold">R$ {{ "%.2f"|format(item.valor_liquido_projetado) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="analytics-empty-state mt-3">Ainda não há base histórica suficiente para projetar pagamentos.</div>
+            {% endif %}
+        </div>
+    </section>
+
+    <section class="row g-3">
+        <div class="col-12 col-xl-6">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0">Top 10 horas extras remuneradas por funcionário</h5>
+                </div>
+                <div class="card-body">
+                    {% if dados.horas_extras.top_funcionarios %}
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>#</th>
+                                    <th>Funcionário</th>
+                                    <th class="text-center">Horas</th>
+                                    <th class="text-end">Custo</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in dados.horas_extras.top_funcionarios %}
+                                <tr>
+                                    <td>{{ loop.index }}</td>
+                                    <td>{{ item.nome }}</td>
+                                    <td class="text-center"><span class="badge bg-warning">{{ item.horas }}h</span></td>
+                                    <td class="text-end">R$ {{ "%.0f"|format(item.custo_estimado) }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="analytics-empty-state">Nenhuma hora extra remunerada consolidada para o período atual.</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-xl-6">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0">Custo por setor</h5>
+                </div>
+                <div class="card-body">
+                    <div class="analytics-chart-wrap">
+                        <canvas id="chartHEDept"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="card">
+        <div class="card-header">
+            <h5 class="mb-0">Resumo de vales</h5>
+        </div>
+        <div class="card-body">
+            {% set base_vales = dados.vales.concedido if dados.vales.concedido > 0 else 1 %}
+            <div class="row g-3">
+                <div class="col-12 col-md-4">
+                    <div class="analytics-mini-stat">
+                        <div class="analytics-mini-stat-label">Concedido</div>
+                        <div class="analytics-mini-stat-value">R$ {{ "%.2f"|format(dados.vales.concedido) }}</div>
+                    </div>
+                </div>
+                <div class="col-12 col-md-4">
+                    <div class="analytics-mini-stat">
+                        <div class="analytics-mini-stat-label">Utilizado</div>
+                        <div class="analytics-mini-stat-value">R$ {{ "%.2f"|format(dados.vales.utilizado) }}</div>
+                        <div class="analytics-kpi-meta">{{ "%.1f"|format(dados.vales.utilizado / base_vales * 100) }}% do total concedido</div>
+                    </div>
+                </div>
+                <div class="col-12 col-md-4">
+                    <div class="analytics-mini-stat">
+                        <div class="analytics-mini-stat-label">Saldo</div>
+                        <div class="analytics-mini-stat-value">R$ {{ "%.2f"|format(dados.vales.saldo) }}</div>
+                    </div>
+                </div>
+            </div>
+            <div class="progress mt-3 progress-h-28">
+                <div
+                    class="progress-bar"
+                    role="progressbar"
+
+                 data-progress="{{ (dados.vales.utilizado / base_vales * 100)|round(1) }}">
+                    {{ "%.1f"|format(dados.vales.utilizado / base_vales * 100) }}%
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="row g-3">
+        <div class="col-12 col-lg-6">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0">Horas extras por setor</h5>
+                </div>
+                <div class="card-body">
+                    <div class="analytics-chart-wrap analytics-chart-wrap-sm">
+                        <canvas id="chartHEDeptBar"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-lg-6">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0">Distribuição do custo</h5>
+                </div>
+                <div class="card-body">
+                    <div class="analytics-chart-wrap analytics-chart-wrap-sm">
+                        <canvas id="chartCusto"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block page_scripts %}
+<div hidden id="js-context-analytics__dashboard_financeiro-1" data-values="[{{ (dados.horas_extras.por_departamento | map(attribute='departamento') | list | tojson)|forceescape }},{{ (dados.horas_extras.por_departamento | map(attribute='horas') | list | tojson)|forceescape }},{{ (dados.horas_extras.por_departamento | map(attribute='custo_estimado') | list | tojson)|forceescape }}]"></div>
+<script src="{{ url_for('static', filename='js/pages/analytics__dashboard_financeiro__context1.js') }}?v={{ static_asset_version('js/pages/analytics__dashboard_financeiro__context1.js') }}"></script>
+{% endblock %}

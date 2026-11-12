@@ -1,0 +1,1143 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <title>Manual do Usuario - Folha Ponto</title>
+    <style>
+        @page {
+            size: A4;
+            margin: 14mm 13mm 15mm;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            color: #172033;
+            background: #ffffff;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 11.2pt;
+            line-height: 1.48;
+        }
+        h1, h2, h3, h4 { color: #0f172a; line-height: 1.18; }
+        h1 { font-size: 32pt; margin: 0 0 10mm; }
+        h2 {
+            font-size: 20pt;
+            margin: 14mm 0 5mm;
+            padding-bottom: 2.5mm;
+            border-bottom: 1px solid #d6dde8;
+        }
+        h3 { font-size: 15pt; margin: 8mm 0 3mm; }
+        h4 { font-size: 11.5pt; margin: 4mm 0 2mm; }
+        p { margin: 0 0 3.2mm; }
+        ul, ol { margin: 0 0 4mm 5mm; padding-left: 5mm; }
+        li { margin-bottom: 1.6mm; }
+        a { color: #0f5bb5; text-decoration: none; }
+        .cover {
+            min-height: 250mm;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            page-break-after: always;
+            background: linear-gradient(135deg, #f8fbff 0%, #eef5ff 52%, #ffffff 100%);
+            padding: 20mm;
+            border: 1px solid #e2e8f0;
+        }
+        .cover-kicker {
+            color: #0f5bb5;
+            font-size: 11pt;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 5mm;
+        }
+        .cover-subtitle {
+            color: #44546a;
+            font-size: 15pt;
+            max-width: 150mm;
+        }
+        .cover-meta {
+            margin-top: 18mm;
+            color: #5b6778;
+            border-left: 4px solid #0f5bb5;
+            padding-left: 5mm;
+        }
+        .page-break { page-break-after: always; }
+        .callout {
+            border-left: 4px solid #0f5bb5;
+            background: #f4f8ff;
+            padding: 4mm 5mm;
+            margin: 5mm 0;
+        }
+        .warning {
+            border-left-color: #b45309;
+            background: #fff7ed;
+        }
+        .toc-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6mm;
+        }
+        .toc h3 { margin-top: 0; font-size: 12pt; }
+        .screen-section {
+            page-break-inside: avoid;
+            margin-bottom: 10mm;
+        }
+        .screen-figure {
+            margin: 4mm 0 5mm;
+            padding: 2.5mm;
+            border: 1px solid #d7dee9;
+            background: #f8fafc;
+            page-break-inside: avoid;
+        }
+        .screen-figure img {
+            display: block;
+            width: 100%;
+            max-height: 132mm;
+            object-fit: contain;
+            background: #ffffff;
+            border: 1px solid #e5e7eb;
+        }
+        .screen-figure.screenshot-mobile {
+            width: 78mm;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        .screen-figure.screenshot-mobile img {
+            max-height: 150mm;
+        }
+        figcaption {
+            color: #64748b;
+            font-size: 9pt;
+            margin-top: 2mm;
+        }
+        .two-col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6mm;
+        }
+        .workflow {
+            page-break-inside: avoid;
+            border: 1px solid #d7dee9;
+            padding: 4mm 5mm;
+            margin-bottom: 5mm;
+            background: #fbfdff;
+        }
+        .workflow h3 { margin-top: 0; }
+        .glossary {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4mm 6mm;
+        }
+        .term {
+            border-top: 1px solid #e2e8f0;
+            padding-top: 2.5mm;
+            page-break-inside: avoid;
+        }
+        .term strong { display: block; color: #0f172a; margin-bottom: 1mm; }
+        .footer-note {
+            margin-top: 10mm;
+            color: #64748b;
+            font-size: 9.5pt;
+        }
+        @media print {
+            body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        }
+    </style>
+</head>
+<body>
+    <section class="cover">
+        <div class="cover-kicker">Manual do Usuario</div>
+        <h1>Folha Ponto</h1>
+        <p class="cover-subtitle">Guia completo para um usuario novo entender o sistema, navegar pelas telas, usar as opcoes principais e executar as rotinas de ponto, RH, financeiro, analytics, portal do funcionario e kiosque fixo.</p>
+        <div class="cover-meta">
+            <p><strong>Atualizado em:</strong> 20/07/2026 21:14</p>
+            <p><strong>Versao do sistema:</strong> 3.3.1</p>
+            <p><strong>Ambiente das imagens:</strong> modo demonstracao com dados ficticios.</p>
+            <p><strong>Publico:</strong> administradores, RH, financeiro, gestores, suporte interno, funcionarios e operadores de terminal/kiosque.</p>
+            <p><strong>APKs internos:</strong> Portal do Funcionario (TWA) e Kiosque Fixo autonomo (WebView com shell offline).</p>
+        </div>
+    </section>
+
+
+    <section class="toc page-break">
+        <h2>Sumario</h2>
+        <div class="toc-grid">
+            <div>
+                <h3>Fundamentos</h3>
+                <ol>
+                    <li><a href="#resumo">Resumo do sistema</a></li>
+                    <li><a href="#acesso">Acesso e seguranca</a></li>
+                    <li><a href="#fluxos">Fluxos de trabalho</a></li>
+                </ol>
+            </div>
+            <div>
+                <h3>Telas administrativas</h3>
+                <ol><li><a href="#dashboard">Tela Inicial</a></li><li><a href="#central_trabalho">Central de Trabalho</a></li><li><a href="#funcionarios">Funcionarios</a></li><li><a href="#perfil_funcionario">Perfil do Funcionario</a></li><li><a href="#registro_ponto">Registro de Ponto</a></li><li><a href="#upload_ponto">Upload Ponto</a></li><li><a href="#pendencias_ponto">Pendencias do Ponto</a></li><li><a href="#bater_ponto">Bater Ponto (Terminal / Kiosque)</a></li><li><a href="#ponto_facial">Ponto Facial e APKs</a></li><li><a href="#contingencia">Contingencia</a></li><li><a href="#vales">Vales</a></li><li><a href="#relatorios">Relatorios</a></li><li><a href="#fechamento">Fechamento Mensal</a></li><li><a href="#auditoria">Auditoria</a></li><li><a href="#logs">Logs do Sistema</a></li><li><a href="#usuarios">Usuarios e Permissoes</a></li><li><a href="#conta_seguranca">Seguranca da Conta</a></li><li><a href="#conta_sessoes">Minhas Sessoes Ativas</a></li><li><a href="#configuracoes">Configuracoes Gerais</a></li><li><a href="#avisos_portal">Avisos do RH</a></li><li><a href="#saude">Saude Tecnica</a></li><li><a href="#suporte">Suporte Interno</a></li></ol>
+            </div>
+            <div>
+                <h3>Analytics</h3>
+                <ol><li><a href="#analytics_principal">Analytics - Principal</a></li><li><a href="#analytics_rh">Analytics - RH</a></li><li><a href="#analytics_financeiro">Analytics - Financeiro</a></li><li><a href="#analytics_operacional">Analytics - Operacional</a></li><li><a href="#analytics_executivo">Analytics - Executivo</a></li><li><a href="#analytics_gestao">Analytics - Gestao Analytics</a></li><li><a href="#analytics_impactos">Analytics - Impactos e Dossies</a></li><li><a href="#analytics_gestao_avancada">Analytics - Gestao Avancada</a></li><li><a href="#analytics_resumo_sistema">Analytics - Resumo do Sistema</a></li><li><a href="#analytics_onboarding">Analytics - Onboarding</a></li><li><a href="#analytics_estrategico">Analytics - Estrategico</a></li></ol>
+            </div>
+            <div>
+                <h3>Portal do funcionario</h3>
+                <ol><li><a href="#funcionario_login">Portal do Funcionario - Login</a></li><li><a href="#funcionario_onboarding">Portal do Funcionario - Primeira entrada</a></li><li><a href="#funcionario_home">Portal do Funcionario - Inicio</a></li><li><a href="#funcionario_mes">Portal do Funcionario - Meu Mes</a></li><li><a href="#funcionario_espelho">Portal do Funcionario - Espelho</a></li><li><a href="#funcionario_ponto">Portal do Funcionario - Meu Ponto</a></li><li><a href="#funcionario_perfil">Portal do Funcionario - Perfil</a></li></ol>
+                <h3>Kiosque Fixo e terminal</h3>
+                <ol><li><a href="#kiosque_terminal">Kiosque Fixo - Tela de Batida</a></li><li><a href="#kiosque_admin_apk">Kiosque Fixo - Gestao no Painel (APK e dispositivos)</a></li></ol>
+            </div>
+        </div>
+    </section>
+
+
+    <section id="resumo" class="page-break">
+        <h2>Resumo do sistema</h2>
+        <p>O Folha Ponto centraliza o controle de jornada da empresa. Ele permite cadastrar funcionarios, registrar e importar ponto, tratar pendencias, controlar vales, gerar relatorios, acompanhar fechamento mensal, consultar logs, monitorar a saude tecnica e usar analytics para encontrar riscos e impactos.</p>
+        <p>Ha um portal separado (e APK) para o funcionario consultar ponto, mes, espelho com ciencia por foto, contestacao, avisos, caixa de entrada, documentos, solicitacoes com protocolo e perfil protegido por modo privacidade. No Portal, a tela de batida e autorizada em Usuarios &gt; Permissoes &gt; Bater no portal, sem codigo de pareamento. Qualquer funcionario cadastrado pode bater pela foto em um telefone com essa tela autorizada. O Kiosque Fixo conserva seu pareamento e configuracoes proprias.</p>
+        <div class="callout">
+            <strong>Como ler este manual:</strong> primeiro veja os fluxos de trabalho. Depois consulte a secao de cada tela quando precisar entender um botao, filtro ou rotina especifica.
+        </div>
+        <figure class="screen-figure"><img src="manual_usuario_assets/screenshots/login_administrativo.png" alt="Login Administrativo"><figcaption>Login Administrativo - captura do sistema em modo demonstracao.</figcaption></figure>
+    </section>
+
+    <section id="acesso" class="page-break">
+        <h2>Acesso e seguranca</h2>
+        <h3>Tipos de acesso</h3>
+        <ul>
+            <li><strong>Administrador (role=admin):</strong> acessa a Tela Inicial administrativa e os paineis de gestao liberados para a conta.</li>
+            <li><strong>Operador administrativo sem funcionario vinculado:</strong> usa somente as permissoes dedicadas recebidas, como logs ou saude tecnica.</li>
+            <li><strong>Funcionario (usuario padrao vinculado):</strong> sempre entra no Portal do Funcionario, no desktop e no APK, sem acesso ao painel administrativo.</li>
+        </ul>
+        <div class="callout warning">
+            <strong>Separacao obrigatoria:</strong> o colaborador usa apenas Home, Ponto, Bater, Mes e Perfil. Se tentar uma URL administrativa, volta ao portal.
+        </div>
+        <h3>Boas praticas</h3>
+        <ul>
+            <li>Use login individual. Nao compartilhe usuario e senha.</li>
+            <li>Conceda apenas as permissoes necessarias para a rotina da pessoa.</li>
+            <li>Ao terminar em computador compartilhado, clique em Sair.</li>
+            <li>Antes de alterar configuracoes, faca backup quando a mudanca puder afetar dados ou operacao.</li>
+            <li>Nunca anote senhas, tokens ou chaves dentro de relatorios, prints ou documentos publicos.</li>
+            <li>Revise Minhas Sessoes quando usar a conta administrativa em mais de um aparelho.</li>
+        </ul>
+        <div class="callout warning">
+            <strong>Importante:</strong> as imagens deste manual usam dados ficticios. Em producao, nomes, valores e registros serao os da empresa.
+        </div>
+    </section>
+
+    <section id="fluxos" class="page-break">
+        <h2>Fluxos de trabalho</h2>
+
+            <section class="workflow">
+                <h3>Primeiro acesso administrativo</h3>
+                <ol>
+                    <li>Acesse a URL do sistema e entre com usuario e senha fornecidos.</li><li>Confira a Tela Inicial e selecione o mes/ano correto.</li><li>Abra Usuarios e Permissoes para confirmar se cada pessoa tem acesso apenas ao que precisa.</li><li>Abra Configuracoes para conferir dados da empresa, jornada, backup e caminhos operacionais.</li>
+                </ol>
+            </section>
+
+
+            <section class="workflow">
+                <h3>Cadastrar um funcionario</h3>
+                <ol>
+                    <li>Entre em Funcionarios e clique em Novo.</li><li>Preencha nome, CPF, cargo, departamento, tipo de pagamento, valor e jornada.</li><li>Opcionalmente, escolha uma foto PNG/JPG; o navegador comprime antes de salvar.</li><li>Salve e confira se a foto e os dados aparecem corretamente.</li><li>Para usar o portal, crie um usuario padrao vinculado ao funcionario.</li><li>Para ponto facial, autorize o funcionario e cadastre uma unica foto facial.</li>
+                </ol>
+            </section>
+
+
+            <section class="workflow">
+                <h3>Recadastrar biometria facial</h3>
+                <ol>
+                    <li>Abra Ponto Facial e APKs.</li><li>Confira os indicadores de funcionarios sem biometria facial cadastrada.</li><li>Na lista de recadastro, selecione o funcionario e clique em Recadastrar.</li><li>Capture uma unica foto facial cadastrada.</li><li>Salve e confirme que a biometria ficou disponivel.</li>
+                </ol>
+            </section>
+
+
+            <section class="workflow">
+                <h3>Conferir e corrigir ponto</h3>
+                <ol>
+                    <li>Abra Registro de Ponto.</li><li>Escolha funcionario, mes e ano.</li><li>Revise horarios, status do dia e observacoes.</li><li>Corrija somente o campo necessario e registre observacao clara.</li><li>Depois consulte Pendencias do Ponto para garantir que a ocorrencia saiu da fila.</li>
+                </ol>
+            </section>
+
+
+            <section class="workflow">
+                <h3>Importar arquivo do relogio</h3>
+                <ol>
+                    <li>Acesse Upload Ponto.</li><li>Selecione o arquivo recebido do relogio.</li><li>Use Pre-visualizar e confira funcionarios, datas e horarios.</li><li>Aplique a importacao somente se o resumo estiver correto.</li><li>Revise Pendencias do Ponto e Registro de Ponto apos aplicar.</li>
+                </ol>
+            </section>
+
+
+            <section class="workflow">
+                <h3>Lancar vale</h3>
+                <ol>
+                    <li>Abra Vales.</li><li>Selecione o funcionario, data, mes/ano de desconto, valor e descricao.</li><li>Use o mes de desconto do ciclo que sera pago (ex.: fechamento por volta do dia 10).</li><li>Clique em adicionar/salvar.</li><li>Use filtros para conferir se o vale entrou no periodo correto.</li><li>O colaborador ve o vale na home/espelho daquele mes de desconto e pode receber push de novo vale.</li><li>Imprima recibo quando houver necessidade de comprovante.</li>
+                </ol>
+            </section>
+
+
+            <section class="workflow">
+                <h3>Gerar relatorio e fechar o mes</h3>
+                <ol>
+                    <li>Resolva pendencias de ponto e confira vales.</li><li>Abra Fechamento Mensal e revise o cockpit, inclusive contestacoes abertas.</li><li>Trate bloqueios criticos e marque as etapas conferidas.</li><li>Baixe o pacote mensal e o export contabil antes de concluir.</li><li>Feche o mes somente quando o checklist estiver liberado.</li><li>Se precisar corrigir depois, reabra com motivo; o historico fica registrado.</li>
+                </ol>
+            </section>
+
+
+            <section class="workflow">
+                <h3>Publicar um aviso do RH</h3>
+                <ol>
+                    <li>Abra Avisos do RH pelo menu administrativo ou Configuracoes.</li><li>Escolha Todos ou um funcionario especifico.</li><li>Preencha titulo, mensagem e periodo de exibicao.</li><li>Salve e confira o aviso no menu Mes do portal.</li><li>O sistema registra o aviso na caixa do portal e tenta Web Push quando permitido.</li><li>Ao excluir ou desativar o aviso, a notificacao some da caixa do colaborador.</li>
+                </ol>
+            </section>
+
+
+            <section class="workflow">
+                <h3>Usar analytics</h3>
+                <ol>
+                    <li>Abra Analytics Principal para uma visao geral.</li><li>Aplique mes, ano, setor, turno ou funcionario.</li><li>Navegue para RH, Financeiro, Operacional ou Executivo conforme a pergunta.</li><li>Use Gestao Analytics para registrar justificativas e anexos.</li><li>Use Estrategico para materiais executivos e exportacoes.</li>
+                </ol>
+            </section>
+
+
+            <section class="workflow">
+                <h3>Usar o portal do funcionario</h3>
+                <ol>
+                    <li>Acesse o Portal do Funcionario no navegador ou abra o APK Portal do Funcionario.</li><li>Entre com usuario e senha individuais.</li><li>Para bater ponto, a conta conectada precisa da permissao Bater no portal; a foto facial identifica o funcionario que bate, mesmo se for outra pessoa cadastrada. A origem Portal permanece no reenvio offline.</li><li>Confira o resumo na Home e abra Ponto para calendario e detalhes do dia.</li><li>Abra Mes para status do fechamento, espelho, contestacoes, avisos e notificacoes.</li><li>Quando a ciencia estiver habilitada, revise o espelho e aceite com foto facial.</li><li>Ative as notificacoes do aparelho se quiser receber avisos com o app fechado.</li><li>Abra Perfil para conferir dados cadastrais e historico de vales.</li><li>Informe ao RH qualquer divergencia encontrada.</li>
+                </ol>
+            </section>
+
+
+            <section class="workflow">
+                <h3>Preparar o Kiosque Fixo (terminal)</h3>
+                <ol>
+                    <li>Instale o APK Kiosque Fixo assinado com a chave interna da empresa.</li><li>Abra Ponto Facial e APKs no painel e pareie o dispositivo.</li><li>Ative terminal exclusivo e, se for posto fixo, GPS fixo.</li><li>Autorize os funcionarios e confira a foto facial cadastrada.</li><li>Teste batida com camera e GPS; valide fila offline se a rede cair.</li><li>Aplique o modo quiosque (fixacao de tela ou Device Owner) conforme o procedimento.</li><li>Registre patrimonio, local e responsavel no inventario de aparelhos.</li>
+                </ol>
+            </section>
+
+
+            <section class="workflow">
+                <h3>Revisar sessoes da conta administrativa</h3>
+                <ol>
+                    <li>Abra Minhas sessoes no topo do painel ou em Usuarios.</li><li>Confira aparelho, navegador, IP aproximado e ultimo acesso.</li><li>Encerre uma sessao desconhecida ou todos os outros aparelhos.</li><li>Use Sair de todos se houver suspeita de acesso indevido e troque a senha.</li>
+                </ol>
+            </section>
+
+    </section>
+
+    <section class="page-break">
+        <h2>Telas administrativas</h2>
+
+    <section class="screen-section" id="dashboard">
+        <h3>Tela Inicial</h3>
+        <p>Painel de entrada do administrador. Resume a situacao do mes, atalhos de rotina, alertas e indicadores gerais.</p>
+        <figure class="screen-figure"><img src="manual_usuario_assets/screenshots/dashboard.png" alt="Tela Inicial"><figcaption>Tela Inicial - captura do sistema em modo demonstracao.</figcaption></figure>
+        <div class="two-col">
+            <div>
+                <h4>O que tem na tela</h4>
+                <ul><li>Filtro de mes e ano: define o periodo dos indicadores e tabelas.</li><li>Botao Carregar: atualiza os dados do periodo escolhido.</li><li>Atalhos rapidos: levam para Registro de Ponto, Bater Ponto, Upload Ponto, Relatorios e Analytics.</li><li>Tabela e Calendario: alternam a visualizacao dos registros e eventos do periodo.</li><li>Alertas: mostram faltas, inconsistencias e batidas externas pendentes de revisao.</li></ul>
+            </div>
+            <div>
+                <h4>Como usar</h4>
+                <ul><li>Ao entrar no sistema, confira se o mes e ano estao corretos.</li><li>Use os cards e alertas para decidir qual rotina precisa de atencao primeiro.</li><li>Quando houver batida externa pendente, aprove ou rejeite pelo proprio aviso ou acesse o painel do ponto facial.</li></ul>
+            </div>
+        </div>
+
+    </section>
+
+
+    <section class="screen-section" id="central_trabalho">
+        <h3>Central de Trabalho</h3>
+        <p>Home operacional por perfil. Reune em uma fila unica as pendencias que exigem tratamento, com prioridade, responsavel, prazo e proximo passo.</p>
+        <figure class="screen-figure"><img src="manual_usuario_assets/screenshots/central_trabalho.png" alt="Central de Trabalho"><figcaption>Central de Trabalho - captura do sistema em modo demonstracao.</figcaption></figure>
+        <div class="two-col">
+            <div>
+                <h4>O que tem na tela</h4>
+                <ul><li>Ativas: mostra ocorrencias abertas ou em andamento.</li><li>Nao iniciadas: separa itens que ainda nao receberam tratamento.</li><li>Historico: inclui ocorrencias concluidas sem apagar a trilha.</li><li>Filtros: localizam prioridade, origem, responsavel e texto.</li><li>Atualizar: registra status, responsavel, prazo e proximo passo.</li></ul>
+            </div>
+            <div>
+                <h4>Como usar</h4>
+                <ul><li>Use a Central como ponto de partida da rotina de RH, gestor, financeiro, suporte ou auditoria.</li><li>Abra o link da evidencia antes de concluir uma ocorrencia.</li><li>Informe responsavel e prazo para que a pendencia nao desapareca sem tratamento.</li></ul>
+            </div>
+        </div>
+
+    </section>
+
+
+    <section class="screen-section" id="funcionarios">
+        <h3>Funcionarios</h3>
+        <p>Cadastro principal dos colaboradores. Mantem dados pessoais, cargo, jornada, tipo de pagamento, status e vinculo com usuario.</p>
+        <figure class="screen-figure"><img src="manual_usuario_assets/screenshots/funcionarios.png" alt="Funcionarios"><figcaption>Funcionarios - captura do sistema em modo demonstracao.</figcaption></figure>
+        <div class="two-col">
+            <div>
+                <h4>O que tem na tela</h4>
+                <ul><li>Novo: abre o cadastro de funcionario.</li><li>Exibir inativos: mostra funcionarios desligados ou desativados.</li><li>Editar: altera dados cadastrais, jornada, salario, departamento e configuracoes operacionais.</li><li>Foto: envia, troca ou remove foto do funcionario.</li><li>Inativar/excluir: retira o colaborador da rotina ativa conforme permissao do usuario.</li></ul>
+            </div>
+            <div>
+                <h4>Como usar</h4>
+                <ul><li>Cadastre primeiro os dados basicos do funcionario.</li><li>Preencha cargo, departamento, valor hora ou salario mensal e carga horaria.</li><li>Use o perfil do funcionario para conferir historico, ponto, vales e documentos vinculados.</li><li>Prefira inativar funcionarios antigos em vez de apagar dados com historico financeiro ou de ponto.</li></ul>
+            </div>
+        </div>
+
+    </section>
+
+
+    <section class="screen-section" id="perfil_funcionario">
+        <h3>Perfil do Funcionario</h3>
+        <p>Visao detalhada de um funcionario especifico, com resumo cadastral, linha do tempo, ponto, vales e dados operacionais.</p>
+        <figure class="screen-figure"><img src="manual_usuario_assets/screenshots/perfil_funcionario.png" alt="Perfil do Funcionario"><figcaption>Perfil do Funcionario - captura do sistema em modo demonstracao.</figcaption></figure>
+        <div class="two-col">
+            <div>
+                <h4>O que tem na tela</h4>
+                <ul><li>Resumo do cadastro: identifica cargo, status, departamento e dados de pagamento.</li><li>Linha do tempo: mostra eventos recentes, ajustes e ocorrencias.</li><li>Secoes de ponto e vales: ajudam na conferencia individual.</li><li>Acoes do perfil: permitem voltar, editar dados ou navegar para rotinas relacionadas.</li></ul>
+            </div>
+            <div>
+                <h4>Como usar</h4>
+                <ul><li>Abra o perfil clicando no nome do funcionario em listas e dashboards.</li><li>Use essa tela para investigar divergencias antes de alterar ponto ou financeiro.</li><li>Confira se o funcionario esta ativo e se os dados de jornada batem com a rotina real.</li></ul>
+            </div>
+        </div>
+
+    </section>
+
+
+    <section class="screen-section" id="registro_ponto">
+        <h3>Registro de Ponto</h3>
+        <p>Tela de manutencao dos registros diarios de ponto. Permite consultar, ajustar e salvar entradas, saidas, status e observacoes.</p>
+        <figure class="screen-figure"><img src="manual_usuario_assets/screenshots/registro_ponto.png" alt="Registro de Ponto"><figcaption>Registro de Ponto - captura do sistema em modo demonstracao.</figcaption></figure>
+        <div class="two-col">
+            <div>
+                <h4>O que tem na tela</h4>
+                <ul><li>Filtros de funcionario, mes e ano: delimitam a folha que sera exibida.</li><li>Campos Entrada/Saida: registram os horarios dos turnos.</li><li>Status do dia: marca trabalho, folga, falta, ferias, atestado ou licenca.</li><li>Observacao: registra justificativas e explicacoes operacionais.</li><li>Salvar: grava as alteracoes realizadas na linha.</li><li>Gerar PDF: exporta o espelho do periodo para conferencia.</li></ul>
+            </div>
+            <div>
+                <h4>Como usar</h4>
+                <ul><li>Filtre o funcionario e o periodo antes de editar.</li><li>Altere somente o dia necessario e registre observacao quando houver correcao manual.</li><li>Nao desloque uma batida de outro turno para preencher campo em branco; deixe a falta visivel para conferencia.</li><li>Gere o PDF depois da conferencia final do periodo.</li></ul>
+            </div>
+        </div>
+
+    </section>
+
+
+    <section class="screen-section" id="upload_ponto">
+        <h3>Upload Ponto</h3>
+        <p>Importacao de arquivo do relogio de ponto. A tela permite validar o arquivo antes de aplicar os registros no banco.</p>
+        <figure class="screen-figure"><img src="manual_usuario_assets/screenshots/upload_ponto.png" alt="Upload Ponto"><figcaption>Upload Ponto - captura do sistema em modo demonstracao.</figcaption></figure>
+        <div class="two-col">
+            <div>
+                <h4>O que tem na tela</h4>
+                <ul><li>Selecionar arquivo: envia o arquivo de marcacoes do relogio.</li><li>Pre-visualizar: mostra como o sistema interpretou as batidas.</li><li>Aplicar importacao: grava os registros aprovados.</li><li>Mensagens de erro: indicam CPF/relogio nao encontrado, formato invalido ou batida fora do esperado.</li></ul>
+            </div>
+            <div>
+                <h4>Como usar</h4>
+                <ul><li>Faça primeiro a pre-visualizacao e confira funcionarios, datas e horarios.</li><li>Verifique se existem batidas deslocadas, duplicadas ou sem funcionario correspondente.</li><li>Aplique a importacao somente quando o resumo estiver coerente.</li><li>Depois de aplicar, revise Pendencias do Ponto e Registro de Ponto.</li></ul>
+            </div>
+        </div>
+
+    </section>
+
+
+    <section class="screen-section" id="pendencias_ponto">
+        <h3>Pendencias do Ponto</h3>
+        <p>Fila de problemas de ponto que precisam de revisao do RH ou responsavel pelo fechamento.</p>
+        <figure class="screen-figure"><img src="manual_usuario_assets/screenshots/pendencias_ponto.png" alt="Pendencias do Ponto"><figcaption>Pendencias do Ponto - captura do sistema em modo demonstracao.</figcaption></figure>
+        <div class="two-col">
+            <div>
+                <h4>O que tem na tela</h4>
+                <ul><li>Filtros: ajudam a localizar pendencias por funcionario, periodo e situacao.</li><li>Lista de inconsistencias: mostra dias com falta de marcacao, divergencia ou ocorrencia.</li><li>Abrir ponto: leva para o ajuste do registro correspondente.</li></ul>
+            </div>
+            <div>
+                <h4>Como usar</h4>
+                <ul><li>Revise pendencias diariamente ou antes do fechamento mensal.</li><li>Priorize ocorrencias de funcionario ativo e de periodo aberto.</li><li>Registre observacao ao corrigir para manter rastreabilidade.</li></ul>
+            </div>
+        </div>
+
+    </section>
+
+
+    <section class="screen-section" id="bater_ponto">
+        <h3>Bater Ponto (Terminal / Kiosque)</h3>
+        <p>Terminal de marcacao usado em celular, tablet ou no APK Kiosque Fixo. Permite registrar ponto com reconhecimento facial, GPS e fila offline quando configurado. No Portal do Funcionario, a batida online ou reenviada da fila mantem a origem Portal; a conta autoriza o telefone e a face identifica o funcionario que bate.</p>
+        <figure class="screen-figure"><img src="manual_usuario_assets/screenshots/bater_ponto.png" alt="Bater Ponto (Terminal / Kiosque)"><figcaption>Bater Ponto (Terminal / Kiosque) - captura do sistema em modo demonstracao.</figcaption></figure>
+        <div class="two-col">
+            <div>
+                <h4>O que tem na tela</h4>
+                <ul><li>Identificacao do funcionario: reconhecimento facial ou fluxo autorizado no dispositivo.</li><li>Camera/reconhecimento: o Kiosque Fixo usa uma foto por batida; o cadastro facial administrativo continua separado.</li><li>GPS: obrigatorio por padrao; modo GPS fixo para terminal instalado no local.</li><li>Registrar ponto: envia a batida ou enfileira offline para sincronizar depois.</li><li>Mensagens de status: sucesso, falha de camera/GPS, fila pendente ou necessidade de revisao.</li></ul>
+            </div>
+            <div>
+                <h4>Como usar</h4>
+                <ul><li>No Portal, habilite ou desabilite Bater no portal nas permissoes do usuario. Ao alterar as permissoes, o usuario precisa entrar novamente.</li><li>O usuario autorizado abre a tela diretamente, sem identificador ou codigo de pareamento.</li><li>Na tela de batida, a barra inferior permite acessar Home, Ponto, Bater, Mes e Perfil. As consultas continuam mostrando os dados da conta conectada, mesmo quando outro funcionario bate pela foto.</li><li>Qualquer funcionario cadastrado pode bater nesse telefone: a foto identifica quem esta batendo, independentemente da conta que abriu a tela.</li><li>Mantenha boa iluminacao, camera e localizacao liberadas no navegador.</li><li>A permissao precisa continuar ativa para reconhecer a foto, enviar a batida e consultar seu recibo. Desmarcar a permissao bloqueia novas operacoes pelo Portal.</li><li>A batida so e apresentada como aplicada depois do recibo oficial com a marcacao confirmada no registro de ponto.</li><li>O Kiosque Fixo continua usando seu pareamento e fluxo atuais.</li></ul>
+            </div>
+        </div>
+
+    </section>
+
+
+    <section class="screen-section" id="ponto_facial">
+        <h3>Ponto Facial e APKs</h3>
+        <p>Painel administrativo do ponto facial. Gerencia dispositivos ativos, pareamento, biometria, plano de recadastro, batidas, GPS, sincronizacao e historico de APKs. Dispositivos revogados saem da lista operacional, mas permanecem no historico.</p>
+        <figure class="screen-figure"><img src="manual_usuario_assets/screenshots/ponto_facial.png" alt="Ponto Facial e APKs"><figcaption>Ponto Facial e APKs - captura do sistema em modo demonstracao.</figcaption></figure>
+        <div class="two-col">
+            <div>
+                <h4>O que tem na tela</h4>
+                <ul><li>Dispositivos: cadastra, revoga e acompanha somente aparelhos ativos na lista operacional; o historico revogado e preservado.</li><li>Terminais fixos: exibem APK, ultimo sync e solicitacao remota de sincronizacao.</li><li>Dispositivos de uso comum: nao exibem as tres colunas exclusivas do terminal fixo.</li><li>Cadastro/recadastro facial: usa uma unica foto facial cadastrada.</li><li>Plano de recadastro: lista quem esta sem biometria facial.</li><li>Batidas: consulta marcacoes, revisa pendencias e mostra quem aprovou, quando e se a decisao foi automatica ou manual.</li><li>GPS e terminal fixo: define regras de confiabilidade e modo exclusivo.</li><li>APK: consulta versao, historico, simulacao, aceite e download interno.</li><li>Kiosque Fixo: APK dedicado com modo imersivo e protecoes de quiosque.</li></ul>
+            </div>
+            <div>
+                <h4>Como usar</h4>
+                <ul><li>Cadastre o dispositivo e confira o codigo de pareamento.</li><li>Se um aparelho revogado voltar ao uso, recadastre o mesmo identificador para reativar o mesmo ID e depois repita o pareamento.</li><li>Autorize funcionarios e cadastre uma unica foto facial.</li><li>Use o plano de recadastro para regularizar quem esta sem biometria facial.</li><li>No aparelho fixo, instale o Kiosque Fixo e ative Terminal exclusivo.</li><li>Acompanhe batidas pendentes e a fila offline do terminal.</li><li>Antes de aprovar uma batida externa, confira funcionario, aparelho, GPS e obra/local; a confirmacao aplica o horario e vincula seu usuario.</li><li>Antes de trocar APK em producao, valide versao, assinatura e rollback.</li></ul>
+            </div>
+        </div>
+
+    </section>
+
+
+    <section class="screen-section" id="contingencia">
+        <h3>Contingencia</h3>
+        <p>Controle de ocorrencias quando o ponto normal nao pode ser usado, como queda de energia, falha de internet ou indisponibilidade do terminal.</p>
+        <figure class="screen-figure"><img src="manual_usuario_assets/screenshots/contingencia.png" alt="Contingencia"><figcaption>Contingencia - captura do sistema em modo demonstracao.</figcaption></figure>
+        <div class="two-col">
+            <div>
+                <h4>O que tem na tela</h4>
+                <ul><li>Registrar ocorrencia: cria uma justificativa operacional.</li><li>Status: acompanha se a contingencia esta aberta, em tratamento ou finalizada.</li><li>Detalhes: descrevem impacto, periodo e providencias tomadas.</li></ul>
+            </div>
+            <div>
+                <h4>Como usar</h4>
+                <ul><li>Abra uma contingencia assim que identificar falha operacional relevante.</li><li>Informe o periodo afetado e a forma alternativa de coleta de ponto.</li><li>Finalize somente depois de reconciliar registros e evidencias.</li></ul>
+            </div>
+        </div>
+
+    </section>
+
+
+    <section class="screen-section" id="vales">
+        <h3>Vales</h3>
+        <p>Lancamento e controle de vales ou adiantamentos que serao descontados no fechamento.</p>
+        <figure class="screen-figure"><img src="manual_usuario_assets/screenshots/vales.png" alt="Vales"><figcaption>Vales - captura do sistema em modo demonstracao.</figcaption></figure>
+        <div class="two-col">
+            <div>
+                <h4>O que tem na tela</h4>
+                <ul><li>Funcionario: define quem recebera o vale.</li><li>Data: registra quando o vale foi concedido.</li><li>Mes/Ano de desconto: informa em qual fechamento o desconto entra.</li><li>Valor e descricao: detalham o lancamento.</li><li>Filtros: consultam vales por status, funcionario, mes e ano.</li><li>Editar, excluir e recibo: ajustam ou imprimem comprovante do vale.</li></ul>
+            </div>
+            <div>
+                <h4>Como usar</h4>
+                <ul><li>Selecione o funcionario antes de preencher valor e descricao.</li><li>Confira com atencao o mes de desconto; ele determina onde o vale aparece no fechamento.</li><li>Use o recibo quando precisar de comprovante assinado ou impresso.</li></ul>
+            </div>
+        </div>
+
+    </section>
+
+
+    <section class="screen-section" id="relatorios">
+        <h3>Relatorios</h3>
+        <p>Consulta e emissao do espelho de ponto e relatorios financeiros por funcionario e periodo.</p>
+        <figure class="screen-figure"><img src="manual_usuario_assets/screenshots/relatorios.png" alt="Relatorios"><figcaption>Relatorios - captura do sistema em modo demonstracao.</figcaption></figure>
+        <div class="two-col">
+            <div>
+                <h4>O que tem na tela</h4>
+                <ul><li>Filtro de status: limita a lista a ativos, inativos ou todos.</li><li>Funcionario, mes e ano: definem o relatorio a consultar.</li><li>Imprimir: abre versao de impressao.</li><li>Salvar PDF: gera arquivo do espelho.</li><li>Fechamento guiado: abre a rotina de conferencia mensal.</li><li>Pacote mensal: baixa materiais consolidados do fechamento.</li></ul>
+            </div>
+            <div>
+                <h4>Como usar</h4>
+                <ul><li>Escolha funcionario e periodo para carregar a pre-visualizacao.</li><li>Confira ponto, faltas, extras, vales e total antes de salvar PDF.</li><li>Use o fechamento guiado quando o mes inteiro estiver pronto para conferencia.</li></ul>
+            </div>
+        </div>
+
+    </section>
+
+
+    <section class="screen-section" id="fechamento">
+        <h3>Fechamento Mensal</h3>
+        <p>Checklist para concluir a competencia mensal com controle de etapas, pendencias e pacote de conferencia.</p>
+        <figure class="screen-figure"><img src="manual_usuario_assets/screenshots/fechamento.png" alt="Fechamento Mensal"><figcaption>Fechamento Mensal - captura do sistema em modo demonstracao.</figcaption></figure>
+        <div class="two-col">
+            <div>
+                <h4>O que tem na tela</h4>
+                <ul><li>Etapas do fechamento: organizam conferencia de ponto, vales, relatorios e pagamento.</li><li>Marcar etapa: registra progresso do responsavel.</li><li>Finalizar/reabrir: controla se o mes esta concluido ou precisa voltar para ajuste.</li><li>Pacote mensal: consolida arquivos para conferencia e arquivo interno.</li></ul>
+            </div>
+            <div>
+                <h4>Como usar</h4>
+                <ul><li>Execute o fechamento somente depois de revisar pendencias do ponto.</li><li>Marque cada etapa conforme a conferencia for concluida.</li><li>Evite finalizar se houver funcionario com ponto incompleto ou valores nao conferidos.</li></ul>
+            </div>
+        </div>
+
+    </section>
+
+
+    <section class="screen-section" id="auditoria">
+        <h3>Auditoria</h3>
+        <p>Tela de trilha administrativa. Mostra acoes registradas no sistema para conferencia e investigacao.</p>
+        <figure class="screen-figure"><img src="manual_usuario_assets/screenshots/auditoria.png" alt="Auditoria"><figcaption>Auditoria - captura do sistema em modo demonstracao.</figcaption></figure>
+        <div class="two-col">
+            <div>
+                <h4>O que tem na tela</h4>
+                <ul><li>Filtros de usuario, acao, tabela e periodo: localizam eventos especificos.</li><li>Tabela de eventos: lista data, usuario, acao, registro e detalhes.</li><li>Revisao de ponto movel: identifica aprovacao ou rejeicao, responsavel, horario, aparelho e obra/local.</li><li>Exportacao, quando disponivel: gera arquivo para auditoria externa ou interna.</li></ul>
+            </div>
+            <div>
+                <h4>Como usar</h4>
+                <ul><li>Use esta tela para entender quem alterou um dado e quando.</li><li>Filtre por funcionario ou tabela antes de investigar uma divergencia.</li><li>Mantenha os logs como evidencia, sem editar diretamente o banco.</li></ul>
+            </div>
+        </div>
+
+    </section>
+
+
+    <section class="screen-section" id="logs">
+        <h3>Logs do Sistema</h3>
+        <p>Consulta tecnica e administrativa dos logs estruturados do sistema.</p>
+        <figure class="screen-figure"><img src="manual_usuario_assets/screenshots/logs.png" alt="Logs do Sistema"><figcaption>Logs do Sistema - captura do sistema em modo demonstracao.</figcaption></figure>
+        <div class="two-col">
+            <div>
+                <h4>O que tem na tela</h4>
+                <ul><li>Filtros: reduzem a busca por nivel, acao, recurso, usuario e periodo.</li><li>Estatisticas: resumem volume e tipos de eventos.</li><li>Exportar CSV: baixa os logs para analise externa.</li></ul>
+            </div>
+            <div>
+                <h4>Como usar</h4>
+                <ul><li>Use logs para diagnosticar erros, acessos e operacoes sensiveis.</li><li>Em caso de suporte, filtre o periodo do problema antes de exportar.</li><li>Nao compartilhe logs sem remover dados sensiveis quando necessario.</li></ul>
+            </div>
+        </div>
+
+    </section>
+
+
+    <section class="screen-section" id="usuarios">
+        <h3>Usuarios e Permissoes</h3>
+        <p>Administracao de contas, perfis de acesso e permissoes dedicadas.</p>
+        <figure class="screen-figure"><img src="manual_usuario_assets/screenshots/usuarios.png" alt="Usuarios e Permissoes"><figcaption>Usuarios e Permissoes - captura do sistema em modo demonstracao.</figcaption></figure>
+        <div class="two-col">
+            <div>
+                <h4>O que tem na tela</h4>
+                <ul><li>Novo Usuario: cria login administrativo ou vinculado a funcionario.</li><li>Perfil de trabalho: aplica a home e as permissoes de RH, gestor de setor, Financeiro, Suporte, Auditoria ou Administrador geral.</li><li>Funcionario vinculado: associa login a um colaborador.</li><li>Permissoes: libera telas e acoes especificas como ponto, relatorios, analytics, logs e configuracoes.</li><li>Escopo: restringe os dados a setores ou funcionarios autorizados; Gestor de setor nunca aceita acesso global.</li><li>Senha definida pelo administrador: permanece valida sem troca obrigatoria no primeiro acesso.</li></ul>
+            </div>
+            <div>
+                <h4>Como usar</h4>
+                <ul><li>Crie usuarios individuais; evite compartilhar senha entre pessoas.</li><li>Aplique apenas as permissoes necessarias para a funcao.</li><li>Revise permissoes quando um colaborador mudar de cargo ou sair da empresa.</li></ul>
+            </div>
+        </div>
+
+    </section>
+
+
+    <section class="screen-section" id="conta_seguranca">
+        <h3>Seguranca da Conta</h3>
+        <p>Permite ao proprio usuario trocar a senha. A troca obrigatoria fica reservada a senha inicial de instalacao do administrador principal.</p>
+        <figure class="screen-figure"><img src="manual_usuario_assets/screenshots/conta_seguranca.png" alt="Seguranca da Conta"><figcaption>Seguranca da Conta - captura do sistema em modo demonstracao.</figcaption></figure>
+        <div class="two-col">
+            <div>
+                <h4>O que tem na tela</h4>
+                <ul><li>Senha atual: confirma a identidade da sessao.</li><li>Nova senha e confirmacao: aplicam a politica forte configurada.</li><li>Alterar senha: revoga as outras sessoes e libera a navegacao quando a troca era obrigatoria.</li></ul>
+            </div>
+            <div>
+                <h4>Como usar</h4>
+                <ul><li>Nao compartilhe a credencial temporaria por canais publicos.</li><li>Troque a senha imediatamente se suspeitar de exposicao.</li><li>Depois da troca, confira Minhas Sessoes Ativas.</li></ul>
+            </div>
+        </div>
+
+    </section>
+
+
+    <section class="screen-section" id="conta_sessoes">
+        <h3>Minhas Sessoes Ativas</h3>
+        <p>Lista os aparelhos e navegadores com sessao ativa na conta administrativa atual.</p>
+        <figure class="screen-figure"><img src="manual_usuario_assets/screenshots/conta_sessoes.png" alt="Minhas Sessoes Ativas"><figcaption>Minhas Sessoes Ativas - captura do sistema em modo demonstracao.</figcaption></figure>
+        <div class="two-col">
+            <div>
+                <h4>O que tem na tela</h4>
+                <ul><li>Sessao atual: identifica o aparelho usado agora.</li><li>Encerrar: revoga uma sessao especifica.</li><li>Encerrar outros aparelhos: preserva apenas a sessao atual.</li><li>Sair de todos: revoga todas as sessoes e encerra o login atual.</li></ul>
+            </div>
+            <div>
+                <h4>Como usar</h4>
+                <ul><li>Revise a lista quando houver acesso em aparelho perdido ou compartilhado.</li><li>Encerre sessoes que voce nao reconhece e troque a senha da conta.</li><li>No Portal do Funcionario, abra Perfil e Preferencias para consultar e revogar as sessoes ativas.</li></ul>
+            </div>
+        </div>
+
+    </section>
+
+
+    <section class="screen-section" id="configuracoes">
+        <h3>Configuracoes Gerais</h3>
+        <p>Painel de parametros da empresa, feriados, jornada, caminhos, atalhos, backup, saude e jobs.</p>
+        <figure class="screen-figure"><img src="manual_usuario_assets/screenshots/configuracoes.png" alt="Configuracoes Gerais"><figcaption>Configuracoes Gerais - captura do sistema em modo demonstracao.</figcaption></figure>
+        <div class="two-col">
+            <div>
+                <h4>O que tem na tela</h4>
+                <ul><li>Dados da empresa: nome, CNPJ, endereco, contato, logo e cores dos relatorios.</li><li>Atalho Avisos do RH: abre a publicacao de recados no menu Mes do portal.</li><li>Feriados: cadastra datas que impactam conferencia de jornada.</li><li>Jornada padrao: define horarios de entrada, intervalo e saida.</li><li>Caminhos operacionais: mostram banco e pasta de backup.</li><li>Atalhos e inicializacao: auxiliam instalacao local.</li><li>Backup: gera, lista, baixa e restaura backups.</li><li>Jobs: acompanha tarefas em background e invalidacao de cache.</li></ul>
+            </div>
+            <div>
+                <h4>Como usar</h4>
+                <ul><li>Altere configuracoes fora do horario de uso intenso quando possivel.</li><li>Faça backup antes de mudar parametros estruturais.</li><li>Confirme caminhos e permissoes do Windows quando o sistema rodar como servico.</li></ul>
+            </div>
+        </div>
+
+    </section>
+
+
+    <section class="screen-section" id="avisos_portal">
+        <h3>Avisos do RH</h3>
+        <p>Publica comunicados para todos os funcionarios ou para um colaborador especifico. O aviso aparece no menu Mes do portal e na caixa de notificacoes.</p>
+        <figure class="screen-figure"><img src="manual_usuario_assets/screenshots/avisos_portal.png" alt="Avisos do RH"><figcaption>Avisos do RH - captura do sistema em modo demonstracao.</figcaption></figure>
+        <div class="two-col">
+            <div>
+                <h4>O que tem na tela</h4>
+                <ul><li>Destinatario: seleciona todos ou um funcionario.</li><li>Titulo e mensagem: definem o conteudo exibido no portal.</li><li>Periodo e status: controlam quando o aviso fica visivel.</li><li>Lista de avisos: permite editar, ativar, desativar ou excluir.</li></ul>
+            </div>
+            <div>
+                <h4>Como usar</h4>
+                <ul><li>Escolha o destinatario e escreva uma mensagem curta e objetiva.</li><li>Confira o aviso no menu Mes do portal.</li><li>Quando possivel, o sistema tambem tenta enviar notificacao Web Push.</li><li>Ao excluir ou desativar o aviso, a notificacao some da caixa do portal.</li></ul>
+            </div>
+        </div>
+
+    </section>
+
+
+    <section class="screen-section" id="saude">
+        <h3>Saude Tecnica</h3>
+        <p>Resumo tecnico do estado do sistema. Ajuda a identificar problemas de banco, cache, jobs, latencia e dependencias.</p>
+        <figure class="screen-figure"><img src="manual_usuario_assets/screenshots/saude.png" alt="Saude Tecnica"><figcaption>Saude Tecnica - captura do sistema em modo demonstracao.</figcaption></figure>
+        <div class="two-col">
+            <div>
+                <h4>O que tem na tela</h4>
+                <ul><li>Status geral: indica se o sistema esta OK ou degradado.</li><li>Banco e cache: mostram disponibilidade dos componentes locais.</li><li>Latencia por rota: aponta telas ou APIs lentas.</li><li>Integridade: verifica migracoes formais pendentes e a cadeia HMAC da auditoria.</li><li>Telemetria persistida: preserva snapshots entre reinicios para consulta tecnica.</li><li>Exportacao: gera relatorio tecnico para suporte.</li></ul>
+            </div>
+            <div>
+                <h4>Como usar</h4>
+                <ul><li>Consulte esta tela quando o sistema parecer lento ou instavel.</li><li>Observe rotas com P95 alto e erros recentes.</li><li>Anexe a exportacao de saude ao acionar suporte tecnico.</li></ul>
+            </div>
+        </div>
+
+    </section>
+
+
+    <section class="screen-section" id="suporte">
+        <h3>Suporte Interno</h3>
+        <p>Central rapida de diagnostico para equipe tecnica ou responsavel interno.</p>
+        <figure class="screen-figure"><img src="manual_usuario_assets/screenshots/suporte.png" alt="Suporte Interno"><figcaption>Suporte Interno - captura do sistema em modo demonstracao.</figcaption></figure>
+        <div class="two-col">
+            <div>
+                <h4>O que tem na tela</h4>
+                <ul><li>Diagnostico: coleta informacoes uteis sobre ambiente e funcionamento.</li><li>Indicadores de runtime: mostram sinais de indisponibilidade ou degradacao.</li><li>Orientacoes de suporte: ajudam a decidir o proximo passo.</li></ul>
+            </div>
+            <div>
+                <h4>Como usar</h4>
+                <ul><li>Use antes de reiniciar servicos ou alterar configuracoes.</li><li>Registre a data, usuario e sintoma quando abrir chamado interno.</li></ul>
+            </div>
+        </div>
+
+    </section>
+
+    </section>
+
+    <section class="page-break">
+        <h2>Analytics</h2>
+        <p>As telas de Analytics usam os registros operacionais para apoiar decisao. Os dados devem ser lidos sempre junto com o periodo, filtros aplicados e pendencias ainda abertas.</p>
+
+    <section class="screen-section" id="analytics_principal">
+        <h3>Analytics - Principal</h3>
+        <p>Entrada dos dashboards analiticos. Consolida indicadores de ponto, faltas, horas, custos e alertas do periodo.</p>
+        <figure class="screen-figure"><img src="manual_usuario_assets/screenshots/analytics_principal.png" alt="Analytics - Principal"><figcaption>Analytics - Principal - captura do sistema em modo demonstracao.</figcaption></figure>
+        <div class="two-col">
+            <div>
+                <h4>O que tem na tela</h4>
+                <ul><li>Filtros de mes, ano, setor, turno e funcionario: refinam a leitura.</li><li>Cards de indicadores: mostram totais e tendencias.</li><li>Graficos e rankings: ajudam a encontrar setores ou funcionarios fora do padrao.</li></ul>
+            </div>
+            <div>
+                <h4>Como usar</h4>
+                <ul><li>Comece pelo Principal para entender o panorama do mes.</li><li>Use os filtros e depois navegue para RH, Financeiro ou Operacional mantendo o mesmo periodo.</li></ul>
+            </div>
+        </div>
+
+    </section>
+
+
+    <section class="screen-section" id="analytics_rh">
+        <h3>Analytics - RH</h3>
+        <p>Painel voltado ao RH, com foco em faltas, atrasos, absenteismo, banco de horas e padroes de jornada.</p>
+        <figure class="screen-figure"><img src="manual_usuario_assets/screenshots/analytics_rh.png" alt="Analytics - RH"><figcaption>Analytics - RH - captura do sistema em modo demonstracao.</figcaption></figure>
+        <div class="two-col">
+            <div>
+                <h4>O que tem na tela</h4>
+                <ul><li>Indicadores de pessoas: destacam risco trabalhista e comportamento de jornada.</li><li>Listas de atencao: mostram quem precisa de tratativa.</li><li>Comparacoes por setor: ajudam a priorizar acompanhamento.</li></ul>
+            </div>
+            <div>
+                <h4>Como usar</h4>
+                <ul><li>Use para revisar recorrencias antes de falar com gestor ou funcionario.</li><li>Abra o perfil ou o ponto do funcionario quando precisar detalhar a ocorrencia.</li></ul>
+            </div>
+        </div>
+
+    </section>
+
+
+    <section class="screen-section" id="analytics_financeiro">
+        <h3>Analytics - Financeiro</h3>
+        <p>Painel financeiro do ponto. Resume custo previsto, vales, horas extras, faltas e impacto no fechamento.</p>
+        <figure class="screen-figure"><img src="manual_usuario_assets/screenshots/analytics_financeiro.png" alt="Analytics - Financeiro"><figcaption>Analytics - Financeiro - captura do sistema em modo demonstracao.</figcaption></figure>
+        <div class="two-col">
+            <div>
+                <h4>O que tem na tela</h4>
+                <ul><li>Cards financeiros: resumem valores do periodo.</li><li>Projecoes: ajudam a estimar pagamentos e descontos.</li><li>Detalhes por funcionario ou setor: indicam onde estao os maiores impactos.</li></ul>
+            </div>
+            <div>
+                <h4>Como usar</h4>
+                <ul><li>Use antes do fechamento para validar custos e identificar desvios.</li><li>Cruze com a tela de Vales e Relatorios quando houver diferenca de valor.</li></ul>
+            </div>
+        </div>
+
+    </section>
+
+
+    <section class="screen-section" id="analytics_operacional">
+        <h3>Analytics - Operacional</h3>
+        <p>Visao operacional de aderencia ao ponto, produtividade da rotina e ocorrencias por setor.</p>
+        <figure class="screen-figure"><img src="manual_usuario_assets/screenshots/analytics_operacional.png" alt="Analytics - Operacional"><figcaption>Analytics - Operacional - captura do sistema em modo demonstracao.</figcaption></figure>
+        <div class="two-col">
+            <div>
+                <h4>O que tem na tela</h4>
+                <ul><li>Status operacional: identifica atrasos, faltas, registros incompletos e excecoes.</li><li>Graficos por setor: mostram concentracao de problemas.</li><li>Sinais de risco: apoiam decisao de correção imediata.</li></ul>
+            </div>
+            <div>
+                <h4>Como usar</h4>
+                <ul><li>Use para acompanhar rotina diaria e antecipar problemas do fechamento.</li><li>Quando um setor aparecer como critico, filtre e confira funcionarios individualmente.</li></ul>
+            </div>
+        </div>
+
+    </section>
+
+
+    <section class="screen-section" id="analytics_executivo">
+        <h3>Analytics - Executivo</h3>
+        <p>Resumo para diretoria e tomada de decisao. Prioriza leitura rapida de indicadores, risco, impacto e tendencia.</p>
+        <figure class="screen-figure"><img src="manual_usuario_assets/screenshots/analytics_executivo.png" alt="Analytics - Executivo"><figcaption>Analytics - Executivo - captura do sistema em modo demonstracao.</figcaption></figure>
+        <div class="two-col">
+            <div>
+                <h4>O que tem na tela</h4>
+                <ul><li>Indicadores executivos: sintetizam a saude do ponto.</li><li>Alertas de decisao: mostram temas que exigem acao.</li><li>Comparativos: ajudam a acompanhar evolucao mensal.</li></ul>
+            </div>
+            <div>
+                <h4>Como usar</h4>
+                <ul><li>Use em reunioes de gestao ou fechamento de mes.</li><li>Leve as pendencias detalhadas para RH, Financeiro ou Operacional conforme o tipo de problema.</li></ul>
+            </div>
+        </div>
+
+    </section>
+
+
+    <section class="screen-section" id="analytics_gestao">
+        <h3>Analytics - Gestao Analytics</h3>
+        <p>Mesa de trabalho do RH para CLT: pendencias, regras, escalas formais e justificativas com anexo. Complementa o fechamento sem substituir o ponto.</p>
+        <figure class="screen-figure"><img src="manual_usuario_assets/screenshots/analytics_gestao.png" alt="Analytics - Gestao Analytics"><figcaption>Analytics - Gestao Analytics - captura do sistema em modo demonstracao.</figcaption></figure>
+        <div class="two-col">
+            <div>
+                <h4>O que tem na tela</h4>
+                <ul><li>Pendencias: checklist do mes antes de fechar.</li><li>Regras CLT: limites de jornada, horas extras, intervalo e tolerancia.</li><li>Escalas CLT: escala formal por funcionario mensalista.</li><li>Justificativas CLT: registra ocorrencias e arquivos em documentação/.</li></ul>
+            </div>
+            <div>
+                <h4>Como usar</h4>
+                <ul><li>Em Funcionarios, use pagamento Mensal para CLT e preencha salario/carga.</li><li>Pagamento por Hora fica fora de horas extras, faltas e escala CLT.</li><li>Cadastre a escala na aba Escalas CLT.</li><li>Anexe atestado, autorizacao ou outra evidencia relevante na justificativa.</li></ul>
+            </div>
+        </div>
+
+    </section>
+
+
+    <section class="screen-section" id="analytics_impactos">
+        <h3>Analytics - Impactos e Dossies</h3>
+        <p>Painel para avaliar impacto por funcionario, linha do tempo e dossies de apoio a decisoes.</p>
+        <figure class="screen-figure"><img src="manual_usuario_assets/screenshots/analytics_impactos.png" alt="Analytics - Impactos e Dossies"><figcaption>Analytics - Impactos e Dossies - captura do sistema em modo demonstracao.</figcaption></figure>
+        <div class="two-col">
+            <div>
+                <h4>O que tem na tela</h4>
+                <ul><li>Impactos: mostram efeito financeiro e operacional das ocorrencias.</li><li>Dossie: consolida dados relevantes de um funcionario.</li><li>Linha do tempo: facilita entendimento de recorrencia.</li></ul>
+            </div>
+            <div>
+                <h4>Como usar</h4>
+                <ul><li>Use antes de tomar decisao disciplinar, financeira ou de escala.</li><li>Sempre confira o registro original no ponto antes de concluir.</li></ul>
+            </div>
+        </div>
+
+    </section>
+
+
+    <section class="screen-section" id="analytics_gestao_avancada">
+        <h3>Analytics - Gestao Avancada</h3>
+        <p>Ferramentas avancadas de analise, qualidade de dados, matriz de risco e acompanhamento de documentos.</p>
+        <figure class="screen-figure"><img src="manual_usuario_assets/screenshots/analytics_gestao_avancada.png" alt="Analytics - Gestao Avancada"><figcaption>Analytics - Gestao Avancada - captura do sistema em modo demonstracao.</figcaption></figure>
+        <div class="two-col">
+            <div>
+                <h4>O que tem na tela</h4>
+                <ul><li>Matriz CLT/PJ/Horista: apoia revisao de enquadramento.</li><li>Mapa de intervalos: identifica desvios de pausa e jornada.</li><li>Documentos pendentes: aponta evidencias que faltam.</li><li>Regras trabalhistas: centraliza parametros de conferencia.</li></ul>
+            </div>
+            <div>
+                <h4>Como usar</h4>
+                <ul><li>Use para auditorias internas e revisoes periodicas.</li><li>Trate documentos pendentes antes de encerrar o mes.</li></ul>
+            </div>
+        </div>
+
+    </section>
+
+
+    <section class="screen-section" id="analytics_resumo_sistema">
+        <h3>Analytics - Resumo do Sistema</h3>
+        <p>Painel comercial e gerencial que resume valor do sistema, alertas tratados, economia e produtividade da operacao.</p>
+        <figure class="screen-figure"><img src="manual_usuario_assets/screenshots/analytics_resumo_sistema.png" alt="Analytics - Resumo do Sistema"><figcaption>Analytics - Resumo do Sistema - captura do sistema em modo demonstracao.</figcaption></figure>
+        <div class="two-col">
+            <div>
+                <h4>O que tem na tela</h4>
+                <ul><li>Resumo comercial: traduz dados tecnicos em valor operacional.</li><li>Alertas tratados: mostra ganhos de controle.</li><li>Exportacoes: geram materiais para apresentacao ou acompanhamento.</li></ul>
+            </div>
+            <div>
+                <h4>Como usar</h4>
+                <ul><li>Use para mostrar resultado do sistema a gestores.</li><li>Atualize o periodo e confira se os dados ja foram recalculados.</li></ul>
+            </div>
+        </div>
+
+    </section>
+
+
+    <section class="screen-section" id="analytics_onboarding">
+        <h3>Analytics - Onboarding</h3>
+        <p>Tela de orientacao para evolucao do uso de analytics e acompanhamento de maturidade da operacao.</p>
+        <figure class="screen-figure"><img src="manual_usuario_assets/screenshots/analytics_onboarding.png" alt="Analytics - Onboarding"><figcaption>Analytics - Onboarding - captura do sistema em modo demonstracao.</figcaption></figure>
+        <div class="two-col">
+            <div>
+                <h4>O que tem na tela</h4>
+                <ul><li>Etapas de uso: indicam funcionalidades a ativar ou conferir.</li><li>Recomendacoes: apontam proximas acoes para melhorar a rotina.</li></ul>
+            </div>
+            <div>
+                <h4>Como usar</h4>
+                <ul><li>Use na implantacao ou quando um novo responsavel assumir a rotina.</li><li>Revise as etapas periodicamente ate o processo ficar maduro.</li></ul>
+            </div>
+        </div>
+
+    </section>
+
+
+    <section class="screen-section" id="analytics_estrategico">
+        <h3>Analytics - Estrategico</h3>
+        <p>Central estrategica com previsoes, comparacoes, relatorio de valor, riscos e exportacoes executivas.</p>
+        <figure class="screen-figure"><img src="manual_usuario_assets/screenshots/analytics_estrategico.png" alt="Analytics - Estrategico"><figcaption>Analytics - Estrategico - captura do sistema em modo demonstracao.</figcaption></figure>
+        <div class="two-col">
+            <div>
+                <h4>O que tem na tela</h4>
+                <ul><li>Cenarios: compara previsoes conservadora, provavel e agressiva.</li><li>Linha do tempo executiva: resume acontecimentos do mes.</li><li>Exportar PDF/Excel: gera material executivo.</li><li>Alertas inteligentes: destacam decisoes pendentes.</li></ul>
+            </div>
+            <div>
+                <h4>Como usar</h4>
+                <ul><li>Use para planejamento mensal e apresentacoes gerenciais.</li><li>Confirme os filtros antes de exportar relatorios executivos.</li></ul>
+            </div>
+        </div>
+
+    </section>
+
+    </section>
+
+    <section class="page-break">
+        <h2>Portal do funcionario</h2>
+        <p>O portal do funcionario e separado da administracao e otimizado para celular. O cabecalho e compartilhado e a barra inferior traz Home, Ponto, Bater, Mes e Perfil.</p>
+        <div class="callout">
+            <strong>APK Portal do Funcionario:</strong> a entrada e <code>/app/funcionario/login</code>. Depois do login, o colaborador cai na Home; tentativas de abrir o painel administrativo sao redirecionadas de volta ao portal. O menu Mes concentra status, espelho, ciencia (se habilitada), contestacao, avisos e notificacoes.
+        </div>
+        <div class="callout">
+            <strong>Uso real homologado:</strong> avisos com push e limpeza da caixa ao excluir, vales no ciclo de pagamento (ex. fechamento ~dia 10), ciencia com foto e contestacao foram validados em operacao estavel.
+        </div>
+
+    <section class="screen-section" id="funcionario_login">
+        <h3>Portal do Funcionario - Login</h3>
+        <p>Entrada separada do colaborador (navegador ou APK Portal do Funcionario) para consultar o proprio ponto, mes, avisos e perfil.</p>
+        <figure class="screen-figure screenshot-mobile"><img src="manual_usuario_assets/screenshots/funcionario_login.png" alt="Portal do Funcionario - Login"><figcaption>Portal do Funcionario - Login - captura do sistema em modo demonstracao.</figcaption></figure>
+        <div class="two-col">
+            <div>
+                <h4>O que tem na tela</h4>
+                <ul><li>Usuario: login individual do funcionario.</li><li>Senha: senha pessoal de acesso.</li><li>Entrar: abre a area do funcionario (Home).</li><li>Mostrar senha: ajuda a conferir digitacao.</li></ul>
+            </div>
+            <div>
+                <h4>Como usar</h4>
+                <ul><li>Informe usuario e senha fornecidos pela empresa.</li><li>Nao compartilhe a senha com colegas.</li><li>No APK, use a conta do colaborador; conta admin nao e o uso padrao deste app.</li><li>Em caso de bloqueio ou esquecimento, procure o RH ou administrador.</li></ul>
+            </div>
+        </div>
+
+    </section>
+
+
+    <section class="screen-section" id="funcionario_onboarding">
+        <h3>Portal do Funcionario - Primeira entrada</h3>
+        <p>Guia exibido somente na primeira entrada para apresentar notificacoes, Meu Ponto e a conferencia mensal.</p>
+        <figure class="screen-figure screenshot-mobile"><img src="manual_usuario_assets/screenshots/funcionario_onboarding.png" alt="Portal do Funcionario - Primeira entrada"><figcaption>Portal do Funcionario - Primeira entrada - captura do sistema em modo demonstracao.</figcaption></figure>
+        <div class="two-col">
+            <div>
+                <h4>O que tem na tela</h4>
+                <ul><li>Etapas curtas: explicam os recursos essenciais do portal.</li><li>Ativar notificacoes: permite receber avisos importantes do RH.</li><li>Proximo: avanca pelo guia sem sair da tela atual.</li><li>Pular guia: fecha a apresentacao e registra a escolha do funcionario.</li></ul>
+            </div>
+            <div>
+                <h4>Como usar</h4>
+                <ul><li>Leia as tres etapas na primeira entrada.</li><li>Ative notificacoes somente no aparelho pessoal ou autorizado.</li><li>Se preferir, pule o guia e volte a ele depois em Perfil e Preferencias.</li></ul>
+            </div>
+        </div>
+
+    </section>
+
+
+    <section class="screen-section" id="funcionario_home">
+        <h3>Portal do Funcionario - Inicio</h3>
+        <p>Home enxuta do colaborador com resumo do mes selecionado, batidas de hoje e atalhos da barra inferior.</p>
+        <figure class="screen-figure screenshot-mobile"><img src="manual_usuario_assets/screenshots/funcionario_home.png" alt="Portal do Funcionario - Inicio"><figcaption>Portal do Funcionario - Inicio - captura do sistema em modo demonstracao.</figcaption></figure>
+        <div class="two-col">
+            <div>
+                <h4>O que tem na tela</h4>
+                <ul><li>Resumo do mes: horas, extras, pendencias, vales do mes de desconto e valor estimado.</li><li>Cards clicaveis: abrem listas e historico recente do indicador.</li><li>Hoje: mostra as batidas do dia em consulta.</li><li>Barra inferior: Home, Ponto, Bater, Mes e Perfil.</li></ul>
+            </div>
+            <div>
+                <h4>Como usar</h4>
+                <ul><li>Confira o resumo ao abrir o app.</li><li>Toque em um card para ver os lancamentos que formam o total.</li><li>Vales exibidos sao os do mes de desconto do periodo (ciclo de pagamento), nao um &#x27;proximo mes&#x27; separado.</li><li>Use Ponto para o detalhe dia a dia e Mes para fechamento, espelho, avisos e notificacoes.</li></ul>
+            </div>
+        </div>
+
+    </section>
+
+
+    <section class="screen-section" id="funcionario_mes">
+        <h3>Portal do Funcionario - Meu Mes</h3>
+        <p>Central mensal do colaborador: status do fechamento, espelho/ciencia, contestacao, avisos do RH e caixa de notificacoes.</p>
+        <figure class="screen-figure screenshot-mobile"><img src="manual_usuario_assets/screenshots/funcionario_mes.png" alt="Portal do Funcionario - Meu Mes"><figcaption>Portal do Funcionario - Meu Mes - captura do sistema em modo demonstracao.</figcaption></figure>
+        <div class="two-col">
+            <div>
+                <h4>O que tem na tela</h4>
+                <ul><li>Status do mes: aberto, em conferencia, fechado ou reaberto.</li><li>Espelho: abre a conferencia dentro do app (mesma WebView do APK).</li><li>Ciencia: so aparece se assinatura digital estiver ativa no cadastro.</li><li>Contestacao: envia divergencia ao RH e lista as ultimas respostas.</li><li>Avisos do RH: recados ativos (todos ou individuais).</li><li>Notificacoes: caixa do portal; botao Atualizar recarrega a lista.</li><li>Push: pode pedir permissao para avisos com o app fechado.</li></ul>
+            </div>
+            <div>
+                <h4>Como usar</h4>
+                <ul><li>Selecione o mes correto antes de conferir.</li><li>Abra o espelho e revise dias, totais e vales do periodo.</li><li>Conteste com uma descricao objetiva quando houver divergencia.</li><li>Se a ciencia estiver habilitada, aceite apenas depois da conferencia final.</li><li>Se o RH excluir um aviso, a notificacao correspondente some da caixa.</li></ul>
+            </div>
+        </div>
+
+    </section>
+
+
+    <section class="screen-section" id="funcionario_espelho">
+        <h3>Portal do Funcionario - Espelho</h3>
+        <p>Espelho mensal aberto dentro do portal/APK para manter a camera disponivel no aceite com foto.</p>
+        <figure class="screen-figure screenshot-mobile"><img src="manual_usuario_assets/screenshots/funcionario_espelho.png" alt="Portal do Funcionario - Espelho"><figcaption>Portal do Funcionario - Espelho - captura do sistema em modo demonstracao.</figcaption></figure>
+        <div class="two-col">
+            <div>
+                <h4>O que tem na tela</h4>
+                <ul><li>Resumo: horas, extras, vales e valor liquido estimado.</li><li>Dias do mes: horarios, status, observacoes e total diario.</li><li>Vales/descontos: lista os lancamentos do periodo de desconto.</li><li>Aceitar com foto: somente com ciencia habilitada e pendente.</li><li>Imprimir: abre a impressao do espelho consultado.</li></ul>
+            </div>
+            <div>
+                <h4>Como usar</h4>
+                <ul><li>Revise todos os dias e descontos antes do aceite.</li><li>O aceite exige sessao autenticada, challenge de uso unico e foto facial.</li><li>Uma alteracao posterior no espelho invalida a ciencia e exige novo aceite.</li><li>Volte ao menu Mes para acompanhar eventual contestacao.</li></ul>
+            </div>
+        </div>
+
+    </section>
+
+
+    <section class="screen-section" id="funcionario_ponto">
+        <h3>Portal do Funcionario - Meu Ponto</h3>
+        <p>Consulta detalhada do ponto do proprio funcionario: calendario, detalhes do dia e resumo mensal.</p>
+        <figure class="screen-figure screenshot-mobile"><img src="manual_usuario_assets/screenshots/funcionario_ponto.png" alt="Portal do Funcionario - Meu Ponto"><figcaption>Portal do Funcionario - Meu Ponto - captura do sistema em modo demonstracao.</figcaption></figure>
+        <div class="two-col">
+            <div>
+                <h4>O que tem na tela</h4>
+                <ul><li>Navegacao de mes: troca o periodo.</li><li>Calendario: visao rapida dos dias com ponto, falta ou incompleto.</li><li>Detalhe do dia: entradas, saidas, status e observacoes.</li><li>Resumo mensal: totais e valor final quando aplicavel.</li></ul>
+            </div>
+            <div>
+                <h4>Como usar</h4>
+                <ul><li>Revise os dias antes do fechamento.</li><li>Anote a data de qualquer divergencia para contestar no menu Mes ou pedir correcao ao RH.</li><li>Use esta tela como consulta; alteracoes sao feitas pelo responsavel autorizado.</li></ul>
+            </div>
+        </div>
+
+    </section>
+
+
+    <section class="screen-section" id="funcionario_perfil">
+        <h3>Portal do Funcionario - Perfil</h3>
+        <p>Consulta dos dados cadastrais, jornada, historico de vales e projecao. Somente leitura.</p>
+        <figure class="screen-figure screenshot-mobile"><img src="manual_usuario_assets/screenshots/funcionario_perfil.png" alt="Portal do Funcionario - Perfil"><figcaption>Portal do Funcionario - Perfil - captura do sistema em modo demonstracao.</figcaption></figure>
+        <div class="two-col">
+            <div>
+                <h4>O que tem na tela</h4>
+                <ul><li>Dados pessoais e profissionais: permitem conferir informacoes basicas.</li><li>Jornada e pagamento: mostram parametros usados no calculo.</li><li>Historico de vales: totais recentes e detalhamento.</li><li>Status e vinculo: indicam situacao atual no sistema.</li></ul>
+            </div>
+            <div>
+                <h4>Como usar</h4>
+                <ul><li>Confira se os dados estao corretos.</li><li>Solicite ajuste ao RH quando houver informacao desatualizada.</li><li>Nao e necessario salvar nada nessa tela; ela e de consulta.</li></ul>
+            </div>
+        </div>
+
+    </section>
+
+    </section>
+
+    <section class="page-break">
+        <h2>Kiosque Fixo e terminal de ponto</h2>
+        <p>O terminal de batida usa a mesma identidade visual do ponto facial, mas sua tela, runtime e modelos de reconhecimento sao empacotados no APK <strong>Kiosque Fixo</strong>. Assim, o tablet dedicado continua aceitando batidas quando Flask, LAN e Cloudflare estiverem indisponiveis. O APK <strong>Portal do Funcionario</strong> e outro pacote, voltado ao colaborador consultar e aceitar o espelho — nao substitui o quiosque de batida.</p>
+        <div class="callout warning">
+            <strong>Dois APKs distintos:</strong> use Kiosque Fixo no tablet da empresa (pareado, terminal exclusivo). Use Portal do Funcionario no celular do colaborador (login individual).
+        </div>
+        <div class="callout warning">
+            <strong>Estado de 13/08/2026:</strong> a suite completa passou com 890/890, os gates JavaScript/CSS/CSP e de seguranca foram aprovados e o Kiosque Fixo 1.0.0-interno.19 foi compilado em debug, assim como o Portal do Funcionario. Build release assinado, publicacao e homologacao em aparelho real ainda precisam ser confirmados antes do uso operacional.
+        </div>
+
+    <section class="screen-section" id="kiosque_terminal">
+        <h3>Kiosque Fixo - Tela de Batida</h3>
+        <p>Tela principal do terminal em tablet/quiosque. No APK Kiosque Fixo, a tela abre localmente e usa LAN ou internet apenas para APIs e sincronizacao. Foco em batida rapida com camera e GPS.</p>
+        <figure class="screen-figure"><img src="manual_usuario_assets/screenshots/bater_ponto.png" alt="Kiosque Fixo - Tela de Batida"><figcaption>Kiosque Fixo - Tela de Batida - captura do sistema em modo demonstracao.</figcaption></figure>
+        <div class="two-col">
+            <div>
+                <h4>O que tem na tela</h4>
+                <ul><li>Area de camera e reconhecimento facial.</li><li>Status de GPS e dispositivo pareado.</li><li>Botao de batida e confirmacao automatica de retorno.</li><li>Indicador de fila offline e envio automatico em poucos segundos quando ha conexao, com retomada e backoff em caso de falha.</li><li>Envio de ate dez pendencias por lote, sem excluir a batida antes do recibo aplicado.</li><li>Atualizacao automatica de funcionarios e referencias faciais sem gerar novo APK.</li></ul>
+            </div>
+            <div>
+                <h4>Como usar</h4>
+                <ul><li>Pareie o aparelho no painel Ponto Facial antes do uso em producao.</li><li>Marque o dispositivo como terminal exclusivo quando for posto fixo.</li><li>Aguarde o selo Facial offline: pronto.</li><li>Teste com LAN e internet desligadas, restaure uma conexao e confirme a aplicacao automatica no ponto oficial.</li><li>Siga o procedimento de modo quiosque para fixar o app na tela.</li></ul>
+            </div>
+        </div>
+        <h4>Cuidados</h4><ul><li>Sincronize todas as batidas pendentes antes de atualizar; o APK bloqueia a verificacao e a instalacao enquanto houver fila local.</li><li>Procedimento detalhado: docs/PROCEDIMENTO_MODO_QUIOSQUE_TERMINAL.md.</li><li>Atualizacao/rollback do APK: docs/PROCEDIMENTO_ATUALIZACAO_ROLLBACK_APK.md.</li></ul>
+    </section>
+
+
+    <section class="screen-section" id="kiosque_admin_apk">
+        <h3>Kiosque Fixo - Gestao no Painel (APK e dispositivos)</h3>
+        <p>No painel administrativo, a tela Ponto Facial e APKs controla dispositivos, biometria, terminal exclusivo e versoes dos APKs Portal e Kiosque.</p>
+        <figure class="screen-figure"><img src="manual_usuario_assets/screenshots/ponto_facial.png" alt="Kiosque Fixo - Gestao no Painel (APK e dispositivos)"><figcaption>Kiosque Fixo - Gestao no Painel (APK e dispositivos) - captura do sistema em modo demonstracao.</figcaption></figure>
+        <div class="two-col">
+            <div>
+                <h4>O que tem na tela</h4>
+                <ul><li>Dispositivos operacionais: somente ativos; revogados permanecem preservados no historico.</li><li>Terminais fixos: pareamento, APK, ultimo sync, solicitacao remota, fila reportada, idade do ultimo contato e falhas consecutivas.</li><li>Dispositivos de uso comum: tabela separada, sem APK, ultimo sync ou solicitacao remota.</li><li>Terminal exclusivo / GPS fixo: regras do posto fixo.</li><li>Cadastro e recadastro com uma unica foto facial.</li><li>Atualizacao automatica da tela por eventos enquanto a aba estiver visivel, com consulta periodica de contingencia.</li><li>Download e historico de versao dos APKs internos.</li></ul>
+            </div>
+            <div>
+                <h4>Como usar</h4>
+                <ul><li>Cadastre e autorize apenas os aparelhos da empresa.</li><li>Para reativar aparelho revogado, informe o mesmo identificador unico; confirme que o ID e o historico foram preservados.</li><li>Atualize o APK pelo painel apenas depois de validar release assinada e aceite operacional.</li><li>Em problema de versao, use o procedimento de rollback documentado.</li></ul>
+            </div>
+        </div>
+
+    </section>
+
+    </section>
+
+    <section class="page-break">
+        <h2>Glossario rapido</h2>
+        <div class="glossary">
+            <div class="term"><strong>Batida</strong>Registro de horario feito pelo funcionario, como entrada, saida para intervalo, retorno e saida final.</div>
+            <div class="term"><strong>Pendencia</strong>Situacao que precisa de revisao, como falta de marcacao, batida externa ou inconsistencia.</div>
+            <div class="term"><strong>Espelho de ponto</strong>Relatorio mensal do funcionario com horarios, totais, faltas, extras e valores.</div>
+            <div class="term"><strong>Ciencia digital</strong>Aceite do espelho pelo colaborador com sessao, challenge e foto facial, quando habilitado no cadastro.</div>
+            <div class="term"><strong>Fechamento mensal</strong>Processo de conferencia e conclusao da competencia antes de pagamento ou arquivo.</div>
+            <div class="term"><strong>Vale</strong>Adiantamento ou desconto financeiro vinculado a funcionario e mes de desconto do ciclo pago.</div>
+            <div class="term"><strong>Portal do Funcionario</strong>App/web do colaborador (Home, Ponto, Bater, Mes, Perfil), sem painel administrativo.</div>
+            <div class="term"><strong>Kiosque Fixo</strong>APK/terminal dedicado para batida facial no posto, com protecoes de quiosque.</div>
+            <div class="term"><strong>Biometria facial</strong>Referencia de rosto usada para reconhecer funcionario no terminal de ponto facial.</div>
+            <div class="term"><strong>Dispositivo autorizado</strong>Celular, tablet ou terminal pareado e confiavel para bater ponto.</div>
+            <div class="term"><strong>Web Push</strong>Notificacao no aparelho do colaborador (avisos/vales), mesmo com o portal em segundo plano, se permitido.</div>
+            <div class="term"><strong>Ultimo sync</strong>Ultimo contato do aparelho pareado com o servidor. Em aparelho sempre online, esse contato e renovado pelo terminal aberto, por batida registrada ou por fila offline sincronizada.</div>
+            <div class="term"><strong>Analytics</strong>Paineis que transformam dados de ponto em indicadores, tendencias, riscos e impactos.</div>
+            <div class="term"><strong>Permissao</strong>Libera uma tela ou acao especifica para um usuario.</div>
+            <div class="term"><strong>Backup</strong>Copia de seguranca do banco e arquivos de estado para recuperacao.</div>
+        </div>
+        <h2>Quando chamar suporte</h2>
+        <ul>
+            <li>O sistema nao abre ou apresenta erro repetido.</li>
+            <li>Uma importacao foi aplicada com dados incorretos e precisa de recuperacao.</li>
+            <li>O terminal de ponto facial ou o kiosque parou de sincronizar.</li>
+            <li>O APK do portal ou do kiosque nao atualiza ou precisa de rollback.</li>
+            <li>O backup falhou ou precisa ser restaurado.</li>
+            <li>Ha lentidao com rotas acima do esperado na Saude Tecnica.</li>
+        </ul>
+        <p class="footer-note">Manual gerado automaticamente a partir do sistema local e das telas capturadas em modo demonstracao. Inclui portal do funcionario e kiosque/terminal.</p>
+    </section>
+</body>
+</html>

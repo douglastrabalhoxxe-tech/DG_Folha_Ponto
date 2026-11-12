@@ -1,0 +1,96 @@
+﻿{% extends "layout.html" %}
+{% block page_title %}Relatórios{% endblock %}
+{% block page_heading %}Relatórios{% endblock %}
+
+{% block content_inner %}
+{% set menu_grupo = 'fechamento' %}
+{% set menu_ativo = 'relatorios' %}
+{% include '_menu_modulos.html' %}
+
+<div class="row">
+    <!-- Painel Lateral de Controles -->
+    <div class="col-xl-3 mb-3 report-controls">
+        <div class="card shadow-sm mb-3 app-filter-card">
+            <div class="card-header fw-bold py-2"><i class="bi bi-funnel-fill me-2"></i>Filtros</div>
+            <div class="card-body report-filter-fields">
+                <div class="mb-3">
+                    <label for="filtroStatus" class="form-label fw-semibold">Status</label>
+                    <select id="filtroStatus" class="form-select" data-app-event="change" data-app-action="filtrarFuncionarios">
+                        <option value="Ativo" selected>Apenas Ativos</option>
+                        <option value="Inativo">Apenas Inativos</option>
+                        <option value="Todos">Todos os Funcionários</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Funcionário</label>
+                    <select id="sel-func" class="form-select" data-app-event="change" data-app-action="loadPreview">
+                        <option value="">-- Selecione --</option>
+                        {% for f in funcionarios %}
+                        <option value="{{ f.id }}">{{ f.nome }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Mês</label>
+                    <select id="sel-mes" class="form-select" data-app-event="change" data-app-action="loadPreview">
+                        <option value="1">Janeiro</option><option value="2">Fevereiro</option>
+                        <option value="3">Março</option><option value="4">Abril</option>
+                        <option value="5">Maio</option><option value="6">Junho</option>
+                        <option value="7">Julho</option><option value="8">Agosto</option>
+                        <option value="9">Setembro</option><option value="10">Outubro</option>
+                        <option value="11">Novembro</option><option value="12">Dezembro</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Ano</label>
+                    <input type="number" id="inp-ano" class="form-control" min="2020" max="2035" data-app-event="change" data-app-action="loadPreview">
+                </div>
+            </div>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-header fw-bold py-2"><i class="bi bi-box-arrow-up-right me-2"></i>Ações</div>
+            <div class="card-body d-grid gap-2 report-actions">
+                <button class="btn btn-primary" data-app-event="click" data-app-action="imprimirRelatorio">
+                    <i class="bi bi-printer-fill me-2"></i>Imprimir (A4)
+                </button>
+                <button class="btn btn-danger" data-app-event="click" data-app-action="salvarPdf">
+                    <i class="bi bi-file-earmark-pdf-fill me-2"></i>Salvar PDF (A4)
+                </button>
+                {% if can_manage_guided_closing|default(false) %}
+                <button class="btn btn-outline-primary" data-app-event="click" data-app-action="abrirFechamentoGuiado">
+                    <i class="bi bi-list-check me-2"></i>Fechamento guiado
+                </button>
+                {% endif %}
+                {% if can_close_reports|default(false) %}
+                <button class="btn btn-outline-secondary" data-app-event="click" data-app-action="baixarPacoteFechamento">
+                    <i class="bi bi-file-earmark-zip-fill me-2"></i>Pacote mensal
+                </button>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Painel de Visualização do Relatório -->
+    <div class="col-xl-9">
+        <div class="card shadow-sm h-100">
+            <div class="card-body p-0 report-preview-card">
+                <div id="report-empty-state" class="w-100 p-3 d-flex align-items-center justify-content-center">
+                    <div class="app-empty-state w-100">
+                        <div class="app-empty-icon"><i class="bi bi-file-earmark-text"></i></div>
+                        <div>
+                            <div class="app-empty-title">Selecione um funcionário</div>
+                            <div class="app-empty-detail">A prévia do espelho mensal aparece aqui antes de imprimir ou salvar em PDF.</div>
+                        </div>
+                    </div>
+                </div>
+                <iframe id="iframe-preview" class="report-preview-frame d-none"></iframe>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block page_scripts %}
+<script src="{{ url_for('static', filename='js/pages/relatorios.js') }}?v={{ static_asset_version('js/pages/relatorios.js') }}"></script>
+{% endblock %}

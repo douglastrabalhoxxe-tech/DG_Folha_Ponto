@@ -1,0 +1,424 @@
+{% extends "layout.html" %}
+{% block page_title %}Gestão Analytics{% endblock %}
+{% block page_heading %}Gestão Analytics{% endblock %}
+
+{% block content_inner %}
+<div class="analytics-page">
+    <section class="card analytics-hero shadow-sm border-0">
+        <div class="card-body">
+            <div class="row g-3 align-items-center">
+                <div class="col-lg-8">
+                    <span class="analytics-eyebrow">Central de RH · CLT</span>
+                    <h2 class="analytics-hero-title">Gestão Analytics — o que fazer aqui</h2>
+                    <p class="analytics-hero-subtitle mb-0">
+                        Esta tela <strong>não substitui o ponto</strong>. Ela é a mesa de trabalho do RH para
+                        <strong>regras CLT</strong>, <strong>escalas</strong>, <strong>justificativas</strong> e
+                        <strong>pendências antes do fechamento</strong>. O tipo de pagamento e a existência de
+                        horário fixo determinam quais indicadores se aplicam a cada pessoa.
+                    </p>
+                </div>
+                <div class="col-lg-4">
+                    <div class="analytics-filter-summary justify-content-lg-end">
+                        <span class="badge analytics-pill">{{ "%02d"|format(mes_selecionado) }}/{{ ano_selecionado }}</span>
+                        <span class="badge analytics-pill">{{ dados.checklist_fechamento.pendencias }} pendência(s)</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {% include "analytics/_menu_areas.html" %}
+    <section class="card shadow-sm border-0 mb-3">
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-lg-6">
+                    <h3 class="h6 fw-bold"><i class="bi bi-person-gear me-1 text-primary"></i>1) Como configurar o funcionário</h3>
+                    <ol class="small mb-2 ps-3">
+                        <li>Abra <a href="{{ url_for('funcionarios') }}"><strong>Funcionários</strong></a> e edite a pessoa.</li>
+                        <li>
+                            Em <strong>Tipo de pagamento</strong>:
+                            <ul class="mt-1 mb-1">
+                                <li><strong>Mensal</strong> = mensalista, com ou sem CNPJ → mantém cálculo de HE, falta e fechamento mensal.</li>
+                                <li><strong>Hora</strong> = horista / recebe por hora → recebe pelas horas registradas, sem falta ou HE de mensalista.</li>
+                            </ul>
+                        </li>
+                        <li>Preencha <strong>salário mensal</strong> e <strong>carga horária</strong> (se mensal) ou <strong>valor/hora</strong> (se hora).</li>
+                        <li>Opcional CLT: marque <strong>Banco de horas</strong> se a empresa usar banco.</li>
+                        <li>Opcional: marque <strong>Assinatura digital do espelho</strong> se o colaborador deve aceitar o espelho no portal.</li>
+                        <li>Volte aqui e, na aba <strong>Escalas CLT</strong>, cadastre a escala formal (5x2, 6x1, etc.).</li>
+                    </ol>
+                    <a class="btn btn-sm btn-outline-primary" href="{{ url_for('funcionarios') }}">
+                        <i class="bi bi-people me-1"></i>Ir para Funcionários
+                    </a>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-app-event="click" data-app-action="appClickSelector" data-app-args='["[data-bs-target=\"#tab-escalas\"]"]'>
+                        Ir para Escalas
+                    </button>
+                </div>
+                <div class="col-lg-6">
+                    <h3 class="h6 fw-bold"><i class="bi bi-ui-checks-grid me-1 text-primary"></i>2) O que é cada aba</h3>
+                    <ul class="small mb-2 ps-3">
+                        <li><strong>Pendências CLT</strong> — checklist do mês (o que ainda impede fechar com tranquilidade).</li>
+                        <li><strong>Regras CLT</strong> — limites da empresa (jornada, HE, intervalo, tolerância). Vale para todos os mensalistas.</li>
+                        <li><strong>Escalas CLT</strong> — escala formal por funcionário (entrada/saída, 5x2…). Só lista quem possui horário fixo aplicável.</li>
+                        <li><strong>Justificativas CLT</strong> — atestado, falta justificada, ajuste com anexo em <code>documentação/&lt;nome&gt;/</code>.</li>
+                    </ul>
+                    <div class="alert alert-warning py-2 small mb-0">
+                        <strong>O tipo de pagamento define os cálculos:</strong> horista recebe pelas horas registradas.
+                        Mensal com CNPJ mantém HE e falta, mas não usa atraso ou pontualidade por horário de chegada.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {% include "analytics/_filtros_avancados.html" %}
+
+    <section class="card">
+        <div class="card-body">
+            <ul class="nav nav-tabs" id="gestao-tabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-pendencias" type="button">Pendências CLT</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-regras" type="button">Regras CLT</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-escalas" type="button">Escalas CLT</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-justificativas" type="button">Justificativas CLT</button>
+                </li>
+            </ul>
+
+            <div class="tab-content pt-4">
+                <div class="tab-pane fade show active" id="tab-pendencias">
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-3">
+                            <div class="analytics-mini-stat">
+                                <div class="analytics-mini-stat-label">Checklist</div>
+                                <div class="analytics-mini-stat-value">{{ dados.checklist_fechamento.pendencias }}</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="analytics-mini-stat">
+                                <div class="analytics-mini-stat-label">Passivo CLT</div>
+                                <div class="analytics-mini-stat-value">R$ {{ "%.0f"|format(dados.risco_trabalhista_financeiro.valor_total_estimado) }}</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="analytics-mini-stat">
+                                <div class="analytics-mini-stat-label">PJs/Horistas</div>
+                                <div class="analytics-mini-stat-value">{{ dados.risco_vinculo_pj|length }}</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="analytics-mini-stat">
+                                <div class="analytics-mini-stat-label">Justificativas</div>
+                                <div class="analytics-mini-stat-value">{{ dados.justificativas|length }}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead>
+                                <tr>
+                                    <th>Pendência</th>
+                                    <th class="text-center">Status</th>
+                                    <th class="text-end">Valor</th>
+                                    <th>Detalhe</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in dados.checklist_fechamento.itens %}
+                                <tr>
+                                    <td>{{ item.titulo }}</td>
+                                    <td class="text-center">
+                                        <span class="badge {% if item.status == 'ok' %}bg-success{% elif item.status == 'manual' %}bg-info{% else %}bg-warning{% endif %}">{{ item.status }}</span>
+                                    </td>
+                                    <td class="text-end">{{ item.valor }}</td>
+                                    <td class="small text-muted">{{ item.detalhe }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="tab-pane fade" id="tab-regras">
+                    <div class="row g-3">
+                        {% set regras = dados.regras_trabalhistas %}
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold">Escala padrão</label>
+                            <select class="form-select" id="reg-escala-padrao" data-app-event="change" data-app-action="aplicarEscalaPadrao">
+                                <option value="">Personalizada</option>
+                                <option value="6x1">6x1 (44h)</option>
+                                <option value="5x2">5x2 (40h - EC 141/2026)</option>
+                                <option value="12x36">12x36 (36h)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold">Limite diário</label>
+                            <input type="number" step="0.25" class="form-control" id="reg-limite-diario" value="{{ regras.limite_diario_horas }}">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold">HE diária</label>
+                            <input type="number" step="0.25" class="form-control" id="reg-limite-extra" value="{{ regras.limite_extra_diaria_horas }}">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold">Limite semanal</label>
+                            <input type="number" step="0.25" class="form-control" id="reg-limite-semanal" value="{{ regras.limite_semanal_horas }}">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold">Cenário semanal</label>
+                            <input type="number" step="0.25" class="form-control" id="reg-cenario-semanal" value="{{ regras.cenario_semanal_horas }}">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold">Adicional HE</label>
+                            <input type="number" step="0.1" class="form-control" id="reg-adicional-he" value="{{ regras.adicional_extra_50 }}">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold">Domingo/Feriado</label>
+                            <input type="number" step="0.1" class="form-control" id="reg-adicional-feriado" value="{{ regras.adicional_domingo_feriado }}">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold">Intervalo > 6h</label>
+                            <input type="number" class="form-control" id="reg-intervalo-6" value="{{ regras.intervalo_min_maior_6h }}">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold">Interjornada</label>
+                            <input type="number" step="0.25" class="form-control" id="reg-interjornada" value="{{ regras.interjornada_min_horas }}">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold">Intervalo 4h-6h</label>
+                            <input type="number" class="form-control" id="reg-intervalo-4" value="{{ regras.intervalo_min_4h_6h }}">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold">DSR dias seguidos</label>
+                            <input type="number" class="form-control" id="reg-dsr" value="{{ regras.dsr_max_dias_consecutivos }}">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold">Tolerância atraso</label>
+                            <input type="number" class="form-control" id="reg-tolerancia" value="{{ regras.tolerancia_atraso_min }}">
+                        </div>
+                    </div>
+                    <div class="mt-3 d-flex gap-2">
+                        <button class="btn btn-primary" type="button" data-app-event="click" data-app-action="salvarRegras">
+                            <i class="bi bi-save me-1"></i>Salvar regras
+                        </button>
+                        <a class="btn btn-outline-secondary" href="{{ url_for('analytics_executivo') }}?mes={{ mes_selecionado }}&ano={{ ano_selecionado }}">
+                            <i class="bi bi-bar-chart me-1"></i>Ver executivo
+                        </a>
+                    </div>
+                </div>
+
+                <div class="tab-pane fade" id="tab-escalas">
+                    <div class="row g-3 align-items-end mb-4">
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Funcionário</label>
+                            <select class="form-select" id="esc-funcionario">
+                                {% for funcionario in filtros_disponiveis.funcionarios if funcionario.is_clt %}
+                                <option value="{{ funcionario.id }}">{{ funcionario.nome }}</option>
+                                {% else %}
+                                <option value="">Nenhum CLT ativo</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label fw-semibold">Tipo</label>
+                            <select class="form-select" id="esc-tipo">
+                                <option value="5x2">5x2</option>
+                                <option value="6x1">6x1</option>
+                                <option value="12x36">12x36</option>
+                                <option value="personalizada">Personalizada</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label fw-semibold">Entrada</label>
+                            <input type="time" class="form-control" id="esc-entrada" value="08:00">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label fw-semibold">Saída</label>
+                            <input type="time" class="form-control" id="esc-saida" value="18:00">
+                        </div>
+                        <div class="col-md-2">
+                            <button class="btn btn-primary w-100" type="button" data-app-event="click" data-app-action="salvarEscala">
+                                <i class="bi bi-plus-lg me-1"></i>Adicionar
+                            </button>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold">Carga diária</label>
+                            <input type="number" step="0.25" class="form-control" id="esc-carga-dia" value="8">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold">Carga semanal</label>
+                            <input type="number" step="0.25" class="form-control" id="esc-carga-semana" value="44">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold">Intervalo min</label>
+                            <input type="number" class="form-control" id="esc-intervalo" value="60">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold">Dias semana</label>
+                            <input type="text" class="form-control" id="esc-dias" value="0,1,2,3,4">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Observação</label>
+                            <input type="text" class="form-control" id="esc-observacao" placeholder="Apoio interno para conferência manual da escala CLT">
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-hover table-sm align-middle">
+                            <thead>
+                                <tr>
+                                    <th>Funcionário</th>
+                                    <th>Tipo</th>
+                                    <th>Horário</th>
+                                    <th class="text-end">Carga</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-escalas">
+                                {% for escala in dados.escalas_formais %}
+                                <tr>
+                                    <td>{{ escala.funcionario_nome }}</td>
+                                    <td>{{ escala.tipo }}</td>
+                                    <td>{{ escala.hora_entrada or '-' }} - {{ escala.hora_saida or '-' }}</td>
+                                    <td class="text-end">{{ escala.carga_semanal_horas }}h</td>
+                                </tr>
+                                {% else %}
+                                <tr><td colspan="4" class="text-center text-muted py-3">Nenhuma escala formal CLT cadastrada.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="tab-pane fade" id="tab-justificativas">
+                    <div class="row g-3 align-items-end mb-4">
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold">Funcionário</label>
+                            <select class="form-select" id="jus-funcionario">
+                                {% for funcionario in filtros_disponiveis.funcionarios if funcionario.is_clt %}
+                                <option value="{{ funcionario.id }}">{{ funcionario.nome }}</option>
+                                {% else %}
+                                <option value="">Nenhum CLT ativo</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label fw-semibold">Data</label>
+                            <input type="date" class="form-control" id="jus-data">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label fw-semibold">Tipo</label>
+                            <select class="form-select" id="jus-tipo">
+                                <option value="falta">Falta</option>
+                                <option value="atestado">Atestado</option>
+                                <option value="ajuste">Ajuste</option>
+                                <option value="observacao">Observação</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label fw-semibold">Status</label>
+                            <select class="form-select" id="jus-status">
+                                <option value="pendente">Pendente</option>
+                                <option value="aprovado">Aprovado</option>
+                                <option value="recusado">Recusado</option>
+                                <option value="manual">Manual</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <button class="btn btn-primary w-100" type="button" data-app-event="click" data-app-action="salvarJustificativa">
+                                <i class="bi bi-plus-lg me-1"></i>Registrar
+                            </button>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Descrição</label>
+                            <input type="text" class="form-control" id="jus-descricao" placeholder="Motivo CLT, referência de documento ou observação interna">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Referência de anexo</label>
+                            <input type="text" class="form-control" id="jus-anexo" placeholder="Nome, protocolo ou referência manual opcional">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Arquivo do documento</label>
+                            <input type="file" class="form-control" id="jus-arquivo" accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xls,.xlsx,.txt">
+                            <div class="form-text">O arquivo será salvo em <code>documentação/&lt;funcionário&gt;/</code>.</div>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-hover table-sm align-middle">
+                            <thead>
+                                <tr>
+                                    <th>Data</th>
+                                    <th>Funcionário</th>
+                                    <th>Tipo</th>
+                                    <th>Status</th>
+                                    <th>Descrição</th>
+                                    <th>Anexo</th>
+                                    <th class="text-end">Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-justificativas">
+                                {% for item in dados.justificativas %}
+                                <tr data-justificativa-id="{{ item.id }}">
+                                    <td>{{ item.data }}</td>
+                                    <td>{{ item.funcionario_nome }}</td>
+                                    <td>{{ item.tipo }}</td>
+                                    <td><span class="badge bg-secondary">{{ item.status }}</span></td>
+                                    <td>{{ item.descricao or '-' }}</td>
+                                    <td>
+                                        {% if item.anexo_path %}
+                                        <a class="btn btn-outline-secondary btn-sm" href="/api/v1/analytics/justifications/{{ item.id }}/attachment">
+                                            <i class="bi bi-paperclip"></i> Baixar
+                                        </a>
+                                        {% else %}
+                                        <span class="text-muted small">-</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-end">
+                                        {% if item.status in ['pendente', 'manual'] %}
+                                        <div class="d-inline-flex flex-wrap gap-1 justify-content-end">
+                                            <button class="btn btn-success btn-sm" type="button" data-app-event="click" data-app-action="atualizarJustificativa" data-app-args='[{{ ((item.id)|tojson)|forceescape }},"aprovado"]'>Aprovar</button>
+                                            <button class="btn btn-outline-danger btn-sm" type="button" data-app-event="click" data-app-action="atualizarJustificativa" data-app-args='[{{ ((item.id)|tojson)|forceescape }},"recusado"]'>Recusar</button>
+                                        </div>
+                                        {% else %}
+                                        <span class="text-muted small">Resolvida</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr><td colspan="7" class="text-center text-muted py-3">Nenhuma justificativa CLT registrada no período.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="card">
+        <div class="card-body d-flex flex-wrap gap-2 align-items-center justify-content-between">
+            <div>
+                <h5 class="mb-1">Exportações gerenciais</h5>
+                <p class="text-muted mb-0 small">Arquivos de apoio para revisão mensal, sem fechamento automático.</p>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <button class="btn btn-outline-secondary" type="button" data-app-event="click" data-app-action="exportarGestao" data-app-args='["/api/v1/analytics/exports/operational-intelligence.xlsx"]'>
+                    <i class="bi bi-file-earmark-spreadsheet me-1"></i>Excel inteligência
+                </button>
+                <button class="btn btn-outline-secondary" type="button" data-app-event="click" data-app-action="exportarGestao" data-app-args='["/api/v1/analytics/exports/management-report.xlsx"]'>
+                    <i class="bi bi-file-earmark-bar-graph me-1"></i>Relatório gerencial
+                </button>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block page_scripts %}
+<script src="{{ url_for('static', filename='js/pages/analytics__gestao.js') }}?v={{ static_asset_version('js/pages/analytics__gestao.js') }}"></script>
+{% endblock %}

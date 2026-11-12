@@ -1,0 +1,362 @@
+{% extends "funcionario_app_base.html" %}
+{% block app_title %}Meu mês{% endblock %}
+
+{% block app_head_extra %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/funcionario_app_mes.css') }}?v={{ static_asset_version('css/pages/funcionario_app_mes.css') }}">
+{% endblock %}
+
+{% block app_content %}
+<div class="fa-main fa-mes-main">
+
+    {% set _tipo_portal = (func.tipo_pagamento or 'hora')|string|lower %}
+    {% set _is_clt_portal = _tipo_portal in ['mensal', 'mensalista', 'clt'] and not (func.cnpj_terceirizado or '') %}
+
+    {# --- Topo: mes + navegacao --- #}
+    <div class="fa-mes-top">
+        <h1>{{ mes_nome }}/{{ ano }}</h1>
+        <div class="fa-mes-nav">
+            <a href="{{ mes_prev_url }}" title="Mês anterior" aria-label="Mês anterior"><i class="bi bi-chevron-left"></i></a>
+            <a href="{{ mes_next_url }}" title="Próximo mês" aria-label="Próximo mês"><i class="bi bi-chevron-right"></i></a>
+        </div>
+    </div>
+
+    {# --- Status em badges --- #}
+    <div class="fa-mes-status-row">
+        <span class="badge text-bg-{{ status_fechamento_card.tone }}">{{ status_fechamento_card.resumo }}</span>
+        {% if espelho_card.mostrar_ciencia %}
+        <span class="badge {% if espelho_card.ciencia_status == 'assinado' %}text-bg-success{% elif espelho_card.ciencia_status in ['pendente','desatualizada'] %}text-bg-warning{% else %}text-bg-secondary{% endif %}">
+            {{ espelho_card.ciencia_label }}
+        </span>
+        {% endif %}
+        {% if banco_horas_card and banco_horas_card.ativo %}
+        <span class="badge text-bg-{{ banco_horas_card.tone }}">BH {{ banco_horas_card.saldo_fmt }}</span>
+        {% endif %}
+    </div>
+
+    {# --- Atalhos em chips (nao ocupa card inteiro) --- #}
+    <div class="fa-mes-chips" aria-label="Atalhos">
+        {% if espelho_card.espelho_disponivel %}
+        <a class="fa-mes-chip" href="{{ espelho_card.url_espelho }}"><i class="bi bi-journal-text"></i>Espelho</a>
+        {% endif %}
+        <a class="fa-mes-chip" href="{{ url_contestacoes }}"><i class="bi bi-exclamation-diamond"></i>Contestações</a>
+        {% if _is_clt_portal %}
+        <a class="fa-mes-chip" href="#justificativas-clt"><i class="bi bi-file-earmark-medical"></i>Justificar ausência</a>
+        {% endif %}
+        <a class="fa-mes-chip" href="{{ url_for('funcionario_app_preferencias', fid=func.id) }}"><i class="bi bi-sliders"></i>Prefs</a>
+    </div>
+
+    {# --- 1) Espelho (acao principal) --- #}
+    <section class="fa-card">
+        <div class="fa-card-header">
+            <span><i class="bi bi-journal-check me-1"></i>Espelho</span>
+        </div>
+        <div class="fa-card-body">
+            <p class="fa-mes-muted mb-2">
+                {{ espelho_card.contestacao_label }}
+                {% if espelho_card.mostrar_ciencia and espelho_card.assinado_em %}
+                · assinado em {{ espelho_card.assinado_em.replace('T', ' ')[:16] }}
+                {% endif %}
+            </p>
+            <div class="fa-mes-actions">
+                {% if espelho_card.espelho_disponivel %}
+                <a class="btn btn-sm btn-primary" href="{{ espelho_card.url_espelho }}">
+                    <i class="bi bi-journal-text me-1"></i>Abrir
+                </a>
+                {% else %}
+                <span class="btn btn-sm btn-secondary disabled" aria-disabled="true">
+                    <i class="bi bi-lock me-1"></i>Aguardando RH
+                </span>
+                {% endif %}
+                {% if espelho_card.mostrar_ciencia and espelho_card.pode_assinar %}
+                <a class="btn btn-sm btn-success" href="{{ espelho_card.url_espelho_aceitar }}">
+                    <i class="bi bi-camera-fill me-1"></i>Aceitar
+                </a>
+                {% endif %}
+                {% if espelho_card.pode_contestar %}
+                <button type="button" class="btn btn-sm btn-outline-warning" data-app-event="click" data-app-action="appToggleHidden" data-app-args='["portal-contest-box"]'>
+                    Contestar
+                </button>
+                {% endif %}
+                {% if espelho_card.url_espelho_relatorio and espelho_card.espelho_disponivel %}
+                <a class="btn btn-sm btn-outline-secondary" href="{{ espelho_card.url_espelho_relatorio }}">PDF</a>
+                {% endif %}
+            </div>
+            <div id="portal-contest-box" hidden class="mt-3">
+                <input type="hidden" id="portal-contest-mes" value="{{ mes }}">
+                <input type="hidden" id="portal-contest-ano" value="{{ ano }}">
+                <label class="form-label small mb-1" for="portal-contest-motivo">Motivo</label>
+                <textarea id="portal-contest-motivo" class="form-control form-control-sm mb-2" rows="3" placeholder="Descreva a divergência..."></textarea>
+                <button type="button" class="btn btn-sm btn-warning" data-app-event="click" data-app-action="contestarEspelhoPortal">Enviar ao RH</button>
+            </div>
+        </div>
+    </section>
+
+    {# --- 2) Calendario --- #}
+    <section class="fa-card">
+        <div class="fa-card-header">
+            <span><i class="bi bi-calendar3 me-1"></i>Calendário</span>
+            <a href="{{ url_meu_ponto }}">Meu ponto →</a>
+        </div>
+        <div class="fa-card-body">
+            {% if semanas %}
+            <div class="fa-mini-cal" aria-label="Calendário de {{ mes_nome }}">
+                <div class="fa-mini-cal-head">
+                    <span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span>
+                </div>
+                {% for week in semanas %}
+                <div class="fa-mini-cal-week">
+                    {% for cell in week %}
+                    {% set day = cell.day %}
+                    {% set sk = (day.status_key if day else 'sem-batida') %}
+                    {% if cell.current_month %}
+                    <a class="fa-mini-cal-cell status-{{ sk }}{% if cell.date == hoje %} today{% endif %}"
+                       href="{% if _is_clt_portal and day and (day.is_pending or sk == 'sem-justificativa') %}#justificativas-clt{% else %}{{ url_meu_ponto }}#dia-{{ cell.date.isoformat() }}{% endif %}"
+                       data-day-date="{{ cell.date.isoformat() }}"
+                       {% if _is_clt_portal and day and (day.is_pending or sk == 'sem-justificativa') %}
+                       data-justify-date="{{ cell.date.isoformat() }}"
+                       data-justify-detail="{{ day.marks_text or day.status_dia or 'Registro incompleto' }}"
+                       {% endif %}
+                       title="{% if day %}{{ day.status_dia or sk }}{% if day.marks_text %} · {{ day.marks_text }}{% endif %}{% else %}{{ cell.date.day }}{% endif %}">
+                        <span class="num">{{ cell.date.day }}</span>
+                        <span class="dot" aria-hidden="true"></span>
+                        <span class="fa-day-request-state" hidden></span>
+                    </a>
+                    {% else %}
+                    <div class="fa-mini-cal-cell out">
+                        <span class="num">{{ cell.date.day }}</span>
+                        <span class="dot" aria-hidden="true"></span>
+                    </div>
+                    {% endif %}
+                    {% endfor %}
+                </div>
+                {% endfor %}
+            </div>
+            <div class="fa-mini-legend">
+                <span><b class="legend-dot-ok"></b>Ok</span>
+                <span><b class="legend-dot-incomplete"></b>Incompleto</span>
+                <span><b class="legend-dot-missing"></b>Falta</span>
+                <span><b class="legend-dot-holiday"></b>Feriado</span>
+                <span><b class="legend-dot-empty"></b>Vazio</span>
+            </div>
+            {% else %}
+            <p class="fa-mes-empty">Calendário indisponível para este período.</p>
+            {% endif %}
+
+            {% if feriados_mes %}
+            <div class="mt-3">
+                <div class="title fa-mes-compact-title">
+                    Feriados neste mês
+                </div>
+                <div class="fa-mes-list">
+                    {% for f in feriados_mes %}
+                    <div class="fa-mes-list-item fa-mes-list-compact">
+                        <div class="d-flex justify-content-between gap-2">
+                            <span class="title">{{ f.descricao }}</span>
+                            <span class="badge text-bg-primary">{{ f.data_fmt }}</span>
+                        </div>
+                        <div class="sub">{{ f.dia_semana }}</div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </section>
+
+    {# --- Justificativa CLT (atestado/anexo) — so mensalista; PJ/horista nao ve --- #}
+    {% if _is_clt_portal %}
+    <section class="fa-card" id="justificativas-clt">
+        <div class="fa-card-header">
+            <span><i class="bi bi-file-earmark-medical me-1"></i>Justificar ausência</span>
+            <span class="badge text-bg-info">CLT</span>
+        </div>
+        <div class="fa-card-body">
+            <p class="fa-mes-muted mb-2">
+                Envie uma justificativa ou atestado referente à ausência. O RH analisa em
+                <strong class="app-text">Analytics → Gestão</strong>.
+                PJ/Horista não usa este fluxo.
+            </p>
+            <div class="mb-2">
+                <label class="form-label small mb-0" for="just-data">Data</label>
+                <input type="date" class="form-control form-control-sm" id="just-data">
+            </div>
+            <div class="mb-2">
+                <label class="form-label small mb-0" for="just-tipo">Tipo</label>
+                <select class="form-select form-select-sm" id="just-tipo">
+                    <option value="atestado">Atestado médico</option>
+                    <option value="falta_justificada">Falta justificada</option>
+                    <option value="abono">Abono</option>
+                    <option value="outro">Outro</option>
+                </select>
+            </div>
+            <div class="mb-2">
+                <label class="form-label small mb-0" for="just-desc">Descrição</label>
+                <textarea class="form-control form-control-sm" id="just-desc" rows="2" placeholder="Ex.: consulta, atestado de 1 dia..."></textarea>
+            </div>
+            <div class="mb-2">
+                <label class="form-label small mb-0" for="just-anexo">Anexo (PDF/foto)</label>
+                <input type="file" class="form-control form-control-sm" id="just-anexo" accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx">
+            </div>
+            <button type="button" class="btn btn-sm btn-primary" id="btn-just-enviar" data-app-event="click" data-app-action="enviarJustificativaPortal">
+                Enviar ao RH
+            </button>
+            <div id="just-msg" class="small mt-2"></div>
+            <div id="just-lista" class="mt-3"></div>
+        </div>
+    </section>
+    {% endif %}
+
+    {# --- Vales: cada lançamento exige ciência individual. --- #}
+    {% if ciencia_vales and (ciencia_vales.qtd_vales or 0) > 0 %}
+    <section class="fa-card" id="vales-descontos">
+        <div class="fa-card-header">
+            <span><i class="bi bi-wallet2 me-1"></i>Vales / descontos</span>
+            {% if ciencia_vales.assinado %}
+            <span class="badge text-bg-success">Todos aceitos</span>
+            {% else %}
+            <span class="badge text-bg-warning">{{ ciencia_vales.qtd_pendentes }} pendente(s)</span>
+            {% endif %}
+        </div>
+        <div class="fa-card-body">
+            <p class="fa-mes-muted mb-2">
+                {{ ciencia_vales.qtd_vales }} vale(s) · total
+                <strong class="app-text">R$ {{ '%.2f'|format(ciencia_vales.total_vales|float) }}</strong>
+                neste mês de desconto.
+            </p>
+            <div class="d-grid gap-2">
+                {% for vale in ciencia_vales.itens %}
+                <div class="fa-mes-list-item">
+                    <div class="d-flex justify-content-between gap-2 align-items-start">
+                        <div>
+                            <div class="title">{{ vale.descricao or 'Adiantamento' }}</div>
+                            <div class="sub">{{ vale.data }} · desconto {{ '%02d'|format(vale.mes_desconto|int) }}/{{ vale.ano_desconto }}</div>
+                        </div>
+                        <strong class="app-text text-nowrap">R$ {{ '%.2f'|format(vale.valor|float) }}</strong>
+                    </div>
+                    {% if vale.assinado %}
+                    <div class="mt-2">
+                        <span class="badge text-bg-success">Aceito</span>
+                        <span class="fa-mes-muted small">em {{ vale.assinado_em }}</span>
+                    </div>
+                    {% else %}
+                    {% if vale.desatualizado %}
+                    <p class="small text-warning-emphasis mt-2 mb-1">Este vale foi alterado após o último aceite. Confirme novamente.</p>
+                    {% endif %}
+                    <label class="d-flex gap-2 align-items-start small mt-2 mb-2 app-text">
+                        <input class="touch-checkbox" type="checkbox" id="ciencia-vale-check-{{ vale.id }}">
+                        <span>Conferi este vale e estou ciente do valor a descontar.</span>
+                    </label>
+                    <button type="button" class="btn btn-sm btn-primary" id="btn-ciencia-vale-{{ vale.id }}" data-app-event="click" data-app-action="registrarCienciaValePortal" data-app-args='[{{ vale.id }},{{ mes }},{{ ano }}]'>
+                        Aceitar este vale
+                    </button>
+                    <div id="ciencia-vale-msg-{{ vale.id }}" class="small mt-2"></div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+    {% endif %}
+
+    {# --- 3) Banco de horas (se ativo) --- #}
+    {% if banco_horas_card and banco_horas_card.ativo %}
+    <section class="fa-card">
+        <div class="fa-card-header">
+            <span><i class="bi bi-hourglass-split me-1"></i>Banco de horas</span>
+            <span class="badge text-bg-{{ banco_horas_card.tone }}">{{ banco_horas_card.saldo_fmt }}</span>
+        </div>
+        <div class="fa-card-body">
+            <div class="row g-2 small">
+                <div class="col-6">
+                    <div class="fa-mes-muted">Movimento do mês</div>
+                    <strong class="app-text">{{ banco_horas_card.saldo_mes_fmt or '00:00' }}</strong>
+                </div>
+                <div class="col-6">
+                    <div class="fa-mes-muted">A vencer (30 dias)</div>
+                    <strong class="app-text">{{ banco_horas_card.a_vencer_30_dias_fmt or '00:00' }}</strong>
+                </div>
+            </div>
+            {% if banco_horas_card.extrato %}
+            <details class="mt-2">
+                <summary class="fa-mes-muted cursor-pointer fw-bold">Ver extrato</summary>
+                <ul class="mt-2 mb-0 ps-3 fa-mes-muted">
+                    {% for e in banco_horas_card.extrato[:6] %}
+                    <li class="mb-1">{{ e.minutos_fmt }} — {{ e.descricao }}</li>
+                    {% endfor %}
+                </ul>
+            </details>
+            {% endif %}
+        </div>
+    </section>
+    {% endif %}
+
+    {# --- 4) Contestacoes (colapsavel se vazio/muitas) --- #}
+    <details class="fa-mes-details" {% if contestacoes_historico %}open{% endif %}>
+        <summary>
+            <span>Contestações {{ ano }}
+                {% if contestacoes_historico %}
+                <span class="badge text-bg-secondary ms-1">{{ contestacoes_historico|length }}</span>
+                {% endif %}
+            </span>
+        </summary>
+        <div class="fa-mes-details-body">
+            {% if contestacoes_historico %}
+            <div class="fa-mes-list">
+                {% for c in contestacoes_historico[:5] %}
+                <div class="fa-mes-list-item">
+                    <div class="d-flex justify-content-between gap-2 align-items-center">
+                        <div>
+                            <span class="badge
+                                {% if c.status in ['aberta','em_analise'] %}text-bg-warning
+                                {% elif c.status == 'aceita' %}text-bg-success
+                                {% elif c.status == 'recusada' %}text-bg-danger
+                                {% else %}text-bg-secondary{% endif %}">{{ c.status }}</span>
+                            <span class="title ms-1">{{ c.mes }}/{{ c.ano }}</span>
+                        </div>
+                        <a href="{{ url_contestacoes }}?id={{ c.id }}">Ver</a>
+                    </div>
+                    <div class="sub">{{ (c.motivo or '')[:100] }}{% if (c.motivo or '')|length > 100 %}…{% endif %}</div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="fa-mes-empty mb-2">Nenhuma contestação neste ano.</p>
+            {% endif %}
+            <a class="btn btn-sm btn-outline-secondary mt-1" href="{{ url_contestacoes }}">Histórico completo</a>
+        </div>
+    </details>
+
+    {# --- 5) Avisos --- #}
+    <details class="fa-mes-details" id="avisos-rh" {% if avisos_portal %}open{% endif %}>
+        <summary>
+            <span>Avisos do RH
+                {% if avisos_portal %}
+                <span class="badge text-bg-secondary ms-1">{{ avisos_portal|length }}</span>
+                {% endif %}
+            </span>
+        </summary>
+        <div class="fa-mes-details-body">
+            {% if avisos_portal %}
+            <div class="fa-mes-list">
+                {% for a in avisos_portal %}
+                <div class="fa-mes-list-item">
+                    <div class="title">{{ a.titulo }}</div>
+                    <div class="sub">{{ a.corpo }}</div>
+                    <div class="sub opacity-75">{{ (a.criado_em or '')[:10] }}{% if a.criado_por %} · {{ a.criado_por }}{% endif %}</div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="fa-mes-empty mb-0">Nenhum aviso no momento.</p>
+            {% endif %}
+        </div>
+    </details>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<div hidden id="js-context-funcionario_app_mes-1" data-values="[{{ (mes | tojson)|forceescape }},{{ (ano | tojson)|forceescape }}]"></div>
+<script src="{{ url_for('static', filename='js/pages/funcionario_app_mes__context1.js') }}?v={{ static_asset_version('js/pages/funcionario_app_mes__context1.js') }}"></script>
+{% endblock %}

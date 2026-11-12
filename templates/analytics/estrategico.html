@@ -1,0 +1,319 @@
+{% extends "layout.html" %}
+{% block page_title %}Estratégico{% endblock %}
+{% block page_heading %}Estratégico{% endblock %}
+
+{% block content_inner %}
+<div class="analytics-page">
+    <section class="card analytics-hero shadow-sm border-0">
+        <div class="card-body">
+            <div class="row g-3 align-items-center">
+                <div class="col-lg-8">
+                    <span class="analytics-eyebrow">Central estratégica</span>
+                    <h2 class="analytics-hero-title">Cenários, evidências, implantação e qualidade de dados</h2>
+                    <p class="analytics-hero-subtitle">
+                        Visão executiva para decidir manualmente com contexto, sem automatizar vínculos, assinaturas, fechamento ou ponto.
+                    </p>
+                </div>
+                <div class="col-lg-4">
+                    <div class="analytics-filter-summary justify-content-lg-end">
+                        <span class="badge analytics-pill">{{ "%02d"|format(mes_selecionado) }}/{{ ano_selecionado }}</span>
+                        <span class="badge analytics-pill">{{ dados.qualidade_dados.score }}% qualidade</span>
+                    </div>
+                    <div class="d-flex gap-2 justify-content-lg-end mt-3">
+                        <a class="btn btn-sm btn-outline-danger" href="{{ url_for('api_v1_analytics_export_estrategico_pdf') }}?{{ request.query_string.decode('utf-8') }}">
+                            <i class="bi bi-file-earmark-pdf"></i> PDF
+                        </a>
+                        <a class="btn btn-sm btn-outline-success" href="{{ url_for('api_v1_analytics_export_estrategico_xlsx') }}?{{ request.query_string.decode('utf-8') }}">
+                            <i class="bi bi-file-earmark-spreadsheet"></i> Excel
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {% include "analytics/_menu_areas.html" %}
+    {% include "analytics/_filtros_avancados.html" %}
+
+    <section class="row g-3">
+        <div class="col-12 col-md-6 col-xl-3">
+            <div class="card analytics-kpi-card border-left-success">
+                <div class="card-body">
+                    <div class="card-title text-muted mb-0">Custo Atual</div>
+                    <div class="analytics-kpi-value">R$ {{ "%.0f"|format(dados.comparador_cenarios.resumo.custo_atual) }}</div>
+                    <div class="analytics-kpi-meta">{{ dados.comparador_cenarios.resumo.colaboradores }} colaborador(es)</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-md-6 col-xl-3">
+            <div class="card analytics-kpi-card border-left-warning">
+                <div class="card-body">
+                    <div class="card-title text-muted mb-0">Impacto 40h</div>
+                    <div class="analytics-kpi-value">R$ {{ "%.0f"|format(dados.comparador_cenarios.resumo.impacto_40h) }}</div>
+                    <div class="analytics-kpi-meta">simulação gerencial</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-md-6 col-xl-3">
+            <div class="card analytics-kpi-card border-left-danger">
+                <div class="card-body">
+                    <div class="card-title text-muted mb-0">Evidências</div>
+                    <div class="analytics-kpi-value">{{ dados.centro_evidencias.evidencias|length }}</div>
+                    <div class="analytics-kpi-meta">{{ dados.centro_evidencias.resumo.decisoes }} decisão(ões)</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-md-6 col-xl-3">
+            <div class="card analytics-kpi-card border-left-info">
+                <div class="card-body">
+                    <div class="card-title text-muted mb-0">Riscos em R$</div>
+                    <div class="analytics-kpi-value">R$ {{ "%.0f"|format(dados.relatorio_valor_sistema.resumo.riscos_acompanhados_reais) }}</div>
+                    <div class="analytics-kpi-meta">{{ dados.relatorio_valor_sistema.resumo.inconsistencias_encontradas }} inconsistência(s)</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="card">
+        <div class="card-body">
+            <ul class="nav nav-tabs" role="tablist">
+                <li class="nav-item" role="presentation"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-cenarios" type="button">Cenários</button></li>
+                <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-implantacao" type="button">Implantação</button></li>
+                <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-evidencias" type="button">Evidências</button></li>
+                <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-dependencias" type="button">Dependências</button></li>
+                <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-qualidade" type="button">Qualidade</button></li>
+                <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-valor" type="button">Valor</button></li>
+                <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-previsoes" type="button">Previsões</button></li>
+                <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-linha-tempo" type="button">Linha do tempo</button></li>
+                <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-observacoes" type="button">Observações</button></li>
+            </ul>
+
+            <div class="tab-content pt-4">
+                <div class="tab-pane fade show active" id="tab-cenarios">
+                    <div class="row g-3">
+                        {% for cenario in dados.comparador_cenarios.cenarios %}
+                        <div class="col-lg-4">
+                            <div class="analytics-scenario h-100">
+                                <div class="d-flex justify-content-between align-items-start gap-2">
+                                    <h5 class="mb-1">{{ cenario.nome }}</h5>
+                                    <span class="badge text-bg-light border">R$ {{ "%.0f"|format(cenario.custo_estimado) }}</span>
+                                </div>
+                                <div class="text-muted small mb-2">{{ cenario.impacto }}</div>
+                                <div class="analytics-mini-stat mb-2">
+                                    <div class="analytics-mini-stat-label">Risco estimado</div>
+                                    <div class="analytics-mini-stat-value">R$ {{ "%.0f"|format(cenario.risco_estimado) }}</div>
+                                </div>
+                                <p class="small text-muted mb-0">{{ cenario.recomendacao }}</p>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <div class="alert alert-info analytics-scenario-note mt-3 mb-0">
+                        {% for premissa in dados.comparador_cenarios.premissas %}
+                        <div>{{ premissa }}</div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="tab-pane fade" id="tab-implantacao">
+                    <div class="row g-3">
+                        {% for etapa in dados.assistente_implantacao.etapas %}
+                        <div class="col-md-6 col-xl-4">
+                            <div class="analytics-scenario h-100">
+                                <div class="d-flex justify-content-between">
+                                    <h5 class="mb-1">{{ etapa.categoria|title }}</h5>
+                                    <span class="badge {% if etapa.progresso == 100 %}bg-success{% elif etapa.progresso > 0 %}bg-warning{% else %}bg-secondary{% endif %}">{{ etapa.status }}</span>
+                                </div>
+                                <div class="progress my-2 progress-h-8">
+                                    <div class="progress-bar" data-progress="{{ etapa.progresso }}"></div>
+                                </div>
+                                <div class="small text-muted">{{ etapa.concluidos }}/{{ etapa.total }} item(ns) concluído(s)</div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <div class="table-responsive mt-4">
+                        <table class="table table-hover table-sm align-middle">
+                            <thead><tr><th>Próxima ação</th><th>Categoria</th><th>Status</th><th>Atalho</th></tr></thead>
+                            <tbody>
+                                {% for item in dados.assistente_implantacao.proximas_acoes %}
+                                <tr><td>{{ item.titulo }}</td><td>{{ item.categoria }}</td><td>{{ item.status }}</td><td><a class="btn btn-outline-secondary btn-sm" href="{{ url_for('analytics_onboarding') }}" title="Abrir plano de implantação" aria-label="Abrir plano de implantação"><i class="bi bi-list-check" aria-hidden="true"></i></a></td></tr>
+                                {% else %}
+                                <tr><td colspan="4" class="text-center text-muted py-3">Implantação sem pendências calculadas.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="tab-pane fade" id="tab-evidencias">
+                    <div class="row g-2 mb-3">
+                        <div class="col-6 col-md-3"><div class="analytics-mini-stat"><div class="analytics-mini-stat-label">Alertas</div><div class="analytics-mini-stat-value">{{ dados.centro_evidencias.resumo.alertas }}</div></div></div>
+                        <div class="col-6 col-md-3"><div class="analytics-mini-stat"><div class="analytics-mini-stat-label">Documentos</div><div class="analytics-mini-stat-value">{{ dados.centro_evidencias.resumo.documentos }}</div></div></div>
+                        <div class="col-6 col-md-3"><div class="analytics-mini-stat"><div class="analytics-mini-stat-label">Alterações</div><div class="analytics-mini-stat-value">{{ dados.centro_evidencias.resumo.alteracoes }}</div></div></div>
+                        <div class="col-6 col-md-3"><div class="analytics-mini-stat"><div class="analytics-mini-stat-label">Decisões</div><div class="analytics-mini-stat-value">{{ dados.centro_evidencias.resumo.decisoes }}</div></div></div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover table-sm align-middle">
+                            <thead><tr><th>Origem</th><th>Título</th><th>Funcionário</th><th>Status</th><th class="text-end">Valor</th><th>Atalho</th></tr></thead>
+                            <tbody>
+                                {% for item in dados.centro_evidencias.evidencias %}
+                                <tr><td>{{ item.origem }}</td><td>{{ item.titulo }}</td><td>{{ item.funcionario }}</td><td>{{ item.status }}</td><td class="text-end">{% if item.valor %}R$ {{ "%.2f"|format(item.valor) }}{% else %}-{% endif %}</td><td><a class="btn btn-outline-secondary btn-sm" href="{{ item.atalho }}" title="Abrir detalhe da ação" aria-label="Abrir detalhe da ação"><i class="bi bi-arrow-right" aria-hidden="true"></i></a></td></tr>
+                                {% else %}
+                                <tr><td colspan="6" class="text-center text-muted py-3">Sem evidências no período.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="tab-pane fade" id="tab-dependencias">
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-3"><div class="analytics-mini-stat"><div class="analytics-mini-stat-label">Setores</div><div class="analytics-mini-stat-value">{{ dados.mapa_dependencias.resumo.setores }}</div></div></div>
+                        <div class="col-md-3"><div class="analytics-mini-stat"><div class="analytics-mini-stat-label">Pessoas-chave</div><div class="analytics-mini-stat-value">{{ dados.mapa_dependencias.resumo.pessoas_chave }}</div></div></div>
+                        <div class="col-md-3"><div class="analytics-mini-stat"><div class="analytics-mini-stat-label">Horas</div><div class="analytics-mini-stat-value">{{ dados.mapa_dependencias.resumo.horas_monitoradas }}h</div></div></div>
+                        <div class="col-md-3"><div class="analytics-mini-stat"><div class="analytics-mini-stat-label">Custo</div><div class="analytics-mini-stat-value">R$ {{ "%.0f"|format(dados.mapa_dependencias.resumo.custo_monitorado) }}</div></div></div>
+                    </div>
+                    <div class="row g-4">
+                        <div class="col-lg-6">
+                            <h6 class="fw-semibold">Setores</h6>
+                            <div class="table-responsive">
+                                <table class="table table-sm table-hover align-middle">
+                                    <thead><tr><th>Setor</th><th class="text-end">Pessoas</th><th class="text-end">Horas</th><th class="text-end">Part.</th></tr></thead>
+                                    <tbody>
+                                        {% for item in dados.mapa_dependencias.setores %}
+                                        <tr><td>{{ item.setor }}</td><td class="text-end">{{ item.funcionarios }}</td><td class="text-end">{{ item.horas }}h</td><td class="text-end">{{ item.participacao_horas }}%</td></tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div class="col-lg-6">
+                            <h6 class="fw-semibold">Pessoas-chave</h6>
+                            <div class="table-responsive">
+                                <table class="table table-sm table-hover align-middle">
+                                    <thead><tr><th>Funcionário</th><th>Categoria</th><th class="text-end">Horas</th><th class="text-end">Part.</th></tr></thead>
+                                    <tbody>
+                                        {% for item in dados.mapa_dependencias.pessoas_chave %}
+                                        <tr><td>{{ item.nome }}</td><td>{{ item.categoria }}</td><td class="text-end">{{ item.horas }}h</td><td class="text-end">{{ item.participacao_horas }}%</td></tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tab-pane fade" id="tab-qualidade">
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-3"><div class="analytics-mini-stat"><div class="analytics-mini-stat-label">Score</div><div class="analytics-mini-stat-value">{{ dados.qualidade_dados.score }}%</div></div></div>
+                        <div class="col-md-3"><div class="analytics-mini-stat"><div class="analytics-mini-stat-label">Cobertura</div><div class="analytics-mini-stat-value">{{ dados.qualidade_dados.cobertura_funcionarios }}%</div></div></div>
+                        <div class="col-md-3"><div class="analytics-mini-stat"><div class="analytics-mini-stat-label">Problemas</div><div class="analytics-mini-stat-value">{{ dados.qualidade_dados.resumo.total }}</div></div></div>
+                        <div class="col-md-3"><div class="analytics-mini-stat"><div class="analytics-mini-stat-label">Registros</div><div class="analytics-mini-stat-value">{{ dados.qualidade_dados.registros_consolidados }}</div></div></div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover table-sm align-middle">
+                            <thead><tr><th>Tipo</th><th>Funcionário</th><th>Detalhe</th><th>Severidade</th></tr></thead>
+                            <tbody>
+                                {% for item in dados.qualidade_dados.problemas %}
+                                <tr><td>{{ item.tipo }}</td><td>{{ item.funcionario }}</td><td class="small text-muted">{{ item.detalhe }}</td><td><span class="badge {% if item.severidade == 'alta' %}bg-danger{% elif item.severidade == 'media' %}bg-warning{% else %}bg-info{% endif %}">{{ item.severidade }}</span></td></tr>
+                                {% else %}
+                                <tr><td colspan="4" class="text-center text-muted py-3">Nenhuma inconsistência relevante encontrada.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="tab-pane fade" id="tab-valor">
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-3"><div class="analytics-mini-stat"><div class="analytics-mini-stat-label">Passivo evitado</div><div class="analytics-mini-stat-value">R$ {{ "%.0f"|format(dados.relatorio_valor_sistema.resumo.passivo_evitado) }}</div></div></div>
+                        <div class="col-md-3"><div class="analytics-mini-stat"><div class="analytics-mini-stat-label">HE monitoradas</div><div class="analytics-mini-stat-value">{{ dados.relatorio_valor_sistema.resumo.horas_extras_monitoradas }}h</div></div></div>
+                        <div class="col-md-3"><div class="analytics-mini-stat"><div class="analytics-mini-stat-label">Inconsistências</div><div class="analytics-mini-stat-value">{{ dados.relatorio_valor_sistema.resumo.inconsistencias_encontradas }}</div></div></div>
+                        <div class="col-md-3"><div class="analytics-mini-stat"><div class="analytics-mini-stat-label">Riscos acompanhados</div><div class="analytics-mini-stat-value">R$ {{ "%.0f"|format(dados.relatorio_valor_sistema.resumo.riscos_acompanhados_reais) }}</div></div></div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover table-sm align-middle">
+                            <thead><tr><th>Indicador</th><th class="text-end">Valor</th><th>Leitura</th></tr></thead>
+                            <tbody>
+                                {% for item in dados.relatorio_valor_sistema.detalhes %}
+                                <tr><td>{{ item.indicador }}</td><td class="text-end">{{ item.valor }}</td><td class="small text-muted">{{ item.leitura }}</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="alert alert-info analytics-scenario-note mt-3 mb-0">
+                        {% for premissa in dados.relatorio_valor_sistema.premissas %}
+                        <div>{{ premissa }}</div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="tab-pane fade" id="tab-previsoes">
+                    <div class="row g-3">
+                        {% for cenario in dados.previsoes_cenarios.cenarios %}
+                        <div class="col-lg-4">
+                            <div class="analytics-scenario h-100">
+                                <div class="d-flex justify-content-between align-items-start gap-2">
+                                    <h5 class="mb-1">{{ cenario.nome }}</h5>
+                                    <span class="badge text-bg-light border">{{ "%.0f"|format(cenario.fator * 100) }}%</span>
+                                </div>
+                                <div class="analytics-mini-stat mb-2">
+                                    <div class="analytics-mini-stat-label">Custo ampliado previsto</div>
+                                    <div class="analytics-mini-stat-value">R$ {{ "%.0f"|format(cenario.custo_ampliado_previsto) }}</div>
+                                </div>
+                                <div class="small text-muted mb-1">Absenteísmo previsto: {{ cenario.absenteismo_previsto }}%</div>
+                                <p class="small text-muted mb-0">{{ cenario.leitura }}</p>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="tab-pane fade" id="tab-linha-tempo">
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-3"><div class="analytics-mini-stat"><div class="analytics-mini-stat-label">Eventos</div><div class="analytics-mini-stat-value">{{ dados.linha_tempo_executiva.resumo.total }}</div></div></div>
+                        <div class="col-md-3"><div class="analytics-mini-stat"><div class="analytics-mini-stat-label">Alertas críticos</div><div class="analytics-mini-stat-value">{{ dados.linha_tempo_executiva.resumo.alertas_criticos }}</div></div></div>
+                        <div class="col-md-3"><div class="analytics-mini-stat"><div class="analytics-mini-stat-label">Decisões</div><div class="analytics-mini-stat-value">{{ dados.linha_tempo_executiva.resumo.decisoes }}</div></div></div>
+                        <div class="col-md-3"><div class="analytics-mini-stat"><div class="analytics-mini-stat-label">Backups</div><div class="analytics-mini-stat-value">{{ dados.linha_tempo_executiva.resumo.backups }}</div></div></div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover table-sm align-middle">
+                            <thead><tr><th>Data</th><th>Categoria</th><th>Evento</th><th>Detalhe</th><th class="text-end">Valor</th></tr></thead>
+                            <tbody>
+                                {% for item in dados.linha_tempo_executiva.eventos %}
+                                <tr><td>{{ item.data }}</td><td>{{ item.categoria }}</td><td>{{ item.titulo }}</td><td class="small text-muted">{{ item.detalhe }}</td><td class="text-end">{% if item.valor %}R$ {{ "%.2f"|format(item.valor) }}{% else %}-{% endif %}</td></tr>
+                                {% else %}
+                                <tr><td colspan="5" class="text-center text-muted py-3">Sem eventos executivos no período.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="tab-pane fade" id="tab-observacoes">
+                    <div class="row g-3">
+                        {% for categoria in dados.biblioteca_observacoes.categorias %}
+                        <div class="col-lg-4">
+                            <div class="analytics-scenario h-100">
+                                <h5>{{ categoria.titulo }}</h5>
+                                <div class="list-group list-group-flush">
+                                    {% for obs in categoria.observacoes %}
+                                    <div class="list-group-item px-0 small">{{ obs }}</div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <div class="alert alert-info analytics-scenario-note mt-3 mb-0">
+                        {% for item in dados.biblioteca_observacoes.uso_recomendado %}
+                        <div>{{ item }}</div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}

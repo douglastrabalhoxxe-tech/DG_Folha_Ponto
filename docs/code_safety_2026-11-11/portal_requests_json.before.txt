@@ -1,0 +1,16 @@
+Trecho anterior de rotas/api_v1_portal_rotas.py:367-377.
+Reprodução sintética: test_http_json_nao_objeto_recebe_400_sem_gravacao,
+casos ['email'], 'email', 1 e true resultavam em 500 por AttributeError em
+payload.get; esperado 400/solicitacao_invalida, sem persistência.
+
+        if request.method == "GET":
+            return api_v1_ok({"solicitacoes": list_profile_requests(int(fid))})
+        try:
+            item = create_profile_request(
+                int(fid),
+                request.get_json(silent=True) or {},
+                actor=session.get("username") or "portal",
+            )
+            return api_v1_ok(item, message="Solicitação enviada ao RH.", status=201)
+        except ValueError as exc:
+            return api_v1_error("solicitacao_invalida", str(exc), status=400)

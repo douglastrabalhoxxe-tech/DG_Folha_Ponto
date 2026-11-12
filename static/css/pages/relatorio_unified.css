@@ -1,0 +1,348 @@
+/* Extraido de templates/relatorio_unified.html. */
+.report-text-end { text-align: right; }
+.report-font-bold { font-weight: bold; }
+.report-table-label { font-size: 10px; }
+.report-summary-spaced { margin-top: 8px; }
+.report-signature-title { font-weight: bold; margin-top: 2px; }
+.report-signature-accepted { font-weight: bold; margin-bottom: 2px; }
+.report-signature-meta {
+    font-size: calc(var(--report-signature-font-size, 11px) - 3px);
+    opacity: .8;
+}
+.report-signature-proof {
+    font-size: calc(var(--report-signature-font-size, 11px) - 4px);
+    opacity: .75;
+}
+.report-col-day { width: 40px; }
+.report-col-total { width: 50px; }
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; background: #E8EAED; }
+
+        .page {
+            width: 19.5cm;
+            min-height: 28cm;
+            background: #fff;
+            padding: 0 0 10px 0;
+            display: flex;
+            flex-direction: column;
+            margin: 0 auto;
+            border: 1px solid #ddd;
+        }
+
+        .header {
+            background: #FFFFFF;
+            color: #000000;
+            padding: 8px 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-bottom: 2px solid #000000;
+        }
+        .logo-box { width: auto; min-width: 50px; max-width: 180px; height: 60px; font-size: 30px; display: flex; align-items: center; justify-content: center; }
+        .logo-box img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+        .header-info .company-name { font-size: var(--report-header-font-size, 20px); font-weight: bold; }
+        .header-info .company-sub { font-size: var(--report-subheader-font-size, 11px); margin-top: 3px; color: #333333; }
+        .header-info .company-info { font-size: var(--report-subheader-font-size, 11px); margin-top: 2px; color: #333333; }
+        .periodo-val { font-size: 18px; padding: 2px 8px; font-weight: bold; color: #000000; text-align: right; }
+
+        .body-content {
+            padding: 8px 20px 0 20px;
+            flex: 1;
+            overflow-y: auto;
+            font-size: 12px;
+            line-height: 1.1;
+        }
+
+        .emp-card { display: flex; gap: 10px; margin-bottom: 8px; }
+        .emp-panel {
+            flex: 1;
+            padding: 6px 12px;
+            background: #FFFFFF;
+            border: 1px solid #000000;
+            margin-bottom: 0;
+            color: #000000;
+        }
+        .emp-panel-title { font-size: var(--report-panel-font-size, 11px); font-weight: bold; margin-bottom: 4px; padding-bottom: 2px; border-bottom: 1px solid #000000; opacity: 1; }
+        .emp-field { margin-bottom: 3px; font-size: var(--report-panel-font-size, 11px); }
+        .emp-label { font-weight: bold; opacity: 0.75; }
+        .emp-val { color: inherit; }
+        .emp-val.green { color: inherit; }
+        .emp-val.blue { color: inherit; }
+
+        table.ponto {
+            width: 100%;
+            font-size: var(--report-body-font-size, 11px);
+            border-collapse: collapse;
+            margin: 8px 0;
+        }
+        table.ponto th {
+            padding: 4px 2px;
+            font-size: calc(var(--report-body-font-size, 11px) - 1px);
+            font-weight: bold;
+            background: #EEEEEE;
+            color: #000000;
+            text-align: center;
+            border: 1px solid #000000;
+        }
+        table.ponto td {
+            padding: 1px 2px;
+            text-align: center;
+            border: 1px solid #000000;
+            height: 16px;
+            color: #000;
+        }
+        table.ponto tr.wknd { background: #F5F5F5; }
+        .td-dia { text-align: center; white-space: nowrap; }
+        .td-dia .dnum { font-weight: bold; font-size: 11px; }
+        .td-dia .dsem { font-size: 10px; color: #666; margin-left: 2px; }
+        .td-dia .dstatus { display: block; font-size: 7px; font-weight: bold; margin-top: 1px; color: #000; }
+
+        .summary-section {
+            display: flex;
+            gap: 15px;
+            margin-top: 4px;
+            font-size: 8px;
+        }
+        .summary-left, .summary-right { flex: 1; }
+        .summary-title { font-size: 11px; font-weight: bold; margin-bottom: 5px; color: #555; }
+        .vales-table, .sum-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+        .vales-table td, .sum-table td { padding: 3px 4px; border-bottom: 1px solid #ddd; }
+        .sum-table tr.total-row td {
+            font-weight: bold;
+            font-size: 12px;
+            background: #EEEEEE;
+            border-top: 2px solid #000000;
+        }
+
+        .summary-text-positive, .summary-text-positive-dark, .summary-text-negative, .summary-text-critical {
+            color: #000 !important;
+            font-weight: bold;
+        }
+
+        .signature-section {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 40px;
+            text-align: center;
+            font-size: var(--report-signature-font-size, 11px);
+            color: #000000;
+        }
+        .sig-box { width: 30%; }
+        .sig-line {
+            width: 100%;
+            height: 1px;
+            background: #000000;
+            display: inline-block;
+            margin-bottom: 2px;
+        }
+
+        /* Modo Monocromático / P&B */
+        body.mono .page { filter: grayscale(100%); }
+        body.mono .header { background: #fff; color: #000; border-bottom: 2px solid #000; }
+        body.mono .header-info .company-sub { color: #333; }
+        body.mono .header-info .company-info { color: #555; }
+        body.mono .periodo-val { color: #000; }
+        body.mono .periodo-val span { color: #555 !important; }
+        body.mono table.ponto th { background: #eee; color: #000; border-color: #999; }
+        body.mono table.ponto th[style*="background"] { background: #ddd !important; color: #000 !important; border-color: #999 !important; }
+        body.mono .emp-panel { background: #fff; border: 1px solid #ddd; border-left: 3px solid #333; }
+        body.mono .emp-panel-title { border-bottom: 1px solid #ccc; color: #000; }
+        body.mono .sum-table tr.total-row td { background: #eee; border-top: 2px solid #333; }
+        body.mono table.ponto tr.wknd { background: #f5f5f5; }
+
+        @media print {
+            @page { size: A4 portrait; margin: 0.6cm; }
+            body { margin: 0; padding: 0; background: #fff; }
+            .no-print { display: none !important; }
+
+            /*
+             * O espelho mensal e um documento de pagina unica.
+             * --report-print-scale e calculado por report-style.js quando o
+             * conteudo ultrapassa a altura util da A4.
+             */
+            .page {
+                width: 100%;
+                margin: 0;
+                min-height: 0;
+                border: none;
+                page-break-after: auto;
+                break-after: avoid-page;
+                zoom: var(--report-print-scale, 1);
+            }
+
+            .header {
+                padding: 5px 14px;
+                gap: 10px;
+            }
+
+            .logo-box {
+                height: 52px;
+            }
+
+            .body-content {
+                padding: 5px 14px 0;
+            }
+
+            .emp-card {
+                gap: 6px;
+                margin-bottom: 5px;
+            }
+
+            .emp-panel {
+                padding: 4px 8px;
+            }
+
+            .emp-panel-title {
+                margin-bottom: 2px;
+                padding-bottom: 1px;
+            }
+
+            .emp-field {
+                margin-bottom: 1px;
+            }
+
+            table.ponto {
+                margin: 4px 0;
+            }
+
+            table.ponto th {
+                padding: 2px;
+            }
+
+            table.ponto td {
+                height: 14px;
+                padding: 0 2px;
+            }
+
+            .summary-section {
+                gap: 10px;
+                margin-top: 2px;
+            }
+
+            .summary-title {
+                margin-bottom: 2px;
+            }
+
+            .report-summary-spaced {
+                margin-top: 4px;
+            }
+
+            .vales-table td,
+            .sum-table td {
+                padding: 1px 3px;
+            }
+
+            .signature-section {
+                margin-top: 12px;
+            }
+
+            /* Esconder scrollbars em todos os elementos */
+            ::-webkit-scrollbar {
+                display: none !important;
+                width: 0 !important;
+                height: 0 !important;
+            }
+
+            /* Remover overflow dos containers principais */
+            .page {
+                min-height: 0 !important;
+                overflow: visible !important;
+            }
+
+            .body-content {
+                flex: none !important;
+                overflow: visible !important;
+                max-height: none !important;
+            }
+
+            /* Garantir que o conteúdo flua naturalmente */
+            body {
+                overflow: visible !important;
+            }
+
+            /* Evita que as linhas da tabela e os painéis sejam cortados na quebra de página */
+            tr, .emp-card, .signature-section {
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+        }
+
+        .action-buttons {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+            justify-content: flex-end;
+            padding: 10px 12px;
+            background: rgba(15, 15, 18, 0.94);
+            border-bottom: 1px solid rgba(255,255,255,.12);
+            box-shadow: 0 8px 24px rgba(0,0,0,.25);
+        }
+        body { padding-top: 64px; }
+
+        .btn-action {
+            padding: 10px 14px;
+            margin-left: 0;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 700;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 42px;
+            white-space: nowrap;
+        }
+
+        .btn-pdf { background: #dc3545; color: white; }
+        .btn-print { background: #6c757d; color: white; }
+        .btn-paid { background: #198754; color: white; }
+        .btn-transfer { background: #0d6efd; color: white; }
+        .btn-sign { background: #198754; color: white; }
+        .btn-revoke-release { background: #b45309; color: white; }
+        .btn-back { background: #343a40; color: white; }
+        .portal-hint {
+            flex: 1 1 100%;
+            color: #d0d0d8;
+            font-size: 12px;
+            font-weight: 600;
+            order: -1;
+            text-align: left;
+        }
+        @media (min-width: 900px) {
+            .portal-hint { flex: 1 1 auto; order: 0; margin-right: auto; }
+        }
+        @media (max-width: 768px) {
+            body { padding-top: 118px; overflow-x: auto; }
+            .page { width: 19.5cm; max-width: none; }
+            .action-buttons { gap: 6px; }
+            .btn-action { flex: 1 1 calc(50% - 6px); font-size: 12px; padding: 10px 8px; }
+        }
+        .fechamento-status {
+            display: inline-block;
+            padding: 7px 10px;
+            margin-left: 5px;
+            border-radius: 4px;
+            background: #eeeeee;
+            color: #111111;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .signature-status {
+            display: inline-block;
+            padding: 7px 10px;
+            margin-left: 5px;
+            border-radius: 4px;
+            background: #f3f0ff;
+            color: #3d0c72;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .signature-status.invalid { background: #fff3cd; color: #664d03; }

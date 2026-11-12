@@ -1,0 +1,415 @@
+import base64
+import configparser
+import hashlib
+import hmac
+import json
+import os
+import sqlite3
+from collections.abc import Mapping
+from decimal import Decimal, InvalidOperation
+from typing import cast
+
+from cryptography.fernet import Fernet, InvalidToken
+
+
+ENC_PREFIX = "enc:v1:"
+
+_BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+_CONFIG_PATH = os.path.join(_BASE_DIR, "config.ini")
+_fernet_instance: Fernet | None = None
+_key_bytes_cache: bytes | None = None
+
+
+def _load_key_material() -> bytes:
+    config_field_key = ""
+    config_backup_key = ""
+    config_secret_key = ""
+
+    if os.path.exists(_CONFIG_PATH):
+        cfg = configparser.ConfigParser()
+        cfg.read(_CONFIG_PATH, encoding="utf-8")
+        config_field_key = cfg.get("server", "field_key", fallback="")
+        config_backup_key = cfg.get("server", "backup_key", fallback="")
+        config_secret_key = cfg.get("server", "secret_key", fallback="")
+
+    candidates: list[str | None] = [
+        os.getenv("FOLHA_PONTO_FIELD_KEY"),
+        config_field_key,
+        os.getenv("FOLHA_PONTO_BACKUP_KEY"),
+        config_backup_key,
+        os.getenv("FOLHA_PONTO_SECRET"),
+        config_secret_key,
+    ]
+
+    for candidate in candidates:
+        material = (candidate or "").strip()
+        if material and material not in {"troque-esta-chave-antes-de-subir", "sua_chave_secreta_aqui"}:
+            return material.encode("utf-8")
+
+    raise RuntimeError(
+        "FOLHA_PONTO_FIELD_KEY nao configurada. Defina uma chave estavel para "
+        "criptografar campos sensiveis do banco."
+    )
+
+
+def _key_bytes() -> bytes:
+    global _key_bytes_cache
+    if _key_bytes_cache is None:
+        _key_bytes_cache = hashlib.sha256(_load_key_material()).digest()
+    return _key_bytes_cache
+
+
+def _fernet() -> Fernet:
+    global _fernet_instance
+    if _fernet_instance is None:
+        key = base64.urlsafe_b64encode(_key_bytes())
+        _fernet_instance = Fernet(key)
+    return _fernet_instance
+
+
+def is_encrypted(value: object) -> bool:
+    return isinstance(value, str) and value.startswith(ENC_PREFIX)
+
+
+def encrypt_text(value: object) -> str:
+    if value is None:
+        return ""
+    text = str(value)
+    if text == "" or is_encrypted(text):
+        return text
+    token = _fernet().encrypt(text.encode("utf-8")).decode("ascii")
+    return ENC_PREFIX + token
+
+
+def _keep_or_encrypt_text(value: object) -> str:
+    return str(value) if is_encrypted(value) else encrypt_text(value)
+
+
+def _keep_or_encrypt_decimal(value: object) -> str:
+    return str(value) if is_encrypted(value) else encrypt_decimal(value)
+
+
+def decrypt_text(value: object) -> str:
+    if value is None:
+        return ""
+    text = str(value)
+    if not is_encrypted(text):
+        return text
+    token_text = text[len(ENC_PREFIX):]
+    # Alguns consumidores compatíveis com base64url omitem o preenchimento
+    # final. Restaurá-lo não altera o conteúdo nem ignora a assinatura Fernet;
+    # apenas normaliza a representação antes da validação criptográfica.
+    token_text += "=" * (-len(token_text) % 4)
+    token = token_text.encode("ascii")
+    try:
+        return _fernet().decrypt(token).decode("utf-8")
+    except InvalidToken as exc:
+        raise RuntimeError(
+            "Nao foi possivel descriptografar campo sensivel. "
+            "Verifique FOLHA_PONTO_FIELD_KEY."
+        ) from exc
+
+
+def _decimal_text(value: object) -> str:
+    try:
+        number = Decimal(str(value or "0").replace(",", "."))
+    except (InvalidOperation, ValueError):
+        number = Decimal("0")
+    return format(number.quantize(Decimal("0.01")), "f")
+
+
+def encrypt_decimal(value: object) -> str:
+    if is_encrypted(value):
+        return str(value)
+    return encrypt_text(_decimal_text(value))
+
+
+def decrypt_decimal(value: object) -> float:
+    text = decrypt_text(value)
+    try:
+        return float(Decimal(str(text or "0").replace(",", ".")))
+    except (InvalidOperation, ValueError):
+        return 0.0
+
+
+def normalize_for_hash(value: object, kind: str = "text") -> str:
+    text = decrypt_text(value).strip() if value is not None else ""
+    if kind in {"cpf", "cnpj", "phone"}:
+        return "".join(ch for ch in text if ch.isdigit())
+    if kind in {"email", "pix", "name"}:
+        return text.lower()
+    if kind == "money":
+        return _decimal_text(text)
+    return text
+
+
+def blind_index(value: object, kind: str = "text") -> str:
+    normalized = normalize_for_hash(value, kind)
+    if normalized == "":
+        return ""
+    return keyed_hmac(normalized, kind)
+
+
+def keyed_hmac(value: object, kind: str = "text") -> str:
+    text = "" if value is None else str(value)
+    digest = hmac.new(
+        _key_bytes(),
+        f"{kind}:{text}".encode("utf-8"),
+        hashlib.sha256,
+    ).hexdigest()
+    return f"hmac:v1:{digest}"
+
+
+def encrypt_json(value: object) -> str | None:
+    if value in (None, ""):
+        return None
+    if is_encrypted(value):
+        return str(value)
+    if isinstance(value, str):
+        payload = value
+    else:
+        payload = json.dumps(value, ensure_ascii=False, sort_keys=True)
+    return encrypt_text(payload)
+
+
+def decrypt_json_text(value: object) -> str | None:
+    if value in (None, ""):
+        return None
+    return decrypt_text(value)
+
+
+def decrypt_json(value: object, default: object = None) -> object:
+    text = decrypt_json_text(value)
+    if not text:
+        return {} if default is None else default
+    try:
+        return cast(object, json.loads(text))
+    except (TypeError, json.JSONDecodeError):
+        return {} if default is None else default
+
+
+def decrypt_funcionario(
+    row: sqlite3.Row | Mapping[str, object] | None,
+) -> dict[str, object] | None:
+    data = cast(dict[str, object], dict(row)) if row is not None else None
+    if not data:
+        return data
+    for field in ("nome", "cpf", "cnpj_terceirizado", "pix"):
+        if field in data:
+            data[field] = decrypt_text(data[field])
+    return data
+
+
+def encrypt_funcionario_payload(
+    nome: object,
+    cpf: object,
+    cnpj_terceirizado: object,
+    pix: object,
+) -> dict[str, str]:
+    return {
+        "nome": encrypt_text(nome),
+        "cpf": encrypt_text(cpf),
+        "cnpj_terceirizado": encrypt_text(cnpj_terceirizado),
+        "pix": encrypt_text(pix),
+        "nome_hash": blind_index(nome, "name"),
+        "cpf_hash": blind_index(cpf, "cpf"),
+        "cnpj_terceirizado_hash": blind_index(cnpj_terceirizado, "cnpj"),
+        "pix_hash": blind_index(pix, "pix"),
+    }
+
+
+def decrypt_empresa(
+    row: sqlite3.Row | Mapping[str, object] | None,
+) -> dict[str, object]:
+    data = cast(dict[str, object], dict(row)) if row is not None else {}
+    for field in ("cnpj", "telefone", "email"):
+        if field in data:
+            data[field] = decrypt_text(data[field])
+    return data
+
+
+def encrypt_empresa_payload(
+    cnpj: object, telefone: object, email: object
+) -> dict[str, str]:
+    return {
+        "cnpj": encrypt_text(cnpj),
+        "telefone": encrypt_text(telefone),
+        "email": encrypt_text(email),
+        "cnpj_hash": blind_index(cnpj, "cnpj"),
+        "telefone_hash": blind_index(telefone, "phone"),
+        "email_hash": blind_index(email, "email"),
+    }
+
+
+def decrypt_vale(
+    row: sqlite3.Row | Mapping[str, object] | None,
+) -> dict[str, object] | None:
+    data = cast(dict[str, object], dict(row)) if row is not None else None
+    if not data:
+        return data
+    if "valor" in data:
+        data["valor"] = decrypt_decimal(data["valor"])
+    if "descricao" in data:
+        data["descricao"] = decrypt_text(data["descricao"])
+    for field in ("func_nome", "func_cpf", "func_cnpj"):
+        if field in data:
+            data[field] = decrypt_text(data[field])
+    return data
+
+
+def encrypt_vale_payload(valor: object, descricao: object) -> dict[str, str]:
+    return {
+        "valor": encrypt_decimal(valor),
+        "descricao": encrypt_text(descricao),
+        "valor_hash": blind_index(valor, "money"),
+        "descricao_hash": blind_index(descricao, "text"),
+    }
+
+
+def migrate_sensitive_fields(conn: sqlite3.Connection) -> None:
+    for migrate in (
+        _migrate_funcionarios,
+        _migrate_empresa,
+        _migrate_vales,
+        _migrate_fato_vales,
+        _migrate_audit_logs,
+    ):
+        try:
+            migrate(conn)
+        except sqlite3.DatabaseError:
+            pass
+
+
+def _migrate_funcionarios(conn: sqlite3.Connection) -> None:
+    rows = conn.execute(
+        """
+        SELECT id, nome, cpf, cnpj_terceirizado, pix
+        FROM funcionarios
+        """
+    ).fetchall()
+    for row in rows:
+        nome = decrypt_text(row["nome"])
+        cpf = decrypt_text(row["cpf"])
+        cnpj = decrypt_text(row["cnpj_terceirizado"])
+        pix = decrypt_text(row["pix"])
+        conn.execute(
+            """
+            UPDATE funcionarios
+            SET nome=?,
+                cpf=?,
+                cnpj_terceirizado=?,
+                pix=?,
+                nome_hash=?,
+                cpf_hash=?,
+                cnpj_terceirizado_hash=?,
+                pix_hash=?
+            WHERE id=?
+            """,
+            (
+                _keep_or_encrypt_text(row["nome"]),
+                _keep_or_encrypt_text(row["cpf"]),
+                _keep_or_encrypt_text(row["cnpj_terceirizado"]),
+                _keep_or_encrypt_text(row["pix"]),
+                blind_index(nome, "name"),
+                blind_index(cpf, "cpf"),
+                blind_index(cnpj, "cnpj"),
+                blind_index(pix, "pix"),
+                row["id"],
+            ),
+        )
+
+
+def _migrate_empresa(conn: sqlite3.Connection) -> None:
+    rows = conn.execute("SELECT id, cnpj, telefone, email FROM empresa").fetchall()
+    for row in rows:
+        cnpj = decrypt_text(row["cnpj"])
+        telefone = decrypt_text(row["telefone"])
+        email = decrypt_text(row["email"])
+        conn.execute(
+            """
+            UPDATE empresa
+            SET cnpj=?,
+                telefone=?,
+                email=?,
+                cnpj_hash=?,
+                telefone_hash=?,
+                email_hash=?
+            WHERE id=?
+            """,
+            (
+                _keep_or_encrypt_text(row["cnpj"]),
+                _keep_or_encrypt_text(row["telefone"]),
+                _keep_or_encrypt_text(row["email"]),
+                blind_index(cnpj, "cnpj"),
+                blind_index(telefone, "phone"),
+                blind_index(email, "email"),
+                row["id"],
+            ),
+        )
+
+
+def _migrate_vales(conn: sqlite3.Connection) -> None:
+    rows = conn.execute("SELECT id, valor, descricao FROM vales").fetchall()
+    for row in rows:
+        valor = decrypt_decimal(row["valor"])
+        descricao = decrypt_text(row["descricao"])
+        conn.execute(
+            """
+            UPDATE vales
+            SET valor=?,
+                descricao=?,
+                valor_hash=?,
+                descricao_hash=?
+            WHERE id=?
+            """,
+            (
+                _keep_or_encrypt_decimal(row["valor"]),
+                _keep_or_encrypt_text(row["descricao"]),
+                blind_index(valor, "money"),
+                blind_index(descricao, "text"),
+                row["id"],
+            ),
+        )
+
+
+def _migrate_fato_vales(conn: sqlite3.Connection) -> None:
+    rows = conn.execute(
+        """
+        SELECT id, valor_concedido, valor_utilizado, saldo_restante
+        FROM fato_vales
+        """
+    ).fetchall()
+    for row in rows:
+        conn.execute(
+            """
+            UPDATE fato_vales
+            SET valor_concedido=?,
+                valor_utilizado=?,
+                saldo_restante=?
+            WHERE id=?
+            """,
+            (
+                _keep_or_encrypt_decimal(row["valor_concedido"]),
+                _keep_or_encrypt_decimal(row["valor_utilizado"]),
+                _keep_or_encrypt_decimal(row["saldo_restante"]),
+                row["id"],
+            ),
+        )
+
+
+def _migrate_audit_logs(conn: sqlite3.Connection) -> None:
+    from nucleo.database import validate_sql_identifier
+
+    for table, column in (("auditoria_log", "detalhes"), ("logs_auditoria", "details")):
+        safe_table = validate_sql_identifier(table, kind="table")
+        safe_column = validate_sql_identifier(column, kind="column")
+        rows = conn.execute(
+            f"SELECT id, {safe_column} FROM {safe_table} WHERE {safe_column} IS NOT NULL AND {safe_column} != ''"
+        ).fetchall()
+        for row in rows:
+            if is_encrypted(row[column]):
+                continue
+            conn.execute(
+                f"UPDATE {safe_table} SET {safe_column}=? WHERE id=?",
+                (encrypt_json(row[column]), row["id"]),
+            )

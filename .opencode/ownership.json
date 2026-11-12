@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "phase": "paused-user-urgent-reboot-2026-11-12",
+  "runtime_parallel_pilot": "forbidden-by-user-decision (sem agents paralelo)",
+  "model": "opencode/deepseek-v4.1-flash-free",
+  "variant": "high",
+  "active_edit_leases": {},
+  "coordinator_only": [
+    "app.py",
+    "nucleo/**",
+    "modelos/**",
+    "servicos/**",
+    "rotas/**",
+    "tests/conftest.py",
+    "tests/_cob_helpers.py",
+    "docs/**",
+    ".opencode/**"
+  ],
+  "candidate_test_families": {
+    "folha-facial": "tests/test_multi_facial_*.py",
+    "folha-ponto-banco": "tests/test_multi_ponto_*.py",
+    "folha-portal-analytics": "tests/test_multi_portal_*.py"
+  },
+  "pilot_readonly": {
+    "status": "ENCERRADO sem execucao: cota free dos especialistas esgotada no primeiro lancamento; folha-qualidade-seguranca nao lancarada; o usuario determinou \"sem agents paralelo\".",
+    "note": "Nenhum fallback/troca de modelo. Trabalho da auditoria segue coordenador-sequencial, como nos lotes anteriores."
+  },
+  "note": "Pausa urgente: usuário reiniciará o PC. Somente rotas/auth_rotas.py trabalhado (60 testes; 59/60 no run 012; falha de assert corrigida sem re-executar). metrics do recorte para o retomar: 387/434 linhas, 82/110 branches. Combinado desatualizado. Demais sete módulos nunca iniciados.",
+  "stale_evidence": "docs/EVIDENCIAS_AUTH_ROTAS_2026-11-12/"
+}

@@ -1,0 +1,420 @@
+{% extends "layout.html" %}
+{% block page_title %}Gestão Avançada{% endblock %}
+{% block page_heading %}Gestão Avançada{% endblock %}
+
+{% block content_inner %}
+<div class="analytics-page">
+    <section class="card analytics-hero shadow-sm border-0">
+        <div class="card-body">
+            <div class="row g-3 align-items-center">
+                <div class="col-lg-8">
+                    <span class="analytics-eyebrow">Suite gerencial</span>
+                    <h2 class="analytics-hero-title">Contratos, margem real, anomalias e decisões</h2>
+                    <p class="analytics-hero-subtitle">
+                        Receita contratada comparada ao custo monitorado. Margem só aparece quando existe contrato vigente com receita cadastrada.
+                    </p>
+                </div>
+                <div class="col-lg-4">
+                    <div class="analytics-filter-summary justify-content-lg-end">
+                        <span class="badge analytics-pill">{{ "%02d"|format(mes_selecionado) }}/{{ ano_selecionado }}</span>
+                        <span class="badge analytics-pill">{{ dados.alertas_inteligentes.resumo.total }} alerta(s)</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {% include "analytics/_menu_areas.html" %}
+    {% include "analytics/_filtros_avancados.html" %}
+
+    <section class="row g-3">
+        <div class="col-12 col-md-6 col-xl-3">
+            <div class="card analytics-kpi-card border-left-success">
+                <div class="card-body">
+                    <div class="card-title text-muted mb-0">Margem contratual</div>
+                    {% if dados.lucratividade.receita_disponivel %}
+                    <div class="analytics-kpi-value">R$ {{ "%.0f"|format(dados.lucratividade.resumo.margem_valor) }}</div>
+                    <div class="analytics-kpi-meta">{{ "%.1f"|format(dados.lucratividade.resumo.margem_percentual) }}% · receita R$ {{ "%.0f"|format(dados.lucratividade.resumo.receita_total) }}</div>
+                    {% else %}
+                    <div class="analytics-kpi-value">Indisponível</div>
+                    <div class="analytics-kpi-meta">Cadastre cliente, contrato e receita.</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-md-6 col-xl-3">
+            <div class="card analytics-kpi-card border-left-danger">
+                <div class="card-body">
+                    <div class="card-title text-muted mb-0">Anomalias</div>
+                    <div class="analytics-kpi-value">{{ dados.anomalias.resumo.total }}</div>
+                    <div class="analytics-kpi-meta">{{ dados.anomalias.resumo.criticas }} crítica(s)</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-md-6 col-xl-3">
+            <div class="card analytics-kpi-card border-left-warning">
+                <div class="card-body">
+                    <div class="card-title text-muted mb-0">Calendário</div>
+                    <div class="analytics-kpi-value">{{ dados.calendario_risco.resumo.risco }}</div>
+                    <div class="analytics-kpi-meta">{{ dados.calendario_risco.resumo.atencao }} dia(s) em atenção</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-md-6 col-xl-3">
+            <div class="card analytics-kpi-card border-left-info">
+                <div class="card-body">
+                    <div class="card-title text-muted mb-0">Dono</div>
+                    <div class="analytics-kpi-value">{{ dados.dashboard_dono.resumo.funcionarios_ativos }}</div>
+                    <div class="analytics-kpi-meta">{{ dados.dashboard_dono.resumo.usuarios }} usuário(s)</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="card">
+        <div class="card-body">
+            <ul class="nav nav-tabs" role="tablist">
+                <li class="nav-item" role="presentation"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-lucro" type="button">Contratos e margem</button></li>
+                <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-anomalias" type="button">Anomalias</button></li>
+                <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-setores" type="button">Setores</button></li>
+                <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-calendario" type="button">Calendário</button></li>
+                <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-comparador" type="button">Comparador</button></li>
+                <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-alertas" type="button">Alertas</button></li>
+                <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-dono" type="button">Dono</button></li>
+            </ul>
+
+            <div class="tab-content pt-4">
+                <div class="tab-pane fade show active" id="tab-lucro">
+                    {% for aviso in dados.lucratividade.avisos %}
+                    <div class="alert alert-warning py-2 mb-2"><i class="bi bi-exclamation-triangle me-1"></i>{{ aviso }}</div>
+                    {% endfor %}
+                    <div class="alert alert-info py-2 mb-3 small">
+                        Custos são vinculados primeiro ao contrato específico do setor. Quando há mais de um contrato no mesmo escopo, o rateio usa a participação da receita; contratos de toda a empresa cobrem apenas setores sem contrato específico. Vales permanecem visíveis para conciliação, mas não duplicam o custo da remuneração.
+                    </div>
+
+                    <div class="row g-3 mb-4">
+                        <div class="col-6 col-xl-3"><div class="analytics-mini-stat h-100"><div class="analytics-mini-stat-label">Receita vigente</div><div class="analytics-mini-stat-value">R$ {{ "%.2f"|format(dados.lucratividade.resumo.receita_total) }}</div></div></div>
+                        <div class="col-6 col-xl-3"><div class="analytics-mini-stat h-100"><div class="analytics-mini-stat-label">Custo monitorado</div><div class="analytics-mini-stat-value">R$ {{ "%.2f"|format(dados.lucratividade.resumo.custo_total) }}</div></div></div>
+                        <div class="col-6 col-xl-3"><div class="analytics-mini-stat h-100"><div class="analytics-mini-stat-label">Margem real</div><div class="analytics-mini-stat-value">{% if dados.lucratividade.receita_disponivel %}R$ {{ "%.2f"|format(dados.lucratividade.resumo.margem_valor) }}{% else %}—{% endif %}</div><div class="small text-muted">{% if dados.lucratividade.receita_disponivel %}{{ "%.2f"|format(dados.lucratividade.resumo.margem_percentual) }}%{% else %}Sem receita{% endif %}</div></div></div>
+                        <div class="col-6 col-xl-3"><div class="analytics-mini-stat h-100"><div class="analytics-mini-stat-label">Cobertura dos custos</div><div class="analytics-mini-stat-value">{{ "%.1f"|format(dados.lucratividade.resumo.cobertura_custos_percentual) }}%</div><div class="small text-muted">Ponto de equilíbrio: R$ {{ "%.2f"|format(dados.lucratividade.resumo.ponto_equilibrio_receita) }}</div></div></div>
+                    </div>
+
+                    <div class="row g-3 mb-4">
+                        <div class="col-xl-4">
+                            <div class="card h-100 border">
+                                <div class="card-header"><strong>Novo cliente de receita</strong></div>
+                                <div class="card-body">
+                                    <form id="receita-cliente-form" class="row g-2">
+                                        <div class="col-12"><label class="form-label">Nome</label><input class="form-control" id="receita-cliente-nome" required maxlength="160"></div>
+                                        <div class="col-12"><label class="form-label">Código</label><input class="form-control" id="receita-cliente-codigo" maxlength="60" placeholder="Opcional e único"></div>
+                                        <div class="col-12"><label class="form-label">Observação</label><textarea class="form-control" id="receita-cliente-observacao" rows="2"></textarea></div>
+                                        <div class="col-12 d-grid"><button class="btn btn-outline-primary" type="submit"><i class="bi bi-person-plus me-1"></i>Criar cliente</button></div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-xl-8">
+                            <div class="card h-100 border">
+                                <div class="card-header d-flex justify-content-between"><strong id="receita-contrato-form-title">Novo contrato de receita</strong><button class="btn btn-sm btn-outline-secondary d-none" id="receita-contrato-cancelar" type="button">Cancelar edição</button></div>
+                                <div class="card-body">
+                                    <form id="receita-contrato-form" class="row g-2">
+                                        <input type="hidden" id="receita-contrato-id">
+                                        <div class="col-md-6"><label class="form-label">Cliente</label><select class="form-select" id="receita-contrato-cliente" required><option value="">Selecione</option>{% for cliente in dados.lucratividade.clientes %}<option value="{{ cliente.id }}">{{ cliente.nome }}</option>{% endfor %}</select></div>
+                                        <div class="col-md-6"><label class="form-label">Contrato</label><input class="form-control" id="receita-contrato-nome" required maxlength="160"></div>
+                                        <div class="col-md-4"><label class="form-label">Código</label><input class="form-control" id="receita-contrato-codigo" maxlength="60"></div>
+                                        <div class="col-md-4"><label class="form-label">Início</label><input class="form-control" id="receita-contrato-inicio" type="date" required value="{{ ano_selecionado }}-{{ '%02d'|format(mes_selecionado) }}-01"></div>
+                                        <div class="col-md-4"><label class="form-label">Fim</label><input class="form-control" id="receita-contrato-fim" type="date"></div>
+                                        <div class="col-md-4"><label class="form-label">Modelo</label><select class="form-select" id="receita-contrato-modelo"><option value="mensal">Receita mensal</option><option value="hora">Valor por hora</option></select></div>
+                                        <div class="col-md-4"><label class="form-label">Receita mensal</label><input class="form-control" id="receita-contrato-receita" type="number" min="0" step="0.01" value="0"></div>
+                                        <div class="col-md-4"><label class="form-label">Valor/hora</label><input class="form-control" id="receita-contrato-valor-hora" type="number" min="0" step="0.01" value="0"></div>
+                                        <div class="col-md-4"><label class="form-label">Horas vendidas/mês</label><input class="form-control" id="receita-contrato-horas" type="number" min="0" step="0.01" value="0"></div>
+                                        <div class="col-md-4"><label class="form-label">Centro de custo</label><input class="form-control" id="receita-contrato-centro-custo" maxlength="100"></div>
+                                        <div class="col-md-4"><label class="form-label">Setor/escopo</label><select class="form-select" id="receita-contrato-departamento"><option value="">Toda a empresa</option>{% for departamento in filtros_disponiveis.departamentos %}<option value="{{ departamento }}">{{ departamento }}</option>{% endfor %}</select></div>
+                                        <div class="col-12"><label class="form-label">Observação</label><input class="form-control" id="receita-contrato-observacao" maxlength="500"></div>
+                                        <div class="col-12 d-grid d-md-flex justify-content-md-end"><button class="btn btn-primary" type="submit"><i class="bi bi-save me-1"></i>Salvar contrato</button></div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <h5>Receita e margem por contrato</h5>
+                    <div class="table-responsive mb-4">
+                        <table class="table table-hover table-sm align-middle">
+                            <thead><tr><th>Cliente / contrato</th><th>Escopo</th><th>Modelo</th><th class="text-end">Receita</th><th class="text-end">Custo alocado</th><th class="text-end">Margem</th><th class="text-end">Cobertura horas</th><th>Ações</th></tr></thead>
+                            <tbody>
+                                {% for item in dados.lucratividade.contratos %}
+                                <tr>
+                                    <td><strong>{{ item.cliente }}</strong><div class="small text-muted">{{ item.nome }} · {{ item.vigencia_inicio }} a {{ item.vigencia_fim or 'sem término' }}</div></td>
+                                    <td>{{ item.escopo }}{% if item.centro_custo %}<div class="small text-muted">CC: {{ item.centro_custo }}</div>{% endif %}</td>
+                                    <td>{{ 'Mensal' if item.modelo_receita == 'mensal' else 'Por hora' }}</td>
+                                    <td class="text-end">R$ {{ "%.2f"|format(item.receita) }}</td>
+                                    <td class="text-end">R$ {{ "%.2f"|format(item.custo_monitorado) }}</td>
+                                    <td class="text-end">{% if item.margem_disponivel %}<span class="{% if item.margem_valor < 0 %}text-danger{% else %}text-success{% endif %}">R$ {{ "%.2f"|format(item.margem_valor) }}<br><small>{{ "%.2f"|format(item.margem_percentual) }}%</small></span>{% else %}<span class="text-muted">Sem receita</span>{% endif %}</td>
+                                    <td class="text-end">{% if item.cobertura_horas_percentual is not none %}{{ "%.1f"|format(item.cobertura_horas_percentual) }}%{% else %}—{% endif %}</td>
+                                    <td><div class="d-flex gap-1"><button class="btn btn-sm btn-outline-primary receita-contrato-editar" type="button" data-contrato='{{ item|tojson|forceescape }}' title="Editar"><i class="bi bi-pencil"></i></button><button class="btn btn-sm btn-outline-danger receita-contrato-desativar" type="button" data-contrato-id="{{ item.id }}" data-contrato-nome="{{ item.nome }}" title="Desativar"><i class="bi bi-x-circle"></i></button></div></td>
+                                </tr>
+                                {% else %}
+                                <tr><td colspan="8" class="text-center text-muted py-3">Nenhum contrato de receita vigente neste período.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <h5>Custos monitorados por funcionário</h5>
+                    <div class="table-responsive">
+                        <table class="table table-hover table-sm align-middle">
+                            <thead><tr><th>Funcionário</th><th>Categoria</th><th>Setor</th><th class="text-end">Horas</th><th class="text-end">Custo monitorado</th><th class="text-end">R$/h</th><th class="text-end">Eficiência</th><th>Atalhos</th></tr></thead>
+                            <tbody>
+                                {% for item in dados.lucratividade.itens %}
+                                <tr>
+                                    <td>{{ item.nome }}</td><td>{{ item.categoria }}</td><td>{{ item.departamento }}</td><td class="text-end">{{ item.horas }}h</td><td class="text-end">R$ {{ "%.2f"|format(item.custo_total) }}</td><td class="text-end">R$ {{ "%.2f"|format(item.custo_hora_real) }}</td><td class="text-end">{% if item.eficiencia_aplicavel %}{{ item.eficiencia_referencia }}%{% else %}<span class="text-muted">Não se aplica</span>{% endif %}</td>
+                                    <td>
+                                        <div class="analytics-shortcuts">
+                                            <a class="btn btn-outline-secondary btn-sm" href="/perfil/{{ item.funcionario_id }}" title="Perfil"><i class="bi bi-person"></i></a>
+                                            <a class="btn btn-outline-secondary btn-sm" href="/ponto?fid={{ item.funcionario_id }}&mes={{ mes_selecionado }}&ano={{ ano_selecionado }}" title="Ponto"><i class="bi bi-calendar2-check"></i></a>
+                                            <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('analytics_impactos') }}?mes={{ mes_selecionado }}&ano={{ ano_selecionado }}&funcionario_id={{ item.funcionario_id }}" title="Impactos"><i class="bi bi-diagram-3"></i></a>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr><td colspan="8" class="text-center text-muted py-3">Sem dados de custo no período.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="tab-pane fade" id="tab-anomalias">
+                    <div class="table-responsive">
+                        <table class="table table-hover table-sm align-middle">
+                            <thead><tr><th>Data</th><th>Funcionário</th><th>Tipo</th><th>Detalhe</th><th class="text-end">Pontos</th><th>Revisão humana</th><th>Atalhos</th></tr></thead>
+                            <tbody>
+                                {% for item in dados.anomalias.anomalias %}
+                                <tr data-alert-key="{{ item.key }}" data-alert-tipo="anomalia" data-alert-titulo="{{ item.tipo }}" data-funcionario-id="{{ item.funcionario_id or '' }}">
+                                    <td>{{ item.data or '-' }}</td><td>{{ item.funcionario }}</td><td>{{ item.tipo }}</td><td class="small text-muted">{{ item.detalhe }}</td><td class="text-end">{{ item.pontos }}</td>
+                                    <td class="content-min-w-360">
+                                        <div class="d-flex flex-column gap-2">
+                                            <div class="d-flex gap-2">
+                                                {% set resultado = item.decisao.resultado_revisao|default('') %}
+                                                <select class="form-select form-select-sm anomalia-resultado" aria-label="Resultado da revisão">
+                                                    <option value="" {% if not resultado %}selected{% endif %}>Pendente</option>
+                                                    <option value="confirmada" {% if resultado == 'confirmada' %}selected{% endif %}>Confirmada</option>
+                                                    <option value="falso_positivo" {% if resultado == 'falso_positivo' %}selected{% endif %}>Falso positivo</option>
+                                                    <option value="inconclusiva" {% if resultado == 'inconclusiva' %}selected{% endif %}>Inconclusiva</option>
+                                                </select>
+                                                <button class="btn btn-sm btn-primary" type="button" data-app-event="click" data-app-action="salvarRevisaoAnomalia" data-app-args='["__APP_EVENT_SELF__"]'>Salvar</button>
+                                            </div>
+                                            <input class="form-control form-control-sm anomalia-responsavel" value="{{ item.decisao.responsavel|default('') }}" placeholder="Responsável pelo tratamento">
+                                            <input class="form-control form-control-sm anomalia-comentario" value="{{ item.decisao.comentario|default('') }}" placeholder="Parecer ou justificativa">
+                                            <div class="small text-muted anomalia-auditoria">
+                                                {% if item.decisao.revisado_por|default('') %}
+                                                Revisado por {{ item.decisao.revisado_por }} em {{ item.decisao.revisado_em }}
+                                                {% else %}
+                                                Aguardando classificação auditável.
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        {% if item.funcionario_id %}
+                                        <div class="analytics-shortcuts">
+                                            <a class="btn btn-outline-secondary btn-sm" href="/perfil/{{ item.funcionario_id }}" title="Perfil"><i class="bi bi-person"></i></a>
+                                            <a class="btn btn-outline-secondary btn-sm" href="/ponto?fid={{ item.funcionario_id }}&mes={{ mes_selecionado }}&ano={{ ano_selecionado }}{% if item.data %}&data={{ item.data }}{% endif %}" title="Ponto"><i class="bi bi-calendar2-check"></i></a>
+                                            <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('auditoria') }}" title="Auditoria"><i class="bi bi-shield-check"></i></a>
+                                        </div>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr><td colspan="7" class="text-center text-muted py-3">Sem anomalias detectadas.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="tab-pane fade" id="tab-setores">
+                    <div class="table-responsive">
+                        <table class="table table-hover table-sm align-middle">
+                            <thead><tr><th>Setor</th><th class="text-end">Score</th><th class="text-end">Assiduidade</th><th class="text-end">Absenteísmo</th><th class="text-end">HE</th><th class="text-end">Risco CLT</th><th class="text-end">Docs</th></tr></thead>
+                            <tbody>
+                                {% for item in dados.ranking_setores.setores %}
+                                <tr><td>{{ item.departamento }}</td><td class="text-end">{% if item.jornada_aplicavel %}{{ item.score_eficiencia }}{% else %}<span class="text-muted">Não se aplica</span>{% endif %}</td><td class="text-end">{% if item.jornada_aplicavel %}{{ item.assiduidade }}%{% else %}—{% endif %}</td><td class="text-end">{% if item.jornada_aplicavel %}{{ item.absenteismo }}%{% else %}—{% endif %}</td><td class="text-end">{{ item.horas_extras }}h</td><td class="text-end">R$ {{ "%.2f"|format(item.risco_clt) }}</td><td class="text-end">{{ item.documentos_pendentes }}</td></tr>
+                                {% else %}
+                                <tr><td colspan="7" class="text-center text-muted py-3">Sem setores calculados.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="tab-pane fade" id="tab-calendario">
+                    <div class="row g-2">
+                        {% for dia in dados.calendario_risco.dias %}
+                        <div class="col-6 col-sm-4 col-lg-2">
+                            <div class="analytics-mini-stat h-100">
+                                <div class="analytics-mini-stat-label">{{ dia.data }}</div>
+                                <div class="analytics-mini-stat-value">{{ dia.status }}</div>
+                                <div class="analytics-kpi-meta">{{ dia.riscos[:2]|join(', ') or 'Sem risco' }}</div>
+                            </div>
+                        </div>
+                        {% else %}
+                        <div class="col-12 text-center text-muted py-3">Sem dias calculados.</div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="tab-pane fade" id="tab-comparador">
+                    <p class="text-muted small mb-3">{{ dados.comparador_mensal.periodo_anterior }} comparado com {{ dados.comparador_mensal.periodo_atual }}</p>
+                    <div class="table-responsive">
+                        <table class="table table-hover table-sm align-middle">
+                            <thead><tr><th>Métrica</th><th class="text-end">Anterior</th><th class="text-end">Atual</th><th class="text-end">Variação</th><th>Tendência</th></tr></thead>
+                            <tbody>
+                                {% for item in dados.comparador_mensal.metricas %}
+                                <tr><td>{{ item.nome }}</td><td class="text-end">{{ item.anterior }}</td><td class="text-end">{{ item.atual }}</td><td class="text-end">{{ item.variacao }} {{ item.unidade }}</td><td>{{ item.tendencia }}</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="tab-pane fade" id="tab-alertas">
+                    <div class="d-flex flex-wrap align-items-end gap-2 mb-3">
+                        <div>
+                            <label class="form-label small fw-semibold mb-1">Status em lote</label>
+                            <select class="form-select form-select-sm" id="alerta-lote-status">
+                                <option value="visto">Visto</option>
+                                <option value="em_analise">Em análise</option>
+                                <option value="tratado">Tratado</option>
+                                <option value="pendente">Pendente</option>
+                            </select>
+                        </div>
+                        <div class="flex-grow-1 content-min-w-220">
+                            <label class="form-label small fw-semibold mb-1">Comentário</label>
+                            <input class="form-control form-control-sm" id="alerta-lote-comentario" placeholder="Comentário manual para os selecionados">
+                        </div>
+                        <label class="small text-muted d-flex align-items-center gap-2 mb-2">
+                            <input class="form-check-input" id="alerta-lote-tratado" type="checkbox">
+                            Tratado manualmente
+                        </label>
+                        <button class="btn btn-sm btn-primary mb-1" type="button" data-app-event="click" data-app-action="salvarAlertasEmLote">
+                            <i class="bi bi-check2-square me-1"></i>Aplicar aos selecionados
+                        </button>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover table-sm align-middle">
+                            <thead><tr><th class="table-col-w-34"><input class="form-check-input" type="checkbox" data-app-event="click" data-app-action="toggleAlertasSelecionados" data-app-args='["__APP_EVENT_SELF__"]'></th><th>Severidade</th><th>Alerta</th><th>Funcionário</th><th>Descrição</th><th class="text-end">Valor</th><th>Decisão</th><th>Atalhos</th></tr></thead>
+                            <tbody>
+                                {% for item in dados.alertas_inteligentes.alertas %}
+                                <tr data-alert-key="{{ item.key }}" data-alert-tipo="{{ item.tipo }}" data-alert-titulo="{{ item.titulo }}" data-funcionario-id="{{ item.funcionario_id or '' }}">
+                                    <td><input class="form-check-input alerta-check" type="checkbox"></td>
+                                    <td><span class="badge {% if item.severidade == 'critical' %}bg-danger{% elif item.severidade == 'warning' %}bg-warning{% else %}bg-info{% endif %}">{{ item.severidade_label }}</span></td><td>{{ item.titulo }}</td><td>{{ item.funcionario or '-' }}</td><td class="small text-muted">{{ item.descricao }}</td><td class="text-end">{% if item.valor %}R$ {{ "%.2f"|format(item.valor) }}{% else %}-{% endif %}</td>
+                                    <td class="content-min-w-360">
+                                        <div class="d-flex flex-column gap-2">
+                                            <div class="d-flex gap-2">
+                                                <select class="form-select form-select-sm alerta-status">
+                                                    <option value="pendente" {% if item.decisao.status == 'pendente' %}selected{% endif %}>Pendente</option>
+                                                    <option value="visto" {% if item.decisao.status == 'visto' %}selected{% endif %}>Visto</option>
+                                                    <option value="em_analise" {% if item.decisao.status == 'em_analise' %}selected{% endif %}>Em análise</option>
+                                                    <option value="tratado" {% if item.decisao.status == 'tratado' %}selected{% endif %}>Tratado</option>
+                                                </select>
+                                                <select class="form-select form-select-sm alerta-prioridade" aria-label="Prioridade">
+                                                    {% set prioridade = item.decisao.prioridade|default('media') %}
+                                                    <option value="baixa" {% if prioridade == 'baixa' %}selected{% endif %}>Baixa</option>
+                                                    <option value="media" {% if prioridade == 'media' %}selected{% endif %}>Média</option>
+                                                    <option value="alta" {% if prioridade == 'alta' %}selected{% endif %}>Alta</option>
+                                                    <option value="critica" {% if prioridade == 'critica' %}selected{% endif %}>Crítica</option>
+                                                </select>
+                                                <button class="btn btn-sm btn-primary" type="button" data-app-event="click" data-app-action="salvarDecisaoAlerta" data-app-args='["__APP_EVENT_SELF__"]'>OK</button>
+                                            </div>
+                                            <div class="row g-2">
+                                                <div class="col-md-7">
+                                                    <input class="form-control form-control-sm alerta-responsavel" value="{{ item.decisao.responsavel|default('') }}" placeholder="Responsável">
+                                                </div>
+                                                <div class="col-md-5">
+                                                    <input class="form-control form-control-sm alerta-vencimento" type="date" value="{{ item.decisao.vencimento|default('') }}" aria-label="Vencimento">
+                                                </div>
+                                                <div class="col-md-5">
+                                                    <div class="input-group input-group-sm">
+                                                        <input class="form-control alerta-sla" type="number" min="0" value="{{ item.decisao.sla_horas|default(24) }}" aria-label="SLA em horas">
+                                                        <span class="input-group-text">h SLA</span>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-7">
+                                                    <div class="input-group input-group-sm">
+                                                        <span class="input-group-text">R$</span>
+                                                        <input class="form-control alerta-impacto" type="number" min="0" step="0.01" value="{{ item.decisao.impacto_financeiro|default(item.valor or 0) }}" aria-label="Impacto financeiro">
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <input class="form-control form-control-sm alerta-proximo-passo" value="{{ item.decisao.proximo_passo|default('') }}" placeholder="Próximo passo">
+                                            <textarea class="form-control form-control-sm alerta-evidencia" rows="2" placeholder="Evidência para revisão humana">{{ item.decisao.evidencia|default(item.descricao) }}</textarea>
+                                            <input class="form-control form-control-sm alerta-comentario" value="{{ item.decisao.comentario }}" placeholder="Comentário manual">
+                                            <label class="small text-muted d-flex align-items-center gap-2 mb-0">
+                                                <input class="form-check-input alerta-tratado" type="checkbox" {% if item.decisao.tratado_manualmente %}checked{% endif %}>
+                                                Tratado manualmente
+                                            </label>
+                                            {% if item.decisao.concluido_em|default('') %}
+                                            <div class="small text-success">Concluído em {{ item.decisao.concluido_em }}</div>
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                    <td>
+                                        {% if item.funcionario_id %}
+                                        <div class="analytics-shortcuts">
+                                            <a class="btn btn-outline-secondary btn-sm" href="/perfil/{{ item.funcionario_id }}" title="Perfil"><i class="bi bi-person"></i></a>
+                                            <a class="btn btn-outline-secondary btn-sm" href="/ponto?fid={{ item.funcionario_id }}&mes={{ mes_selecionado }}&ano={{ ano_selecionado }}{% if item.data %}&data={{ item.data }}{% endif %}" title="Ponto"><i class="bi bi-calendar2-check"></i></a>
+                                        </div>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr><td colspan="8" class="text-center text-muted py-3">Sem alertas inteligentes.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="tab-pane fade" id="tab-dono">
+                    <div class="row g-3">
+                        {% for chave, valor in dados.dashboard_dono.resumo.items() %}
+                        <div class="col-md-3">
+                            <div class="analytics-mini-stat">
+                                <div class="analytics-mini-stat-label">{{ chave|replace('_', ' ')|title }}</div>
+                                <div class="analytics-mini-stat-value">{{ valor }}</div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <div class="table-responsive mt-4">
+                        <table class="table table-hover table-sm align-middle">
+                            <thead><tr><th>Módulo</th><th>Status</th></tr></thead>
+                            <tbody>
+                                {% for item in dados.dashboard_dono.modulos %}
+                                {% set module_url = item.href ~ '?mes=' ~ mes_selecionado ~ '&ano=' ~ ano_selecionado %}
+                                <tr>
+                                    <td>
+                                        <a class="analytics-module-link" href="{{ module_url }}">
+                                            {{ item.nome }}
+                                            <i class="bi bi-arrow-right-short"></i>
+                                        </a>
+                                    </td>
+                                    <td><a href="{{ module_url }}" class="text-decoration-none"><span class="badge bg-success">{{ item.status }}</span></a></td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block page_scripts %}
+<div hidden id="js-context-analytics__gestao_avancada-1" data-values="[{{ ((mes_selecionado)|tojson)|forceescape }},{{ ((ano_selecionado)|tojson)|forceescape }},{{ ((mes_selecionado)|tojson)|forceescape }},{{ ((ano_selecionado)|tojson)|forceescape }}]"></div>
+<script src="{{ url_for('static', filename='js/pages/analytics__gestao_avancada__context1.js') }}?v={{ static_asset_version('js/pages/analytics__gestao_avancada__context1.js') }}"></script>
+{% endblock %}

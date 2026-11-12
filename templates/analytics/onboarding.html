@@ -1,0 +1,78 @@
+{% extends "layout.html" %}
+{% block page_title %}Onboarding{% endblock %}
+{% block page_heading %}Onboarding Guiado{% endblock %}
+
+{% block content_inner %}
+<div class="analytics-page">
+    <section class="card analytics-hero shadow-sm border-0">
+        <div class="card-body">
+            <div class="row g-3 align-items-center">
+                <div class="col-lg-8">
+                    <span class="analytics-eyebrow">Configuração inicial</span>
+                    <h2 class="analytics-hero-title">Empresa, equipe, jornada e preferências</h2>
+                    <p class="analytics-hero-subtitle">
+                        Checklist para colocar o sistema em produção mantendo contratos, assinaturas e fechamentos no fluxo manual atual.
+                    </p>
+                </div>
+                <div class="col-lg-4">
+                    <div class="analytics-mini-stat">
+                        <div class="analytics-mini-stat-label">Progresso</div>
+                        <div class="analytics-mini-stat-value">{{ dados.resumo.percentual }}%</div>
+                        <div class="analytics-kpi-meta">{{ dados.resumo.concluidos }}/{{ dados.resumo.total }} etapa(s)</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {% include "analytics/_menu_areas.html" %}
+    {% include "analytics/_filtros_avancados.html" %}
+
+    <section class="card">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead><tr><th>Etapa</th><th>Categoria</th><th>Status</th><th>Leitura</th><th>Comentário</th><th>Configurar</th><th>Ação</th></tr></thead>
+                    <tbody>
+                        {% for item in dados.itens %}
+                        <tr
+                            data-chave="{{ item.chave }}"
+                            data-titulo="{{ item.titulo }}"
+                            data-categoria="{{ item.categoria }}"
+                            data-funcionario-id="{{ item.funcionario_id or '' }}"
+                            data-tipo="{{ item.tipo or '' }}"
+                            data-confirmavel="{{ 1 if item.confirmavel else 0 }}"
+                        >
+                            <td class="fw-semibold">{{ item.titulo }}</td>
+                            <td>{{ item.categoria }}</td>
+                            <td>
+                                <select class="form-select form-select-sm onboarding-status">
+                                    <option value="pendente" {% if item.status == 'pendente' %}selected{% endif %}>Pendente</option>
+                                    <option value="em_andamento" {% if item.status == 'em_andamento' %}selected{% endif %}>Em andamento</option>
+                                    <option value="concluido" {% if item.status == 'concluido' %}selected{% endif %}>Concluído</option>
+                                </select>
+                            </td>
+                            <td class="small text-muted">{{ item.detalhe }}</td>
+                            <td><input class="form-control form-control-sm onboarding-comentario" value="{{ item.comentario }}" placeholder="Observação interna"></td>
+                            <td>
+                                {% if item.acao_href %}
+                                <a class="btn btn-sm btn-outline-secondary" href="{{ item.acao_href }}">{{ item.acao_label or 'Abrir' }}</a>
+                                {% else %}
+                                <span class="text-muted small">Manual</span>
+                                {% endif %}
+                            </td>
+                            <td><button class="btn btn-sm btn-primary" type="button" data-app-event="click" data-app-action="salvarOnboarding" data-app-args='["__APP_EVENT_SELF__"]'><i class="bi bi-save me-1"></i>Salvar</button></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block page_scripts %}
+<div hidden id="js-context-analytics__onboarding-1" data-values="[{{ ((mes_selecionado)|tojson)|forceescape }},{{ ((ano_selecionado)|tojson)|forceescape }}]"></div>
+<script src="{{ url_for('static', filename='js/pages/analytics__onboarding__context1.js') }}?v={{ static_asset_version('js/pages/analytics__onboarding__context1.js') }}"></script>
+{% endblock %}

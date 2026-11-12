@@ -1,0 +1,837 @@
+/* Extraido de templates/ponto.html. */
+/* ── page ─────────────────────────────────────────────── */
+.ponto-wrap {
+    padding: 24px 28px;
+    background: var(--bg-primary);
+    min-height: 100vh;
+    transition: background .2s, color .2s;
+}
+
+.page-title   {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 4px;
+}
+.page-sub     {
+    font-size: 14px;
+    color: var(--text-secondary);
+    margin-bottom: 24px;
+}
+
+/* ── filter card ──────────────────────────────────────── */
+.filter-card {
+    background: var(--bg-secondary);
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+    padding: 18px 22px;
+    margin-bottom: 20px;
+    transition: background .2s, box-shadow .2s;
+}
+.filter-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: .5px;
+    margin-bottom: 6px;
+}
+.filter-select {
+    width: 100%;
+    padding: 10px 14px;
+    border: 1.5px solid var(--border-color);
+    border-radius: 6px;
+    font-size: 14px;
+    color: var(--text-primary);
+    background: var(--input-bg);
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%237F8C8D' d='M1 1l5 5 5-5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    cursor: pointer;
+    outline: none;
+    transition: border-color .15s, background-color .15s;
+}
+.filter-select:focus {
+    border-color: #3498DB;
+    background-color: var(--input-focus);
+}
+
+/* ── employee header ──────────────────────────────────── */
+.emp-header-card {
+    background: var(--bg-secondary);
+    border-radius: 10px;
+    padding: 16px 22px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow-sm);
+    display: none;
+    transition: background .2s;
+    border-left: 4px solid #3498DB;
+}
+.emp-header-name {
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+.emp-header-sub  {
+    font-size: 14px;
+    color: var(--text-secondary);
+    margin-top: 2px;
+}
+
+/* ── table card ───────────────────────────────────────── */
+.table-card {
+    background: var(--bg-secondary);
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    transition: background .2s, box-shadow .2s;
+}
+
+/* ── table wrapper com scroll responsivo ──────────────── */
+.table-wrapper {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scroll-behavior: smooth;
+    position: relative;
+}
+
+/* ── vista mobile por dia (P-31) ─────────────────────── */
+.ponto-mobile-panel { display: none; }
+.ponto-mobile-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.ponto-day-card {
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr) auto;
+    gap: 10px;
+    align-items: center;
+    width: 100%;
+    text-align: left;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    background: var(--bg-secondary);
+    padding: 12px;
+    color: var(--text-primary);
+    touch-action: manipulation;
+    min-height: 64px;
+    box-shadow: var(--shadow-sm);
+}
+.ponto-day-card.wknd { background: var(--bg-weekend); }
+.ponto-day-card:active { transform: scale(0.99); }
+.ponto-day-card .dn { font-size: 20px; font-weight: 800; line-height: 1; display: block; }
+.ponto-day-card .ds { font-size: 11px; color: var(--text-secondary); text-transform: uppercase; }
+.ponto-day-card .meta { min-width: 0; }
+.ponto-day-card .status { font-size: 12px; font-weight: 700; color: var(--text-secondary); }
+.ponto-day-card .times {
+    font-size: 12px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.ponto-day-card .total {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--text-primary);
+}
+.ponto-mobile-detail {
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    background: var(--bg-secondary);
+    padding: 14px;
+    box-shadow: var(--shadow);
+}
+.ponto-mobile-detail-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+.ponto-mobile-detail-header h3 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 800;
+}
+.ponto-mobile-field {
+    margin-bottom: 12px;
+}
+.ponto-mobile-field label {
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: var(--text-secondary);
+    margin-bottom: 6px;
+}
+.ponto-mobile-field .form-control,
+.ponto-mobile-field .form-select,
+.ponto-mobile-field input[type="time"] {
+    min-height: 44px;
+    font-size: 16px;
+}
+.ponto-mobile-turnos {
+    display: grid;
+    gap: 10px;
+}
+.ponto-mobile-turno {
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    padding: 10px;
+    background: var(--bg-primary);
+}
+.ponto-mobile-turno-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-weight: 700;
+    font-size: 13px;
+}
+.ponto-mobile-turno-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+.btn-falta-turno-mobile {
+    min-height: 44px;
+    min-width: 44px;
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-secondary);
+    font-weight: 800;
+    touch-action: manipulation;
+}
+.btn-falta-turno-mobile.active {
+    background: #da1e28;
+    border-color: #da1e28;
+    color: #fff;
+}
+
+.table-wrapper::-webkit-scrollbar {
+    height: 8px;
+}
+
+.table-wrapper::-webkit-scrollbar-track {
+    background: var(--bg-primary);
+}
+
+.table-wrapper::-webkit-scrollbar-thumb {
+    background: var(--border-color);
+    border-radius: 4px;
+}
+
+.table-wrapper::-webkit-scrollbar-thumb:hover {
+    background: var(--text-tertiary);
+}
+
+/* ── ponto table ──────────────────────────────────────── */
+table.pt {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    table-layout: auto;
+}
+
+/* Larguras das colunas - respdem melhor */
+table.pt th.th-dia    { width: 45px; min-width: 45px; }
+table.pt th.th-status { width: auto; min-width: 65px; }
+table.pt th.th-turno  { width: auto; }
+table.pt th.th-tot    { width: 50px; min-width: 50px; }
+table.pt th.th-ext50  { width: 50px; min-width: 50px; }
+table.pt th.th-ext100 { width: 55px; min-width: 55px; }
+table.pt th.th-falta  { width: 50px; min-width: 50px; }
+table.pt th.th-obs    { width: auto; min-width: 60px; }
+
+/* Group header row */
+table.pt thead tr.grp-row th {
+    padding: 8px 4px;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 700;
+    border-bottom: 1px solid var(--border-color);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    transition: background .2s, color .2s;
+}
+table.pt thead tr.grp-row th.th-dia    { border-right: 1px solid var(--border-color); }
+table.pt thead tr.grp-row th.th-status { border-right: 1px solid var(--border-color); }
+table.pt thead tr.grp-row th.th-turno  { border-right: 1px solid var(--border-color); }
+table.pt thead tr.grp-row th.th-tot    { border-right: 1px solid var(--border-color); }
+table.pt thead tr.grp-row th.th-ext50  { border-left: 1px solid var(--border-color); border-right: 1px solid var(--border-color); }
+table.pt thead tr.grp-row th.th-ext100 { border-left: 1px solid var(--border-color); }
+table.pt thead tr.grp-row th.th-falta  { border-left: 1px solid var(--border-color); }
+
+/* Sub-header row */
+table.pt thead tr.sub-row th {
+    padding: 7px 4px;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    background: var(--bg-primary);
+    border-bottom: 1px solid var(--border-color);
+    text-transform: uppercase;
+    letter-spacing: .4px;
+    transition: background .2s, color .2s;
+}
+table.pt thead tr.sub-row th.th-dia { border-right: 1px solid var(--border-color); }
+table.pt thead tr.sub-row th.sep    { border-right: 1px solid var(--border-color); }
+
+/* Body rows */
+table.pt tbody tr { border-bottom: 1px solid var(--border-color); transition: background .15s; }
+table.pt tbody tr:hover { background: var(--bg-hover) !important; }
+table.pt tbody tr.wknd  { background: var(--bg-weekend) !important; }
+table.pt tbody tr.wknd:hover { background: var(--bg-weekend-hover) !important; }
+table.pt tbody tr.pt-row-target,
+table.pt tbody tr.pt-row-target td {
+    background: #fff7cc !important;
+}
+[data-theme="dark"] table.pt tbody tr.pt-row-target,
+[data-theme="dark"] table.pt tbody tr.pt-row-target td {
+    background: #4a3514 !important;
+}
+
+/* Day cell */
+td.td-day {
+    width: 45px;
+    min-width: 45px;
+    text-align: center;
+    padding: 4px 2px;
+    border-right: 1px solid var(--border-color);
+    vertical-align: middle;
+    background: var(--bg-secondary);
+    transition: background .15s;
+}
+td.td-day .dn {
+    display: block;
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--text-primary);
+    line-height: 1;
+}
+td.td-day .ds {
+    display: block;
+    font-size: 11px;
+    color: var(--text-tertiary);
+    margin-top: 2px;
+}
+tr.wknd td.td-day .dn { color: #dc2626; }
+tr.wknd td.td-day .ds { color: #dc2626; font-weight: 600; }
+
+/* Status cell */
+td.td-status {
+    width: 80px;
+    min-width: 80px;
+    text-align: center;
+    padding: 2px;
+    border-right: 1px solid var(--border-color);
+    background: var(--bg-secondary);
+}
+.status-sel {
+    font-size: 11px;
+    padding: 4px 2px;
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    width: 100%;
+    background: var(--input-bg);
+    color: var(--text-primary);
+    outline: none;
+    cursor: pointer;
+    transition: border-color .15s, background-color .15s;
+}
+.status-sel:focus {
+    border-color: #3498DB;
+    background: var(--input-focus);
+}
+
+/* Time cells */
+td.td-time {
+    width: auto;
+    text-align: center;
+    padding: 2px;
+    vertical-align: middle;
+    position: relative;
+    background: var(--bg-secondary);
+}
+td.td-time.sep { border-right: 1px solid var(--border-color); }
+
+/* Falta-turno toggle button */
+.btn-falta-turno {
+    width: 20px;
+    height: 20px;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 0;
+    border-radius: 4px;
+    border: 1px solid var(--border-strong);
+    color: var(--text-secondary);
+    background: transparent;
+    cursor: pointer;
+    line-height: 1;
+    transition: all .15s;
+    flex-shrink: 0;
+}
+.btn-falta-turno:hover  { background: var(--bg-hover); color: var(--text-primary); }
+.btn-falta-turno.active { background: #dc2626; color: #fff; border-color: #dc2626; }
+
+/* Container de cada turno (entrada + falta btn) */
+td.td-time-wrap {
+    width: auto;
+    padding: 2px 4px;
+    vertical-align: middle;
+    text-align: center;
+    background: var(--bg-secondary);
+}
+td.td-time-wrap.sep { border-right: 1px solid var(--border-color); }
+.time-wrap-inner {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    justify-content: center;
+}
+
+/* Editable time display */
+.time-val {
+    display: block;
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 11px;
+    color: var(--text-primary);
+    padding: 4px 2px;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: background .1s, color .1s;
+    white-space: nowrap;
+    flex: 1;
+    min-width: 0;
+}
+.time-val:hover { background: var(--bg-hover); color: #3b82f6; }
+.time-val.empty { color: var(--text-tertiary); }
+.time-val.editing { display: none; }
+.time-val.falta-mode { color: #dc2626 !important; font-weight: 600; cursor: default; }
+
+.time-inp {
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 11px;
+    width: 100%;
+    padding: 2px;
+    border: 1px solid var(--border-strong);
+    border-radius: 4px;
+    background: var(--input-bg);
+    color: var(--text-primary);
+    text-align: center;
+    outline: none;
+    display: none;
+    flex: 1;
+    min-width: 0;
+    transition: border-color .15s;
+}
+.time-inp.active { display: block; }
+.time-inp:focus { border-color: #3b82f6; }
+.time-inp:disabled { background: var(--bg-primary); border-color: var(--border-color); color: var(--text-tertiary); cursor: not-allowed; }
+.time-origin-btn {
+    position: absolute;
+    top: 1px;
+    right: 1px;
+    width: 17px;
+    height: 17px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--bg-primary);
+    color: #2563eb;
+    font-size: 10px;
+    line-height: 17px;
+    cursor: pointer;
+}
+.time-origin-btn:hover { background: #dbeafe; color: #1d4ed8; }
+.time-origin-btn.origin-ajuste_manual { color: #d97706; }
+.time-origin-btn.origin-importacao_relogio { color: #0f766e; }
+.time-origin-btn.origin-kiosque_fixo { color: #64748b; }
+.ponto-origin-history { max-height: min(55vh, 520px); overflow: auto; }
+.ponto-origin-event { padding: 12px 0; border-bottom: 1px solid var(--border-color); }
+.ponto-origin-event:last-child { border-bottom: 0; }
+.ponto-origin-event strong { display: block; color: var(--text-primary); }
+.ponto-origin-event small { display: block; color: var(--text-secondary); margin-top: 3px; }
+
+/* Total cells */
+td.td-tot {
+    width: 50px;
+    min-width: 50px;
+    text-align: center;
+    padding: 2px;
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    background: var(--bg-secondary);
+}
+td.td-tot.sep { border-right: 1px solid var(--border-color); }
+td.td-tot .v-zero  { color: var(--text-tertiary); font-weight: 500; }
+td.td-tot .v-t1, td.td-tot .v-t2, td.td-tot .v-t3 { color: var(--text-primary); font-weight: 600; }
+td.td-tot .v-total { color: var(--text-primary); font-weight: 700; }
+td.td-tot .v-ext50  { color: #16a34a; font-weight: 600; }
+td.td-tot .v-ext100 { color: #15803d; font-weight: 600; }
+td.td-tot .v-falta  { color: #dc2626; font-weight: 600; }
+
+/* Total footer */
+.total-footer {
+    display: none;
+    background: var(--bg-secondary);
+    border-top: 1px solid var(--border-color);
+    padding: 14px 22px;
+    text-align: right;
+    font-size: 15px;
+    color: var(--text-primary);
+    transition: background .2s;
+}
+.total-footer .tf-label {
+    font-weight: 500;
+    margin-right: 14px;
+    color: var(--text-secondary);
+}
+.total-footer .tf-val   {
+    font-family: 'Consolas', monospace;
+    font-weight: 700;
+    font-size: 18px;
+    color: var(--text-primary);
+}
+
+/* Save badge */
+.save-badge {
+    position: fixed;
+    bottom: 24px;
+    right: 28px;
+    z-index: 9999;
+    padding: 12px 20px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    background: var(--surface);
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
+    box-shadow: var(--shadow);
+    display: none;
+    pointer-events: none;
+    transition: opacity .2s;
+}
+.save-badge.saving { display: block; border-left: 4px solid #f59e0b; }
+.save-badge.saved  { display: block; border-left: 4px solid #10b981; }
+.save-badge.error  { display: block; border-left: 4px solid #ef4444; }
+
+.ponto-adjustment-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    display: grid;
+    place-items: center;
+    padding: 18px;
+    background: rgba(0, 0, 0, .7);
+    backdrop-filter: blur(4px);
+}
+.ponto-adjustment-overlay[hidden] { display: none; }
+.ponto-adjustment-dialog {
+    width: min(520px, 100%);
+    max-height: calc(100dvh - 36px);
+    overflow-y: auto;
+    border: 1px solid var(--border-color);
+    border-radius: 14px;
+    background: var(--surface);
+    color: var(--text-primary);
+    box-shadow: var(--shadow-lg, 0 24px 70px rgba(0,0,0,.35));
+}
+.ponto-adjustment-dialog header { padding: 16px 18px 10px; }
+.ponto-adjustment-dialog header h3 { margin: 0 0 6px; font-size: 18px; }
+.ponto-adjustment-dialog header p { margin: 0; color: var(--text-secondary); font-size: 12px; }
+.ponto-adjustment-body { padding: 8px 18px 16px; }
+.ponto-adjustment-fields { margin: 0 0 12px; padding-left: 20px; color: var(--warning); font-size: 12px; }
+.ponto-adjustment-body label { display: block; margin-bottom: 6px; font-size: 12px; font-weight: 700; }
+.ponto-adjustment-body textarea { min-height: 96px; resize: vertical; }
+.ponto-adjustment-help { margin-top: 6px; color: var(--text-secondary); font-size: 10px; }
+.ponto-adjustment-error { min-height: 18px; margin-top: 6px; color: #ef4444; font-size: 11px; font-weight: 700; }
+.ponto-adjustment-actions { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--border-color); }
+
+/* Modern semantic color overrides */
+.text-success { color: #16a34a !important; }
+.text-danger { color: #dc2626 !important; }
+.status-sel.status-warning { color: #d97706; font-weight: 600; }
+.status-sel.status-normal { color: var(--text-secondary); font-weight: normal; }
+
+/* Dark Mode Overrides for Specific Semantic Colors */
+[data-theme="dark"] tr.wknd td.td-day .dn { color: #f87171; }
+[data-theme="dark"] tr.wknd td.td-day .ds { color: #f87171; }
+[data-theme="dark"] td.td-tot .v-ext50 { color: #4ade80; }
+[data-theme="dark"] td.td-tot .v-ext100 { color: #22c55e; }
+[data-theme="dark"] td.td-tot .v-falta { color: #f87171; }
+[data-theme="dark"] .time-val.falta-mode { color: #ef4444 !important; }
+[data-theme="dark"] .btn-falta-turno.active { background: #ef4444; color: #fff; border-color: #ef4444; }
+[data-theme="dark"] .text-success { color: #4ade80 !important; }
+[data-theme="dark"] .text-danger { color: #f87171 !important; }
+[data-theme="dark"] .status-sel.status-warning { color: #fbbf24; font-weight: 600; }
+
+/* Hide extras */
+table.pt.hide-extras th.th-ext50,
+table.pt.hide-extras th.th-ext100,
+table.pt.hide-extras th.th-falta,
+table.pt.hide-extras td.td-ext50,
+table.pt.hide-extras td.td-ext100,
+table.pt.hide-extras td.td-falta { display: none; }
+.hide-extras-tf { display: none !important; }
+
+/* ── Responsividade para telas pequenas ──────────────── */
+@media (max-width: 1024px) {
+    .ponto-wrap { padding: 16px 16px; }
+
+    .page-title   { font-size: 24px; }
+    .page-sub     { font-size: 13px; margin-bottom: 16px; }
+
+    .filter-card { padding: 14px 16px; margin-bottom: 14px; }
+    .filter-label { font-size: 11px; }
+
+    table.pt { font-size: 12px; }
+
+    table.pt th.th-dia    { width: 55px; min-width: 55px; }
+    table.pt th.th-status { width: auto; min-width: 65px; }
+    table.pt th.th-tot    { width: 60px; min-width: 60px; }
+    table.pt th.th-ext50  { width: 60px; min-width: 60px; }
+    table.pt th.th-ext100 { width: 60px; min-width: 60px; }
+    table.pt th.th-falta  { width: 60px; min-width: 60px; }
+
+    td.td-day .dn { font-size: 14px; }
+    td.td-day .ds { font-size: 10px; }
+}
+
+@media (max-width: 768px) {
+    .ponto-wrap { padding: 12px 12px; }
+
+    .page-title   { font-size: 22px; }
+    .page-sub     { font-size: 12px; margin-bottom: 14px; }
+
+    .filter-card { padding: 12px 14px; margin-bottom: 12px; }
+    .filter-label { font-size: 10px; margin-bottom: 4px; }
+    .filter-select { font-size: 13px; padding: 10px 12px; min-height: 44px; }
+
+    /* No celular a grade completa fica oculta; usa vista por dia */
+    .table-card.ponto-desktop-table { display: none; }
+    .ponto-mobile-panel { display: block; }
+
+    .btn-falta-turno { width: 32px; height: 32px; font-size: 12px; min-width: 32px; }
+
+    .emp-header-name { font-size: 20px; }
+    .emp-header-sub  { font-size: 12px; }
+
+    .total-footer {
+        padding: 12px 14px;
+        font-size: 13px;
+        display: grid !important;
+        grid-template-columns: auto 1fr;
+        gap: 4px 10px;
+        align-items: center;
+    }
+    .total-footer .tf-label { margin-right: 0; }
+    .total-footer .tf-val   { font-size: 15px; justify-self: end; }
+
+    .save-badge {
+        bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+        right: 16px;
+        font-size: 12px;
+        padding: 8px 16px;
+    }
+}
+
+@media (min-width: 769px) and (max-width: 1100px) {
+    .table-wrapper { overflow-x: auto; }
+    table.pt { min-width: 980px; }
+    .btn-falta-turno { width: 28px; height: 28px; font-size: 11px; }
+}
+
+/* Hide extras */
+table.pt.hide-extras th.th-ext50,
+table.pt.hide-extras th.th-ext100,
+table.pt.hide-extras th.th-falta,
+table.pt.hide-extras td.td-ext50,
+table.pt.hide-extras td.td-ext100,
+table.pt.hide-extras td.td-falta { display: none; }
+.hide-extras-tf { display: none !important; }
+
+/* ── Print Styles ───────────────────────────────────────── */
+.print-header {
+    display: none;
+}
+
+@page {
+    size: A4 landscape;
+    margin: 6mm;
+}
+
+@media print {
+    html, body {
+        width: auto !important;
+        height: auto !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: visible !important;
+        background: white !important;
+    }
+
+    .app-wrapper {
+        display: block !important;
+        height: auto !important;
+        min-height: 0 !important;
+        padding: 0 !important;
+        overflow: visible !important;
+    }
+
+    .main-content,
+    .main-body,
+    .ponto-wrap {
+        display: block !important;
+        height: auto !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: visible !important;
+        background: white !important;
+    }
+
+    .page-title,
+    .page-sub,
+    .filter-card,
+    .emp-header-card,
+    .save-badge,
+    .total-footer {
+        display: none !important;
+    }
+
+    .print-header {
+        display: block !important;
+        margin: 0 0 3mm !important;
+        padding-bottom: 2mm !important;
+        text-align: center;
+        border-bottom: 1px solid #222;
+    }
+    .print-header h2 {
+        margin: 0 0 1mm !important;
+        font-size: 12px !important;
+        line-height: 1.15 !important;
+        color: #000 !important;
+    }
+    .print-header p {
+        margin: 0 !important;
+        font-size: 8px !important;
+        line-height: 1.15 !important;
+        color: #333 !important;
+    }
+
+    .table-card {
+        width: 100% !important;
+        box-shadow: none !important;
+        border: 0 !important;
+        overflow: visible !important;
+    }
+    .table-wrapper {
+        overflow: visible !important;
+    }
+
+    table.pt {
+        width: 100% !important;
+        table-layout: fixed !important;
+        border-collapse: collapse !important;
+        font-size: 8px !important;
+        line-height: 1.08 !important;
+    }
+    table.pt th,
+    table.pt td {
+        padding: 1px 2px !important;
+        border-color: #333 !important;
+        background: #fff !important;
+        vertical-align: middle !important;
+    }
+    table.pt thead { display: table-header-group; }
+    table.pt tbody tr {
+        height: 4.8mm !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+    }
+    table.pt tbody tr:hover { background: transparent !important; }
+
+    table.pt th.th-dia,
+    td.td-day { width: 7mm !important; min-width: 0 !important; }
+    table.pt th.th-status,
+    td.td-status { width: 12mm !important; min-width: 0 !important; }
+    table.pt th.th-tot,
+    td.td-tot { width: 8mm !important; min-width: 0 !important; }
+    table.pt th.th-ext50,
+    table.pt th.th-ext100,
+    table.pt th.th-falta,
+    td.td-ext50,
+    td.td-ext100,
+    td.td-falta { width: 8mm !important; min-width: 0 !important; }
+    table.pt th.th-obs,
+    td.td-obs { width: 58mm !important; min-width: 0 !important; }
+
+    table.pt thead tr.grp-row th,
+    table.pt thead tr.sub-row th {
+        padding: 1px 2px !important;
+        font-size: 7px !important;
+        line-height: 1.08 !important;
+        letter-spacing: 0 !important;
+        color: #000 !important;
+        background: #f2f2f2 !important;
+    }
+
+    td.td-day .dn {
+        font-size: 8.4px !important;
+        line-height: 1 !important;
+    }
+    td.td-day .ds {
+        font-size: 6.8px !important;
+        margin-top: 0 !important;
+        line-height: 1 !important;
+    }
+    .time-val,
+    td.td-tot span {
+        font-size: 6.8px !important;
+        padding: 0 !important;
+        line-height: 1.05 !important;
+        white-space: nowrap !important;
+    }
+    .time-inp,
+    .btn-falta-turno,
+    .status-sel,
+    .obs-input {
+        display: none !important;
+    }
+    .td-status::after,
+    .td-obs::after,
+    .td-falta-turno::after {
+        display: block;
+        color: #000 !important;
+        font-size: 7.4px !important;
+        line-height: 1.08 !important;
+        white-space: normal;
+        overflow: hidden;
+        overflow-wrap: anywhere;
+    }
+    .td-status::after { content: attr(data-print-status); }
+    .td-obs::after { content: attr(data-print-obs); }
+    .td-falta-turno::after {
+        content: attr(data-print-falta);
+        text-align: center;
+        font-weight: 700;
+    }
+
+    /* Força a cor do texto para preto na impressão, contornando o Dark Mode */
+    body, table.pt th, table.pt td, .time-val, .td-day .dn, .td-day .ds, .v-total, .v-zero {
+        color: #000000 !important;
+    }
+}

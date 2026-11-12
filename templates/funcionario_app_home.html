@@ -1,0 +1,122 @@
+{% extends "funcionario_app_base.html" %}
+{% block app_title %}Home do Funcionário{% endblock %}
+
+{% block app_head_extra %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/funcionario_app_home.css') }}?v={{ static_asset_version('css/pages/funcionario_app_home.css') }}">
+{% endblock %}
+
+{% block app_content %}
+<div class="fa-main fa-home-main">
+    <div class="fa-home-top">
+        <h1>{{ mes_nome }}/{{ ano }}</h1>
+        <div class="fa-home-month-nav">
+            <a href="{{ home_prev_url }}" title="Mês anterior" aria-label="Mês anterior"><i class="bi bi-chevron-left"></i></a>
+            <span class="fa-home-days-pill">{{ dias_com_ponto }} dia(s)</span>
+            <a href="{{ home_next_url }}" title="Próximo mês" aria-label="Próximo mês"><i class="bi bi-chevron-right"></i></a>
+        </div>
+    </div>
+
+    <div class="fa-home-chips" aria-label="Atalhos">
+        <a class="fa-home-chip" href="{{ url_for('funcionario_app_mes', fid=func.id, mes=mes, ano=ano) }}"><i class="bi bi-journal-check"></i>Mês</a>
+        <a class="fa-home-chip" href="{{ url_for('meu_ponto_mobile', fid=func.id, mes=mes, ano=ano) }}"><i class="bi bi-calendar2-check"></i>Ponto</a>
+        {% if pode_bater_ponto %}
+        <a class="fa-home-chip" href="{{ url_for('funcionario_app_bater_ponto') }}"><i class="bi bi-fingerprint"></i>Bater ponto</a>
+        {% endif %}
+        {% if espelho_card and espelho_card.url_espelho %}
+        <a class="fa-home-chip" href="{{ espelho_card.url_espelho }}"><i class="bi bi-journal-text"></i>Espelho</a>
+        {% endif %}
+    </div>
+
+    {% if alerta_ponto.ativo %}
+    <section class="fa-ponto-alert fa-home-alert" role="alert" aria-live="polite">
+        <div class="fa-ponto-alert-icon"><i class="bi bi-exclamation-triangle-fill"></i></div>
+        <div>
+            <strong>Ajuste de ponto pendente</strong>
+            <p>{{ alerta_ponto.mensagem }}</p>
+        </div>
+        <button type="button" class="fa-ponto-alert-action" data-detail-card="pendencias" aria-haspopup="dialog">
+            <i class="bi bi-list-check"></i>Ver
+        </button>
+    </section>
+    {% endif %}
+
+    {% if portal_hub.solicitacoes_abertas %}
+    <a class="fa-home-request" href="{{ url_for('funcionario_app_perfil', fid=func.id) }}#profile-timeline-panel">
+        <i class="bi bi-hourglass-split" aria-hidden="true"></i>
+        <span><strong>{{ portal_hub.solicitacoes_abertas }} solicitação(ões) em andamento</strong><small>Acompanhe protocolo, responsável e decisão do RH.</small></span>
+        <i class="bi bi-chevron-right" aria-hidden="true"></i>
+    </a>
+    {% endif %}
+
+    <section class="fa-card fa-home-summary">
+        <div class="fa-card-header d-flex justify-content-between align-items-center">
+            <span class="fa-summary-title">Resumo do mês</span>
+            {% if status_fechamento_card %}
+            <span class="badge text-bg-{{ status_fechamento_card.tone }}">{{ status_fechamento_card.resumo }}</span>
+            {% endif %}
+        </div>
+        <div class="fa-card-body">
+            <div class="fa-kpi-grid">
+                <button type="button" class="fa-kpi-button fa-kpi-hours" data-detail-card="horas" aria-haspopup="dialog">
+                    <i class="bi bi-clock-fill"></i><span>Total de horas</span><strong>{{ totais.total|default('00:00', true) }}</strong>
+                </button>
+                {% if totais.extras != '00:00' %}<button type="button" class="fa-kpi-button fa-kpi-extra" data-detail-card="extras" aria-haspopup="dialog">
+                    <i class="bi bi-plus-circle-fill"></i><span>Horas extras</span><strong>{{ totais.extras }}</strong>
+                </button>{% endif %}
+                {% if pendentes %}<button type="button" class="fa-kpi-button fa-kpi-pending" data-detail-card="pendencias" aria-haspopup="dialog">
+                    <i class="bi bi-exclamation-triangle-fill"></i><span>Pendências</span><strong>{{ pendentes|length }}</strong>
+                </button>{% endif %}
+                <button type="button" class="fa-kpi-button fa-kpi-vales" data-detail-card="vales" aria-haspopup="dialog">
+                    <i class="bi bi-wallet2"></i><span>Vales do mês</span><strong>{{ total_vales_formatado }}</strong>
+                </button>
+                {% if mostrar_valor_mes_portal %}<button type="button" class="fa-kpi-button fa-kpi-button-wide fa-kpi-value" data-detail-card="valor" aria-haspopup="dialog">
+                    <i class="bi bi-cash-coin"></i><span>Valor do mês</span><strong>{{ valor_final_mes_formatado|default('R$ 0,00', true) }}</strong>
+                </button>{% endif %}
+            </div>
+        </div>
+    </section>
+
+    <section class="fa-card fa-today-compact">
+        <div class="fa-card-body">
+            <div class="fa-today-info">
+                <strong>Hoje · {{ hoje.strftime('%d/%m/%Y') }}</strong>
+                <span>
+                    {% if hoje_item and hoje_item.marks %}{{ hoje_item.marks_text }}
+                    {% elif hoje_item and hoje_item.status_dia != 'Trabalho' %}{{ hoje_item.status_dia }}
+                    {% else %}Nenhuma batida registrada{% endif %}
+                </span>
+            </div>
+            <span class="badge {% if hoje_item and hoje_item.is_in_progress %}text-bg-warning{% elif hoje_item and hoje_item.marks %}text-bg-success{% else %}text-bg-secondary{% endif %}">
+                {% if hoje_item and hoje_item.is_in_progress %}Em andamento{% elif hoje_item and hoje_item.marks %}Com ponto{% else %}Sem batida{% endif %}
+            </span>
+        </div>
+    </section>
+
+</div>
+
+<div class="employee-detail-overlay" id="employee-detail-overlay" role="dialog" aria-modal="true" aria-labelledby="employee-detail-title">
+    <section class="employee-detail-panel">
+        <header class="employee-detail-header">
+            <h3 id="employee-detail-title">Detalhes</h3>
+            <button type="button" class="employee-detail-close" id="employee-detail-close" aria-label="Fechar"><i class="bi bi-x-lg"></i></button>
+        </header>
+        <div class="employee-detail-summary"><span id="employee-detail-summary-label">Total do mês</span> <strong id="employee-detail-summary">--</strong></div>
+        <div class="employee-detail-mode" id="employee-detail-mode" role="group" aria-label="Visualização dos detalhes">
+            <button type="button" data-detail-mode="calendar"><i class="bi bi-calendar3"></i>Calendário</button>
+            <button type="button" data-detail-mode="list"><i class="bi bi-list-ul"></i>Lista</button>
+        </div>
+        <div class="employee-detail-list" id="employee-detail-list"></div>
+        <footer class="employee-detail-footer">
+            <button type="button" id="employee-detail-prev" aria-label="Página anterior"><i class="bi bi-chevron-left"></i></button>
+            <span class="employee-detail-page" id="employee-detail-page">1 / 1</span>
+            <button type="button" id="employee-detail-next" aria-label="Próxima página"><i class="bi bi-chevron-right"></i></button>
+            <a href="{{ url_for('meu_ponto_mobile', fid=func.id, mes=mes, ano=ano) }}">Abrir Meu Ponto</a>
+        </footer>
+    </section>
+</div>
+{% endblock %}
+
+{% block app_scripts %}
+<div hidden id="js-context-funcionario_app_home-1" data-values="[{{ (detalhes_cards|tojson)|forceescape }}]"></div>
+<script src="{{ url_for('static', filename='js/pages/funcionario_app_home__context1.js') }}?v={{ static_asset_version('js/pages/funcionario_app_home__context1.js') }}"></script>
+{% endblock %}

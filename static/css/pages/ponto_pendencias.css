@@ -1,0 +1,69 @@
+/* Extraido de templates/ponto_pendencias.html. */
+.pendencias-wrap {
+    padding: 24px 28px;
+}
+.pendencias-title {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 4px;
+}
+.pendencias-sub {
+    font-size: 14px;
+    color: var(--text-secondary);
+    margin-bottom: 20px;
+}
+.pendencias-filter {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 16px;
+}
+.pendencias-kpis {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+}
+.pendencias-kpi {
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 12px;
+    background: var(--bg-secondary);
+}
+.pendencias-kpi .value {
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--text-primary);
+}
+.pendencias-kpi .label {
+    font-size: 12px;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: .4px;
+}
+.pendencias-table-card {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    overflow: hidden;
+}
+.pendencias-table th {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: .4px;
+    color: var(--text-secondary);
+}
+.pendencias-table td {
+    vertical-align: middle;
+}
+.pendencias-empty {
+    padding: 32px;
+    text-align: center;
+    color: var(--text-secondary);
+}
+@media (max-width: 768px) {
+    .pendencias-wrap { padding: 16px; }
+    .pendencias-kpis { grid-template-columns: 1fr; }
+}

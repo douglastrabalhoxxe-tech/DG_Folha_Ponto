@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Recibo de Vale</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/recibo_vale.css') }}?v={{ static_asset_version('css/pages/recibo_vale.css') }}">
+<script src="{{ url_for('static', filename='js/app-events.js') }}?v={{ static_asset_version('js/app-events.js') }}"></script>
+</head>
+<body>
+
+<div class="no-print">
+    <button data-app-event="click" data-app-action="window.print" class="btn-print">
+        Imprimir / Salvar PDF
+    </button>
+    <button data-app-event="click" data-app-action="window.close" class="btn-close-print">
+        Fechar
+    </button>
+</div>
+
+{% set vias = [('1ª Via - Empresa', ''), ('2ª Via - Funcionário', '')] %}
+
+<div class="pagina">
+{% for via_label, _ in vias %}
+    <div class="recibo">
+        <div class="recibo-header">
+            <div class="titulo">RECIBO</div>
+            <div class="numero">Nº: <span>{{ vale.id }}</span></div>
+            <div class="valor-box">
+                VALOR: &nbsp; <span class="rs">R$</span>
+                <span class="valor-num">{{ "%.2f"|format(vale.valor) | replace('.', ',') }}</span>
+            </div>
+        </div>
+        <div class="recibo-body">
+            {% if empresa.nome %}
+            <div class="empresa-info-recibo">
+                <strong>{{ empresa.nome }}</strong>{% if empresa.cnpj %} &nbsp;|&nbsp; CNPJ: {{ empresa.cnpj }}{% endif %}{% if empresa.cidade %} &nbsp;|&nbsp; {{ empresa.cidade }}/{{ empresa.estado }}{% endif %}
+            </div>
+            {% endif %}
+            <div class="recibo-linha">
+                <label>Recebi(emos) de</label>
+                <div class="linha"><span class="linha-valor">{{ empresa.nome or '' }}</span></div>
+            </div>
+            <div class="recibo-linha">
+                <label>a importância de</label>
+                <div class="linha"><span class="linha-valor">{{ valor_extenso }}</span></div>
+            </div>
+            <div class="recibo-linha">
+                <label>referente a</label>
+                <div class="linha"><span class="linha-valor">{{ vale.descricao or 'Adiantamento' }}</span></div>
+            </div>
+            <div class="recibo-linha">
+                <label>e para clareza firmo(amos) o presente</label>
+                <div class="linha"><span class="linha-valor">{{ empresa.cidade or '' }}</span></div>
+            </div>
+            <div class="recibo-assinatura">
+                <div class="linha-ass"><span class="linha-valor">{{ data_dia }} de {{ data_mes }}</span></div>
+                <div class="separador">,</div>
+                <div class="linha-ass"><span class="linha-valor">{{ data_ano }}</span></div>
+            </div>
+            <div class="recibo-rodape">
+                <div class="campo">
+                    <label>Assinatura:</label>
+                    <div class="linha receipt-line-wide"></div>
+                </div>
+            </div>
+            <div class="recibo-rodape">
+                <div class="campo">
+                    <label>Nome:</label>
+                    <div class="linha"><span class="linha-valor">{{ vale.func_nome }}</span></div>
+                </div>
+                <div class="campo">
+                    <label>{% if vale.func_cnpj %}CNPJ:{% else %}CPF:{% endif %}</label>
+                    <div class="linha linha-sm"><span class="linha-valor">{{ func_cpf or '' }}</span></div>
+                </div>
+            </div>
+            <div class="receipt-via-label">{{ via_label }}</div>
+        </div>
+    </div>
+    {% if not loop.last %}
+    <div class="via-separador"><span>✂️ recortar aqui</span></div>
+    {% endif %}
+{% endfor %}
+</div>
+
+</body>
+</html>

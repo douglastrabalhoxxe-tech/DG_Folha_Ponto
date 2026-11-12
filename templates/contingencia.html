@@ -1,0 +1,170 @@
+{% extends "layout.html" %}
+{% block page_title %}Contingência Operacional{% endblock %}
+{% block page_heading %}Contingência Operacional{% endblock %}
+
+{% block content_inner %}
+{% set menu_grupo = 'jornada' %}
+{% set menu_ativo = 'contingencia' %}
+{% include '_menu_modulos.html' %}
+
+<div class="analytics-page">
+    <section class="card analytics-hero shadow-sm border-0">
+        <div class="card-body">
+            <div class="row g-3 align-items-center">
+                <div class="col-lg-8">
+                    <span class="analytics-eyebrow">Operação e continuidade</span>
+                    <h2 class="analytics-hero-title">Registro supervisionado de falhas operacionais</h2>
+                    <p class="analytics-hero-subtitle">Use quando a batida normal falhar por servidor, internet, câmera, GPS, reconhecimento facial, aparelho ou cadastro biométrico.</p>
+                </div>
+                <div class="col-lg-4">
+                    <div class="analytics-mini-stat">
+                        <div class="analytics-mini-stat-label">Abertas / revisão</div>
+                        <div class="analytics-mini-stat-value" id="contingencia-abertas">{{ resumo.abertas }}</div>
+                        <div class="analytics-kpi-meta">{{ resumo.ultimos_7_dias }} ocorrência(s) nos últimos 7 dias</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="row g-3">
+        <div class="col-xl-4">
+            <div class="card h-100">
+                <div class="card-header"><h5 class="mb-0">Nova ocorrência</h5></div>
+                <div class="card-body">
+                    <form id="contingencia-form" class="d-flex flex-column gap-3">
+                        <div>
+                            <label class="form-label small fw-semibold">Cenário</label>
+                            <select class="form-select" name="cenario" required>
+                                {% for item in catalogo.cenarios %}
+                                <option value="{{ item.key }}">{{ item.label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <label class="form-label small fw-semibold">Severidade</label>
+                                <select class="form-select" name="severidade">
+                                    <option value="media">Média</option>
+                                    <option value="alta">Alta</option>
+                                    <option value="critica">Crítica</option>
+                                    <option value="baixa">Baixa</option>
+                                </select>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small fw-semibold">Direção</label>
+                                <select class="form-select" name="direcao">
+                                    <option value="nao_aplicavel">Não aplicável</option>
+                                    <option value="entrada">Entrada</option>
+                                    <option value="saida">Saída</option>
+                                    <option value="intervalo">Intervalo</option>
+                                    <option value="ajuste">Ajuste</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="form-label small fw-semibold">Funcionário</label>
+                            <select class="form-select" name="funcionario_id">
+                                <option value="">Sem vínculo individual</option>
+                                {% for func in funcionarios %}
+                                <option value="{{ func.id }}">{{ func.nome }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="row g-2">
+                            <div class="col-7">
+                                <label class="form-label small fw-semibold">Data</label>
+                                <input class="form-control" type="date" name="data_ocorrencia" value="{{ hoje }}">
+                            </div>
+                            <div class="col-5">
+                                <label class="form-label small fw-semibold">Hora</label>
+                                <input class="form-control" type="time" name="hora_ocorrencia">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="form-label small fw-semibold">Descrição</label>
+                            <textarea class="form-control" name="descricao" rows="4" required minlength="10"></textarea>
+                        </div>
+                        <div>
+                            <label class="form-label small fw-semibold">Ação tomada</label>
+                            <textarea class="form-control" name="acao_tomada" rows="3"></textarea>
+                        </div>
+                        <button class="btn btn-primary" type="submit">
+                            <i class="bi bi-plus-circle me-1"></i>Registrar ocorrência
+                        </button>
+                        <div id="contingencia-feedback" class="small"></div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-8">
+            <div class="card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center gap-2">
+                    <h5 class="mb-0">Ocorrências registradas</h5>
+                    <select class="form-select form-select-sm control-max-w-180" id="contingencia-status-filter">
+                        <option value="">Todos os status</option>
+                        {% for status in catalogo.status %}
+                        <option value="{{ status }}">{{ status }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead>
+                                <tr>
+                                    <th>Ocorrência</th>
+                                    <th>Funcionário</th>
+                                    <th>Status</th>
+                                    <th>Revisão</th>
+                                </tr>
+                            </thead>
+                            <tbody id="contingencia-table-body">
+                                {% for item in contingencias %}
+                                <tr data-contingencia-id="{{ item.id }}">
+                                    <td>
+                                        <div class="fw-semibold">{{ item.data_ocorrencia }} {{ item.hora_ocorrencia }}</div>
+                                        <div class="small text-muted">{{ item.cenario }} · {{ item.severidade }}</div>
+                                        <div class="small">{{ item.descricao }}</div>
+                                    </td>
+                                    <td>
+                                        {% if item.funcionario.nome %}
+                                        <div class="fw-semibold">{{ item.funcionario.nome }}</div>
+                                        <div class="small text-muted">{{ item.funcionario.departamento }}</div>
+                                        {% else %}
+                                        <span class="text-muted">Sem vínculo</span>
+                                        {% endif %}
+                                    </td>
+                                    <td><span class="badge text-bg-secondary">{{ item.status }}</span></td>
+                                    <td>
+                                        <div class="d-flex gap-2">
+                                            <select class="form-select form-select-sm js-status">
+                                                {% for status in catalogo.status %}
+                                                <option value="{{ status }}" {% if item.status == status %}selected{% endif %}>{{ status }}</option>
+                                                {% endfor %}
+                                            </select>
+                                            <button class="btn btn-sm btn-outline-primary js-review" type="button" title="Salvar revisão">
+                                                <i class="bi bi-check2"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr><td colspan="4" class="text-center text-muted py-4">Nenhuma contingência registrada.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<div hidden id="js-context-contingencia-1" data-values="[{{ (catalogo.status|tojson)|forceescape }}]"></div>
+<script src="{{ url_for('static', filename='js/pages/contingencia__context1.js') }}?v={{ static_asset_version('js/pages/contingencia__context1.js') }}"></script>
+{% endblock %}

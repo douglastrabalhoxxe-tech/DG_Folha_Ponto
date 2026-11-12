@@ -1,0 +1,86 @@
+{% extends "layout.html" %}
+{% block page_title %}Avisos do RH{% endblock %}
+{% block page_heading %}Avisos do RH — Portal{% endblock %}
+
+{% block content_inner %}
+{% set menu_grupo = 'pessoas' %}
+{% set menu_ativo = 'avisos' %}
+{% include '_menu_modulos.html' %}
+
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header fw-semibold py-2">
+                <i class="bi bi-megaphone-fill me-2 text-primary"></i>Novo aviso
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Título *</label>
+                    <input type="text" class="form-control" id="aviso-titulo" maxlength="160" placeholder="Ex: Fechamento de maio">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Mensagem *</label>
+                    <textarea class="form-control" id="aviso-corpo" rows="4" maxlength="2000" placeholder="Texto do recado para o funcionário"></textarea>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Enviar para</label>
+                    <select class="form-select" id="aviso-destinatario" data-app-event="change" data-app-action="toggleDestinoAviso">
+                        <option value="todos" selected>Todos os funcionários</option>
+                        <option value="funcionario">Somente um funcionário</option>
+                    </select>
+                </div>
+                <div class="mb-3" id="aviso-func-wrap" hidden>
+                    <label class="form-label fw-semibold">Funcionário *</label>
+                    <select class="form-select" id="aviso-funcionario">
+                        <option value="">-- Selecione --</option>
+                    </select>
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <label class="form-label fw-semibold small">Válido de</label>
+                        <input type="date" class="form-control form-control-sm" id="aviso-inicio">
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label fw-semibold small">Válido até</label>
+                        <input type="date" class="form-control form-control-sm" id="aviso-fim">
+                    </div>
+                </div>
+                <button type="button" class="btn btn-success w-100 fw-semibold" data-app-event="click" data-app-action="publicarAviso">
+                    <i class="bi bi-send-fill me-1"></i>Publicar aviso
+                </button>
+                <div class="form-text mt-2">O aviso aparece no menu <strong>Mês</strong> do portal. Quando possível, também envia notificação push.</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-header fw-semibold py-2 d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-list-ul me-2"></i>Avisos publicados</span>
+                <button type="button" class="btn btn-sm btn-outline-secondary" title="Atualizar avisos" aria-label="Atualizar avisos" data-app-event="click" data-app-action="carregarAvisos"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i></button>
+            </div>
+            <div class="card-body p-2">
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Título</th>
+                                <th>Destino</th>
+                                <th>Período</th>
+                                <th>Status</th>
+                                <th class="text-end">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-avisos">
+                            <tr><td colspan="5" class="text-center text-muted">Carregando...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block page_scripts %}
+<script src="{{ url_for('static', filename='js/pages/avisos_portal.js') }}?v={{ static_asset_version('js/pages/avisos_portal.js') }}"></script>
+{% endblock %}

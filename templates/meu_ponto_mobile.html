@@ -1,0 +1,147 @@
+{% extends "funcionario_app_base.html" %}
+{% block app_title %}Meu Ponto{% endblock %}
+
+{% block app_head_extra %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/meu_ponto_mobile.css') }}?v={{ static_asset_version('css/pages/meu_ponto_mobile.css') }}">
+{% endblock %}
+
+{% block app_content %}
+<div class="ponto-toolbar-wrap">
+    <div class="fa-toolbar">
+        <a class="fa-icon-btn" href="{{ prev_url }}" aria-label="Mês anterior"><i class="bi bi-chevron-left"></i></a>
+        <div class="fa-month-pill">{{ mes_nome }}/{{ ano }}</div>
+        <a class="fa-icon-btn" href="{{ next_url }}" aria-label="Próximo mês"><i class="bi bi-chevron-right"></i></a>
+        <button class="fa-icon-btn" type="button" data-tab-target="summary" aria-label="Resumo"><i class="bi bi-list-ul"></i></button>
+    </div>
+
+    <div class="fa-tabs">
+        <button class="fa-tab active" type="button" data-tab-target="list">Lista</button>
+        <button class="fa-tab" type="button" data-tab-target="calendar">Calendário</button>
+        <button class="fa-tab" type="button" data-tab-target="summary">Acumulado</button>
+        <button class="fa-tab" type="button" data-tab-target="location">Ponto</button>
+    </div>
+</div>
+
+<div class="fa-main">
+    <section class="fa-section active" id="tab-list">
+        {% for dia in dias_reverso %}
+        <article class="day-row">
+            <div class="day-badge">
+                <span class="num">{{ dia.dia_str }}</span>
+                <span class="dow">{{ dia.dia_sem|upper }}</span>
+            </div>
+            <div class="day-main {{ dia.status_key }}">
+                {% if dia.marks %}
+                    {{ dia.marks_text }}
+                    {% if dia.is_incomplete %}<i class="bi bi-exclamation-triangle ms-2"></i>{% endif %}
+                {% elif dia.status_dia != 'Trabalho' %}
+                    {{ dia.status_dia }}
+                {% else %}
+                    Não há batidas neste dia.
+                {% endif %}
+            </div>
+            <div class="day-total">
+                {% if dia.total_min > 0 %}
+                    {{ dia.total.replace(':', 'h<br>')|safe }}
+                {% else %}
+                    -
+                {% endif %}
+            </div>
+        </article>
+        {% endfor %}
+    </section>
+
+    <section class="fa-section" id="tab-calendar">
+        <div class="calendar-title">
+            <a href="{{ prev_url }}" class="text-decoration-none" aria-label="Mês anterior"><i class="bi bi-arrow-left" aria-hidden="true"></i></a>
+            <span>{{ mes_nome }} {{ ano }}</span>
+            <a href="{{ next_url }}" class="text-decoration-none" aria-label="Próximo mês"><i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+        </div>
+        <div class="calendar">
+            <div class="week-head">
+                <div>dom.</div><div>seg.</div><div>ter.</div><div>qua.</div><div>qui.</div><div>sex.</div><div>sáb.</div>
+            </div>
+            {% for semana in semanas %}
+            <div class="week">
+                {% for cell in semana %}
+                {% set dia = cell.day %}
+                <div class="cell {% if not cell.current_month %}out{% endif %} {% if cell.date == hoje %}today{% endif %}">
+                    <div>{{ cell.date.day }}</div>
+                    {% if dia and dia.total_min > 0 %}
+                    <div class="cell-total">{{ dia.total.replace(':', 'h<br>')|safe }}</div>
+                    {% elif dia and dia.is_incomplete %}
+                    <div class="cell-total text-danger">INC.</div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <section class="fa-section" id="tab-summary">
+        <div class="fa-card">
+            <div class="fa-card-header">Acumulado</div>
+            <div class="fa-card-body">
+                <div class="summary-grid">
+                    <div class="summary-item">
+                        <i class="bi bi-clock"></i>
+                        <div>Total Horas</div>
+                        <strong>{{ totais.total }}</strong>
+                    </div>
+                    <div class="summary-item">
+                        <i class="bi bi-clock-history"></i>
+                        <div>Horas Extras</div>
+                        <strong>{{ totais.extras_50 }}</strong>
+                    </div>
+                    <div class="summary-item">
+                        <i class="bi bi-clock"></i>
+                        <div>Horas Falta</div>
+                        <strong>{{ totais.faltas }}</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="fa-card">
+            <div class="fa-card-header">Legenda</div>
+            <div class="fa-card-body">
+                <div class="legend-grid">
+                    <span><i class="bi bi-person-x text-danger"></i>Sem justificativa</span>
+                    <span><i class="bi bi-plus-circle text-success"></i>Atestado médico</span>
+                    <span><b>123</b>Horário completo</span>
+                    <span><b class="text-danger">123</b>Horário incompleto</span>
+                    <span><i class="bi bi-umbrella"></i>Férias</span>
+                    <span><i class="bi bi-calendar-check"></i>Abono</span>
+                    <span><i class="bi bi-chat-dots"></i>Aviso falta</span>
+                    <span><i class="bi bi-exclamation-circle-fill"></i>Feriado</span>
+                    <span><i class="bi bi-cloud-slash"></i>Batida offline</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="fa-section" id="tab-location">
+        <div class="map-preview" id="mp-map">
+            <div>
+                <i class="bi bi-geo-alt-fill fs-1 text-danger"></i>
+                <div class="fw-bold mt-2">Localização opcional</div>
+                <div class="small px-3">A prévia de coordenadas serve apenas para conferência e não grava uma batida.</div>
+            </div>
+        </div>
+        <div class="text-center mt-3">
+            <button class="fa-primary" type="button" id="btn-update-coords">Atualizar coordenadas</button>
+            <div class="small mt-2 text-muted" id="coord-status">Use apenas quando houver justificativa formal para geolocalização.</div>
+        </div>
+        <div class="register-clock" id="mp-register-clock">--:--:--</div>
+        <a class="fingerprint-link" href="{{ url_for('tablet_ponto') }}">
+            <span>TOQUE PARA<br>REGISTRAR</span>
+            <i class="bi bi-fingerprint"></i>
+        </a>
+    </section>
+</div>
+{% endblock %}
+
+{% block app_scripts %}
+<script src="{{ url_for('static', filename='js/pages/meu_ponto_mobile.js') }}?v={{ static_asset_version('js/pages/meu_ponto_mobile.js') }}"></script>
+{% endblock %}

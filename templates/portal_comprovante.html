@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Verificar comprovante{% endblock %}
+{% block head_extra %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/portal_comprovante.css') }}?v={{ static_asset_version('css/pages/portal_comprovante.css') }}">
+{% endblock %}
+{% block content %}
+<main class="receipt-page">
+    <section class="receipt-card" aria-labelledby="receipt-title">
+        {% if comprovante %}
+        <div class="receipt-icon receipt-icon--ok"><i class="bi bi-patch-check-fill" aria-hidden="true"></i></div>
+        <h1 id="receipt-title">Comprovante válido</h1>
+        <p>Este protocolo foi emitido pelo Folha de Ponto. Nenhum dado pessoal é exposto nesta consulta.</p>
+        <dl>
+            <div><dt>Protocolo</dt><dd>{{ comprovante.protocolo }}</dd></div>
+            <div><dt>Tipo</dt><dd>{{ comprovante.tipo|replace('_', ' ')|title }}</dd></div>
+            <div><dt>Situação</dt><dd>{{ comprovante.status|replace('_', ' ')|title }}</dd></div>
+            <div><dt>Registrado em</dt><dd>{{ comprovante.criado_em[:19]|replace('T', ' ') }}</dd></div>
+        </dl>
+        <button type="button" class="btn btn-outline-primary w-100" id="receipt-print">
+            <i class="bi bi-download me-1" aria-hidden="true"></i>Baixar ou imprimir
+        </button>
+        {% else %}
+        <div class="receipt-icon receipt-icon--error"><i class="bi bi-x-circle-fill" aria-hidden="true"></i></div>
+        <h1 id="receipt-title">Comprovante não encontrado</h1>
+        <p>O link é inválido, expirou ou não pertence a esta instalação.</p>
+        {% endif %}
+    </section>
+</main>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/pages/portal_comprovante.js') }}?v={{ static_asset_version('js/pages/portal_comprovante.js') }}"></script>
+{% endblock %}
