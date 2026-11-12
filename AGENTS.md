@@ -1,5 +1,18 @@
 # Plano de melhorias — DG Folha Ponto
 
+## GLOBAL v19 EM EXECUÇÃO (2026-11-12)
+
+Após a v18 aprovada, 16 novos testes foram adicionados para os ramos de
+erro restantes do módulo de relatórios (`tests/test_relatorios_erros_cobertura.py`).
+A coleta confirmada é de **1.590 testes** (1.574 v18 + 16). Destinos:
+`docs/coverage_full_2026-11-12_v19.json` e `docs/pytest_full_2026-11-12_v19.xml`.
+Wrapper: `/tmp/opencode/run_audit_v19_20261112.py`; diretório exclusivo
+`/tmp/opencode/audit-v19-20261112-001/`; basetemp novo; fontes congeladas
+durante medição. **Resultado pendente**; canônica segue **v18** até
+conferência de `pytest.exit`, JUnit, JSON e `source-verification.json`.
+Pós-v19: push da branch `feature/cobertura-100` para GitHub (PR) conforme
+`docs/GOVERNANCA_GITHUB.md`; nenhuma mudança direto na `main`.
+
 ## LOTES CONCLUÍDOS ANTES DA GLOBAL v18 (2026-11-12)
 
 Todos os oito módulos do pedido foram trabalhados por coordenador sequencial,

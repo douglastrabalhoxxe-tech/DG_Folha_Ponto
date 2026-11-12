@@ -26,7 +26,9 @@ original, substituídos por um marcador público não utilizado no acesso.
 
 Histórico de validação de testes (2026-11-12):
 
-- **v18 (atual) aprovada**: **1.574 passed**, 0 failures/errors/skipped,
+- **v19 (atual, em encerramento)**: **1.590** testes coletados (1.574 da v18
+  + 16 novos do lote de erros de assinatura/aceites). Resultado pendente.
+- **v18 aprovada**: **1.574 passed**, 0 failures/errors/skipped,
   4156,4s. Fontes inalteradas (verificação de hash). Cobertura:
   **90,6526%** linhas (24.391/26.906) e **81,5446%** branches (6.367/7.808).
   Métrica combinada 88,6040%; 555 exclusões preservadas. Comparada à v17:
