@@ -351,6 +351,7 @@ movida para representar outro codigo; correcoes posteriores usam nova versao.
 ## Documentação
 
 - [Operação e arquitetura](docs/DOCUMENTACAO_GERAL.md)
+- [Migração Windows → Linux (systemd + venv)](docs/MIGRACAO_LINUX.md)
 - [Implantação futura em Linux/Oracle](docs/DEPLOY_ORACLE.md)
 - [Estrutura técnica detalhada](docs/ESTRUTURA_SISTEMA.md)
 - [Manual completo do usuário](docs/MANUAL_USUARIO_FOLHA_PONTO.html)
