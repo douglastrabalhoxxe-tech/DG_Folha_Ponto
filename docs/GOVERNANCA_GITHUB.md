@@ -97,8 +97,11 @@ Todo PR usa a descrição:
 ## 7. Segurança da governança
 
 - O repositório no GitHub é **privado** neste momento.
-- Enquanto não houver `branch protection` (recurso de plano pago), o contrato é
-  mantido por esta regra e pela prática de todos os contribuidores.
+- Tentativa de ativar proteção de branch: `403 — Upgrade to GitHub Pro or make
+  this repository public`. Plano gratuito + repo privado **não** permitem
+  branch protection. Enquanto o plano não mudar, o contrato é mantido por
+  esta regra e pela prática de todos os contribuidores. Se o repositório se
+  tornar público, ativar proteção de branch com 1 aprovação obrigatória.
 - Qualquer violação (PR direto na `main`, segredo commitado) é revertida
   e documentada como incidente.
 
