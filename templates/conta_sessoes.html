@@ -1,0 +1,49 @@
+{% extends "layout.html" %}
+{% block page_title %}Minhas sessões{% endblock %}
+{% block page_heading %}Minhas sessões ativas{% endblock %}
+
+{% block content_inner %}
+<div class="card shadow-sm mb-3">
+    <div class="card-header fw-semibold py-2 d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <span><i class="bi bi-phone me-2"></i>Aparelhos com acesso à sua conta</span>
+        <div class="d-flex gap-2">
+            <button type="button" class="btn btn-sm btn-outline-warning" data-app-event="click" data-app-action="revogarOutrasSessoes">
+                <i class="bi bi-box-arrow-right me-1"></i>Encerrar outros aparelhos
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-danger" data-app-event="click" data-app-action="revogarTodasSessoes">
+                <i class="bi bi-power me-1"></i>Sair de todos
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-app-event="click" data-app-action="carregarSessoes">
+                <i class="bi bi-arrow-clockwise"></i>
+            </button>
+        </div>
+    </div>
+    <div class="card-body p-2">
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0 responsive-cards-table">
+                <thead>
+                    <tr>
+                        <th>Aparelho / navegador</th>
+                        <th>Canal</th>
+                        <th>IP</th>
+                        <th>Criada</th>
+                        <th>Última atividade</th>
+                        <th class="text-end">Ação</th>
+                    </tr>
+                </thead>
+                <tbody id="tbody-sessoes">
+                    <tr><td colspan="6" class="text-center text-muted">Carregando...</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="small text-muted px-2 pb-1">
+            Faça logout e login novamente se a lista estiver vazia (sessoes antigas sem registro server-side).
+            Encerrar um aparelho invalida o acesso imediatamente nesse dispositivo.
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block page_scripts %}
+<script src="{{ url_for('static', filename='js/pages/conta_sessoes.js') }}?v={{ static_asset_version('js/pages/conta_sessoes.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+{% block title %}{% block app_title %}Área do Funcionário{% endblock %}{% endblock %}
+
+{% block head_extra %}
+<link rel="manifest" href="{{ url_for('static', filename='ponto_tec_corte_manifest.webmanifest') }}?v={{ branding_version }}">
+<meta name="theme-color" content="#050507">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Portal Funcionario">
+<link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('branding_asset', name='icon-180.png') }}?v={{ branding_version }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/funcionario_app_base.css') }}?v={{ static_asset_version('css/pages/funcionario_app_base.css') }}">
+{% block app_head_extra %}{% endblock %}
+{% endblock %}
+
+{% block content %}
+<main class="func-app {% block app_shell_class %}{% endblock %}">
+    <header class="fa-header">
+        <div class="fa-header-left">
+            <div class="fa-greeting">Olá,</div>
+            <div class="fa-name" title="{{ func.nome }}">{{ func.nome }}</div>
+            <div class="fa-role">
+                {{ empresa.nome if empresa and empresa.nome else 'Empresa' }}
+                · {{ func.cargo }}{% if func.departamento %} · {{ func.departamento }}{% endif %}
+            </div>
+        </div>
+        <div class="fa-logo">
+            {% if empresa and empresa.logo_path %}
+                <img src="{{ empresa.logo_path }}" alt="Logo {{ empresa.nome if empresa.nome else 'da empresa' }}">
+            {% else %}
+                <i class="bi bi-fingerprint" aria-hidden="true"></i>
+            {% endif %}
+        </div>
+        <div class="fa-header-right fa-clock">
+            <div class="fa-clock-top">
+                <span>{{ func.relogio_id or func.id }}</span>
+                <button type="button" class="fa-header-action" id="portal-inbox-toggle" title="Caixa de entrada" aria-label="Abrir caixa de entrada" aria-haspopup="dialog">
+                    <i class="bi bi-bell" aria-hidden="true"></i><span class="fa-inbox-badge" id="portal-inbox-badge" hidden>0</span>
+                </button>
+                <form method="post" action="{{ url_for('funcionario_app_logout') }}" class="fa-logout-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="fa-logout" title="Sair" aria-label="Sair">
+                    <i class="bi bi-box-arrow-right"></i><span>Sair</span>
+                    </button>
+                </form>
+            </div>
+            <div class="date">{{ hoje.strftime('%d/%m/%Y') }}</div>
+            <div id="fa-header-time">--:--</div>
+        </div>
+    </header>
+
+    <section class="fa-card mx-3 mt-3" id="portal-push-banner" hidden>
+        <div class="fa-card-body d-flex flex-wrap gap-2 align-items-center justify-content-between py-3">
+            <div class="small" id="portal-push-banner-text">
+                <strong>Ative as notificações</strong> para receber avisos do RH mesmo com o app fechado.
+            </div>
+            <button type="button" class="btn btn-sm btn-primary" id="portal-push-banner-btn" data-app-event="click" data-app-action="ativarNotificacoesPortal">
+                <i class="bi bi-bell-fill me-1"></i>Ativar notificações
+            </button>
+        </div>
+    </section>
+
+    {% block app_content %}{% endblock %}
+
+    <nav class="fa-bottom-nav" aria-label="Navegação do funcionário">
+        <a href="{{ url_for('funcionario_app_home', fid=func.id) }}" class="{% if app_active == 'home' %}active{% endif %}">
+            <i class="bi bi-house-fill"></i><span>Home</span>
+        </a>
+        <a href="{{ url_for('meu_ponto_mobile', fid=func.id) }}" class="{% if app_active == 'ponto' %}active{% endif %}">
+            <i class="bi bi-calendar2-check"></i><span>Ponto</span>
+        </a>
+        {% if pode_bater_ponto %}
+        <a href="{{ url_for('funcionario_app_bater_ponto') }}" title="Bater ponto" aria-label="Bater ponto">
+            <i class="bi bi-fingerprint"></i><span>Bater</span>
+        </a>
+        {% endif %}
+        <a href="{{ url_for('funcionario_app_mes', fid=func.id, mes=mes, ano=ano) }}" class="{% if app_active == 'mes' %}active{% endif %}" title="Espelho, status e avisos">
+            <i class="bi bi-journal-check"></i><span>Mês</span>
+        </a>
+        <a href="{{ url_for('funcionario_app_perfil', fid=func.id) }}" class="{% if app_active == 'perfil' %}active{% endif %}">
+            <i class="bi bi-person-badge"></i><span>Perfil</span>
+        </a>
+    </nav>
+</main>
+
+<div class="fa-inbox" id="portal-inbox" role="dialog" aria-modal="true" aria-labelledby="portal-inbox-title" hidden>
+    <section class="fa-inbox-panel" tabindex="-1">
+        <header>
+            <div><small>Comunicações</small><h2 id="portal-inbox-title">Caixa de entrada</h2></div>
+            <button type="button" id="portal-inbox-close" aria-label="Fechar caixa de entrada"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+        </header>
+        <div id="portal-notif-list" class="fa-inbox-list" aria-live="polite"><p>Carregando…</p></div>
+    </section>
+</div>
+
+{% set onboarding_state = portal_onboarding|default({}) %}
+<div class="fa-onboarding"
+     id="portal-onboarding"
+     role="dialog"
+     aria-modal="true"
+     aria-labelledby="portal-onboarding-title"
+     data-auto-open="{{ '1' if onboarding_state.get('pendente') else '0' }}"
+     hidden>
+    <div class="fa-onboarding-dialog" tabindex="-1">
+        <div class="fa-onboarding-head">
+            <div>
+                <div class="fa-onboarding-eyebrow" id="portal-onboarding-eyebrow">Primeiro acesso</div>
+                <h2 id="portal-onboarding-title">Conheça seu portal</h2>
+            </div>
+            <button type="button"
+                    class="fa-onboarding-close"
+                    id="portal-onboarding-close"
+                    aria-label="Pular guia"
+                    title="Pular guia">
+                <i class="bi bi-x-lg" aria-hidden="true"></i>
+            </button>
+        </div>
+        <div class="fa-onboarding-progress" aria-hidden="true">
+            <span id="portal-onboarding-progress"></span>
+        </div>
+
+        <div class="fa-onboarding-body">
+            <section class="fa-onboarding-step" data-onboarding-step="0">
+                <div class="fa-onboarding-icon"><i class="bi bi-bell-fill" aria-hidden="true"></i></div>
+                <h3>Receba avisos importantes</h3>
+                <p>
+                    Ative as notificações para acompanhar comunicados do RH, atualizações de
+                    contestações e avisos sobre o seu ponto, mesmo com o portal fechado.
+                </p>
+                <button type="button" class="btn btn-sm btn-outline-primary fa-onboarding-push" id="portal-onboarding-push">
+                    <i class="bi bi-bell me-1" aria-hidden="true"></i>Ativar notificações
+                </button>
+                <div class="fa-onboarding-tip">
+                    No iPhone, adicione o portal à Tela de Início antes de ativar o push.
+                    Você também pode configurar isso depois em Preferências.
+                </div>
+            </section>
+
+            <section class="fa-onboarding-step" data-onboarding-step="1" hidden>
+                <div class="fa-onboarding-icon"><i class="bi bi-calendar2-check" aria-hidden="true"></i></div>
+                <h3>Acompanhe o Meu Ponto</h3>
+                <p>
+                    Em <strong>Meu Ponto</strong>, consulte as batidas de cada dia, o total de
+                    horas do mês e possíveis pendências que precisam de revisão.
+                </p>
+                <div class="fa-onboarding-tip">
+                    Use o botão <strong>Ponto</strong> na barra inferior sempre que quiser conferir seus horários.
+                </div>
+            </section>
+
+            <section class="fa-onboarding-step" data-onboarding-step="2" hidden>
+                <div class="fa-onboarding-icon"><i class="bi bi-journal-check" aria-hidden="true"></i></div>
+                <h3>Confira o espelho mensal</h3>
+                <p>
+                    Na área <strong>Mês</strong>, revise o espelho, os avisos do RH e o status do
+                    fechamento. Se encontrar uma divergência, registre uma contestação pelo portal.
+                </p>
+                <div class="fa-onboarding-tip">
+                    Quando a ciência digital estiver habilitada, o aceite do espelho também será feito nessa área.
+                </div>
+            </section>
+        </div>
+
+        <div class="fa-onboarding-message" id="portal-onboarding-message" role="status" aria-live="polite"></div>
+        <div class="fa-onboarding-foot">
+            <button type="button" class="btn btn-link text-secondary fa-onboarding-skip" id="portal-onboarding-skip">
+                Pular guia
+            </button>
+            <div class="fa-onboarding-step-label" id="portal-onboarding-step-label">Etapa 1 de 3</div>
+            <button type="button" class="btn btn-primary fa-onboarding-next" id="portal-onboarding-next">
+                Próximo <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<div hidden id="funcionario-app-context"
+     data-alerta="{{ (alerta_ponto if alerta_ponto is defined else {'ativo': false})|tojson|forceescape }}"
+     data-sw-url="{{ url_for('funcionario_app_service_worker') }}?v={{ branding_version }}"
+     data-home-url="{{ url_for('funcionario_app_home', fid=func.id) }}"
+     data-icon-url="{{ url_for('branding_asset', name='icon-192.png') }}?v={{ branding_version }}"></div>
+<script src="{{ url_for('static', filename='js/pages/funcionario_app_base.js') }}?v={{ static_asset_version('js/pages/funcionario_app_base.js') }}"></script>
+{% block app_scripts %}{% endblock %}
+{% endblock %}

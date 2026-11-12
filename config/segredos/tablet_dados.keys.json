@@ -1,0 +1,12 @@
+{
+  "active_key_id": "tablet-20260827T191232Z-47e04d20",
+  "format": "folha-ponto-tablet-data-keyring",
+  "keys": {
+    "tablet-20260827T191232Z-47e04d20": {
+      "algorithm": "AES-256-GCM",
+      "check": "T4SqYrk9HuFom24y0umUecfPt2wzUWTaLDXVN-bFhLo",
+      "material": "roeM2w-Cd3srynHZfKctFB6nNX6XcVXKY2rjFbR4-j0"
+    }
+  },
+  "version": 1
+}

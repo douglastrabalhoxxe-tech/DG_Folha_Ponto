@@ -1,0 +1,241 @@
+{% extends "layout.html" %}
+{# FORA dos blocks: em Jinja2, {% set %} dentro de block nao vaza para page_scripts #}
+{% set can_manage_vales = has_permission('vales.manage') or (session.get('role')|string|lower == 'admin') %}
+{% block page_title %}Vales{% endblock %}
+{% block page_heading %}Vales{% endblock %}
+
+{% block content_inner %}
+{% set menu_grupo = 'pessoas' %}
+{% set menu_ativo = 'vales' %}
+{% include '_menu_modulos.html' %}
+
+<div class="vales-page">
+    {% if can_manage_vales %}
+    <section class="card shadow-sm vale-launch-card">
+        <div class="vale-section-header">
+            <div class="vale-section-title">
+                <i class="bi bi-plus-circle-fill" aria-hidden="true"></i>
+                <span>Lançar Vale</span>
+            </div>
+            <div class="vale-section-subtitle">Registre o valor e defina o período em que ele será descontado.</div>
+        </div>
+        <div class="vale-launch-body">
+            <div class="vale-launch-grid">
+                <div class="vale-field vale-field-employee">
+                    <label class="form-label" for="add-func">Funcionário <span>*</span></label>
+                    <select class="form-select" id="add-func" data-app-event="change" data-app-action="verificarStatusFuncionario">
+                        <option value="">-- Selecione --</option>
+                        {% for f in funcionarios %}
+                        <option value="{{ f.id }}">{{ f.nome }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="vale-field vale-field-date">
+                    <label class="form-label" for="add-data">Data <span>*</span></label>
+                    <input type="date" class="form-control" id="add-data">
+                </div>
+                <div class="vale-field vale-field-period">
+                    <label class="form-label" for="add-mes-desc">Desconto em <span>*</span></label>
+                    <div class="vale-period-fields">
+                        <select class="form-select" id="add-mes-desc" aria-label="Mês do desconto">
+                            <option value="">-- Selecione --</option>
+                            <option value="1">Janeiro</option><option value="2">Fevereiro</option>
+                            <option value="3">Março</option><option value="4">Abril</option>
+                            <option value="5">Maio</option><option value="6">Junho</option>
+                            <option value="7">Julho</option><option value="8">Agosto</option>
+                            <option value="9">Setembro</option><option value="10">Outubro</option>
+                            <option value="11">Novembro</option><option value="12">Dezembro</option>
+                        </select>
+                        <input type="number" class="form-control" id="add-ano-desc" min="2020" max="2035"
+                               aria-label="Ano do desconto" placeholder="Ano">
+                    </div>
+                </div>
+                <div class="vale-field vale-field-value">
+                    <label class="form-label" for="add-valor">Valor (R$) <span>*</span></label>
+                    <input type="text" inputmode="numeric" autocomplete="off"
+                           class="form-control" id="add-valor"
+                           placeholder="R$ 0,00">
+                </div>
+                <div class="vale-field vale-field-description">
+                    <label class="form-label" for="add-desc">Descrição</label>
+                    <input type="text" class="form-control" id="add-desc"
+                           placeholder="Ex: Adiantamento, Farmácia...">
+                </div>
+                <div class="vale-launch-action">
+                    <button class="btn btn-success" id="btn-add-vale">
+                        <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                        <span>Lançar Vale</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+    {% endif %}
+
+    <section class="card shadow-sm vale-list-panel">
+        <div class="vale-list-header">
+            <div>
+                <div class="vale-section-title">
+                    <i class="bi bi-list-ul" aria-hidden="true"></i>
+                    <span>Vales lançados</span>
+                    <span class="vale-count" id="vale-count">0</span>
+                </div>
+                <div class="vale-section-subtitle">Consulte recibos, aceite do funcionário e valores por competência.</div>
+            </div>
+            <div class="vale-filter-grid" role="group" aria-label="Filtros de vales">
+                    <div class="vale-filter-field">
+                        <label for="flt-status">Status</label>
+                        <select class="form-select form-select-sm" id="flt-status" data-app-event="change" data-app-action="filtrarFuncionariosVales" title="Listas de lançamento usam só ativos">
+                            <option value="Ativo" selected>Apenas Ativos</option>
+                        </select>
+                    </div>
+                    <div class="vale-filter-field vale-filter-employee">
+                        <label for="flt-func">Funcionário</label>
+                        <select class="form-select form-select-sm" id="flt-func">
+                            <option value="">Todos funcionários</option>
+                            {% for f in funcionarios %}
+                            <option value="{{ f.id }}">{{ f.nome }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="vale-filter-field">
+                        <label for="flt-mes">Mês do desconto</label>
+                        <select class="form-select form-select-sm vale-filter-month" id="flt-mes">
+                            <option value="">Todos meses</option>
+                            <option value="1">Janeiro</option><option value="2">Fevereiro</option>
+                            <option value="3">Março</option><option value="4">Abril</option>
+                            <option value="5">Maio</option><option value="6">Junho</option>
+                            <option value="7">Julho</option><option value="8">Agosto</option>
+                            <option value="9">Setembro</option><option value="10">Outubro</option>
+                            <option value="11">Novembro</option><option value="12">Dezembro</option>
+                        </select>
+                    </div>
+                    <div class="vale-filter-field">
+                        <label for="flt-ano">Ano</label>
+                        <input type="number" class="form-control form-control-sm vale-filter-year" id="flt-ano" min="2020" max="2035">
+                    </div>
+                    <div class="vale-filter-action">
+                        <button class="btn btn-outline-secondary btn-sm vale-filter-button" id="btn-flt" title="Aplicar filtros" aria-label="Aplicar filtros">
+                            <i class="bi bi-funnel-fill" aria-hidden="true"></i>
+                            <span>Aplicar filtros</span>
+                        </button>
+                    </div>
+            </div>
+        </div>
+        <div class="card-body vales-list-card vale-table-body">
+            <div class="table-responsive vale-table-scroll">
+                <table class="table table-hover table-sm align-middle mb-0 app-cards-table vale-table" id="tbl-vales">
+                        <colgroup>
+                            <col class="vale-col-employee">
+                            <col class="vale-col-date">
+                            <col class="vale-col-period">
+                            <col class="vale-col-value">
+                            <col class="vale-col-description">
+                            <col class="vale-col-acceptance">
+                            <col class="vale-col-actions">
+                        </colgroup>
+                        <thead>
+                            <tr>
+                                <th>Funcionário</th>
+                                <th>Data</th>
+                                <th>Desconto em</th>
+                                <th class="text-end">Valor</th>
+                                <th>Descrição</th>
+                                <th>Ciência</th>
+                                <th class="text-center">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-vales">
+                            <tr><td colspan="7" class="vale-empty-state">Carregando...</td></tr>
+                        </tbody>
+                        <tfoot>
+                            <tr class="table-warning fw-bold fs-6">
+                                <td colspan="3" class="text-end vale-total-label" data-label="">Total de Descontos:</td>
+                                <td class="text-end vale-total-value" id="total-vales" data-label="Total">R$ 0,00</td>
+                                <td colspan="3" data-label=""></td>
+                            </tr>
+                        </tfoot>
+                </table>
+            </div>
+        </div>
+    </section>
+</div>
+
+<!-- ── Modal Editar Vale ──────────────────────────────────────────── -->
+{% if can_manage_vales %}
+<div class="modal fade" id="modalEditVale" tabindex="-1" aria-labelledby="labelEditVale" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="labelEditVale">
+                    <i class="bi bi-pencil-fill text-primary me-2"></i>Editar Vale
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="edit-id">
+                <div class="row g-3">
+                    <div class="col-6">
+                        <label class="form-label fw-semibold small">Data do Vale</label>
+                        <input type="date" class="form-control form-control-sm" id="edit-data">
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label fw-semibold small">Valor (R$)</label>
+                        <input type="text" inputmode="numeric" autocomplete="off"
+                               class="form-control form-control-sm" id="edit-valor"
+                               placeholder="R$ 0,00">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold small">Descrição</label>
+                        <input type="text" class="form-control form-control-sm" id="edit-desc" placeholder="Opcional">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold small text-danger">
+                            <i class="bi bi-calendar-check me-1"></i>Descontar no mês/ano
+                        </label>
+                        <div class="row g-2">
+                            <div class="col-8">
+                                <select class="form-select form-select-sm" id="edit-mes-desc">
+                                    <option value="1">01 - Janeiro</option>
+                                    <option value="2">02 - Fevereiro</option>
+                                    <option value="3">03 - Março</option>
+                                    <option value="4">04 - Abril</option>
+                                    <option value="5">05 - Maio</option>
+                                    <option value="6">06 - Junho</option>
+                                    <option value="7">07 - Julho</option>
+                                    <option value="8">08 - Agosto</option>
+                                    <option value="9">09 - Setembro</option>
+                                    <option value="10">10 - Outubro</option>
+                                    <option value="11">11 - Novembro</option>
+                                    <option value="12">12 - Dezembro</option>
+                                </select>
+                            </div>
+                            <div class="col-4">
+                                <input type="number" class="form-control form-control-sm" id="edit-ano-desc"
+                                       min="2020" max="2035" placeholder="Ano">
+                            </div>
+                        </div>
+                        <div class="form-text text-danger mt-1">
+                            <i class="bi bi-info-circle me-1"></i>
+                            Altere aqui para corrigir em qual mês o vale será descontado.
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-warning btn-sm fw-semibold" id="btn-salvar-edicao">
+                    <i class="bi bi-check-lg me-1"></i>Salvar Alterações
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block page_scripts %}
+<div hidden id="js-context-vales-1" data-values="[{{ ('true' if (has_permission('vales.manage') or (session.get('role')|string|lower == 'admin')) else 'false')|forceescape }}]"></div>
+<script src="{{ url_for('static', filename='js/pages/vales__context1.js') }}?v={{ static_asset_version('js/pages/vales__context1.js') }}"></script>
+{% endblock %}

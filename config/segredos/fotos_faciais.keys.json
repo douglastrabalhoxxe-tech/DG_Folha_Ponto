@@ -1,0 +1,12 @@
+{
+  "active_key_id": "foto-20260827T110600Z-6159f6d4",
+  "format": "folha-ponto-signature-photo-keyring",
+  "keys": {
+    "foto-20260827T110600Z-6159f6d4": {
+      "algorithm": "AES-256-GCM",
+      "check": "vld9RxDAMIZ20vrPvB2wAVaUZ6m-NZjVVpoiMHex5ZU",
+      "material": "8U1AD9E7RWnVMkWzrv7OTNQyziaLChVecUPpy_xQfeI"
+    }
+  },
+  "version": 1
+}

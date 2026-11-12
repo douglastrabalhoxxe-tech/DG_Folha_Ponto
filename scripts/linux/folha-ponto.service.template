@@ -1,0 +1,23 @@
+# systemd unit de instalação do Folha Ponto em Linux.
+# Copie para /etc/systemd/system/folha-ponto.service com o instalador
+# scripts/linux/install_service.sh, que ajusta caminhos automaticamente.
+
+[Unit]
+Description=Folha Ponto (Flask + Waitress)
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=@BASE_DIR@
+ExecStart=@BASE_DIR@/.venv/bin/python @BASE_DIR@/app.py
+Restart=always
+RestartSec=5
+Environment=FOLHA_PONTO_USE_WAITRESS=1
+Environment=FOLHA_PONTO_HOST=0.0.0.0
+
+# Opcional: isola dados operacionais do código
+# Environment=FOLHA_PONTO_DB=/var/lib/folha-ponto/folha_ponto.db
+# Environment=FOLHA_PONTO_BACKUP_DIR=/var/backups/folha-ponto
+
+[Install]
+WantedBy=multi-user.target

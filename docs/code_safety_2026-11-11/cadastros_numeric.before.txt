@@ -1,0 +1,18 @@
+Trecho original de rotas/api_v1_cadastros_rotas.py::validate_employee_payload.
+Backup dos trechos alterados, não cópia integral do arquivo.
+
+import logging
+import sqlite3
+
+        for field in (
+            "valor_hora",
+            "salario_mensal",
+            "carga_horaria",
+            "carga_horaria_mensal",
+        ):
+            try:
+                merged[field] = float(merged.get(field) or 0)
+            except (TypeError, ValueError) as exc:
+                raise ValueError(f"{field} deve ser numerico.") from exc
+            if merged[field] < 0:
+                raise ValueError(f"{field} nao pode ser negativo.")

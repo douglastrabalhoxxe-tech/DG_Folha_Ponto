@@ -1,0 +1,115 @@
+{% extends "layout.html" %}
+{% block page_title %}Auditoria{% endblock %}
+{% block page_heading %}Logs de Auditoria{% endblock %}
+
+{% block head_extra %}
+{{ super() }}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/auditoria.css') }}?v={{ static_asset_version('css/pages/auditoria.css') }}">
+{% endblock %}
+
+{% block content_inner %}
+{% set menu_grupo = 'administracao' %}
+{% set menu_ativo = 'auditoria' %}
+{% include '_menu_modulos.html' %}
+
+<!-- Filtros -->
+<div class="card shadow-sm mb-3 app-filter-card">
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label">Usuário</label>
+                <input type="text" id="filtro-usuario" class="form-control form-control-sm" placeholder="Todos">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Ação</label>
+                <select id="filtro-acao" class="form-select form-select-sm">
+                    <option value="">Todas</option>
+                    <option value="LOGIN">Login</option>
+                    <option value="LOGOUT">Logout</option>
+                    <option value="INSERT">Inserção</option>
+                    <option value="UPDATE">Atualização</option>
+                    <option value="AJUSTE_MANUAL">Ajuste manual</option>
+                    <option value="REVISAO_PONTO_MOVEL">Revisão de ponto móvel</option>
+                    <option value="DELETE">Exclusão</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Área</label>
+                <select id="filtro-tabela" class="form-select form-select-sm">
+                    <option value="">Todas</option>
+                    <option value="registros_ponto">Registros de Ponto</option>
+                    <option value="vales">Vales</option>
+                    <option value="usuarios">Usuários</option>
+                    <option value="funcionarios">Funcionários</option>
+                    <option value="fechamentos_mensais">Fechamento</option>
+                    <option value="contingencia_operacional">Contingência</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Limite</label>
+                <select id="filtro-limite" class="form-select form-select-sm">
+                    <option value="50">50 registros</option>
+                    <option value="100" selected>100 registros</option>
+                    <option value="200">200 registros</option>
+                    <option value="500">500 registros</option>
+                </select>
+            </div>
+        </div>
+        <div class="mt-3 audit-filter-actions">
+            <button class="btn btn-primary btn-sm" data-app-event="click" data-app-action="carregarLogs">
+                <i class="bi bi-search me-1"></i>Filtrar
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Tabela de Logs -->
+<div class="card shadow-sm">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-sm table-hover mb-0 audit-table app-cards-table" id="tbl-logs">
+                <thead>
+                    <tr>
+                        <th>Data/Hora</th>
+                        <th>Usuário</th>
+                        <th>Ação</th>
+                        <th>Área</th>
+                        <th>Registro</th>
+                        <th>Resumo</th>
+                    </tr>
+                </thead>
+                <tbody id="tbody-logs">
+                    <tr>
+                        <td colspan="6">
+                            <div class="app-empty-state">
+                                <div class="app-empty-icon"><i class="bi bi-shield-check"></i></div>
+                                <div>
+                                    <div class="app-empty-title">Carregando auditoria</div>
+                                    <div class="app-empty-detail">Os eventos administrativos aparecem aqui após a consulta.</div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Paginação -->
+<div class="d-flex justify-content-between align-items-center mt-3" id="paginacao-container" hidden>
+    <div class="text-muted small">
+        Mostrando <span id="pagina-atual">1</span> de <span id="total-paginas">1</span> 
+        (<span id="total-registros">0</span> registros)
+    </div>
+    <nav>
+        <ul class="pagination pagination-sm mb-0" id="paginacao">
+            <!-- Paginação será gerada dinamicamente -->
+        </ul>
+    </nav>
+</div>
+{% endblock %}
+
+{% block page_scripts %}
+<script src="{{ url_for('static', filename='js/pages/auditoria.js') }}?v={{ static_asset_version('js/pages/auditoria.js') }}"></script>
+{% endblock %}

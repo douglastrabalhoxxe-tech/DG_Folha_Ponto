@@ -1,0 +1,187 @@
+{% extends "layout.html" %}
+{% block page_title %}Analytics RH{% endblock %}
+{% block page_heading %}Analytics RH{% endblock %}
+
+{% block content_inner %}
+<div class="analytics-page">
+    <section class="card analytics-hero shadow-sm border-0">
+        <div class="card-body">
+            <span class="analytics-eyebrow">Gestão de pessoas</span>
+            <h2 class="analytics-hero-title">Assiduidade e disciplina por setor</h2>
+            <p class="analytics-hero-subtitle">
+                Acompanhe faltas, atrasos e desempenho por setor com foco em leitura rápida no celular e no desktop.
+            </p>
+        </div>
+    </section>
+
+    {% include "analytics/_menu_areas.html" %}
+    {% include "analytics/_filtros_avancados.html" %}
+
+    <section class="row g-3">
+        <div class="col-12 col-md-4">
+            <div class="card analytics-kpi-card kpi-card border-left-primary">
+                <div class="card-body">
+                    <div class="card-title text-muted mb-0">Assiduidade Geral</div>
+                    <div class="analytics-kpi-value">{{ dados.kpi_geral.taxa_assiduidade_geral }}%</div>
+                    <div class="analytics-kpi-meta">{{ dados.kpi_geral.total_funcionarios }} colaborador(es) ativos no filtro</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-md-4">
+            <div class="card analytics-kpi-card kpi-card border-left-warning">
+                <div class="card-body">
+                    <div class="card-title text-muted mb-0">Atrasos</div>
+                    <div class="analytics-kpi-value">{{ dados.kpi_geral.total_atrasos }}</div>
+                    <div class="analytics-kpi-meta">Ocorrências consolidadas no período</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-md-4">
+            <div class="card analytics-kpi-card kpi-card border-left-danger">
+                <div class="card-body">
+                    <div class="card-title text-muted mb-0">Faltas</div>
+                    <div class="analytics-kpi-value">{{ dados.kpi_geral.total_faltas }}</div>
+                    <div class="analytics-kpi-meta">Absenteísmo geral: {{ dados.kpi_geral.taxa_absenteismo_geral }}%</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="card">
+        <div class="card-header">
+            <h5 class="mb-0">Assiduidade por setor</h5>
+        </div>
+        <div class="card-body">
+            {% if dados.por_departamento %}
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Setor</th>
+                            <th class="text-center">Funcionários</th>
+                            <th class="text-center">Presentes</th>
+                            <th class="text-center">Faltas</th>
+                            <th class="text-center">Atrasos</th>
+                            <th>Taxa de Assiduidade</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for depto in dados.por_departamento %}
+                        <tr>
+                            <td><strong>{{ depto.departamento }}</strong></td>
+                            <td class="text-center">{{ depto.total_funcionarios }}</td>
+                            <td class="text-center">{{ depto.presentes }}</td>
+                            <td class="text-center"><span class="badge bg-danger">{{ depto.faltas }}</span></td>
+                            <td class="text-center"><span class="badge bg-warning">{{ depto.atrasos }}</span></td>
+                            <td>
+                                <div class="progress progress-h-20">
+                                    <div
+                                        class="progress-bar {% if depto.taxa_assiduidade >= 95 %}bg-success{% elif depto.taxa_assiduidade >= 90 %}bg-info{% else %}bg-danger{% endif %}"
+                                        role="progressbar"
+                                        data-progress="{{ depto.taxa_assiduidade }}"
+                                    >
+                                        {{ depto.taxa_assiduidade }}%
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="analytics-empty-state">Nenhum setor com dados no período atual.</div>
+            {% endif %}
+        </div>
+    </section>
+
+    <section class="row g-3">
+        <div class="col-12 col-xl-6">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0">Top 10 atrasos</h5>
+                </div>
+                <div class="card-body">
+                    {% if dados.top_atrasos %}
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>#</th>
+                                    <th>Funcionário</th>
+                                    <th class="text-center">Atrasos</th>
+                                    <th class="text-end">Minutos</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in dados.top_atrasos %}
+                                <tr>
+                                    <td>{{ loop.index }}</td>
+                                    <td>{{ item.nome }}</td>
+                                    <td class="text-center"><span class="badge bg-danger">{{ item.total_atrasos }}</span></td>
+                                    <td class="text-end">{{ item.total_minutos }} min</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="analytics-empty-state">Nenhum atraso encontrado para o filtro atual.</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-xl-6">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0">Top 10 faltas</h5>
+                </div>
+                <div class="card-body">
+                    {% if dados.top_faltas %}
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>#</th>
+                                    <th>Funcionário</th>
+                                    <th class="text-center">Faltas</th>
+                                    <th class="text-end">Taxa estimada</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in dados.top_faltas %}
+                                <tr>
+                                    <td>{{ loop.index }}</td>
+                                    <td>{{ item.nome }}</td>
+                                    <td class="text-center"><span class="badge bg-danger">{{ item.total_faltas }}</span></td>
+                                    <td class="text-end">{% set taxa = (item.total_faltas / 22 * 100) %}{{ "%.1f"|format(taxa) }}%</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="analytics-empty-state">Nenhuma falta consolidada para o filtro atual.</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="card">
+        <div class="card-header">
+            <h5 class="mb-0">Comparativo por setor</h5>
+        </div>
+        <div class="card-body">
+            <div class="analytics-chart-wrap">
+                <canvas id="chartDepartamentos"></canvas>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block page_scripts %}
+<div hidden id="js-context-analytics__dashboard_rh-1" data-values="[{{ (dados.por_departamento | map(attribute='departamento') | list | tojson)|forceescape }},{{ (dados.por_departamento | map(attribute='taxa_assiduidade') | list | tojson)|forceescape }},{{ (dados.por_departamento | map(attribute='atrasos') | list | tojson)|forceescape }}]"></div>
+<script src="{{ url_for('static', filename='js/pages/analytics__dashboard_rh__context1.js') }}?v={{ static_asset_version('js/pages/analytics__dashboard_rh__context1.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,68 @@
+{
+  "verified_on": "2026-11-12",
+  "opencode_version": "1.18.30",
+  "status": "active-policy",
+  "policy": "Modelo e variant são escolha do usuário; modelos gratuitos do catálogo opencode estão autorizados para o coordenador e os especialistas. Não há provedor, modelo, variant ou OAuth obrigatório.",
+  "verification_method": "opencode debug agent <name>; saídas e hashes em .opencode/safety/free-model-authorization-20261112/preflight/",
+  "default_model": {
+    "providerID": "opencode",
+    "modelID": "deepseek-v4.1-flash-free",
+    "variant": "high"
+  },
+  "small_model": {
+    "providerID": "opencode",
+    "modelID": "inkling-2-small-free"
+  },
+  "effective_agent_resolver_verified": {
+    "folha-coordenador": {
+      "providerID": "opencode",
+      "modelID": "deepseek-v4.1-flash-free",
+      "variant": "high",
+      "mode": "primary"
+    },
+    "folha-facial": {
+      "providerID": "opencode",
+      "modelID": "deepseek-v4.1-flash-free",
+      "variant": "high",
+      "mode": "subagent"
+    },
+    "folha-ponto-banco": {
+      "providerID": "opencode",
+      "modelID": "deepseek-v4.1-flash-free",
+      "variant": "high",
+      "mode": "subagent"
+    },
+    "folha-portal-analytics": {
+      "providerID": "opencode",
+      "modelID": "deepseek-v4.1-flash-free",
+      "variant": "high",
+      "mode": "subagent"
+    },
+    "folha-qualidade-seguranca": {
+      "providerID": "opencode",
+      "modelID": "deepseek-v4.1-flash-free",
+      "variant": "high",
+      "mode": "subagent"
+    }
+  },
+  "historical_precondition": {
+    "valid_until": "2026-11-12",
+    "required_model": {
+      "providerID": "openai",
+      "modelID": "gpt-6.1-sol"
+    },
+    "required_variant": "high",
+    "note": "Exigência removida por autorização do usuário após o fim da cota semanal OpenAI."
+  },
+  "safety": {
+    "fallback_enabled": false,
+    "enabled_providers": [
+      "openai",
+      "opencode",
+      "nvidia"
+    ],
+    "snapshot": false,
+    "pilot_parallel": false
+  },
+  "note": "A pré-condição anterior não é exigência ativa. Confirme o modelo efetivo apenas para evidência; indisponibilidade deve ser registrada, sem troca silenciosa. Em 12/11/2026 o catálogo NVIDIA foi reabilitado por pedido explícito do usuário (enabled_providers)."
+}

@@ -1,0 +1,21 @@
+Trecho anterior de nucleo/documentos_vinculo.py:97-112.
+Reprodução sintética: test_pasta_legada_homonima_nao_comprova_propriedade_do_documento
+obtinha 200 ao apontar uma justificativa legada ao arquivo de outra pessoa com
+o mesmo slug/nome; esperado 404. O set removia os duplicados antes da contagem.
+
+def _slug_documento_unico(conn: sqlite3.Connection, nome: Any) -> bool:
+    """Informa se o slug de documento pertence a um unico funcionario."""
+    alvo = _slug_documento(nome)
+    if not alvo:
+        return False
+    from nucleo.field_crypto import decrypt_text
+
+    linhas = conn.execute("SELECT nome FROM funcionarios WHERE ativo=1").fetchall()
+    slugs = set()
+    for linha in linhas:
+        try:
+            nome_func = decrypt_text(linha[0])
+        except Exception:
+            nome_func = str(linha[0] or "")
+        slugs.add(_slug_documento(nome_func))
+    return sum(1 for slug in slugs if slug == alvo) == 1

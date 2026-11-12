@@ -1,0 +1,108 @@
+{% extends "funcionario_app_base.html" %}
+{% block app_title %}Meu Ponto{% endblock %}
+
+{% block app_head_extra %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/app_funcionario_ponto.css') }}?v={{ static_asset_version('css/pages/app_funcionario_ponto.css') }}">
+{% endblock %}
+
+{% block app_content %}
+<div class="fa-main">
+    <div class="calendar-title">
+        <a href="{{ prev_url }}">&larr;</a>
+        <strong>{{ mes_nome }} {{ ano }}</strong>
+        <a href="{{ next_url }}">&rarr;</a>
+    </div>
+
+    {% if alerta_ponto.ativo %}
+    <section class="fa-ponto-alert mb-3" role="alert" aria-live="polite">
+        <div class="fa-ponto-alert-icon"><i class="bi bi-exclamation-triangle-fill"></i></div>
+        <div>
+            <strong>Ajuste de ponto pendente</strong>
+            <p>{{ alerta_ponto.mensagem }}</p>
+            <div class="fa-ponto-alert-days">
+                {% for item in alerta_ponto.itens %}
+                    <span>{{ item.data }} · {{ item.tipo }}</span>
+                {% endfor %}
+            </div>
+        </div>
+        <span class="fa-ponto-alert-action">{{ alerta_ponto.total }} dia(s)</span>
+    </section>
+    {% endif %}
+
+    <div class="calendar">
+        <div class="week-head">
+            <div>dom.</div><div>seg.</div><div>ter.</div><div>qua.</div><div>qui.</div><div>sex.</div><div>sáb.</div>
+        </div>
+        {% for week in semanas %}
+            <div class="week">
+                {% for cell in week %}
+                    <div class="cell {% if not cell.current_month %}out{% endif %} {% if cell.date == hoje %}today{% endif %} {% if cell.day %}clickable-day status-{{ cell.day.status_key }}{% else %}status-sem-batida{% endif %}"
+                         data-date="{{ cell.date.isoformat() }}"
+                         {% if cell.day %}
+                         title="{{ cell.day.status_dia }}"
+                         data-e1="{{ cell.day.e1 }}" data-s1="{{ cell.day.s1 }}"
+                         data-e2="{{ cell.day.e2 }}" data-s2="{{ cell.day.s2 }}"
+                         data-e3="{{ cell.day.e3 }}" data-s3="{{ cell.day.s3 }}"
+                         data-total="{{ cell.day.total }}"
+                         data-status-dia="{{ cell.day.status_dia }}"
+                         data-observacao="{{ cell.day.observacao|tojson|forceescape }}"
+                         {% endif %}>
+                        <div>{{ cell.date.day }}</div>
+                        {% if cell.day %}
+                            <div class="cell-total">{{ cell.day.calendar_label }}</div>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endfor %}
+    </div>
+
+    <section class="fa-card mt-3">
+        <div class="fa-card-header">Detalhes do dia</div>
+        <div class="fa-card-body" id="day-details">
+            <div class="text-muted">Toque em um dia para ver as entradas e saídas.</div>
+        </div>
+    </section>
+
+    <section class="fa-card mt-3">
+        <div class="fa-card-header">Resumo mensal</div>
+        <div class="fa-card-body">
+            <div class="summary-grid">
+                <div class="summary-item">
+                    <i class="bi bi-clock-fill"></i>
+                    <strong>{{ totais.total }}</strong>
+                    Total
+                </div>
+                <div class="summary-item">
+                    <i class="bi bi-plus-circle-fill"></i>
+                    <strong>{{ totais.extras_50 }}</strong>
+                    Horas extras
+                </div>
+                <div class="summary-item">
+                    <i class="bi bi-dash-circle-fill"></i>
+                    <strong>{{ totais.faltas }}</strong>
+                    Horas falta
+                </div>
+                {% if mostrar_valor_mes_portal %}<div class="summary-item">
+                    <i class="bi bi-cash-coin"></i>
+                    <strong>R$ {{ "%.2f"|format(valor_final_mes) }}</strong>
+                    Valor do mês
+                </div>{% endif %}
+            </div>
+        </div>
+    </section>
+
+    <section class="fa-card mt-3">
+        <div class="fa-card-header">Legenda</div>
+        <div class="fa-card-body legend-grid">
+            <span class="legend-completo"><i class="bi bi-check-circle-fill"></i><b>Completo</b></span>
+            <span class="legend-incompleto"><i class="bi bi-exclamation-circle-fill"></i><b>Incompleto</b></span>
+            <span class="legend-sem-batida"><i class="bi bi-x-circle-fill"></i><b>Sem batida</b></span>
+            <span class="legend-feriado"><i class="bi bi-calendar-check-fill"></i><b>Feriado</b></span>
+            <span class="legend-neutro"><i class="bi bi-clock-history"></i><b>Futuro/folga</b></span>
+        </div>
+    </section>
+</div>
+
+<script src="{{ url_for('static', filename='js/pages/app_funcionario_ponto.js') }}?v={{ static_asset_version('js/pages/app_funcionario_ponto.js') }}"></script>
+{% endblock %}

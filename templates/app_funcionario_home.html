@@ -1,0 +1,93 @@
+{% extends "funcionario_app_base.html" %}
+{% block app_title %}Home do Funcionário{% endblock %}
+
+{% block app_content %}
+<div class="fa-main">
+    <section class="fa-card">
+        <div class="fa-card-header d-flex justify-content-between align-items-center">
+            <span>Resumo de {{ mes_nome }}/{{ ano }}</span>
+            <span class="badge text-bg-light border">{{ dias_com_ponto }} dia(s) com ponto</span>
+        </div>
+        <div class="fa-card-body">
+            <div class="fa-kpi-grid">
+                <div class="fa-kpi">
+                    <i class="bi bi-clock-fill"></i>
+                    <span>Total de horas</span>
+                    <strong>{{ totais.total }}</strong>
+                </div>
+                <div class="fa-kpi">
+                    <i class="bi bi-plus-circle-fill"></i>
+                    <span>Horas extras</span>
+                    <strong>{{ totais.extras_50 }}</strong>
+                </div>
+                <div class="fa-kpi">
+                    <i class="bi bi-exclamation-triangle-fill"></i>
+                    <span>Pendências</span>
+                    <strong>{{ pendentes|length }}</strong>
+                </div>
+                <div class="fa-kpi">
+                    <i class="bi bi-wallet2"></i>
+                    <span>Vales do mês</span>
+                    <strong>R$ {{ "%.2f"|format(total_vales) }}</strong>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="fa-card">
+        <div class="fa-card-header">Hoje</div>
+        <div class="fa-card-body">
+            {% if hoje_item %}
+                <div class="d-flex justify-content-between align-items-start gap-3">
+                    <div>
+                        <div class="fw-bold">{{ hoje_item.dia_sem }}, {{ hoje.strftime('%d/%m/%Y') }}</div>
+                        <div class="text-muted mt-1">
+                            {% if hoje_item.marks %}{{ hoje_item.marks_text }}
+                            {% elif hoje_item.status_dia != 'Trabalho' %}{{ hoje_item.status_dia }}
+                            {% else %}Nenhuma batida registrada hoje.{% endif %}
+                        </div>
+                    </div>
+                    <span class="badge {% if hoje_item.is_incomplete %}text-bg-danger{% elif hoje_item.marks %}text-bg-success{% else %}text-bg-secondary{% endif %}">
+                        {% if hoje_item.is_incomplete %}Incompleto{% elif hoje_item.marks %}Com ponto{% else %}Sem batida{% endif %}
+                    </span>
+                </div>
+            {% else %}
+                <div class="text-muted">Sem dados para hoje.</div>
+            {% endif %}
+        </div>
+    </section>
+
+    <section class="fa-card">
+        <div class="fa-card-header">Atalhos</div>
+        <div class="fa-card-body d-grid gap-2">
+            <a class="fa-primary w-100" href="{{ url_for('tablet_ponto') }}">
+                <i class="bi bi-fingerprint"></i> Bater ponto
+            </a>
+            <a class="btn btn-outline-secondary w-100" href="{{ url_for('meu_ponto_mobile', fid=func.id) }}">
+                <i class="bi bi-calendar2-check me-1"></i> Consultar meu ponto
+            </a>
+            <a class="btn btn-outline-secondary w-100" href="{{ url_for('funcionario_app_perfil', fid=func.id) }}">
+                <i class="bi bi-person-badge me-1"></i> Ver meus dados
+            </a>
+        </div>
+    </section>
+
+    <section class="fa-card">
+        <div class="fa-card-header">Últimos dias</div>
+        <div class="fa-card-body p-0">
+            {% for dia in dias_reverso[:5] %}
+            <div class="px-3 py-2 border-bottom d-flex justify-content-between align-items-center gap-3">
+                <div>
+                    <div class="fw-bold">{{ dia.dia_str }} {{ dia.dia_sem }}</div>
+                    <div class="small text-muted">{% if dia.marks %}{{ dia.marks_text }}{% else %}Sem batidas{% endif %}</div>
+                </div>
+                <div class="text-end">
+                    <div class="fw-bold">{{ dia.total }}</div>
+                    {% if dia.is_incomplete %}<span class="badge text-bg-danger">Incompleto</span>{% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+</div>
+{% endblock %}

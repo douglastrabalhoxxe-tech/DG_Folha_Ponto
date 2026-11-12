@@ -1,0 +1,235 @@
+{% extends "layout.html" %}
+{% block page_title %}Gerenciar Usuários{% endblock %}
+{% block page_heading %}Gerenciar Usuários{% endblock %}
+
+{% block content_inner %}
+{% set menu_grupo = 'administracao' %}
+{% set menu_ativo = 'usuarios' %}
+{% include '_menu_modulos.html' %}
+
+<div class="app-section-switcher" data-section-switcher data-default-section="usuarios" data-hash-prefix="usuarios-">
+    <nav class="app-section-nav app-section-nav--3" aria-label="Seções de usuários e acessos">
+        <button type="button" class="app-section-nav-button active" data-section-target="usuarios" aria-pressed="true">
+            <i class="bi bi-people-fill" aria-hidden="true"></i>
+            <span class="app-section-nav-label">Contas</span>
+            <span class="app-section-nav-hint">Criar, editar e vincular usuários</span>
+        </button>
+        <button type="button" class="app-section-nav-button" data-section-target="sessoes" aria-pressed="false">
+            <i class="bi bi-phone-fill" aria-hidden="true"></i>
+            <span class="app-section-nav-label">Sessões</span>
+            <span class="app-section-nav-hint">Aparelhos conectados e revogação</span>
+        </button>
+        <button type="button" class="app-section-nav-button" data-section-target="permissoes" aria-pressed="false">
+            <i class="bi bi-shield-lock-fill" aria-hidden="true"></i>
+            <span class="app-section-nav-label">Permissões</span>
+            <span class="app-section-nav-hint">Mapa efetivo de acesso ao sistema</span>
+        </button>
+    </nav>
+
+<div data-section-panel="sessoes" hidden>
+<div class="card shadow-sm mb-3">
+    <div class="card-header fw-semibold py-2 d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <span><i class="bi bi-phone me-2"></i>Minhas sessões ativas</span>
+        <div class="d-flex gap-2">
+            <button type="button" class="btn btn-sm btn-outline-warning" data-app-event="click" data-app-action="revogarOutrasSessoes">
+                <i class="bi bi-box-arrow-right me-1"></i>Encerrar outros aparelhos
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-danger" data-app-event="click" data-app-action="revogarTodasSessoes">
+                <i class="bi bi-power me-1"></i>Sair de todos
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-app-event="click" data-app-action="carregarSessoes">
+                <i class="bi bi-arrow-clockwise"></i>
+            </button>
+        </div>
+    </div>
+    <div class="card-body p-2">
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0 responsive-cards-table">
+                <thead>
+                    <tr>
+                        <th>Aparelho / navegador</th>
+                        <th>IP</th>
+                        <th>Criada</th>
+                        <th>Última atividade</th>
+                        <th class="text-end">Ação</th>
+                    </tr>
+                </thead>
+                <tbody id="tbody-sessoes">
+                    <tr><td colspan="5" class="text-center text-muted">Carregando...</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="small text-muted px-2 pb-1">Encerrar um aparelho invalida o acesso imediatamente nesse dispositivo.</div>
+    </div>
+</div>
+</div>
+
+<div data-section-panel="usuarios">
+<div class="card shadow-sm mb-3">
+    <div class="card-header fw-semibold py-2 d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-people-fill me-2"></i>Usuários do Sistema</span>
+        <div>
+            <button class="btn btn-sm btn-success me-2" data-app-event="click" data-app-action="abrirModalUsuario"><i class="bi bi-person-plus-fill me-1"></i>Novo Usuário</button>
+            <a href="{{ url_for('dashboard') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Voltar</a>
+        </div>
+    </div>
+    <div class="card-body p-2">
+        <div class="table-responsive">
+            <table class="table table-hover table-sm align-middle mb-0 responsive-cards-table">
+                <thead>
+                    <tr>
+                        <th class="table-col-w-80">ID</th>
+                        <th>Usuário</th>
+                        <th>Nível de Acesso</th>
+                        <th>Permissões Dedicadas</th>
+                        <th class="text-end">Ações</th>
+                    </tr>
+                </thead>
+                <tbody id="tbody-usuarios">
+                    <tr><td colspan="5" class="text-center text-muted">Carregando...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+</div>
+
+<div data-section-panel="permissoes" hidden>
+<div class="card shadow-sm mb-3">
+    <div class="card-header fw-semibold py-2 d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-grid-3x3-gap me-2"></i>Mapa de permissões por usuário</span>
+        <span class="small text-muted">Acesso efetivo definido pelas permissões marcadas</span>
+    </div>
+    <div class="card-body p-2">
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0 technical-matrix-table no-mobile-cards">
+                <thead>
+                    <tr>
+                        <th>Usuário</th>
+                        <th>Funcionários</th>
+                        <th>Ver ponto</th>
+                        <th>Importar ponto</th>
+                        <th>Contingência</th>
+                        <th>Vales</th>
+                        <th>Relatórios</th>
+                        <th>Aceite espelho</th>
+                        <th>Fechamento</th>
+                        <th>Fechamento guiado</th>
+                        <th>Analytics</th>
+                        <th>Configurações</th>
+                        <th>Ponto facial</th>
+                        <th>Permissões</th>
+                        <th>Ver logs</th>
+                        <th>Métricas</th>
+                        <th>Jobs</th>
+                    </tr>
+                </thead>
+                <tbody id="tbody-permissions-matrix">
+                    <tr><td colspan="17" class="text-center text-muted">Carregando...</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <div id="permissions-matrix-mobile" class="permissions-matrix-mobile" aria-live="polite"></div>
+        <div class="small text-muted px-2 pb-2">
+            <span class="badge text-bg-primary me-1">Permitido</span> acesso liberado por permissão dedicada.
+            <span class="badge text-bg-success ms-2 me-1">Admin técnico</span> somente o usuário <code>admin</code> mantém acesso total.
+        </div>
+    </div>
+</div>
+</div>
+</div>
+
+<!-- Modal Novo/Editar Usuário -->
+<div class="modal fade" id="modalUsuario" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="modalUsuarioLabel"><i class="bi bi-person-badge-fill text-primary me-2"></i>Usuário</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+            <label class="form-label fw-semibold small text-secondary"><i class="bi bi-person me-1"></i>Nome de Usuário *</label>
+            <input type="text" class="form-control form-control-sm" id="formUsername" placeholder="Digite o nome do usuário">
+        </div>
+        <div class="mb-3">
+            <label class="form-label fw-semibold small text-secondary"><i class="bi bi-key me-1"></i>Senha</label>
+            <input type="password" class="form-control form-control-sm" id="formPassword" placeholder="Digite a senha">
+        </div>
+        <div class="mb-3">
+            <label class="form-label fw-semibold small text-secondary"><i class="bi bi-shield-lock me-1"></i>Nível de Acesso *</label>
+            <select id="formRole" class="form-select form-select-sm">
+                <option value="padrao">Usuário Padrão</option>
+                <option value="admin">Administrador</option>
+            </select>
+        </div>
+        <div class="mb-3">
+            <label class="form-label fw-semibold small text-secondary"><i class="bi bi-link-45deg me-1"></i>Vincular a Funcionário</label>
+            <select id="formFuncionario" class="form-select form-select-sm"><option value="">-- Nenhum --</option></select>
+            <div class="form-text small"><i class="bi bi-info-circle me-1"></i>Qual folha o usuário Padrão poderá acessar.</div>
+        </div>
+      </div>
+      <div class="modal-footer py-2 app-themed-footer">
+        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+        <button type="button" class="btn btn-primary btn-sm fw-bold" id="btn-salvar-usuario" data-app-event="click" data-app-action="salvarUsuario"><i class="bi bi-check-lg me-1"></i>Salvar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="modalPermissoes" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="modalPermissoesLabel">
+            <i class="bi bi-shield-check text-primary me-2"></i>Permissões dedicadas
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="alert alert-info py-2 small">
+            Use permissões dedicadas para liberar módulos específicos sem promover o usuário a administrador.
+        </div>
+        <div class="mb-3">
+            <label class="form-label fw-semibold small text-secondary">
+                <i class="bi bi-person-gear me-1"></i>Perfis por função
+            </label>
+            <div id="permission-profiles" class="d-flex flex-wrap gap-2"></div>
+        </div>
+        <div class="card border-primary-subtle mb-3" id="access-scope-panel">
+            <div class="card-body py-3">
+                <div class="d-flex align-items-start justify-content-between gap-3 mb-2">
+                    <div>
+                        <div class="fw-semibold"><i class="bi bi-diagram-3 me-1 text-primary"></i>Escopo de dados</div>
+                        <div class="small text-muted">Define quais funcionários este usuário pode consultar ou alterar.</div>
+                    </div>
+                    <span class="badge text-bg-light border" id="access-scope-badge">Global</span>
+                </div>
+                <label class="form-label small fw-semibold" for="access-scope-mode">Abrangência</label>
+                <select class="form-select form-select-sm mb-3" id="access-scope-mode">
+                    <option value="global">Todos os setores</option>
+                    <option value="setor">Somente setores selecionados</option>
+                </select>
+                <div id="access-sector-fields" hidden>
+                    <label class="form-label small fw-semibold" for="access-scope-sectors">Setores permitidos</label>
+                    <select class="form-select form-select-sm" id="access-scope-sectors" multiple size="5"></select>
+                    <div class="form-text">Use Ctrl/Cmd para selecionar mais de um setor. Gestor de setor falha fechado sem seleção.</div>
+                </div>
+            </div>
+        </div>
+        <div id="permissions-grid" class="row g-3"></div>
+      </div>
+      <div class="modal-footer py-2 app-themed-footer">
+        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+        <button type="button" class="btn btn-primary btn-sm fw-bold" id="btn-salvar-permissoes" data-app-event="click" data-app-action="salvarPermissoes">
+            <i class="bi bi-check-lg me-1"></i>Salvar Permissões
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block page_scripts %}
+<script src="{{ url_for('static', filename='js/pages/usuarios.js') }}?v={{ static_asset_version('js/pages/usuarios.js') }}"></script>
+{% endblock %}

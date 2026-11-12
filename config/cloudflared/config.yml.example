@@ -1,0 +1,13 @@
+# Copie este arquivo para config.yml depois de criar o tunnel na Cloudflare.
+# As credenciais reais ficam em um arquivo .json local e nao devem entrar no Git.
+
+tunnel: COLE_AQUI_O_UUID_DO_TUNNEL
+credentials-file: C:\Folha_ponto\config\cloudflared\COLE_AQUI_O_UUID_DO_TUNNEL.json
+
+ingress:
+  - hostname: example.com
+    service: http://127.0.0.1:5000
+    originRequest:
+      connectTimeout: 30s
+      noTLSVerify: false
+  - service: http_status:404

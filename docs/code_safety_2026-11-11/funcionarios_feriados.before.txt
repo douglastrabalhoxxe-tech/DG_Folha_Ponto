@@ -1,0 +1,22 @@
+Trechos originais de rotas/funcionarios_rotas.py::_build_funcionario_app_context.
+Backup circunscrito aos trechos alterados, não cópia integral do arquivo.
+
+    alerta_ponto = _build_alerta_ponto_pendente(pendentes)
+    dias_com_ponto = sum(1 for item in dias_app if item["marks"])
+
+        for row in get_feriados(ano):
+            raw = str(row.get("data") or "")[:10]
+
+    # Marca feriados no calendario mini (status visual)
+    feriado_datas = {str(feriado.get("data") or "") for feriado in feriados_mes}
+    for item in dias_app:
+        if item.get("data") in feriado_datas and item.get("status_key") in (
+            "sem-batida",
+            "completo",
+            "sem-justificativa",
+        ):
+            if not item.get("marks") or item.get("status_key") == "sem-batida":
+                item["status_key"] = "feriado"
+                item["status_dia"] = item.get("status_dia") or "Feriado"
+
+    ciencia_vales = None

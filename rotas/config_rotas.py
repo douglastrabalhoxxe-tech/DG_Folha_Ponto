@@ -1,0 +1,954 @@
+from typing import Any, TypedDict, cast
+import os
+import platform
+import subprocess
+import time
+import logging
+import configparser as _cp
+from datetime import datetime
+from pathlib import Path
+from flask import (
+    render_template,
+    request,
+    jsonify,
+    send_file,
+    session,
+)
+from werkzeug.utils import secure_filename
+from nucleo.auth import login_required, has_permission, access_denied
+from modelos.empresa_model import get_empresa, save_empresa
+from modelos.feriados_model import get_feriados, add_feriado, delete_feriado
+from modelos.backup_model import listar_backup_eventos, registrar_backup_evento
+from servicos.backup_service import list_backups, restore_db
+from servicos.jobs_service import jobs_service
+from servicos.telemetry_service import telemetry_service
+from servicos.analytics_service import AnalyticsService
+from servicos.ponto_import_service import (
+    expected_schedule_config,
+    save_expected_schedule_config,
+)
+from nucleo.utils import rows_to_list
+from nucleo.database import (
+    get_current_backup_dir,
+    get_current_db_path,
+    validate_managed_path,
+)
+from nucleo.api_response import api_v1_error, api_v1_ok
+
+logger = logging.getLogger(__name__)
+
+ALLOWED_LOGO_EXTENSIONS = {"png", "jpg", "jpeg", "gif", "webp"}
+MAX_LOGO_BYTES = 2 * 1024 * 1024
+BASE_DIR = Path(__file__).resolve().parent.parent
+CONFIG_PATH = BASE_DIR / "config.ini"
+WINDOWS_SCRIPTS_DIR = BASE_DIR / "scripts" / "windows"
+TRAY_TASK_NAME = "FolhaPontoTray"
+TASKBAR_SHORTCUT = "Folha Ponto - Painel dos Servidores.lnk"
+
+
+class JobsResponse(TypedDict):
+    stats: dict[str, object]
+    items: list[dict[str, Any]]
+
+
+def _tray_startup_task_enabled():
+    if platform.system() != "Windows":
+        return False
+    result = subprocess.run(
+        ["schtasks.exe", "/Query", "/TN", TRAY_TASK_NAME, "/XML"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return result.returncode == 0 and "<Enabled>true</Enabled>" in result.stdout
+
+
+def _allowed_logo(filename: Any):
+    return (
+        "." in filename
+        and filename.rsplit(".", 1)[1].lower() in ALLOWED_LOGO_EXTENSIONS
+    )
+
+
+def _startup_dir():
+    appdata = os.environ.get("APPDATA", "")
+    if not appdata:
+        return None
+    return (
+        Path(appdata) / "Microsoft" / "Windows" / "Start Menu" / "Programs" / "Startup"
+    )
+
+
+def _taskbar_dir():
+    appdata = os.environ.get("APPDATA", "")
+    if not appdata:
+        return None
+    return (
+        Path(appdata)
+        / "Microsoft"
+        / "Internet Explorer"
+        / "Quick Launch"
+        / "User Pinned"
+        / "TaskBar"
+    )
+
+
+def _desktop_dir():
+    userprofile = os.environ.get("USERPROFILE", "")
+    if not userprofile:
+        return None
+    return Path(userprofile) / "Desktop"
+
+
+def _config_value(section: Any, option: Any, fallback: Any=""):
+    cfg = _cp.ConfigParser()
+    cfg.read(CONFIG_PATH, encoding="utf-8")
+    return cfg.get(section, option, fallback=fallback).strip()
+
+
+def _write_config_values(updates: Any):
+    cfg = _cp.ConfigParser()
+    cfg.read(CONFIG_PATH, encoding="utf-8")
+    for section, values in updates.items():
+        if section not in cfg:
+            cfg[section] = {}
+        for key, value in values.items():
+            cfg[section][key] = str(value or "").strip()
+    with open(CONFIG_PATH, "w", encoding="utf-8") as f:
+        cfg.write(f)
+
+
+def _runtime_paths_payload() -> dict[str, object]:
+    startup = _startup_dir()
+    taskbar = _taskbar_dir()
+    desktop = _desktop_dir()
+    configured_db = _config_value("database", "path")
+    configured_backup = _config_value("backup", "path")
+    current_db_path = get_current_db_path()
+    current_backup_dir = get_current_backup_dir()
+    db_path = (
+        Path(current_db_path).resolve()
+        if current_db_path != ":memory:"
+        else Path(":memory:")
+    )
+    backup_dir = Path(current_backup_dir).resolve()
+    return {
+        "base_dir": str(BASE_DIR),
+        "config_path": str(CONFIG_PATH),
+        "database": {
+            "active_path": str(db_path),
+            "configured_path": configured_db,
+            "env_path": os.environ.get("FOLHA_PONTO_DB", ""),
+            "exists": db_path.exists() if str(db_path) != ":memory:" else True,
+            "restart_required_to_apply": bool(
+                configured_db and Path(configured_db).resolve() != db_path
+            ),
+        },
+        "backup": {
+            "active_path": str(backup_dir),
+            "configured_path": configured_backup,
+            "env_path": os.environ.get("FOLHA_PONTO_BACKUP_DIR", ""),
+            "exists": backup_dir.exists(),
+            "restart_required_to_apply": bool(
+                configured_backup and Path(configured_backup).resolve() != backup_dir
+            ),
+        },
+        "shortcuts": {
+            "platform": platform.system(),
+            "startup_dir": str(startup) if startup else "",
+            "startup_installed": _tray_startup_task_enabled(),
+            "taskbar_dir": str(taskbar) if taskbar else "",
+            "taskbar_shortcut_exists": bool(
+                taskbar and (taskbar / TASKBAR_SHORTCUT).exists()
+            ),
+            "desktop_dir": str(desktop) if desktop else "",
+            "desktop_shortcut_exists": bool(
+                desktop and (desktop / TASKBAR_SHORTCUT).exists()
+            ),
+        },
+        "scripts": {
+            "install_startup": f"schtasks /Change /TN {TRAY_TASK_NAME} /ENABLE",
+            "remove_startup": f"schtasks /Change /TN {TRAY_TASK_NAME} /DISABLE",
+            "install_shortcuts": str(
+                WINDOWS_SCRIPTS_DIR / "instalar_atalhos_usuario.ps1"
+            ),
+        },
+    }
+
+
+def _sniff_logo_mimetype(upload: Any) -> str | None:
+    """Confere o tipo real do logo sem confiar na extensão declarada."""
+    stream = getattr(upload, "stream", None)
+    if stream is None:
+        return None
+    try:
+        sample = stream.read(MAX_LOGO_BYTES + 1)
+        stream.seek(0)
+    except (OSError, ValueError):
+        return None
+    if len(sample) > MAX_LOGO_BYTES:
+        return None
+    if sample.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if sample.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if sample.startswith((b"GIF87a", b"GIF89a")):
+        return "image/gif"
+    if sample.startswith(b"RIFF") and sample[8:12] == b"WEBP":
+        return "image/webp"
+    return None
+
+
+def _run_windows_script(args: Any) -> tuple[dict[str, object], int]:
+    if platform.system() != "Windows":
+        return {"ok": False, "error": "Ação disponível apenas no Windows."}, 400
+    result = subprocess.run(
+        args,
+        cwd=str(BASE_DIR),
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+    return {
+        "ok": result.returncode == 0,
+        "returncode": result.returncode,
+        "stdout": result.stdout[-4000:],
+        "stderr": result.stderr[-4000:],
+        "paths": _runtime_paths_payload(),
+    }, (200 if result.returncode == 0 else 500)
+
+
+def _resolve_backup_restore_path(filename: Any):
+    raw = str(filename or "").strip()
+    if not raw or "/" in raw or "\\" in raw or raw != Path(raw).name:
+        return None
+
+    known_backups = {backup.get("filename") for backup in list_backups()}
+    if raw not in known_backups:
+        return None
+
+    backup_dir = get_current_backup_dir()
+    root = Path(backup_dir).resolve()
+    candidate = (root / raw).resolve()
+    try:
+        candidate.relative_to(root)
+    except ValueError:
+        return None
+
+    name = candidate.name.lower()
+    if not (name.endswith(".db") or name.endswith(".db.enc")):
+        return None
+    return candidate
+
+
+def init_config_routes(app: Any):
+    analytics_service = AnalyticsService()
+
+    def _restore_with_worker_paused(filepath: Any) -> tuple[str, dict[str, object]]:
+        worker_was_alive = jobs_service.get_stats().get("worker_alive", False)
+        telemetry_was_alive = telemetry_service.is_alive()
+        if worker_was_alive:
+            jobs_service.stop_worker(wait=True, timeout=30)
+        if telemetry_was_alive:
+            telemetry_service.stop(timeout=10)
+        try:
+            return restore_db(
+                str(filepath),
+                actor=session.get("username", "admin"),
+            )
+        finally:
+            if worker_was_alive:
+                jobs_service.start_worker()
+            if telemetry_was_alive:
+                telemetry_service.start()
+
+    def _sincronizar_feriado(data: Any):
+        referencia = datetime.strptime(str(data), "%Y-%m-%d")
+        try:
+            analytics_service.sincronizar_periodo(
+                referencia.month,
+                referencia.year,
+            )
+        except Exception:
+            logger.exception(
+                "Falha ao sincronizar analytics apos alteracao de feriado %s; "
+                "agendando reparo completo.",
+                data,
+            )
+            try:
+                jobs_service.enqueue_analytics_refresh(
+                    created_by="configuracoes",
+                    source=f"feriado:{data}",
+                )
+            except Exception:
+                logger.exception(
+                    "Falha ao agendar reparo de analytics para o feriado %s.",
+                    data,
+                )
+
+    def _can_manage_config():
+        return has_permission("config.manage")
+
+    @app.route("/configuracoes")
+    @login_required
+    def configuracoes():
+        if not _can_manage_config():
+            return access_denied()
+        return render_template("configuracoes.html", active="configuracoes")
+
+    @app.route("/api/empresa", methods=["GET", "POST"])
+    @app.route("/api/v1/configuracao/empresa", methods=["GET", "PUT"])
+    @login_required
+    def api_empresa():
+        if request.method == "GET":
+            data = get_empresa()
+            if request.path.startswith("/api/v1/"):
+                return api_v1_ok(data)
+            return jsonify(data)
+        if not _can_manage_config():
+            return access_denied()
+        content_type = request.content_type or ""
+        d = cast(
+            dict[str, Any],
+            request.form.to_dict()
+            if content_type.startswith("multipart/form-data")
+            else (request.json or {})
+        )
+        emp = get_empresa()
+        logo_path = emp.get("logo_path", "")
+
+        if content_type.startswith("multipart/form-data"):
+            if d.get("remover_logo") == "1":
+                logo_path = ""
+            elif "logo" in request.files and request.files["logo"].filename:
+                upload = request.files["logo"]
+                if not _allowed_logo(upload.filename):
+                    if request.path.startswith("/api/v1/"):
+                        return api_v1_error(
+                            "logo_invalida",
+                            "Tipo de arquivo não permitido. Use PNG, JPG, GIF ou WEBP.",
+                            status=400,
+                        )
+                    return (
+                        jsonify(
+                            {
+                                "error": "Tipo de arquivo não permitido. Use PNG, JPG, GIF ou WEBP."
+                            }
+                        ),
+                        400,
+                    )
+                detected_mimetype = _sniff_logo_mimetype(upload)
+                expected_mimetype = {
+                    "png": "image/png",
+                    "jpg": "image/jpeg",
+                    "jpeg": "image/jpeg",
+                    "gif": "image/gif",
+                    "webp": "image/webp",
+                }.get(str(upload.filename or "").rsplit(".", 1)[-1].lower())
+                if not detected_mimetype or detected_mimetype != expected_mimetype:
+                    message = "Conteúdo do logo não corresponde ao tipo declarado."
+                    if request.path.startswith("/api/v1/"):
+                        return api_v1_error("logo_invalida", message, status=400)
+                    return jsonify({"error": message}), 400
+                fn = f"{int(time.time())}_{secure_filename(upload.filename or '')}"
+                branding_dir = os.getenv("FOLHA_PONTO_BRANDING_DIR", "").strip()
+                if branding_dir:
+                    os.makedirs(branding_dir, exist_ok=True)
+                    upload.save(os.path.join(branding_dir, fn))
+                    logo_path = f"/tenant-logo/{fn}"
+                else:
+                    os.makedirs(
+                        os.path.join(app.root_path, "static", "logo"), exist_ok=True
+                    )
+                    upload.save(os.path.join(app.root_path, "static", "logo", fn))
+                    logo_path = f"/static/logo/{fn}"
+
+        save_empresa(
+            d.get("nome", emp.get("nome")),
+            d.get("cnpj", emp.get("cnpj")),
+            d.get("endereco", emp.get("endereco")),
+            d.get("cidade", emp.get("cidade")),
+            d.get("estado", emp.get("estado")),
+            d.get("cep", emp.get("cep")),
+            d.get("telefone", emp.get("telefone")),
+            d.get("email", emp.get("email")),
+            logo_path,
+            str(d.get("cor_cabecalho", emp.get("cor_cabecalho")) or "#1A252F"),
+            int(str(d.get("tamanho_fonte", emp.get("tamanho_fonte")) or 11)),
+            str(
+                d.get("cor_texto_cabecalho", emp.get("cor_texto_cabecalho"))
+                or "#FFFFFF"
+            ),
+            int(
+                str(d.get(
+                    "tamanho_fonte_cabecalho",
+                    emp.get("tamanho_fonte_cabecalho"),
+                ) or 20)
+            ),
+            str(
+                d.get("cor_fundo_paineis", emp.get("cor_fundo_paineis"))
+                or "#F8F9FA"
+            ),
+            str(
+                d.get("cor_texto_paineis", emp.get("cor_texto_paineis"))
+                or "#1A252F"
+            ),
+            str(
+                d.get("cor_borda_paineis", emp.get("cor_borda_paineis"))
+                or "#2C3E50"
+            ),
+            int(str(d.get("tamanho_fonte_paineis", emp.get("tamanho_fonte_paineis")) or 11)),
+            str(
+                d.get("cor_texto_assinaturas", emp.get("cor_texto_assinaturas"))
+                or "#333333"
+            ),
+            str(
+                d.get("cor_linha_assinaturas", emp.get("cor_linha_assinaturas"))
+                or "#333333"
+            ),
+            int(
+                str(d.get("tamanho_fonte_assinaturas", emp.get("tamanho_fonte_assinaturas")) or 11)
+            ),
+            int(
+                str(d.get(
+                    "tamanho_fonte_sub_cabecalho",
+                    emp.get("tamanho_fonte_sub_cabecalho"),
+                ) or 11)
+            ),
+            str(
+                d.get(
+                    "cor_texto_sub_cabecalho",
+                    emp.get("cor_texto_sub_cabecalho"),
+                )
+                or "#FFFFFF"
+            ),
+            str(
+                d.get("cor_texto_periodo", emp.get("cor_texto_periodo"))
+                or "#F39C12"
+            ),
+            str(d.get("dominio", emp.get("dominio")) or ""),
+        )
+        if request.path.startswith("/api/v1/"):
+            return api_v1_ok(get_empresa(), message="Empresa atualizada.")
+        return jsonify({"ok": True})
+
+    @app.route("/api/feriados/<int:ano>", methods=["GET"])
+    @login_required
+    def api_feriados_get(ano: Any):
+        return jsonify(rows_to_list(get_feriados(ano)))
+
+    @app.route("/api/feriados", methods=["POST", "DELETE"])
+    @login_required
+    def api_feriados_post_del():
+        if not _can_manage_config():
+            return access_denied()
+        payload = cast(dict[str, Any], request.get_json(silent=True) or {})
+        data = str(payload.get("data") or "").strip()
+        if not data:
+            return jsonify({"error": "Data do feriado é obrigatória."}), 400
+        if request.method == "POST":
+            descricao = str(payload.get("descricao") or "").strip()
+            if not descricao:
+                return jsonify({"error": "Descrição do feriado é obrigatória."}), 400
+            add_feriado(data, descricao)
+        else:
+            delete_feriado(data)
+        _sincronizar_feriado(data)
+        return jsonify({"ok": True})
+
+    @app.route("/api/v1/configuracao/feriados/<int:ano>", methods=["GET"])
+    @login_required
+    def api_v1_feriados_get(ano: Any):
+        if not _can_manage_config():
+            return access_denied()
+        items = rows_to_list(get_feriados(ano))
+        return api_v1_ok(items, meta={"count": len(items), "ano": ano})
+
+    @app.route("/api/v1/configuracao/feriados", methods=["POST"])
+    @login_required
+    def api_v1_feriados_post():
+        if not _can_manage_config():
+            return access_denied()
+        payload = cast(dict[str, Any], request.get_json(silent=True) or {})
+        data = str(payload.get("data") or "").strip()
+        descricao = str(payload.get("descricao") or "").strip()
+        if not data or not descricao:
+            return api_v1_error(
+                "feriado_invalido", "Data e descrição são obrigatórias.", status=400
+            )
+        add_feriado(data, descricao)
+        _sincronizar_feriado(data)
+        response = api_v1_ok(
+            {"data": data, "descricao": descricao},
+            status=201,
+            message="Feriado cadastrado.",
+        )
+        response.headers["Location"] = f"/api/v1/configuracao/feriados/{data}"
+        return response
+
+    @app.route("/api/v1/configuracao/feriados/<string:data>", methods=["DELETE"])
+    @login_required
+    def api_v1_feriados_delete(data: Any):
+        if not _can_manage_config():
+            return access_denied()
+        delete_feriado(data)
+        _sincronizar_feriado(data)
+        return api_v1_ok({"data": data}, message="Feriado excluído.")
+
+    @app.route("/api/backup", methods=["POST"])
+    @app.route("/api/v1/configuracao/backups", methods=["POST"])
+    @login_required
+    def api_backup():
+        if not _can_manage_config():
+            return access_denied()
+        try:
+            job_id, created, job_status = jobs_service.enqueue_backup_job_with_status(
+                created_by=request.remote_addr or "admin",
+                source="manual",
+            )
+            if created:
+                registrar_backup_evento(
+                    "enfileirado",
+                    status="queued",
+                    usuario=request.remote_addr or "admin",
+                    origem="manual",
+                    detalhes={"job_id": job_id},
+                )
+                logger.info(
+                    "Backup manual enfileirado por %s: job=%s", request.remote_addr, job_id
+                )
+            message = (
+                "Backup enfileirado para execucao em background."
+                if created else "Backup manual ja esta pendente ou em execucao."
+            )
+            data: dict[str, object] = {
+                "ok": True,
+                "queued": True,
+                "created": created,
+                "job_status": job_status,
+                "job_id": job_id,
+                "message": message,
+            }
+            if request.path.startswith("/api/v1/"):
+                return api_v1_ok(
+                    {"queued": True, "created": created, "job_status": job_status, "job_id": job_id},
+                    status=202,
+                    message=str(data["message"]),
+                )
+            return jsonify(data)
+        except Exception as e:
+            logger.error("Erro ao criar backup: %s", str(e))
+            if request.path.startswith("/api/v1/"):
+                return api_v1_error(
+                    "erro_ao_criar_backup", "Erro ao criar backup.", status=500
+                )
+            return jsonify({"error": "Erro ao criar backup."}), 500
+
+    @app.route("/api/backups_list", methods=["GET"])
+    @app.route("/api/v1/configuracao/backups", methods=["GET"])
+    @login_required
+    def api_backups_list():
+        if not _can_manage_config():
+            return access_denied()
+        try:
+            backups = list_backups()
+            result: list[dict[str, Any]] = []
+            for b in backups:
+                b = cast(dict[str, Any], b)
+                dt = datetime.fromtimestamp(float(b["mtime"]))
+                result.append(
+                    {
+                        "filename": b["filename"],
+                        "size_kb": round(float(b["size"]) / 1024, 2),
+                        "size_bytes": b["size"],
+                        "datetime": dt.strftime("%d/%m/%Y %H:%M:%S"),
+                        "filepath": b["filepath"],
+                        "encrypted": b.get("encrypted", False),
+                    }
+                )
+            if request.path.startswith("/api/v1/"):
+                return api_v1_ok(result, meta={"count": len(result)})
+            return jsonify(result)
+        except Exception as e:
+            logger.error("Erro ao salvar configuracao de backup: %s", str(e))
+            if request.path.startswith("/api/v1/"):
+                return api_v1_error(
+                    "erro_ao_listar_backups", "Erro ao listar backups.", status=500
+                )
+            return jsonify({"error": "Erro ao salvar configuração de backup."}), 500
+
+    @app.route("/api/config", methods=["GET"])
+    @app.route("/api/v1/configuracao", methods=["GET"])
+    @login_required
+    def api_config_get():
+        if not _can_manage_config():
+            return access_denied()
+        data = _runtime_paths_payload()
+        if request.path.startswith("/api/v1/"):
+            return api_v1_ok(data)
+        return jsonify(data)
+
+    @app.route("/api/config/paths", methods=["POST"])
+    @app.route("/api/v1/configuracao/caminhos", methods=["PATCH"])
+    @login_required
+    def api_config_paths_post():
+        if not _can_manage_config():
+            return access_denied()
+        payload = cast(dict[str, Any], request.json or {})
+        database_path = str(payload.get("database_path") or "").strip()
+        backup_path = str(payload.get("backup_path") or "").strip()
+
+        updates: dict[str, dict[str, str]] = {}
+        try:
+            validated_database = (
+                validate_managed_path(database_path, kind="database")
+                if database_path
+                else ""
+            )
+            validated_backup = (
+                validate_managed_path(backup_path, kind="backup")
+                if backup_path
+                else ""
+            )
+        except ValueError as exc:
+            if request.path.startswith("/api/v1/"):
+                return api_v1_error("caminho_invalido", str(exc), status=400)
+            return jsonify({"error": str(exc)}), 400
+
+        if "database_path" in payload:
+            updates.setdefault("database", {})["path"] = validated_database
+            if validated_database and validated_database != ":memory:":
+                Path(validated_database).parent.mkdir(parents=True, exist_ok=True)
+        if "backup_path" in payload:
+            updates.setdefault("backup", {})["path"] = validated_backup
+            if validated_backup:
+                Path(validated_backup).mkdir(parents=True, exist_ok=True)
+        if updates:
+            _write_config_values(updates)
+            logger.warning(
+                "Caminhos operacionais atualizados por %s: %s",
+                request.remote_addr,
+                updates,
+            )
+
+        data: dict[str, object] = {
+            "ok": True,
+            "restart_required": True,
+            "message": "Caminhos salvos no config.ini. Reinicie o servidor para aplicar banco/backup em runtime.",
+            "paths": _runtime_paths_payload(),
+        }
+        if request.path.startswith("/api/v1/"):
+            return api_v1_ok(
+                {"restart_required": data["restart_required"], "paths": data["paths"]},
+                message=str(data["message"]),
+            )
+        return jsonify(data)
+
+    @app.route("/api/config/jornada", methods=["GET", "POST"])
+    @app.route("/api/v1/configuracao/jornada", methods=["GET", "PUT"])
+    @login_required
+    def api_config_jornada():
+        if not _can_manage_config():
+            return access_denied()
+        if request.method == "GET":
+            data = expected_schedule_config()
+            if request.path.startswith("/api/v1/"):
+                return api_v1_ok(data)
+            return jsonify(data)
+        try:
+            schedule = save_expected_schedule_config(request.json or {})
+            if request.path.startswith("/api/v1/"):
+                return api_v1_ok(schedule, message="Jornada atualizada.")
+            return jsonify({"ok": True, "jornada": schedule})
+        except ValueError as exc:
+            if request.path.startswith("/api/v1/"):
+                return api_v1_error("jornada_invalida", str(exc), status=400)
+            return jsonify({"error": str(exc)}), 400
+
+    @app.route("/api/config/shortcuts", methods=["POST"])
+    @app.route("/api/v1/configuracao/atalhos", methods=["POST"])
+    @login_required
+    def api_config_shortcuts_post():
+        if not _can_manage_config():
+            return access_denied()
+
+        def shortcut_response(data: dict[str, Any], status: int):
+            if not request.path.startswith("/api/v1/"):
+                return jsonify(data), status
+            if status >= 400:
+                return api_v1_error(
+                    "acao_atalho_falhou",
+                    data.get("error") or "Falha ao executar ação de atalho.",
+                    status=status,
+                    data=data,
+                )
+            return api_v1_ok(data)
+
+        payload = cast(dict[str, Any], request.json or {})
+        action = str(payload.get("action") or "").strip()
+        if action == "install_startup":
+            data, status = _run_windows_script(
+                ["schtasks.exe", "/Change", "/TN", TRAY_TASK_NAME, "/ENABLE"]
+            )
+            return shortcut_response(data, status)
+        if action == "remove_startup":
+            data, status = _run_windows_script(
+                ["schtasks.exe", "/Change", "/TN", TRAY_TASK_NAME, "/DISABLE"]
+            )
+            return shortcut_response(data, status)
+        if action == "install_shortcuts":
+            data, status = _run_windows_script(
+                [
+                    "powershell.exe",
+                    "-NoProfile",
+                    "-ExecutionPolicy",
+                    "Bypass",
+                    "-File",
+                    str(WINDOWS_SCRIPTS_DIR / "instalar_atalhos_usuario.ps1"),
+                    "-BaseDir",
+                    str(BASE_DIR),
+                ]
+            )
+            return shortcut_response(data, status)
+        if request.path.startswith("/api/v1/"):
+            return api_v1_error("acao_invalida", "Ação inválida.", status=400)
+        return jsonify({"error": "Ação inválida"}), 400
+
+    @app.route("/api/config_backup", methods=["POST"])
+    @app.route("/api/v1/configuracao/backup-policy", methods=["PUT"])
+    @login_required
+    def api_config_backup():
+        if not _can_manage_config():
+            return access_denied()
+        try:
+            payload = cast(dict[str, Any], request.json or {})
+            hora = int(payload.get("backup_hora", 12))
+            if hora < 0 or hora > 23:
+                if request.path.startswith("/api/v1/"):
+                    return api_v1_error(
+                        "hora_invalida", "Hora deve estar entre 0 e 23.", status=400
+                    )
+                return jsonify({"error": "Hora deve estar entre 0 e 23"}), 400
+
+            config_path = os.path.join(
+                os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                "config.ini",
+            )
+            cfg = _cp.ConfigParser()
+            cfg.read(config_path, encoding="utf-8")
+
+            if "server" not in cfg:
+                cfg["server"] = {}
+            cfg["server"]["backup_hora"] = str(hora)
+
+            with open(config_path, "w", encoding="utf-8") as f:
+                cfg.write(f)
+
+            logger.info(
+                "Hora do backup automático alterada para %d por %s",
+                hora,
+                request.remote_addr,
+            )
+            if request.path.startswith("/api/v1/"):
+                return api_v1_ok(
+                    {"backup_hora": hora}, message="Política de backup atualizada."
+                )
+            return jsonify({"ok": True, "backup_hora": hora})
+        except Exception as e:
+            logger.error("Erro ao carregar configuracao de backup: %s", str(e))
+            if request.path.startswith("/api/v1/"):
+                return api_v1_error(
+                    "erro_ao_salvar_politica_backup",
+                    "Erro ao salvar política de backup.",
+                    status=500,
+                )
+            return jsonify({"error": "Erro ao carregar configuração de backup."}), 500
+
+    @app.route("/api/config_backup", methods=["GET"])
+    @app.route("/api/v1/configuracao/backup-policy", methods=["GET"])
+    @login_required
+    def api_config_backup_get():
+        if not _can_manage_config():
+            return access_denied()
+        try:
+            config_path = os.path.join(
+                os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                "config.ini",
+            )
+            cfg = _cp.ConfigParser()
+            cfg.read(config_path, encoding="utf-8")
+            hora = int(cfg.get("server", "backup_hora", fallback="12"))
+            if request.path.startswith("/api/v1/"):
+                return api_v1_ok({"backup_hora": hora})
+            return jsonify({"backup_hora": hora})
+        except Exception as e:
+            logger.error("Erro ao restaurar backup: %s", str(e))
+            if request.path.startswith("/api/v1/"):
+                return api_v1_error(
+                    "erro_ao_ler_politica_backup",
+                    "Erro ao carregar política de backup.",
+                    status=500,
+                )
+            return jsonify({"error": "Erro ao restaurar backup."}), 500
+
+    @app.route("/api/backup_restore", methods=["POST"])
+    @login_required
+    def api_backup_restore():
+        if not _can_manage_config():
+            return access_denied()
+        try:
+            payload = cast(dict[str, Any], request.json or {})
+            filename = payload.get("filename")
+            filepath = _resolve_backup_restore_path(filename)
+            if not filepath:
+                return jsonify({"error": "Arquivo de backup inválido"}), 400
+            if not filepath.exists():
+                return jsonify({"error": "Arquivo de backup não encontrado"}), 404
+            restored = _restore_with_worker_paused(filepath)
+            prev = os.path.basename(restored[0])
+            _validation = restored[1]
+            logger.warning(
+                "Banco restaurado para %s por %s. Backup anterior: %s",
+                filename,
+                request.remote_addr,
+                prev,
+            )
+            return jsonify(
+                {
+                    "ok": True,
+                    "message": "Backup restaurado com sucesso",
+                    "previous_backup": prev,
+                }
+            )
+        except Exception as e:
+            logger.error("Erro ao listar backups: %s", str(e))
+            return jsonify({"error": "Erro ao listar backups."}), 500
+
+    @app.route("/api/v1/configuracao/backups/<path:filename>/restore", methods=["POST"])
+    @login_required
+    def api_v1_backup_restore(filename: Any):
+        if not _can_manage_config():
+            return access_denied()
+        try:
+            filepath = _resolve_backup_restore_path(filename)
+            if not filepath:
+                return api_v1_error(
+                    "backup_invalido", "Arquivo de backup inválido.", status=400
+                )
+            if not filepath.exists():
+                return api_v1_error(
+                    "backup_nao_encontrado",
+                    "Arquivo de backup não encontrado.",
+                    status=404,
+                )
+            restored = _restore_with_worker_paused(filepath)
+            previous = os.path.basename(restored[0])
+            validation = restored[1]
+            return api_v1_ok(
+                {"previous_backup": previous, "validation": validation},
+                message="Backup restaurado com sucesso.",
+            )
+        except Exception:
+            logger.exception("Erro ao restaurar backup v1")
+            return api_v1_error(
+                "erro_ao_restaurar_backup", "Erro ao restaurar backup.", status=500
+            )
+
+    @app.route("/api/backup_download/<path:filename>", methods=["GET"])
+    @app.route("/api/v1/configuracao/backups/<path:filename>/download", methods=["GET"])
+    @login_required
+    def api_backup_download(filename: Any):
+        if not _can_manage_config():
+            return access_denied()
+        filepath = _resolve_backup_restore_path(filename)
+        if not filepath or not filepath.exists():
+            if request.path.startswith("/api/v1/"):
+                return api_v1_error(
+                    "backup_nao_encontrado", "Arquivo de backup inválido.", status=404
+                )
+            return jsonify({"error": "Arquivo de backup inválido"}), 404
+        response = send_file(
+            str(filepath), as_attachment=True, download_name=filepath.name
+        )
+        if request.path.startswith("/api/v1/"):
+            response.headers["X-API-Version"] = "1"
+        return response
+
+    @app.route("/api/backup_events", methods=["GET"])
+    @app.route("/api/v1/configuracao/backup-events", methods=["GET"])
+    @login_required
+    def api_backup_events():
+        if not _can_manage_config():
+            return access_denied()
+        limit = request.args.get("limit", 30, type=int)
+        items = listar_backup_eventos(limit=limit)
+        if request.path.startswith("/api/v1/"):
+            return api_v1_ok(items, meta={"count": len(items), "limit": limit})
+        return jsonify(items)
+
+    @app.route("/api/jobs", methods=["GET", "POST"])
+    @app.route("/api/v1/configuracao/jobs", methods=["GET", "POST"])
+    @login_required
+    def api_jobs():
+        if not (_can_manage_config() or has_permission("jobs.manage")):
+            return access_denied()
+
+        if request.method == "GET":
+            limit = request.args.get("limit", 12, type=int)
+            data: JobsResponse = {
+                "stats": jobs_service.get_stats(),
+                "items": jobs_service.list_jobs(limit=limit),
+            }
+            if request.path.startswith("/api/v1/"):
+                return api_v1_ok(
+                    data, meta={"count": len(data["items"]), "limit": limit}
+                )
+            return jsonify(data)
+
+        payload = cast(dict[str, Any], request.get_json(silent=True) or {})
+        action = str(payload.get("action") or "").strip().lower()
+        if action == "requeue":
+            try:
+                job_id = jobs_service.requeue_failed(
+                    int(payload.get("job_id") or 0),
+                    actor=session.get("username") or "admin",
+                )
+            except (TypeError, ValueError) as exc:
+                if request.path.startswith("/api/v1/"):
+                    return api_v1_error("job_requeue_invalido", str(exc), status=400)
+                return jsonify({"error": str(exc)}), 400
+            if request.path.startswith("/api/v1/"):
+                return api_v1_ok(
+                    {"job_id": job_id}, status=202, message="Job reenfileirado."
+                )
+            return jsonify({"ok": True, "job_id": job_id})
+
+        job_type = str(payload.get("job_type") or "").strip()
+        if job_type == "backup.generate":
+            job_id, created, job_status = jobs_service.enqueue_backup_job_with_status(
+                created_by=session.get("username") or "admin",
+                source="manual",
+            )
+        elif job_type == "analytics.invalidate_cache":
+            job_id = jobs_service.enqueue_analytics_refresh(
+                created_by=session.get("username") or "admin",
+                source="manual",
+            )
+        else:
+            if request.path.startswith("/api/v1/"):
+                return api_v1_error(
+                    "tipo_job_invalido", "Tipo de job inválido.", status=400
+                )
+            return jsonify({"error": "Tipo de job invalido"}), 400
+
+        if job_type == "backup.generate":
+            message = "Job enfileirado." if created else "Backup manual ja esta pendente ou em execucao."
+            data = {"job_id": job_id, "created": created, "job_status": job_status}
+        else:
+            message = "Job enfileirado."
+            data = {"job_id": job_id}
+        if request.path.startswith("/api/v1/"):
+            return api_v1_ok(data, status=202, message=message)
+        return jsonify({"ok": True, **data, "message": message})
+# pyright: reportUnusedFunction=false

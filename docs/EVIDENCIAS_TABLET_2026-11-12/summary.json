@@ -1,0 +1,43 @@
+{
+  "junit": [
+    {
+      "name": "pytest",
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "tests": "214",
+      "time": "141.276",
+      "timestamp": "2026-11-12T09:57:12.621655-03:00",
+      "hostname": "douglas-SVE14123CBB"
+    }
+  ],
+  "changed_functions": [
+    "_total_comando",
+    "excluir_biometria"
+  ],
+  "ruff": {
+    "current": 770,
+    "new": [],
+    "exit": 1
+  },
+  "phases": {
+    "setup": {
+      "count": 214,
+      "sum_s": 80.74729369650595,
+      "max_s": 9.058705881994683
+    },
+    "call": {
+      "count": 214,
+      "sum_s": 48.21953583008144,
+      "max_s": 2.3731623989879154
+    },
+    "teardown": {
+      "count": 214,
+      "sum_s": 1.9462267519556917,
+      "max_s": 0.0805572000099346
+    }
+  },
+  "canonical_global": "v14; not updated from targeted coverage",
+  "new_global_pending": true,
+  "apk_isolation_pending": true
+}

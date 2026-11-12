@@ -1,0 +1,195 @@
+{% extends "layout.html" %}
+{% block page_title %}Resumo do Sistema{% endblock %}
+{% block page_heading %}Resumo do Sistema{% endblock %}
+
+{% block content_inner %}
+<div class="analytics-page">
+    <section class="card analytics-hero shadow-sm border-0">
+        <div class="card-body">
+            <div class="row g-3 align-items-center">
+                <div class="col-lg-8">
+                    <span class="analytics-eyebrow">Visão comercial</span>
+                    <h2 class="analytics-hero-title">Folha de Ponto como produto de gestão</h2>
+                    <p class="analytics-hero-subtitle">
+                        Resumo claro do valor entregue: operação de ponto, folha manual, analytics preventivo,
+                        auditoria, dossiês e visão financeira para decisão.
+                    </p>
+                </div>
+                <div class="col-lg-4">
+                    <div class="analytics-filter-summary justify-content-lg-end">
+                        <span class="badge analytics-pill">{{ "%02d"|format(mes_selecionado) }}/{{ ano_selecionado }}</span>
+                        <span class="badge analytics-pill">{{ dados.resumo.funcionarios_ativos }} funcionário(s)</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {% include "analytics/_menu_areas.html" %}
+    {% include "analytics/_filtros_avancados.html" %}
+
+    <section class="row g-3">
+        <div class="col-12 col-md-6 col-xl-3">
+            <div class="card analytics-kpi-card border-left-info">
+                <div class="card-body">
+                    <div class="card-title text-muted mb-0">Registros de Ponto</div>
+                    <div class="analytics-kpi-value">{{ dados.resumo.registros_ponto }}</div>
+                    <div class="analytics-kpi-meta">{{ dados.resumo.setores }} setor(es) monitorado(s)</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-md-6 col-xl-3">
+            <div class="card analytics-kpi-card border-left-danger">
+                <div class="card-body">
+                    <div class="card-title text-muted mb-0">Risco Estimado</div>
+                    <div class="analytics-kpi-value">R$ {{ "%.0f"|format(dados.resumo.passivo_clt_estimado) }}</div>
+                    <div class="analytics-kpi-meta">Apoio preventivo, sem lançamento automático</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-md-6 col-xl-3">
+            <div class="card analytics-kpi-card border-left-warning">
+                <div class="card-body">
+                    <div class="card-title text-muted mb-0">Alertas</div>
+                    <div class="analytics-kpi-value">{{ dados.resumo.alertas_inteligentes }}</div>
+                    <div class="analytics-kpi-meta">{{ dados.resumo.anomalias }} anomalia(s) detectada(s)</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-md-6 col-xl-3">
+            <div class="card analytics-kpi-card border-left-success">
+                <div class="card-body">
+                    <div class="card-title text-muted mb-0">Custo Monitorado</div>
+                    <div class="analytics-kpi-value">R$ {{ "%.0f"|format(dados.resumo.custo_monitorado) }}</div>
+                    <div class="analytics-kpi-meta">{{ dados.resumo.documentos_pendentes }} documento(s) pendente(s)</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="row g-3">
+        <div class="col-12 col-xl-4">
+            <div class="card h-100">
+                <div class="card-header"><h5 class="mb-0">Precificação sugerida</h5></div>
+                <div class="card-body">
+                    <div class="analytics-mini-stat mb-3">
+                        <div class="analytics-mini-stat-value">R$ {{ "%.0f"|format(dados.precificacao.precos.valor_mensal_sugerido) }}</div>
+                        <div class="analytics-kpi-meta">mensalidade sugerida · plano {{ dados.precificacao.recomendacao.plano }}</div>
+                    </div>
+                    <div class="d-flex flex-column gap-2 small">
+                        <div class="d-flex justify-content-between"><span>Implantação</span><strong>R$ {{ "%.0f"|format(dados.precificacao.precos.valor_implantacao_sugerido) }}</strong></div>
+                        <div class="d-flex justify-content-between"><span>Primeiro mês</span><strong>R$ {{ "%.0f"|format(dados.precificacao.precos.ticket_primeiro_mes) }}</strong></div>
+                        <div class="d-flex justify-content-between"><span>Suporte</span><strong>{{ dados.precificacao.componentes.suporte.nivel }}</strong></div>
+                        <div class="d-flex justify-content-between"><span>Módulos ativos</span><strong>{{ dados.precificacao.modulos_ativos }}</strong></div>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2 mt-3">
+                        <a class="btn btn-outline-secondary btn-sm" href="/api/v1/analytics/commercial-pricing?mes={{ mes_selecionado }}&ano={{ ano_selecionado }}"><i class="bi bi-eye me-1"></i>Prévia</a>
+                        <a class="btn btn-primary btn-sm" href="/api/v1/analytics/exports/commercial-pricing.pdf?mes={{ mes_selecionado }}&ano={{ ano_selecionado }}"><i class="bi bi-filetype-pdf me-1"></i>PDF</a>
+                        <a class="btn btn-outline-secondary btn-sm" href="/api/v1/analytics/exports/commercial-pricing.xlsx?mes={{ mes_selecionado }}&ano={{ ano_selecionado }}"><i class="bi bi-file-earmark-spreadsheet me-1"></i>Excel</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-xl-8">
+            <div class="card h-100">
+                <div class="card-header"><h5 class="mb-0">Argumentos comerciais</h5></div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        {% for item in dados.precificacao.argumentos %}
+                        <div class="col-12 col-lg-6">
+                            <div class="analytics-mini-stat h-100">
+                                <div class="analytics-mini-stat-value">{{ loop.index }}</div>
+                                <div class="analytics-kpi-meta">{{ item }}</div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="card">
+        <div class="card-body d-flex flex-column flex-lg-row gap-3 justify-content-between align-items-lg-center">
+            <div>
+                <h5 class="mb-1">Pacotes de apresentação e auditoria</h5>
+                <p class="text-muted mb-0 small">Exports prontos para proposta comercial, precificação e conferência mensal.</p>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-primary btn-sm" href="/api/v1/analytics/exports/commercial-executive.pdf?mes={{ mes_selecionado }}&ano={{ ano_selecionado }}">
+                    <i class="bi bi-filetype-pdf me-1"></i>Executivo PDF
+                </a>
+                <a class="btn btn-outline-secondary btn-sm" href="/api/v1/analytics/exports/commercial-executive.xlsx?mes={{ mes_selecionado }}&ano={{ ano_selecionado }}">
+                    <i class="bi bi-file-earmark-spreadsheet me-1"></i>Executivo Excel
+                </a>
+                <a class="btn btn-outline-secondary btn-sm" href="/api/v1/analytics/audit-package?mes={{ mes_selecionado }}&ano={{ ano_selecionado }}">
+                    <i class="bi bi-eye me-1"></i>Auditoria
+                </a>
+                <a class="btn btn-outline-secondary btn-sm" href="/api/v1/analytics/exports/audit-package.xlsx?mes={{ mes_selecionado }}&ano={{ ano_selecionado }}">
+                    <i class="bi bi-download me-1"></i>Auditoria Excel
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <section class="row g-3">
+        <div class="col-12 col-xl-7">
+            <div class="card h-100">
+                <div class="card-header"><h5 class="mb-0">Módulos entregues</h5></div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover table-sm align-middle mb-0">
+                            <thead><tr><th>Módulo</th><th>Valor para gestão</th></tr></thead>
+                            <tbody>
+                                {% for item in dados.modulos %}
+                                {% set module_url = item.href ~ '?mes=' ~ mes_selecionado ~ '&ano=' ~ ano_selecionado ~ (('#' ~ item.fragment) if item.fragment else '') %}
+                                <tr>
+                                    <td class="fw-semibold">
+                                        <a class="analytics-module-link" href="{{ module_url }}">
+                                            {{ item.nome }}
+                                            <i class="bi bi-arrow-right-short"></i>
+                                        </a>
+                                    </td>
+                                    <td>
+                                        <a class="analytics-module-link analytics-module-link-muted" href="{{ module_url }}">{{ item.valor }}</a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-xl-5">
+            <div class="card h-100">
+                <div class="card-header"><h5 class="mb-0">Diferenciais operacionais</h5></div>
+                <div class="card-body">
+                    <div class="d-flex flex-column gap-3">
+                        {% for item in dados.diferenciais %}
+                        <div class="analytics-mini-stat">
+                            <div class="analytics-mini-stat-value">{{ loop.index }}</div>
+                            <div class="analytics-kpi-meta">{{ item }}</div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="card">
+        <div class="card-body d-flex flex-wrap gap-2 justify-content-between align-items-center">
+            <div>
+                <h5 class="mb-1">Atalhos de demonstração</h5>
+                <p class="text-muted mb-0 small">Use estes acessos para apresentar o produto sem explicar menu por menu.</p>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-outline-secondary" href="{{ url_for('analytics_executivo') }}?mes={{ mes_selecionado }}&ano={{ ano_selecionado }}"><i class="bi bi-bar-chart me-1"></i>Executivo</a>
+                <a class="btn btn-outline-secondary" href="{{ url_for('analytics_impactos') }}?mes={{ mes_selecionado }}&ano={{ ano_selecionado }}"><i class="bi bi-diagram-3 me-1"></i>Impactos</a>
+                <a class="btn btn-outline-secondary" href="{{ url_for('analytics_gestao_avancada') }}?mes={{ mes_selecionado }}&ano={{ ano_selecionado }}"><i class="bi bi-stars me-1"></i>Gestão Avançada</a>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}

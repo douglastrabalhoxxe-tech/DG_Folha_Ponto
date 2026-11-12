@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="description" content="Sistema de Controle de Jornada e Folha de Ponto">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{% block title %}Folha de Ponto{% endblock %}</title>
+    <!-- Favicon -->
+    {% if empresa and empresa.logo_path %}
+    <link rel="icon" type="image/png" href="{{ empresa.logo_path }}?v={{ asset_version }}">
+    <link rel="shortcut icon" href="{{ empresa.logo_path }}?v={{ asset_version }}">
+    {% else %}
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    {% endif %}
+    <!-- Inter Font (Local) -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/inter/inter.css') }}">
+    <!-- Bootstrap 5 CSS (Local) -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}">
+    <!-- Bootstrap Icons (Local) -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v={{ static_asset_version('style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/utilities.css') }}?v={{ static_asset_version('css/utilities.css') }}">
+    {% block head_extra %}{% endblock %}
+    <meta id="js-context-base-1" data-values="[{{ ((csrf_token())|tojson)|forceescape }},{{ ((url_for('static', filename='vendor/chartjs/chart.umd.min.js'))|tojson)|forceescape }}]">
+    <script defer src="{{ url_for('static', filename='js/app-events.js') }}?v={{ static_asset_version('js/app-events.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/pages/base__context1.js') }}?v={{ static_asset_version('js/pages/base__context1.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/app-core.js') }}?v={{ static_asset_version('js/app-core.js') }}"></script>
+</head>
+<body>
+    {% block content %}{% endblock %}
+
+    <!-- Bootstrap 5 JS (Local) -->
+    <script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

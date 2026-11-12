@@ -1,0 +1,33 @@
+[server]
+# Chave secreta para sessões (gerar uma nova em produção)
+secret_key = sua_chave_secreta_aqui
+
+# Chave dedicada para criptografar backups locais. Se ficar vazia, o app usa secret_key como fallback.
+backup_key =
+
+# Chave dedicada para criptografar campos sensíveis do SQLite. Mantenha estável.
+field_key =
+
+# Porta do servidor
+port = 5000
+
+# Hora do backup automático (0-23)
+backup_hora = 12
+
+# Tempo de inatividade para logout automático (em minutos)
+session_timeout_minutes = 10
+
+# Tempo da sessão do APK/PWA do funcionário (em dias). Admin continua usando o timeout curto acima.
+funcionario_app_session_days = 30
+
+# Use true quando estiver publicando por Cloudflare Tunnel/HTTPS.
+cookie_secure = true
+force_https = false
+
+[database]
+# Caminho do banco de dados (deixe vazio para usar o padrão)
+path =
+
+[backup]
+# Caminho da pasta de backups (deixe vazio para usar a pasta backup ao lado do banco)
+path =

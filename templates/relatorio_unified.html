@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Relatório - {{ func.nome }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/relatorio_unified.css') }}?v={{ static_asset_version('css/pages/relatorio_unified.css') }}">
+    <script src="{{ url_for('static', filename='js/app-events.js') }}?v={{ static_asset_version('js/app-events.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/report-style.js') }}?v={{ static_asset_version('js/report-style.js') }}" defer></script>
+</head>
+<body class="report-page"
+      data-report-header-font-size="{{ empresa.tamanho_fonte_cabecalho or 20 }}"
+      data-report-subheader-font-size="{{ empresa.tamanho_fonte_sub_cabecalho or 11 }}"
+      data-report-panel-font-size="{{ empresa.tamanho_fonte_paineis or 11 }}"
+      data-report-body-font-size="{{ empresa.tamanho_fonte or 11 }}"
+      data-report-signature-font-size="{{ empresa.tamanho_fonte_assinaturas or 11 }}">
+    <!-- Barra de acoes: no portal/APK fica na mesma WebView (camera liberada) -->
+    <div class="action-buttons no-print">
+        {% if portal_employee|default(false) %}
+        <div class="portal-hint">1) Confira o relatório · 2) Baixe PDF se quiser · 3) Se estiver certo, aceite com foto</div>
+        <a class="btn-action btn-back" href="/app/funcionario/mes?fid={{ func.id }}&mes={{ mes }}&ano={{ ano }}">← Voltar</a>
+        {% endif %}
+        {% if can_close_reports|default(false) %}
+            {% if func.assinatura_digital_ativa and not aceite_liberado|default(false) %}
+                <button class="btn-action btn-sign" data-app-event="click" data-app-action="liberarAceite">Liberar aceite</button>
+            {% elif func.assinatura_digital_ativa and aceite_liberado|default(false) %}
+                <span class="signature-status">Liberado em {{ aceite_liberado_em[:16].replace('T', ' ') }}</span>
+                {% if not assinatura or not assinatura.assinado %}
+                <button class="btn-action btn-revoke-release" data-app-event="click" data-app-action="revogarAceite">Desfazer liberação</button>
+                {% endif %}
+            {% endif %}
+            {% if fechamento and fechamento.status == 'pago' %}
+                <span class="fechamento-status">Pago</span>
+            {% elif fechamento and fechamento.status == 'transferido' %}
+                <span class="fechamento-status">Transferido para {{ "%02d"|format(fechamento.transferido_para_mes) }}/{{ fechamento.transferido_para_ano }}</span>
+            {% else %}
+                <button class="btn-action btn-paid" data-app-event="click" data-app-action="marcarPago">Marcar como pago</button>
+                <button class="btn-action btn-transfer" data-app-event="click" data-app-action="transferirProximoMes">Transferir para {{ "%02d"|format(mes_destino) }}/{{ ano_destino }}</button>
+            {% endif %}
+        {% endif %}
+        <button class="btn-action btn-pdf" data-app-event="click" data-app-action="baixarPDF">Baixar PDF</button>
+        <button class="btn-action btn-print" data-app-event="click" data-app-action="window.print">Imprimir</button>
+        {% if func.assinatura_digital_ativa %}
+        {% if assinatura and assinatura.assinado and assinatura.valida %}
+            <span class="signature-status">Aceito em {{ assinatura.assinado_em[:16].replace('T', ' ') }}</span>
+        {% elif assinatura and assinatura.assinado and not assinatura.valida %}
+            <span class="signature-status invalid">Assinatura desatualizada</span>
+            {% if can_sign_report|default(false) %}
+            <a class="btn-action btn-sign" id="btn-aceitar-espelho" href="/app/funcionario/espelho?fid={{ func.id }}&mes={{ mes }}&ano={{ ano }}&aceitar=1">Aceitar novamente com foto</a>
+            {% endif %}
+        {% else %}
+            {% if not aceite_liberado|default(false) %}
+            <span class="signature-status invalid">Aguardando liberação do RH</span>
+            {% elif can_sign_report|default(false) %}
+            <a class="btn-action btn-sign" id="btn-aceitar-espelho" href="/app/funcionario/espelho?fid={{ func.id }}&mes={{ mes }}&ano={{ ano }}&aceitar=1">Aceitar com foto</a>
+            {% else %}
+            <span class="signature-status invalid">Aceite pendente do funcionário</span>
+            {% endif %}
+        {% endif %}
+        {% endif %}
+    </div>
+    
+    <div class="page" id="conteudo-pdf">
+        <div class="header">
+            <div class="logo-box">{% if empresa and empresa.logo_path %}<img src="{{ empresa.logo_path }}" alt="Logo">{% else %}🏭{% endif %}</div>
+            <div class="header-info">
+                <div class="company-name">{{ empresa.nome or 'Empresa' }}</div>
+                <div class="company-sub">
+                    {% if empresa and empresa.endereco %}{{ empresa.endereco }}{% else %}Sistema de Gestão de Ponto{% endif %}
+                    {% if empresa and empresa.cidade %}, {{ empresa.cidade }}{% endif %}
+                    {% if empresa and empresa.estado %} - {{ empresa.estado }}{% endif %}
+                </div>
+                <div class="company-info">
+                    {% if empresa and empresa.cnpj %}CNPJ: {{ empresa.cnpj }}{% endif %}
+                    {% if empresa and empresa.telefone %} &nbsp;|&nbsp; Tel: {{ empresa.telefone }}{% endif %}
+                    {% if empresa and empresa.email %} &nbsp;|&nbsp; E-mail: {{ empresa.email }}{% endif %}
+                </div>
+            </div>
+            <div class="periodo-val"><span class="periodo-label">Período</span>{{ mes_abrev }}. DE {{ ano }}</div>
+        </div>
+        
+        <div class="body-content">
+            <!-- Dados do Funcionário e Pagamento -->
+            <div class="emp-card">
+                <div class="emp-panel">
+                    <div class="emp-panel-title">Dados do Funcionário</div>
+                    <div class="emp-field"><span class="emp-label">Nome:</span> <span class="emp-val">{{ func.nome }}</span></div>
+                    <div class="emp-field"><span class="emp-label">Cargo:</span> <span class="emp-val">{{ func.cargo }}</span></div>
+                    <div class="emp-field"><span class="emp-label">{% if func.cnpj_terceirizado %}CNPJ:{% else %}CPF:{% endif %}</span> <span class="emp-val">{{ func.cnpj_terceirizado or func.cpf or '—' }}</span></div>
+                </div>
+                <div class="emp-panel">
+                    <div class="emp-panel-title">Dados de Pagamento</div>
+                    {% if func.tipo_pagamento == 'mensal' %}
+                    <div class="emp-field"><span class="emp-label">Tipo:</span> <span class="emp-val">Mensal</span></div>
+                    <div class="emp-field"><span class="emp-label">Salário:</span> <span class="emp-val green">{{ fmt_brl(func.salario_mensal or 0) }}</span></div>
+                    {% else %}
+                    <div class="emp-field"><span class="emp-label">Tipo:</span> <span class="emp-val">Terceirizado (CNPJ)</span></div>
+                    <div class="emp-field"><span class="emp-label">Valor/Hora:</span> <span class="emp-val green">{{ fmt_brl(func.valor_hora or 0) }}</span></div>
+                    {% endif %}
+                    <div class="emp-field"><span class="emp-label">PIX:</span> <span class="emp-val blue">{{ func.pix or '—' }}</span></div>
+                    {% if func.data_admissao %}<div class="emp-field"><span class="emp-label">Admissão:</span> <span class="emp-val">{{ func.data_admissao }}</span></div>{% endif %}
+                </div>
+                <div class="emp-panel">
+                    <div class="emp-panel-title">Jornada / Banco de Horas</div>
+                    <div class="emp-field"><span class="emp-label">Previsto:</span> <span class="emp-val">{{ jornada.esperado_fmt or '00:00' }}</span></div>
+                    <div class="emp-field"><span class="emp-label">Realizado:</span> <span class="emp-val">{{ jornada.trabalhado_fmt or '00:00' }}</span></div>
+                    <div class="emp-field"><span class="emp-label">Banco de horas:</span> <span class="emp-val">{{ 'Ativo' if jornada.banco_horas_ativo else 'Desativado' }}</span></div>
+                    <div class="emp-field"><span class="emp-label">Saldo:</span> <span class="emp-val {% if jornada.situacao == 'positivo' %}green{% endif %}">{{ jornada.saldo_fmt or '00:00' }}</span></div>
+                    <div class="emp-field"><span class="emp-label">Dias úteis:</span> <span class="emp-val">{{ jornada.dias_uteis or 0 }}</span></div>
+                </div>
+            </div>
+            
+            <!-- Tabela de Ponto -->
+            <table class="ponto">
+                <thead>
+                    <tr>
+                        <th class="report-col-day" rowspan="2">Dia</th>
+                        <th colspan="2">1° Turno</th>
+                        <th colspan="2">2° Turno</th>
+                        <th colspan="2">3° Turno</th>
+                        <th class="report-col-total" rowspan="2">Total</th>
+                        {% if func.tipo_pagamento == 'mensal' %}
+                        <th class="report-col-total" rowspan="2">Ext 50%</th>
+                        <th class="report-col-total" rowspan="2">Ext 100%</th>
+                        <th class="report-col-total" rowspan="2">Falta</th>
+                        {% endif %}
+                    </tr>
+                    <tr>
+                        <th class="report-table-label">Ent.</th><th class="report-table-label">Saída</th>
+                        <th class="report-table-label">Ent.</th><th class="report-table-label">Saída</th>
+                        <th class="report-table-label">Ent.</th><th class="report-table-label">Saída</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for day in days %}
+                    {% set has_marks = day.e1 or day.s1 or day.e2 or day.s2 or day.e3 or day.s3 or day.total_min > 0 %}
+                    <tr class="{% if day.is_weekend %}wknd{% endif %}">
+                        <td class="td-dia">
+                            <span class="dnum">{{ "%02d"|format(day.dia) }}</span>
+                            <span class="dsem">{{ (day.dia_sem or '')[:3] }}</span>
+                            {% if day.status_dia and day.status_dia != 'Trabalho' and has_marks %}
+                            <span class="dstatus">{{ day.status_dia.upper() }}</span>
+                            {% endif %}
+                        </td>
+                        {% if day.status_dia and day.status_dia != 'Trabalho' and not has_marks %}
+                        <td colspan="{% if func.tipo_pagamento == 'mensal' %}10{% else %}7{% endif %}" class="fw-bold text-center letter-spacing-2">{{ day.status_dia.upper() }}</td>
+                        {% else %}
+                        <!-- 1o Turno -->
+                        {% if day.falta_t1 %}
+                        <td class="report-font-bold" colspan="2">FALTA</td>
+                        {% else %}
+                        <td>{{ day.e1 if day.e1 and day.e1 != '00:00:00' else '--:--:--' }}</td>
+                        <td>{{ day.s1 if day.s1 and day.s1 != '00:00:00' else '--:--:--' }}</td>
+                        {% endif %}
+                        
+                        <!-- 2o Turno -->
+                        {% if day.falta_t2 %}
+                        <td class="report-font-bold" colspan="2">FALTA</td>
+                        {% else %}
+                        <td>{{ day.e2 if day.e2 and day.e2 != '00:00:00' else '--:--:--' }}</td>
+                        <td>{{ day.s2 if day.s2 and day.s2 != '00:00:00' else '--:--:--' }}</td>
+                        {% endif %}
+                        
+                        <!-- 3o Turno -->
+                        {% if day.falta_t3 %}
+                        <td class="report-font-bold" colspan="2">FALTA</td>
+                        {% else %}
+                        <td>{{ day.e3 if day.e3 and day.e3 != '00:00:00' else '--:--:--' }}</td>
+                        <td>{{ day.s3 if day.s3 and day.s3 != '00:00:00' else '--:--:--' }}</td>
+                        {% endif %}
+                        
+                        <td class="fw-bold">{% if day.total_min > 0 %}{{ day.total[:5] }}{% else %}-{% endif %}</td>
+                        {% if func.tipo_pagamento == 'mensal' %}
+                        <td class="summary-text-positive">{% if day.extras_50_min > 0 %}{{ day.extras_50[:5] }}{% else %}-{% endif %}</td>
+                        <td class="summary-text-positive-dark">{% if day.extras_100_min > 0 %}{{ day.extras_100[:5] }}{% else %}-{% endif %}</td>
+                        <td class="summary-text-negative">{% if day.faltas_min > 0 %}{{ day.faltas[:5] }}{% else %}-{% endif %}</td>
+                        {% endif %}
+                        {% endif %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            
+            <!-- Vales e Resumo -->
+            <div class="summary-section">
+                <div class="summary-left">
+                    <div class="summary-title">Vales/Descontos:</div>
+                    <table class="vales-table">
+                        {% if vales %}
+                            {% for v in vales %}
+                            <tr>
+                                <td>{% if v.data %}{{ v.data[8:10] }}/{{ v.data[5:7] }}/{{ v.data[0:4] }}{% endif %}</td>
+                                <td class="summary-text-critical">-{{ fmt_brl(v.valor) }}</td>
+                                <td>{{ v.descricao or '—' }}</td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                        <tr><td colspan="3" class="summary-text-muted-italic">Nenhum vale</td></tr>
+                        {% endif %}
+                    </table>
+                    <div class="summary-title report-summary-spaced">Ajustes Financeiros:</div>
+                    <table class="vales-table">
+                        {% if ajustes %}
+                            {% for a in ajustes %}
+                            <tr>
+                                <td>{{ "%02d"|format(a.mes) }}/{{ a.ano }}</td>
+                                <td class="{% if a.tipo == 'credito' %}summary-text-positive{% else %}summary-text-critical{% endif %}">
+                                    {% if a.tipo == 'credito' %}+{% else %}-{% endif %}{{ fmt_brl(a.valor) }}
+                                </td>
+                                <td>{{ a.descricao or 'Ajuste financeiro' }}</td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                        <tr><td colspan="3" class="summary-text-muted-italic">Nenhum ajuste</td></tr>
+                        {% endif %}
+                    </table>
+                </div>
+                <div class="summary-right">
+                    <div class="summary-title">Resumo Financeiro:</div>
+                    <table class="sum-table">
+                        <tr><td>Total Horas:</td><td class="receipt-text-mono">{{ total_horas_fmt }}</td></tr>
+                        {% if func.tipo_pagamento == 'mensal' %}
+                        <tr><td>Salário Base:</td><td class="report-text-end">{{ fmt_brl(salario_base) }}</td></tr>
+                        {% if pagamento_ext_50 > 0 %}
+                        <tr><td class="summary-text-positive">+ Ext. 50% ({{ extras_50_fmt }}):</td><td class="summary-text-positive text-end">{{ fmt_brl(pagamento_ext_50) }}</td></tr>
+                        {% endif %}
+                        {% if pagamento_ext_100 > 0 %}
+                        <tr><td class="summary-text-positive-dark">+ Ext. 100% ({{ extras_100_fmt }}):</td><td class="summary-text-positive-dark text-end">{{ fmt_brl(pagamento_ext_100) }}</td></tr>
+                        {% endif %}
+                        {% if desconto_faltas > 0 %}
+                        <tr><td class="summary-text-negative">- Faltas ({{ faltas_fmt }}):</td><td class="summary-text-negative text-end">-{{ fmt_brl(desconto_faltas) }}</td></tr>
+                        {% endif %}
+                        <tr><td>Valor Bruto:</td><td class="report-text-end">{{ fmt_brl(valor_bruto) }}</td></tr>
+                        {% else %}
+                        <tr><td>Valor Bruto:</td><td class="report-text-end">{{ fmt_brl(valor_bruto) }}</td></tr>
+                        {% endif %}
+                        {% if vales %}
+                        <tr><td class="summary-text-critical">- Total Vales:</td><td class="summary-text-critical text-end">-{{ fmt_brl(vales | sum(attribute='valor')) }}</td></tr>
+                        {% endif %}
+                        {% if total_ajustes > 0 %}
+                        <tr><td class="summary-text-positive">+ Ajustes financeiros:</td><td class="summary-text-positive text-end">{{ fmt_brl(total_ajustes) }}</td></tr>
+                        {% elif total_ajustes < 0 %}
+                        <tr><td class="summary-text-critical">- Ajustes financeiros:</td><td class="summary-text-critical text-end">-{{ fmt_brl(-total_ajustes) }}</td></tr>
+                        {% endif %}
+                        <tr class="total-row"><td>Líquido a Pagar:</td><td class="report-text-end">{{ fmt_brl(valor_final) }}</td></tr>
+                    </table>
+                </div>
+            </div>
+            
+            <!-- Assinaturas -->
+            <div class="signature-section">
+                <div class="sig-box">
+                    {% if func.assinatura_digital_ativa and assinatura and assinatura.assinado and assinatura.valida %}
+                    <div class="report-signature-accepted">Aceito digitalmente</div>
+                    <div class="report-signature-meta">{{ assinatura.assinado_por }} em {{ assinatura.assinado_em[:19].replace('T', ' ') }}</div>
+                    <div class="report-signature-proof">Sessão autenticada + desafio único + foto facial</div>
+                    {% if assinatura_dispositivo %}
+                    {% set modelo_aceite = assinatura_dispositivo.get('modelo') or '' %}
+                    {% set ip_origem_aceite = assinatura_dispositivo.get('ip_origem_publico') or '' %}
+                    {% if modelo_aceite or ip_origem_aceite %}
+                    <div class="report-signature-meta">
+                        {% if modelo_aceite %}Modelo: {{ modelo_aceite }}{% endif %}
+                        {% if ip_origem_aceite %}{% if modelo_aceite %} · {% endif %}IP de origem: {{ ip_origem_aceite }}{% endif %}
+                    </div>
+                    {% endif %}
+                    {% if assinatura_dispositivo.get('gps') %}
+                    <div class="report-signature-meta">
+                        GPS:
+                        {% set gps = assinatura_dispositivo.get('gps') %}
+                        {% if gps.get('latitude') is not none and gps.get('longitude') is not none %}
+                            {{ gps.get('latitude') }}, {{ gps.get('longitude') }}
+                        {% else %}
+                            {{ gps }}
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                    {% endif %}
+                    {% else %}
+                    <span class="sig-line"></span>
+                    {% endif %}
+                    <div class="report-signature-title">{{ func.nome }}</div>
+                    <div class="report-signature-meta">Assinatura do Funcionário</div>
+                </div>
+                <div class="sig-box">
+                    <span class="sig-line"></span>
+                    <div class="report-signature-title">Gestor / Coordenador</div>
+                    <div class="report-signature-meta">Assinatura do Gestor</div>
+                </div>
+                <div class="sig-box">
+                    <span class="sig-line"></span>
+                    <div class="report-signature-title">{{ empresa.nome or 'Empresa' }}</div>
+                    <div class="report-signature-meta">Empregador / Responsável</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+        <!-- Script -->
+    <div hidden id="js-context-relatorio_unified-1" data-values="[{{ ((csrf_token())|tojson)|forceescape }},{{ ((func.id)|tojson)|forceescape }},{{ ((mes)|tojson)|forceescape }},{{ ((ano)|tojson)|forceescape }},{{ (("%02d"|format(mes_destino))|tojson)|forceescape }},{{ ((ano_destino)|tojson)|forceescape }},{{ ((func.id)|tojson)|forceescape }},{{ ((mes)|tojson)|forceescape }},{{ ((ano)|tojson)|forceescape }},{{ (("%02d"|format(mes_destino))|tojson)|forceescape }},{{ ((ano_destino)|tojson)|forceescape }},{{ ('true' if auto_aceitar|default(false) else 'false')|forceescape }}]"></div>
+    <script src="{{ url_for('static', filename='js/pages/relatorio_unified__context1.js') }}?v={{ static_asset_version('js/pages/relatorio_unified__context1.js') }}"></script>
+
+</body>
+</html>

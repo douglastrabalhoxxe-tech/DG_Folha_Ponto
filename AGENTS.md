@@ -1,0 +1,545 @@
+# Plano de melhorias — DG Folha Ponto
+
+## LOTES CONCLUÍDOS ANTES DA GLOBAL v18 (2026-11-12)
+
+Todos os oito módulos do pedido foram trabalhados por coordenador sequencial,
+sem agentes; dados sintéticos. Novas execuções únicas após a global:
+
+| Módulo | Testes novos | Combinado (com os existentes) | Cobertura combinada |
+|---|---|---|---|
+| `rotas/auth_rotas.py` | 60 (`test_auth_rotas_cobertura.py`) | 72 passed | 419/434 linhas (94,67%), 96/110 branches (87,27%) |
+| `rotas/dashboard_rotas.py` | 42 (`test_dashboard_rotas_cobertura.py`) | 54 passed | 305/372 (78,21%), 97/142 (68,31%) |
+| `rotas/tablet_rotas.py` | 88 (`test_tablet_rotas_cobertura.py`) | 107 passed | **676/723 (93,40%)**, 173/186 (93,01%) |
+| `rotas/relatorios_rotas.py` | 29 (`test_relatorios_rotas_cobertura.py`) | 44 passed | 384/520 (71,58%), 87/138 (63,04%) |
+| `rotas/config_rotas.py` | 25 (`test_config_rotas_cobertura.py`) | 50 passed | 424/536 (76,15%), 141/206 (68,45%) |
+| `servicos/monitoring_service.py` | 21 (`test_monitoring_service_cobertura.py`) | 26 passed | 483/551 (83,96%), 72/110 (65,45%) |
+| `rotas/funcionarios_rotas.py` | 13 (`test_funcionarios_rotas_cobertura.py`) | 36 passed | 1440/1626 (86,08%), 385/494 (77,94%) |
+| `app.py` | 23 (`test_app_cobertura.py`) | 37 passed | 446/564 (75,97%), 104/160 (65,00%) |
+
+Correção de aplicação reproduzida e aplicada: `/api/tablet-piloto/batidas/lote`
+fazia `item.get("status")` após o DTO já tolerar itens não-dict em
+`resultados` (500 com portal) — agora `isinstance(item, dict) and ...`
+(backup `.opencode/safety/tablet-lote-retry-20261112/tablet_rotas.py.before`,
+SHA-256 4b62b4f0…). **GLOBAL v18 APROVADA**: 1.574 passed, 0 failed/errors/skipped,
+4156,4s; **90,65% linhas (24.391/26.906) e 81,54% branches (6.367/7.808)**,
+fontes inalteradas (`source-verification.json`: unchanged=true); 555 exclusões
+preservadas; vs v17: +417 linhas/+215 branches/+301 testes.
+Canônica agora **v18**; `docs/coverage.json` regenerado do datafile v18 e confere
+integralmente. Registros de validação: `docs/coverage_full_2026-11-12_v18.json`
+e `docs/pytest_full_2026-11-12_v18.xml`. Evidências por módulo em
+`docs/EVIDENCIAS_*_2026-11-12/`.
+
+## GATE APK_RELEASE + GLOBAL v15 EM EXECUÇÃO (2026-11-12)
+
+**Bloqueio registrado (sem troca silenciosa):** o piloto com dois especialistas
+somente de leitura falhou no primeiro lançamento por cota free esgotada do
+modelo dos especialistas (`opencode/deepseek-v4.1-flash-free`); `folha-qualidade-
+seguranca` não foi lançado. O usuário determinou **"sem agents paralelo"**.
+Nenhum fallback automático ou troca de modelo ocorreu; a auditoria segue em
+modo coordenador-sequencial, como nos lotes anteriores. Registro em
+`.opencode/ownership.json`.
+
+**Lote APK release integrado e combinado:** `tests/test_apk_release_contracts.py`
+(10 casos) existia sem execução comprovada; primeira rodada standalone deu
+**4 failed/6 passed** — causa comprovada: o arquivo não trocava o banco ativo e
+usava o default compartilhado da suíte (vazamento de eventos entre testes).
+Correção de cenário (nenhuma alteração de aplicação nem asserção afrouxada):
+fixture autouse `_fresh_db` com `set_db_path_for_testing` + `init_db()` por
+teste. Backup e hashes em `.opencode/safety/apk-release-contracts-20261112/`.
+Após correção: **standalone 10/10 (12,10s, exit=0)**; **combinado 53 passed/
+36,06s (6 arquivos), exit=0**. `servicos/apk_release_service.py` mediu
+**171/171 linhas e 54/54 branches** (standalone e combinado);
+`servicos/android_apk_service.py` manteve **117/117 linhas e 32/32 branches**
+no combinado. Ruff/compileall OK. Evidências: `docs/EVIDENCIAS_APK_RELEASE_2026-11-12/`.
+
+**GLOBAL v15 EM EXECUÇÃO (iniciada pelo coordenador após combinado verde):**
+`/tmp/opencode/run_audit_v15_20261112.py`; diretório exclusivo
+`/tmp/opencode/audit-v15-20261112-001/`; basetemp novo
+`/tmp/opencode/pytest-full-synthetic-v15-20261112-001`; destinos
+`docs/coverage_full_2026-11-12_v15.json` e `docs/pytest_full_2026-11-12_v15.xml`.
+**Coleta confirmada: 1233** (1049 v14 + 149 lote tablet + 25 isolamento APK +
+10 contratos). A estimativa anterior (1084) estava errada: a v14 não incluía o lote
+tablet, validado apenas em recortes. Fontes/testes **congelados** durante a medição; não iniciar
+outra global nem editar fontes. Ao encerrar: conferir `pytest.exit`, JUnit,
+JSON e `source-verification.json` antes de atualizar a canônica (continua
+**v14** até conferência). Sem agentes paralelos, Git, produção ou mudanças de IA.
+
+## PAUSA URGENTE — sessão interrompida pelo usuário (2026-11-12)
+
+Usuário pediu reinício urgente do PC; nada fica rodando. **Nenhum pytest
+ativo.** Estado salvo dos oito módulos do pedido mais recente
+(tablet_rotas, relatorios_rotas, config_rotas, monitoring_service,
+funcionarios_rotas, app.py, dashboard_rotas, auth_rotas):
+
+**Somente `rotas/auth_rotas.py` foi trabalhado.** Os demais sete NUNCA foram
+iniciados (só leitura de lacunas v17 por função na análise prévia).
+
+- `tests/test_auth_rotas_cobertura.py` (60 casos); standalone **59/60
+  (20261112-012)**. Uma falha conhecida (assert compara id(sid)×id DB) foi
+  **corrigida na fonte sem re-execução** — validar na retomada.
+  Recorte: **387/434 linhas, 82/110 branches** (lá não-GLOBAL).
+- Combinado auth (74 passed): **394/434 linhas, 90/110 branches** —
+  desatualizado após adições; refazer na retomada. Evidências em
+  `docs/EVIDENCIAS_AUTH_ROTAS_2026-11-12/` (README com comandos, matrizes
+  e causa raiz). skills folha-ponto-testing/pytest-coverage-audit/
+  handoff-documentation CARREGADAS e aplicadas.
+- Skills usadas; sem agentes, Git, produção. Canônica segue **v17**
+  (89,1028%/78,7910%). Próximo passo na retomada: reexecutar o standalone
+  (esperado 60/60), refazer combinado, atualizar docs; depois iniciar
+  `dashboard_rotas.py` ou `auth_rotas` completas conforme retomarem.
+
+## LOTE ANALYTICS_PROFITABILITY + GLOBAL v17 APROVADA — nova canônica
+
+**v17: 1273 passed / 0 failed / 0 errors / 0 skipped, 1931,93s (32:12), exit=0**;
+JUnit 1273/0/0/0; fontes inalteradas (`source-verification.json`: unchanged=true).
+Artefatos: `docs/coverage_full_2026-11-12_v17.json` e `docs/pytest_full_2026-11-12_v17.xml`.
+Canônica v17, publicada a partir do datafile próprio (`docs/coverage.json`;
+igualdade de totais e de todos os summaries por arquivo conferida):
+**89,1028% linhas (23.974/26.906)**, faltam **2.932**; **78,7910% branches
+(6.152/7.808)**, faltam **1.656**. Vs v16: +68 linhas e +36 branches.
+Mantidas 555 exclusões antigas. Onze módulos críticos 100% na global;
+analytics_profitability subiu para 307/315 linhas na global. Não é 100%; o
+resto do sistema segue com lacunas (ranking no relatório de auditoria).
+Sem agentes paralelos, Git, produção ou outras mudanças de IA.
+
+### GLOBAL v17 EM EXECUÇÃO (anterior)
+
+**Implementado:** `tests/test_analytics_profitability_contracts.py` (37 casos)
+cobrindo as lacunas v16 do módulo: ensure_schema, `_bool`/`_money`/`_iso_date`,
+payloads não-dict, UNIQUE de código (cliente/contrato, case-insensitive),
+erros de banco não-UNIQUE via proxy de conexão, `desativar_cliente` bloqueado
+por contrato ativo, validações de contrato (cliente_id inválido, vigência,
+modelo, receita > 0, hora/valor/horas, cliente inativo, caminho UPDATE), filtros
+de custo (funcionario_id/departamento/turno EXISTS), vales criptografados e
+texto plano, categorias CLT/Horista/PJ, `_vigency_factor`/`_contract_revenue`
+puros e `calcular_painel_lucratividade` ponta a ponta (alocação por
+departamento e geral, filtros, sem contratos, modelo hora). Nenhuma regra de
+negócio alterada. Sessão admin sintética registrada antes de `add_vale`.
+
+**Testado:** standalone **37/37** (~25–31s, exit=0); combinado com foto_migration
++ analytics_service_extras/anomalias/rotas_errors: **59 passed/66,28s, exit=0**.
+`servicos/analytics_profitability.py` mediu **307/315 linhas e 105/112 branches
+(108/112 no combinado)** — faltam só linhas inalcançáveis com dados válidos
+(289, 448–449, 582–586, 640; documentadas, sem pragma/exclusão). Ruff/compileall
+OK. Evidências: `docs/EVIDENCIAS_PROFITABILITY_2026-11-12/`.
+
+**GLOBAL v17 EM EXECUÇÃO:** wrapper `/tmp/opencode/run_audit_v17_20261112.py`;
+coleta confirmada **1273** (1236 + 37); destinos
+`docs/coverage_full_2026-11-12_v17.json`/`.xml`; basetemp novo; fontes
+congeladas com hash antes/depois. **Resultado pendente; canônica segue v16.**
+
+## GLOBAL v16 APROVADA — nova canônica
+
+**1236 passed / 0 failed / 0 errors / 0 skipped, 1977,85s (32:58), exit=0**;
+JUnit 1236/0/0/0; fontes inalteradas (`source-verification.json`: unchanged=true).
+Artefatos: `docs/coverage_full_2026-11-12_v16.json` e `docs/pytest_full_2026-11-12_v16.xml`.
+Canônica v16, publicada a partir do datafile próprio (`docs/coverage.json`;
+conferidas igualdade de totais e de todos os summaries por arquivo):
+**88,8501% linhas (23.906/26.906)**, faltam **3.000**; **78,3299% branches
+(6.116/7.808)**, faltam **1.692**. Vs v14: +211 linhas e +100 branches cobertos
+(denominadores +9/+2). Mantidas 555 exclusões antigas. Onze módulos críticos
+100% na global (os nove anteriores + `android_apk_service.py` 117/117 e
+`apk_release_service.py` 171/171). Tablet service/rotas cobertos pelo lote
+tablet finalmente medidos globalmente. Não é 100%; o resto do sistema ainda tem
+lacunas (ranking no relatório de auditoria). Sem agentes paralelos, Git,
+produção ou outras mudanças de IA.
+
+### GLOBAL v16 EM EXECUÇÃO — correção de bookkeeping aplicada (v15 com 1 error)
+
+**v15: 1232 passed / 0 failed / 1 error / 0 skipped, 1995,31s (33:15), exit=1.**
+Fontes inalteradas (`source-verification.json`: unchanged=true). O único erro
+foi no **setup** de `tests/test_tablet_erasure_noop.py::test_update_ignorado_preserva_foto_e_estado[present-True]`:
+migração 16 (empresa_dominio) aplicou o ALTER, mas o INSERT de bookkeeping em
+`schema_migrations` falhou com "database is locked" e **não era retentado**
+(JUnit, `docs/pytest_full_2026-11-12_v15.xml`). Testes isolados passavam —
+defeito de robustez na aplicação, não do cenário.
+
+**Implementado (backup + diff mínimo):** `nucleo/migrations.py` passou a
+retentar a unidade completa da migração (SAVEPOINT + apply + INSERT bookkeeping
++ RELEASE) via `_retry_locked` — mesmo contrato de lock/backoff do retry
+anterior; erros não-locked ainda abortam imediatamente e a migração falha de
+forma atômica (ROLLBACK TO SAVEPOINT). `tests/test_migration_bookkeeping_retry.py`
+(3 casos de regressão determinística com proxy de conexão injetando lock no
+bookkeeping) prova retentativa, não-retry de erros não-lock e reaplicação
+íntegra. Ruff/compileall OK; combinado com migrações/tablet/APK/isolamento:
+**186 passed/104,70s, exit=0**; o param que falhou passa isolado e no combinado.
+Evidências de artefatos: `.opencode/safety/apk-release-contracts-20261112/migrations.py.before`
+(antes `c8cc557a…`). **v15 não vira canônica.** Canônica segue **v14** até a
+global v16 (**em execução**, wrapper `/tmp/opencode/run_audit_v16_20261112.py`,
+coleta confirmada **1236** = 1233 + 3 regressões, destinos
+`docs/coverage_full_2026-11-12_v16.json`/`.xml`) encerrar e ser conferida
+(`pytest.exit`, JUnit, JSON e `source-verification.json`). Sem agentes
+paralelos, Git, produção ou outras mudanças de IA.
+
+**Modelos free autorizados (12/11):** por pedido explícito do usuário, a cota
+semanal OpenAI terminou e os modelos gratuitos do catálogo `opencode` foram
+autorizados para o coordenador e os especialistas. A exigência anterior de
+`openai/gpt-6.1-sol`/`high` foi removida de `.opencode/opencode.json`, dos
+agentes, do workflow e deste checkpoint. Sem fallback automático; se o modelo
+escolhido falhar ou limitar, registre o bloqueio. Backup e validação em
+`.opencode/safety/free-model-authorization-20261112/` (contrato de configuração:
+14 passed). Reiniciar o OpenCode para carregar a configuração; a auditoria segue
+no checkpoint abaixo.
+
+## GATE APK CONCLUÍDO — catálogo isolado em recorte
+
+**25 testes novos; 69 combinados aprovados/72,80s, exit=0**, JUnit 69/0/0/0
+(72,883s), zero falhas/erros/skips. `tests/test_android_apk_isolation.py` cobre
+pinagem pré-coleta/por teste, catálogo sintético, Asset Links, fallbacks, MIME/
+limite, APK ausente/ilegível, rollback/monitoramento e serialização. Quatro
+assertions de cenário foram corrigidas; nenhuma alteração de aplicação.
+
+`servicos/android_apk_service.py`: **117/117 linhas, 32/32 branches, zero
+exclusões no recorte**, não no sistema. `apk_release_service.py` 110/171 e
+`tablet_rotas.py` 468/723 permanecem parciais. Conftest sintético com hash
+`3d9b1c721f708fde36ce294cf82738722673e8b27286fdb801b749fddc01a59c`; nenhum arquivo de aplicação foi editado neste gate. Evidências: `docs/EVIDENCIAS_APK_2026-11-12/` e
+`.opencode/safety/apk-isolation-20261112/`. Ruff/compileall dos novos OK; global
+mantém 770 antigos/169 arquivos, nenhum novo. Origem `runtime/apk/` e Asset Links
+real não lida/limpa; ressalvas SQLite/VAPID mantidas. Canônica continua v14:
+88,0953% linhas/77,0689% branches, 1049 testes. Nenhum pytest ativo. Sem agentes,
+Git, produção ou mudanças de IA. Próximo: recortes restantes de release/tablet;
+nova global/v15 só após novo lote. Meta 100% global aberta.
+
+## HISTÓRICO — pausa para reboot (tablet), superada pelo gate APK
+
+**149 testes novos; 214 combinados aprovados/141,23s, exit=0**, sem falhas/erros/
+skips. Duas correções reproduzidas: contadores JSON `[]`/`{}` não finalizam
+comando; exclusão biométrica sem UPDATE efetivo não apaga foto. Código anterior
+integral e hashes em `.opencode/safety/tablet-sensitive-20261112/`. Evidências
+duráveis, runners e retomada em `docs/EVIDENCIAS_TABLET_2026-11-12/`. Ruff novos/
+compileall OK; global Ruff 770 antigos/169 arquivos, nenhum novo. Cripto tablet
+171/171 linhas, 38/38 branches no recorte, não global. Canônica continua v14
+abaixo, anterior ao lote. **Nenhum pytest ativo, nenhuma v15 iniciada.** A
+pinagem APK foi concluída no checkpoint acima; este texto permanece histórico.
+Origem não inspecionada; não certificar todo I/O anterior como sintético, nem
+abrir/limpar origem/artefatos antigos. Ler README durável/RETOMADA/auditoria;
+manter ressalvas SQLite/VAPID. Sem agentes, Git, produção ou mudanças de IA.
+Meta 100% aberta.
+
+## ESTADO ATUAL — v14 aprovada, cobertura canônica atualizada
+
+**1049 passed, zero falhas/erros/skips, 2267,15s (37:47)**. Conferidos exit=0,
+JUnit (2266,259s), JSON e `source-verification.json` (`unchanged=true`). PIDs
+1050708/1050715 encerrados; nenhum pytest ativo neste checkpoint. Canônica v14:
+**88,0953% linhas (23.695/26.897), 77,0689% branches (6.016/7.806)**; faltam
+**3.202 linhas/1.790 branches**, não há 100% global. `docs/coverage.json` foi
+regenerado do datafile v14: totais e todos os arquivos/linhas/branches idênticos
+ao JSON original v14; só metadados da geração do relatório podem diferir.
+Mantidas 555 exclusões antigas, nenhuma nova. Nove módulos críticos 100% global;
+push permanece 363/364 linhas, 105/106 branches (defesa literal preservada).
+Guard e pinagens SQLite/VAPID intactos; ressalvas históricas mantidas. Próximo:
+lacunas tablet/relatórios por função, com cripto/sessões reais e dados sintéticos.
+Ruff global 770 antigos, nenhum novo; novos testes/compileall OK. Sem agentes,
+Git, produção ou mudanças de IA. Estados "em execução" abaixo são históricos.
+
+## GATE ATUAL — global v14 em execução, topologia corrigida
+
+**1049 coletados**, única global; wrapper PID inicial **1050708**, pytest
+**1050715**. Log/metadados em `/tmp/opencode/audit-v14-20261112-001/`.
+Datafile dentro de `tmp/`, conforme regressão aprovada; guard intacto. Basetemp
+novo `/tmp/opencode/pytest-full-synthetic-v14-20261112-001`. Finais esperados:
+`docs/coverage_full_2026-11-12_v14.json` e `docs/pytest_full_2026-11-12_v14.xml`.
+Fontes congeladas; não editar fontes/testes nem iniciar outro pytest. Conferir
+`pytest.exit`, JUnit/JSON e `source-verification.json` antes de atualizar canônica
+(continua v12). Lote push validado em 137 combinados abaixo; v13 foi exit=3.
+Não afirmar global verde/100%; sem agentes, Git, produção ou configuração IA.
+
+## LOTE ATUAL — push/caixa validado; global posterior pendente
+
+91 novos testes push/caixa + 2 de topologia do runner; **137 passed/92,47s** no
+combinado, exit=0/JUnit/JSON conferidos. Corrigida exclusão por aviso 1 apagando
+12/100; cópia integral do serviço e hashes em `.opencode/safety/push-20261112/`.
+Push no recorte: **363/364 linhas, 105/106 branches**; defesa de IP literal após
+allowlist de domínios preservada como lacuna, sem pragmas/mocks da regra.
+Ruff novos/compileall aprovados; global Ruff mantém 770 antigos, nenhum novo.
+Próxima global: 1049 esperados, ainda não coletados; canônica permanece v12.
+V13 abaixo foi exit=3, não global verde. Nenhum pytest ativo neste checkpoint.
+Ler início da auditoria/retomada; sem agentes, Git, produção ou mudanças de IA.
+
+## ESTADO ATUAL — v13 encerrada com erro de cobertura; guard preservado
+
+**956 passed/2121,08s, mas exit=3 e INTERNALERROR ao salvar coverage**: JUnit
+v13 registra 957 entradas/1 erro interno, zero falhas/skips. Não é global verde,
+não há JSON v13 e a canônica continua **v12: 87,17% linhas/75,75% branches**.
+Fontes v13 conferidas inalteradas; PIDs 867820/867826 encerrados. Causa: wrapper
+colocou `coverage.data` fora do TMPDIR próprio e o guard recusou corretamente.
+Runner de recortes novo mantém datafile sob TMPDIR; regressão de topologia mais
+SQLite/VAPID: **10 passed/9,17s, exit=0**, JSON/JUnit gravados normalmente em
+`/tmp/opencode/audit-topology-20261112-001/`. Não modificar o guard para passar.
+Próximo lote: contratos de Web Push/caixa; rascunho externo ainda não integrado.
+Sem pytest ativo neste checkpoint, sem Git, agentes ou operações reais. Ver
+retomada/auditoria. Os estados de v13 em andamento abaixo são históricos.
+
+## RETOMADA ATUAL — global v13 em andamento (2026-11-12)
+
+**956 testes coletados**, única global; wrapper PID inicial **867820**, pytest
+**867826**. Ler primeiro `docs/RETOMADA_2026-11-12.md`. Log e metadados:
+`/tmp/opencode/audit-v13-20261112-001/{pytest.log,run.json}`; marcador final
+`pytest.exit` no mesmo diretório. Basetemp novo/ausente confirmado:
+`/tmp/opencode/pytest-full-synthetic-v13-20261112-001`. Finais esperados em docs:
+`coverage_full_2026-11-12_v13.json` e `pytest_full_2026-11-12_v13.xml`.
+**Resultado pendente, fontes congeladas; não iniciar outra global.** Conferir
+saída/JUnit/JSON e `source-verification.json` antes de atualizar a canônica,
+ainda v12: **87,17% linhas / 75,75% branches**. Guard SQLite e pinagem VAPID
+mantidos; ressalvas antigas preservadas. Sem subagentes, Git, produção ou
+configuração IA. A pausa e os estados de execução abaixo são históricos.
+
+## RETOMADA PRIORITÁRIA — sessão pausada pelo usuário em 2026-11-11
+
+Ao receber apenas **“continue”**, ler **`docs/RETOMADA_2026-11-12.md`** e retomar
+a auditoria da aplicação para 100%, sem pedir novamente o contexto. **Não há
+pytest/global ativo, nem v13 iniciada.** Último lote pós-v12: **70 testes novos,
+97 combinados aprovados/233,79s**; solicitações, API v1 portal e vínculo de anexos
+mediram 100% de linhas/branches no recorte. Corrigidos JSON não objeto causando
+500 e acesso legado indevido por homônimos. **Ressalva nova de isolamento VAPID**:
+origem padrão só inspecionada em código, não aberta; `conftest.py` agora fixa
+chaves/caminho sintéticos antes da coleta e por teste. Falta global sob essa
+proteção. Não certificar inputs VAPID das rodadas antigas, nem abrir/limpar origem.
+Canônica continua **v12: 87,17% linhas/75,75% branches**, não 100% global.
+Ruff dos alterados/compileall OK; Ruff global 770 antigos, nenhum novo.
+Próximo gate amanhã: global posterior ao lote (956 esperados, confirmar coleta),
+artefatos/basetemp novos, fontes congeladas na medição. **Sem mais testes hoje.**
+Não retomar IA/Git/produção; preservar também a ressalva SQLite histórica.
+Os estados de execução abaixo são históricos.
+
+**Global v12 concluída (estado atual): 886 passed, zero falhas/erros/skips,
+2405,76s (40:05).** JUnit e marcador `.exit=0` conferidos; não há pytest ativo.
+Cobertura canônica v12: **87,17% linhas (23.434/26.882), 75,75% branches
+(5.910/7.802)**; faltam **3.448 linhas/1.892 branches**. Seis módulos críticos
+100% na global, incluindo migração de fotos; não o sistema inteiro. Mantidas
+555 exclusões anteriores, sem novas exclusões. Próximo lote: solicitações do
+portal e maiores lacunas do v12; ver início da auditoria. Basetemp novo/ausente,
+guard SQLite e ressalva de inputs antigos obrigatórios. IA/Git/produção intocados.
+Estados de execução abaixo são históricos, não impedem os próximos recortes.
+
+**Global v12 em andamento (checkpoint atual): 886 coletados**, pytest PID inicial
+**3546537** (wrapper 3546536). Log
+`/tmp/opencode/audit-post-v11-v12-2026-11-11.log`; basetemp novo confirmado
+`/tmp/opencode/pytest-full-synthetic-v12-20261111`; JSON/JUnit finais v12 em
+`docs/`. Guard/defaults sintéticos preservados; fontes congeladas. Não iniciar
+outra global nem editar aplicação/testes medidos. Conferir processo, progresso,
+resumo/JUnit e marcador `.exit` do mesmo prefixo antes de atualizar a cobertura
+canônica (ainda v11). Não declarar 100% global. Sem Git, produção ou configuração
+de IA. Evidências do lote e limites no início da auditoria.
+
+**Lote pós-v11 validado em recortes:** 98 testes novos de migração de fotos,
+contexto do portal e fronteiras/delegação do cadastro. **119 passed/150,49s** no
+combinado; contexto final com três cenários adicionais: **34 passed/30,90s**.
+Fotos **477/477 linhas, 186/186 branches** e construtor do contexto **178/178,
+52/52** no recorte, não no sistema inteiro. Dois bugs reproduzidos/corrigidos:
+delta visual de R$0,01 e cadastro aceitando números não finitos. Ruff global
+mantém 770 diagnósticos antigos, nenhum novo; novos testes/compileall OK.
+Nova global ainda pendente neste checkpoint (886 esperados); canônica continua
+v11. Ver início da auditoria para evidências/limites e próximo gate. Manter guard,
+basetemp novo/ausente e ressalva dos inputs antigos. Sem Git, produção ou IA.
+
+**Global v11 concluída (estado atual): 788 passed, 0 failed/errors/skipped,
+1610,34s; 86,20% linhas (23.169/26.879) e 73,73% branches (5.751/7.800).**
+Guard SQLite otimizado e defaults legados sintéticos ativos; artefatos v11 JSON/
+JUnit em `docs/`, `docs/coverage.json` atualizado. Não há global em andamento;
+PIDs e status abaixo são históricos. Faltam **3.710 linhas / 2.049 branches**,
+portanto não há 100% global nem auditoria encerrada. Próximos gaps e 30 maiores
+durações no início de `docs/AUDITORIA_TESTES_2026-11-11.md`. Manter proteção,
+basetemp novo/ausente em cada execução e ressalva de isolamento das rodadas
+antigas. Não inspecionar/limpar origem ou artefatos potencialmente mistos sem
+autorização. IA/configurações pausadas; sem Git ou ações operacionais.
+
+**Global v11 em andamento (mais recente):** **788 coletados**, PID inicial
+**3252209**, log `/tmp/opencode/audit-isolated-v11-2026-11-11.log`, basetemp novo
+`/tmp/opencode/pytest-full-synthetic-v11-20261111`, JSON/JUnit v11 em `docs/` ao
+final. Guard otimizado e fixture de módulo corrigida; combinado **30 passed**.
+Confirmar identidade/progresso/resultado, sem outra global ou edição das fontes.
+Preservar guard e ressalva de isolamento das rodadas antigas; não abrir/limpar
+origem/artefatos antigos potencialmente mistos. IA/configurações pausadas.
+
+**Atualização do guard (prioritária):** v10 foi interrompida após gargalo de CPU
+na busca linear de raízes do guard; é **parcial**, não global aprovada. Snapshot
+analítico de módulo também foi recusado por falta de registro: fixture corrigida
+para registrar só sua pasta nova. Guard agora usa sets dos ancestrais com decisões
+equivalentes, mantendo resolução de symlink/URI e recusas pré-abertura. Regressões
+de segurança/equivalência e combinado: **30 passed, 39,03s**; Ruff/compileall OK.
+PID 3160594 foi conferido e encerrado somente como pytest (SIGINT sem efeito,
+depois SIGTERM); não está mais em execução. Ver início da auditoria antes de agir.
+Preservar a proteção; não usar os resultados v9 como certificado de isolamento,
+nem acessar/limpar origem ou artefatos antigos sem autorização. IA pausada.
+
+**Validação do isolamento reforçado em andamento:** uma global de **786 testes**,
+PID inicial **3160594**, log `/tmp/opencode/audit-isolated-v10-2026-11-11.log`,
+basetemp novo `/tmp/opencode/pytest-full-synthetic-v10-20261111`; JSON/JUnit v10
+em `docs/` ao fim. Guard SQLite pré-abertura está ativo; defaults de migração
+legada usam fixtures. Confirmar identidade/progresso/resultado antes de agir;
+não iniciar outra global nem editar fontes medidas. Não enfraquecer o guard.
+V9 abaixo foi 781/781, mas tem ressalva retrospectiva de isolamento. Não ler nem
+limpar origem/artefatos antigos potencialmente mistos sem autorização. IA pausada.
+
+**Isolamento pós-v9 (prioritário):** v9 terminou **781/781 aprovados, 1634,90s,
+86,06% linhas / 73,53% branches**, mas foi identificado default perigoso em
+testes legados: `migrate_legacy_tablet_db()` podia consultar o arquivo padrão em
+`dados/`. Conteúdo desse arquivo não foi inspecionado; não certificar que as
+rodadas antigas foram integralmente sintéticas. Nenhum sinal foi enviado: a v9
+já havia encerrado quando a conferência preventiva do PID foi feita.
+`conftest.py` agora neutraliza override tablet herdado, fixa origem/backup legados
+em temporários e instala bloqueio de SQLite fora das áreas pertencentes à suíte.
+Regressões do bloqueio e migração sintética: 5 aprovadas; combinado: **17 passed**.
+Ver início de `docs/AUDITORIA_TESTES_2026-11-11.md`. Não ler/limpar origem ou
+artefatos antigos potencialmente mistos sem autorização. Novas globais precisam
+usar basetemp novo e validar o isolamento reforçado. IA permanece pausada.
+
+**Pós-v8 (prioritário):** três falhas confirmadas/corrigidas em aplicação:
+cache de feriados cruzava bases; portal usava `sqlite3.Row.get` e mantinha alerta
+de feriado falso; GPS histórico válido era recusado após cifrar auditoria em
+schema15. Regressões e negativos com AES-GCM real: **58 passed, 116,02s**.
+Offline atualizado mantém **518/518 linhas, 200/200 branches** no recorte.
+**Uma global de 781 testes está em andamento**, PID inicial **2994769**, log
+`/tmp/opencode/audit-bugs-pos-v8-2026-11-11.log`, JSON/JUnit finais v9 em `docs/`.
+Confirmar identidade e resultado, não iniciar outra global nem editar fontes
+durante a medição. O baseline verde v8 abaixo precede estas mudanças.
+Ruff global atual: 770 diagnósticos antigos, nenhum novo; testes/modelo alterado
+e compilação aprovados. IA continua pausada; sem Git, produção ou 100% global.
+
+**Global v8 encerrada e verde:** **778 passed, 0 failed/errors/skipped,
+1812,20s; 86,00% linhas (23.110/26.872) / 73,42% branches (5.725/7.798)**.
+Artefatos duráveis `docs/coverage_full_2026-11-11_v8.json` e
+`docs/pytest_full_2026-11-11_v8.xml`; `docs/coverage.json` atualizado dessa
+execução. Portal de contexto, offline, reconhecimento facial, ponto service e
+auth mediram 100% de linhas/branches na global; **não o sistema todo**. Ruff
+dos alterados e compilação aprovados; Ruff global tem 771 diagnósticos. Ver
+início de `docs/AUDITORIA_TESTES_2026-11-11.md` para hipóteses e maiores lacunas.
+Configuração de IA continua pausada. Status de processos abaixo são históricos.
+
+**Lote funcional mais recente:** portal de contexto medido em **100% de linhas/
+branches (98/98; 32/32)** com 25 testes; validação facial offline em **100%
+(514/514; 198/198)** no combinado de 30 testes, todos aprovados. Ruff dos
+alterados e compilação aprovados; Ruff global ainda tem 771 diagnósticos.
+**Única execução global de 778 testes em andamento**, PID inicial **2816227**,
+log `/tmp/opencode/audit-app-pos701-2026-11-11.log`, JSON final esperado
+`docs/coverage_full_2026-11-11_v8.json`, JUnit
+`docs/pytest_full_2026-11-11_v8.xml`. Confirmar identidade e resultado antes
+de agir; não iniciar outra global nem alterar as fontes medidas. Configuração
+de agentes/skills continua pausada. Ver relatório de auditoria para evidências.
+
+**Estado posterior aos 701 (prioritário):** ver início de
+`docs/AUDITORIA_TESTES_2026-11-11.md`. **701 encerrados: 700 passed, 1 failed,
+0 errors/skipped, 1558,05s, 84,68% linhas / 70,93% branches.** A falha de
+varredura que renomeava o próprio admin sintético foi reproduzida e corrigida
+no cenário; recorte com a view afetada: **4 passed**. Fachada forecast tinha
+`PY` solto/NameError: corrigido e testado. Novos testes de atomicidade/escopo de
+ponto aprovados. Falta nova validação global após esses ajustes. **O usuário
+encerrou por enquanto configuração de agentes/skills/pilotos/preflights:
+retomar somente auditoria da aplicação com configuração atual. Sem Git,
+produção ou alegação de suíte global verde/100%.** O texto abaixo é histórico.
+
+**Retomada da auditoria de testes (2026-11-11):** ver `docs/AUDITORIA_TESTES_2026-11-11.md`. A suíte de **640 terminou: 639 passed, 1 failed, 0 errors/skipped, 1532,77s**, **84,17% de linhas / 70,02% de branches** (`docs/coverage_full_2026-11-11_v6.json`). As falhas analíticas anteriores desapareceram após correção de contexto/conexão herdados. A falha restante de caminho fixo foi reproduzida e corrigida no cenário; recorte combinado: **17 passed**. Novos recortes mediram **100% de linhas/branches em `reconhecimento_facial_service.py` e `ponto_service.py`**, não no sistema inteiro. Varredura de views otimizada com sessão real reutilizável por teste: **110,22s → 67,41s**, sem retirar chamadas/guards. **Execução global de 701 testes em andamento, PID inicial 2539533, artefatos `/tmp/opencode/audit-final-etapa-2026-11-11.*`; confirmar identidade/progresso antes de agir. Não alegar suíte global verde nem 100%.** Ruff dos testes alterados e compilação aprovados; Ruff global tem 774 diagnósticos documentados. A solicitação atual autoriza testes sintéticos, não operações em produção.
+
+Status: T1 implementado. T2 implementado e testado. T3–T7 implementados/inspecionados/testados (concluído). Achados R-01 a R-06 do RELATORIO_SEGURANCA_INTERNET_2026-11-10.md corrigidos e testados (docs/DIAGNOSTICO_RELATORIO_SEGURANCA_2026-11-10.md). **Cobertura completa v3: 83,63% (22.475/26.873; 4.398 faltando). Última suíte teve 625 passed, 5 failed, 27min; após correções os módulos voltaram a 16 passed isolados, sem nova rodada completa.** **VER docs/HANDOFF_SESSAO_2026-11-11.md — continuidade desta sessão e plano para 100%.** Alteração de comportamento: guards de robustez (migração no worker de jobs; parada dos serviços em background ao trocar o banco; retry de migração sob lock) e correções de segurança R-01..R-06.
+
+**Na próxima sessão: leia primeiro este arquivo, depois `docs/HANDOFF_SESSAO_2026-11-11.md`.** O handoff registra testes criados isoladamente após a última execução completa (demo/tablet/analytics/config/kiosk/facial); nenhum percentual global novo deve ser alegado sem uma nova suíte completa.
+
+## Objetivo
+
+Reduzir risco de regressão, melhorar manutenibilidade e padronizar validação do sistema principal Python/Flask/SQLite, sem alterar a base operacional nem remover funcionalidades existentes.
+
+## Escopo
+
+- Backend Python: `app.py`, `nucleo/`, `modelos/`, `servicos/`, `rotas/`.
+- Frontend: `templates/`, `static/`.
+- Dados: SQLite, migrações, backup/restore.
+- Operação: Docker, scripts, deploy, documentação.
+- Android/TWA: analisado como integração, mas alterações somente mediante escopo específico.
+
+## Prioridades
+
+1. Baseline de validação e testes críticos.
+2. Segurança e isolamento.
+3. Banco de dados e migrações.
+4. Refatoração de `app.py` e serviços grandes.
+5. Frontend, acessibilidade e UX.
+6. Documentação e coerência operacional.
+
+## Tarefas
+
+### T1 — Baseline de validação
+
+- Documentar comandos oficiais de validação em `AGENTS.md`.
+- Manter `pytest` como teste automatizado.
+- Adicionar verificação estática quando a ferramenta estiver disponível.
+- Critério de aceite: comandos documentados e reproduzíveis.
+
+### T2 — Testes críticos
+
+- Testar boot de `create_app`.
+- Testar rotas públicas de saúde.
+- Testar autenticação, permissões e isolamento do portal.
+- Testar fluxo de ponto e recibo oficial.
+- Testar migrações SQLite em banco temporário.
+- Critério de aceite: testes adicionados e, quando autorizado, executados com resultado registrado.
+
+### T3 — Segurança
+
+- Auditar CSRF, rate limiting, sessões, cookies e cabeçalhos.
+- Auditar segredos, upload, criptografia facial e isolamento por tenant.
+- Auditar SQL dinâmico e validar identificadores.
+- Critério de aceite: achados priorizados e correções aplicadas uma tarefa por vez.
+
+### T4 — Banco de dados
+
+- Auditar schema, índices, WAL, transações e concorrência.
+- Testar backup e restore em ambiente controlado.
+- Revisar migrações idempotentes.
+- Critério de aceite: relatório de riscos e plano de correção.
+
+### T5 — Refatoração backend
+
+- Separar `app.py` em módulos de configuração, segurança, middleware e serviços em background.
+- Reduzir acoplamento entre `rotas/`, `modelos/` e `servicos/`.
+- Preservar comportamento existente.
+- Critério de aceite: testes existentes/passíveis de execução sem regressão.
+
+### T6 — Frontend
+
+- Modularizar JavaScript e CSS.
+- Auditar acessibilidade, responsividade e fluxos críticos.
+- Melhorar feedback de erro e estados de carregamento.
+- Critério de aceite: checklist de UX/a11y atendido.
+
+### T7 — Documentação
+
+- Alinhar README, docs e AGENTS com o código.
+- Diferenciar planejado, implementado, inspecionado e testado.
+- Atualizar guia de deploy quando houver mudança operacional.
+- Critério de aceite: documentação coerente com o código.
+
+## Regras de execução
+
+- Trabalhar em uma tarefa por vez.
+- Não executar testes sem autorização explícita.
+- Não alterar dados reais, segredos, ACLs ou infraestrutura sem etapa separada.
+- Registrar evidências em arquivo e linha quando aplicável.
+
+## Comandos de validação (baseline T1)
+
+Comandos oficiais e reproduzíveis (executar a partir da raiz do projeto):
+
+- Testes automatizados (pytest); `FOLHA_PONTO_DISABLE_REDIS=1` evita ruído e dependência de Redis nos testes locais:
+  - `FOLHA_PONTO_DISABLE_REDIS=1 .venv/bin/python -m pytest -q`
+- Verificação estática (ruff) no escopo do sistema principal:
+  - `.venv/bin/ruff check app.py nucleo modelos servicos rotas tests`
+- Compilação sintática (py_compile/compileall) do escopo principal:
+  - `.venv/bin/python -m compileall -q app.py nucleo modelos servicos rotas tests`
+- Auditoria de dependências (quando disponível):
+  - `.venv/bin/pip check`
+
+Observações:
+- Não executar testes sem autorização explícita (ver Regras de execução).
+- Escopo de verificação estática exclui `.venv/`, `tools/`, `android/`, `dist/`, `dados/` e artefatos gerados.
+- Configuração do ruff está em `pyproject.toml` (`[tool.ruff]`).
+
+## Início
+
+T1 e T2 são as primeiras tarefas recomendadas. A primeira implementação de baixo risco é a ampliação de testes públicos e de boot, sem execução automática até autorização.
+
+## Plano de melhorias
+
+- Plano persistente: `docs/PLANO_MELHORIAS.md`.
+- Trabalhe uma tarefa por vez e mantenha o status diferenciando planejado, implementado, inspecionado e testado.
+- Início recomendado: T1 (baseline de validação) e T2 (testes críticos).

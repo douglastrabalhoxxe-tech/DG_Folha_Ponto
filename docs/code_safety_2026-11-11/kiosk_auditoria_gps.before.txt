@@ -1,0 +1,22 @@
+Trechos originais de servicos/kiosk_offline_facial_service.py.
+SHA-256 antes da alteração: 3222d36ef53253ad2b628e76def38657bc7f3328fcb6b3c2983318defefa77b1
+Backup circunscrito aos trechos alterados, não cópia integral do arquivo.
+
+        gps_redefinition_rows = conn.execute(
+            """
+            SELECT detalhes_json, criado_em
+            FROM tablet_auditoria
+            WHERE entidade='dispositivo' AND entidade_id=?
+              AND acao='configurar_gps'
+            ORDER BY id DESC
+            LIMIT 20
+            """,
+            (str(dispositivo["id"]),),
+        ).fetchall()
+
+        if str(provision.get("status") or "") == "revogado":
+            for audit_row in gps_redefinition_rows:
+                try:
+                    details = json.loads(str(audit_row["detalhes_json"] or "{}"))
+                except (TypeError, ValueError, json.JSONDecodeError):
+                    continue

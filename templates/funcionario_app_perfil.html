@@ -1,0 +1,362 @@
+{% extends "funcionario_app_base.html" %}
+{% block app_title %}Meu Perfil{% endblock %}
+
+{% block app_head_extra %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/funcionario_app_perfil.css') }}?v={{ static_asset_version('css/pages/funcionario_app_perfil.css') }}">
+{% endblock %}
+
+{% block app_content %}
+<div class="fa-main fa-profile-main">
+    <section class="fa-card fa-privacy-card">
+        <div class="fa-card-body">
+            <div>
+                <strong><i class="bi bi-shield-lock me-1" aria-hidden="true"></i>Modo privacidade</strong>
+                <div class="text-muted small">
+                    {% if privacy_unlocked %}Dados sensíveis visíveis por até 5 minutos.{% else %}CPF, PIX e valores estão protegidos.{% endif %}
+                </div>
+            </div>
+            <button type="button" class="btn btn-sm {% if privacy_unlocked %}btn-outline-secondary{% else %}btn-primary{% endif %}" id="portal-privacy-toggle" data-unlocked="{{ '1' if privacy_unlocked else '0' }}">
+                <i class="bi bi-{% if privacy_unlocked %}eye-slash{% else %}eye{% endif %} me-1" aria-hidden="true"></i>
+                {% if privacy_unlocked %}Ocultar{% else %}Mostrar dados{% endif %}
+            </button>
+        </div>
+        <form class="fa-privacy-auth" id="portal-privacy-auth" hidden novalidate>
+            <input type="text" name="username" value="{{ session.get('username', '') }}" autocomplete="username" class="visually-hidden" tabindex="-1" aria-hidden="true" readonly>
+            <label for="portal-privacy-password">Confirme sua senha</label>
+            <div class="input-group">
+                <input type="password" class="form-control" id="portal-privacy-password" name="senha" autocomplete="current-password" required>
+                <button type="submit" class="btn btn-primary" id="portal-privacy-confirm">Liberar</button>
+            </div>
+            <div class="small mt-2" id="portal-privacy-message" role="status" aria-live="polite"></div>
+        </form>
+    </section>
+
+    <section class="fa-card">
+        <div class="fa-card-header">
+            <span class="fa-profile-section-title"><i class="bi bi-person-circle"></i>Dados Pessoais</span>
+        </div>
+        <div class="fa-card-body fa-profile-identity">
+            <div class="fa-profile-name">{{ func.nome }}</div>
+            <div class="fa-profile-line"><span>Cargo:</span> <strong>{{ func.cargo or '-' }}</strong></div>
+            <div class="fa-profile-line"><span>CPF:</span> {% if privacy_unlocked %}{{ func.cpf or '-' }}{% else %}<strong aria-label="CPF protegido">•••.•••.•••-••</strong>{% endif %}</div>
+            {% if func.cnpj_terceirizado %}
+            <div class="fa-profile-line"><span>CNPJ:</span> {% if privacy_unlocked %}{{ func.cnpj_terceirizado }}{% else %}<strong aria-label="CNPJ protegido">••.•••.•••/••••-••</strong>{% endif %}</div>
+            {% endif %}
+            {% if func.pix %}
+            <div class="fa-profile-line"><span>PIX:</span> {% if privacy_unlocked %}{{ func.pix }}{% else %}<strong aria-label="PIX protegido">••••••••</strong>{% endif %}</div>
+            {% endif %}
+            <div class="fa-profile-line"><span>Admissão:</span> {{ func.data_admissao or '-' }}</div>
+            <div class="fa-profile-line">
+                <span>Status:</span>
+                <span class="badge {% if func.status == 'Ativo' %}text-bg-success{% else %}text-bg-secondary{% endif %}">{{ func.status }}</span>
+            </div>
+            <hr class="my-2 app-border-color">
+            <div class="fa-profile-line">
+                <span>Tipo de Pagamento:</span>
+                <strong>{{ 'Mensal' if func.tipo_pagamento == 'mensal' else 'Por Hora' }}</strong>
+            </div>
+            {% if func.tipo_pagamento == 'mensal' %}
+            <div class="fa-profile-line"><span>Salário:</span> <strong class="fa-profile-money">{% if privacy_unlocked %}R$ {{ "%.2f"|format(func.salario_mensal or 0) }}{% else %}R$ ••••{% endif %}</strong></div>
+            <div class="fa-profile-line"><span>Carga Horária:</span> {{ func.carga_horaria or 8 }}h/dia ({{ func.carga_horaria_mensal or 220 }}h/mês)</div>
+            {% else %}
+            <div class="fa-profile-line"><span>Valor/Hora:</span> <strong class="fa-profile-money">{% if privacy_unlocked %}R$ {{ "%.2f"|format(func.valor_hora or 0) }}{% else %}R$ ••••{% endif %}</strong></div>
+            {% endif %}
+        </div>
+    </section>
+
+    {% if mostrar_valor_mes_portal and salario_comparativo %}
+    <section class="fa-card">
+        <div class="fa-card-header">
+            <span class="fa-profile-section-title"><i class="bi bi-cash-stack"></i>Salário bruto vs. mês passado</span>
+        </div>
+        <div class="fa-card-body">
+            <div class="text-muted small mb-1">Bruto estimado · antes de vales e ajustes</div>
+            <div class="h5 mb-1">{{ salario_comparativo.mes_atual_nome }}/{{ salario_comparativo.ano_atual }}</div>
+            <div class="fa-profile-projection-value">{% if privacy_unlocked %}{{ salario_comparativo.valor_atual_formatado }}{% else %}R$ ••••{% endif %}</div>
+            <div class="mt-2">
+                <span class="badge text-bg-{{ salario_comparativo.tone }}">{{ salario_comparativo.frase }}</span>
+            </div>
+            <p class="text-muted small mt-2 mb-0">{{ salario_comparativo.texto_simples }}</p>
+            <div class="fa-profile-kpi-grid">
+                <div class="fa-profile-kpi">
+                    <span>Mês atual</span>
+                    <strong>{% if privacy_unlocked %}{{ salario_comparativo.valor_atual_formatado }}{% else %}R$ ••••{% endif %}</strong>
+                </div>
+                <div class="fa-profile-kpi">
+                    <span>{{ salario_comparativo.mes_anterior_nome }}/{{ salario_comparativo.ano_anterior }}</span>
+                    <strong>{% if privacy_unlocked %}{{ salario_comparativo.valor_anterior_formatado }}{% else %}R$ ••••{% endif %}</strong>
+                </div>
+                <div class="fa-profile-kpi">
+                    <span>Diferença</span>
+                    <strong>
+                        {% if salario_comparativo.direcao == 'igual' %}
+                        igual
+                        {% elif salario_comparativo.direcao == 'sem_base' %}
+                        —
+                        {% else %}
+                        {{ salario_comparativo.delta_sinal }}{{ salario_comparativo.delta_formatado }}
+                        {% endif %}
+                    </strong>
+                </div>
+                <div class="fa-profile-kpi">
+                    <span>Variação</span>
+                    <strong>{{ salario_comparativo.percentual_formatado }}</strong>
+                </div>
+            </div>
+        </div>
+    </section>
+    {% endif %}
+
+    {% if projecao_pagamento %}
+    <section class="fa-card">
+        <div class="fa-card-header">
+            <span class="fa-profile-section-title"><i class="bi bi-graph-up-arrow"></i>Projeção de Pagamento</span>
+        </div>
+        <div class="fa-card-body">
+            <div class="text-muted small mb-1">Próximo período estimado</div>
+            <div class="h5 mb-1">{{ projecao_pagamento.periodo_projetado_label }}</div>
+            <div class="fa-profile-projection-value">{% if privacy_unlocked %}R$ {{ "%.2f"|format(projecao_pagamento.valor_liquido_projetado) }}{% else %}R$ ••••{% endif %}</div>
+            <div class="text-muted small mt-2">
+                Estimativa somente leitura com base em {{ projecao_pagamento.meses_utilizados }} mês(es) anteriores.
+            </div>
+            {% set is_clt_mensal = (func.tipo_pagamento or '') == 'mensal' %}
+            <div class="fa-profile-kpi-grid">
+                <div class="fa-profile-kpi">
+                    <span>Bruto projetado</span>
+                    <strong>{% if privacy_unlocked %}R$ {{ "%.2f"|format(projecao_pagamento.valor_bruto_projetado) }}{% else %}R$ ••••{% endif %}</strong>
+                </div>
+                <div class="fa-profile-kpi">
+                    <span>Vales projetados</span>
+                    <strong>{% if privacy_unlocked %}R$ {{ "%.2f"|format(projecao_pagamento.vales_projetados) }}{% else %}R$ ••••{% endif %}</strong>
+                </div>
+                <div class="fa-profile-kpi">
+                    <span>Horas projetadas</span>
+                    <strong>{{ "%.2f"|format(projecao_pagamento.horas_projetadas) }}h</strong>
+                </div>
+                {% if is_clt_mensal %}
+                <div class="fa-profile-kpi">
+                    <span>Extras projetadas</span>
+                    <strong>{{ "%.2f"|format(projecao_pagamento.extras_50_projetadas + projecao_pagamento.extras_100_projetadas) }}h</strong>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </section>
+    {% endif %}
+
+    {% set is_clt_mensal = (func.tipo_pagamento or '') == 'mensal' %}
+    <section class="fa-card">
+        <div class="fa-card-header">
+            <span class="fa-profile-section-title"><i class="bi bi-clock-history"></i>Histórico {{ ano_atual }}</span>
+        </div>
+        <div class="fa-card-body p-0">
+            {% if historico %}
+            <div class="fa-profile-table-wrap{% if not is_clt_mensal %} fa-profile-table-wrap--compact{% endif %}">
+                <table class="fa-profile-table{% if not is_clt_mensal %} fa-profile-table--compact fa-profile-table--3col{% endif %}">
+                    <thead>
+                        <tr>
+                            <th>Mês</th>
+                            <th class="text-end">Horas</th>
+                            {% if is_clt_mensal %}
+                            <th class="text-end">Ext 50%</th>
+                            <th class="text-end">Ext 100%</th>
+                            <th class="text-end">Faltas</th>
+                            <th class="text-end">Valor bruto</th>
+                            {% else %}
+                            <th class="text-end">Valor</th>
+                            {% endif %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for h in historico %}
+                        <tr>
+                            <td data-label="Mês">{{ h.mes_nome }}/{{ h.ano }}</td>
+                            <td data-label="Horas" class="text-end font-monospace">{{ h.horas | horas_hm }}</td>
+                            {% if is_clt_mensal %}
+                            <td data-label="Extras 50%" class="text-end font-monospace">{{ h.extras_50 | horas_hm }}</td>
+                            <td data-label="Extras 100%" class="text-end font-monospace">{{ h.extras_100 | horas_hm }}</td>
+                            <td data-label="Faltas" class="text-end font-monospace">{{ h.faltas | horas_hm }}</td>
+                            {% endif %}
+                            <td data-label="{% if is_clt_mensal %}Valor bruto{% else %}Valor{% endif %}" class="text-end font-monospace">{% if privacy_unlocked %}{{ h.valor_bruto_formatado }}{% else %}R$ ••••{% endif %}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% if not is_clt_mensal %}
+            <div class="px-3 pb-3 text-muted small">
+                PJ/Horista: o histórico mostra apenas horas trabalhadas e valor. Não há hora extra nem falta CLT.
+            </div>
+            {% endif %}
+            {% else %}
+            <div class="p-3 text-center text-muted">Nenhum histórico disponível.</div>
+            {% endif %}
+        </div>
+    </section>
+
+    <section class="fa-card">
+        <div class="fa-card-header">
+            <span class="fa-profile-section-title"><i class="bi bi-cash-stack"></i>Vales por Mês {{ ano_atual }}</span>
+        </div>
+        <div class="fa-card-body p-0">
+            <div class="fa-profile-table-wrap{% if not is_clt_mensal %} fa-profile-table-wrap--compact{% endif %}">
+                {% if is_clt_mensal %}
+                <table class="fa-profile-table content-min-w-360">
+                {% else %}
+                <table class="fa-profile-table fa-profile-table--compact fa-profile-table--2col">
+                {% endif %}
+                    <thead>
+                        <tr>
+                            <th>Mês</th>
+                            <th class="text-end">{% if is_clt_mensal %}Total em vales{% else %}Total{% endif %}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for v in vales_por_mes %}
+                        <tr>
+                            <td data-label="Mês">{{ v.mes_nome }}/{{ v.ano }}</td>
+                            <td data-label="Total" class="text-end font-monospace {% if v.total > 0 %}fa-profile-vale-item-value{% endif %}">{% if privacy_unlocked %}{{ v.total_formatado }}{% else %}R$ ••••{% endif %}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="px-3 pb-3">
+                <div class="fa-profile-vale-history">
+                    {% for item in detalhes_cards.vales.itens[:4] %}
+                    <article class="fa-profile-vale-item">
+                        <div>
+                            <div class="fa-profile-vale-item-title">{{ item.titulo }}</div>
+                            <div class="fa-profile-vale-item-detail">{{ item.detalhe }}</div>
+                        </div>
+                        <div class="fa-profile-vale-item-value">{% if privacy_unlocked %}{{ item.valor }}{% else %}R$ ••••{% endif %}</div>
+                    </article>
+                    {% else %}
+                    <div class="text-muted small pt-3">Nenhum vale encontrado nos últimos 12 meses.</div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <details class="fa-card fa-profile-hub" {% if portal_hub.solicitacoes_abertas %}open{% endif %}>
+        <summary class="fa-card-header">
+            <span><i class="bi bi-inboxes me-1" aria-hidden="true"></i>Documentos e solicitações</span>
+            {% if portal_hub.solicitacoes_abertas %}<span class="badge text-bg-warning">{{ portal_hub.solicitacoes_abertas }} em andamento</span>{% endif %}
+        </summary>
+        <div class="fa-card-body">
+            <div class="fa-profile-hub-actions">
+                <button type="button" class="btn btn-sm btn-outline-primary" data-profile-panel="profile-request-panel">Pedir alteração cadastral</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-profile-panel="profile-documents-panel">Meus documentos</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-profile-panel="profile-timeline-panel">Acompanhamento</button>
+            </div>
+
+            <section id="profile-request-panel" class="fa-profile-hub-panel" hidden aria-labelledby="profile-request-title">
+                <h3 id="profile-request-title">Solicitar alteração cadastral</h3>
+                <p class="text-muted small">O cadastro oficial só muda após conferência do RH.</p>
+                {% if privacy_unlocked and dados_cadastrais %}
+                <dl class="fa-profile-contact-current" aria-label="Dados cadastrais atuais">
+                    <div><dt>Telefone</dt><dd>{{ dados_cadastrais.telefone or 'Não informado' }}</dd></div>
+                    <div><dt>E-mail</dt><dd>{{ dados_cadastrais.email or 'Não informado' }}</dd></div>
+                    <div><dt>Endereço</dt><dd>{{ dados_cadastrais.endereco or 'Não informado' }}</dd></div>
+                    <div><dt>Emergência</dt><dd>{{ dados_cadastrais.contato_emergencia or 'Não informado' }}</dd></div>
+                </dl>
+                {% else %}
+                <p class="text-muted small">Desbloqueie o modo privacidade para conferir os dados atuais.</p>
+                {% endif %}
+                <label for="profile-request-field">Campo</label>
+                <select id="profile-request-field" class="form-select mb-2">
+                    <option value="telefone">Telefone</option>
+                    <option value="email">E-mail</option>
+                    <option value="endereco">Endereço</option>
+                    <option value="pix">PIX</option>
+                    <option value="contato_emergencia">Contato de emergência</option>
+                </select>
+                <label for="profile-request-value">Novo valor</label>
+                <input id="profile-request-value" class="form-control mb-2" maxlength="500">
+                <label for="profile-request-reason">Observação para o RH</label>
+                <textarea id="profile-request-reason" class="form-control mb-2" rows="2" maxlength="1000"></textarea>
+                <button type="button" class="btn btn-primary w-100" id="profile-request-send">Enviar solicitação</button>
+                <div id="profile-request-message" class="small mt-2" role="status" aria-live="polite"></div>
+            </section>
+
+            <section id="profile-documents-panel" class="fa-profile-hub-panel" hidden aria-labelledby="profile-documents-title">
+                <h3 id="profile-documents-title">Central de documentos</h3>
+                {% if relatorios_aceitos %}
+                <h4 class="fa-profile-documents-subtitle">Relatórios com aceite eletrônico</h4>
+                {% for item in relatorios_aceitos %}
+                <a class="fa-profile-document" href="{{ item.url_relatorio }}">
+                    <i class="bi bi-file-earmark-check" aria-hidden="true"></i>
+                    <span>
+                        <strong>Relatório de ponto · {{ item.mes_nome }}/{{ item.ano }}</strong>
+                        <small>{{ item.status_label }}{% if item.assinado_em %} · {{ item.assinado_em[:10] }}{% endif %}</small>
+                    </span>
+                    <i class="bi bi-eye" aria-hidden="true"></i>
+                </a>
+                {% endfor %}
+                {% endif %}
+                {% if portal_hub.documentos %}
+                <h4 class="fa-profile-documents-subtitle">Outros documentos</h4>
+                {% for doc in portal_hub.documentos %}
+                <a class="fa-profile-document" href="{{ doc.url }}">
+                    <i class="bi bi-file-earmark-check" aria-hidden="true"></i>
+                    <span><strong>{{ doc.titulo }}</strong><small>{{ doc.status|replace('_', ' ')|title }} · {{ (doc.data or '')[:10] }}</small></span>
+                    <i class="bi bi-download" aria-hidden="true"></i>
+                </a>
+                {% endfor %}
+                {% endif %}
+                {% if not relatorios_aceitos and not portal_hub.documentos %}
+                <p class="text-muted small mb-0">Nenhum documento disponível ainda.</p>
+                {% endif %}
+            </section>
+
+            <section id="profile-timeline-panel" class="fa-profile-hub-panel" {% if not portal_hub.solicitacoes_abertas %}hidden{% endif %} aria-labelledby="profile-timeline-title">
+                <h3 id="profile-timeline-title">Linha do tempo</h3>
+                {% for item in portal_hub.solicitacoes[:20] %}
+                <article class="fa-profile-request-item">
+                    <div>
+                        <strong>{{ item.titulo }}</strong>
+                        <small>{{ item.protocolo }} · {{ item.aberto_em_local }}</small>
+                    </div>
+                    <span class="badge {% if item.status in ['aprovada','aprovado','aceita'] %}text-bg-success{% elif item.status in ['recusada','recusado'] %}text-bg-danger{% else %}text-bg-warning{% endif %}">{{ item.status|replace('_', ' ') }}</span>
+                    {% if item.decisao %}<p>{{ item.decisao }}</p>{% endif %}
+                    {% if item.comprovante_token %}<a href="{{ url_for('portal_comprovante_publico', token=item.comprovante_token) }}">Baixar comprovante</a>{% endif %}
+                </article>
+                {% else %}
+                <p class="text-muted small mb-0">Nenhuma solicitação registrada.</p>
+                {% endfor %}
+            </section>
+        </div>
+    </details>
+
+    <section class="fa-card">
+        <div class="fa-card-header">Sobre seus dados</div>
+        <div class="fa-card-body text-muted">
+            Ponto, vales e cadastro oficial são protegidos. Você pode solicitar uma alteração acima; o RH confere antes de aplicar.
+        </div>
+    </section>
+
+    <section class="fa-card">
+        <div class="fa-card-header">Conta e preferências</div>
+        <div class="fa-card-body fa-profile-actions">
+            <a class="btn btn-outline-primary w-100 d-inline-flex align-items-center justify-content-center gap-2 action-min-h-48"
+               href="{{ url_for('funcionario_app_preferencias', fid=func.id) }}"
+              >
+                <i class="bi bi-sliders"></i>
+                <span>Preferências e sessões</span>
+            </a>
+            <form method="post" action="{{ url_for('funcionario_app_logout') }}" class="fa-profile-logout-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="fa-profile-logout">
+                <i class="bi bi-box-arrow-right"></i>
+                <span>Sair do Portal</span>
+                </button>
+            </form>
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block app_scripts %}
+<script src="{{ url_for('static', filename='js/pages/funcionario_app_perfil.js') }}?v={{ static_asset_version('js/pages/funcionario_app_perfil.js') }}"></script>
+{% endblock %}

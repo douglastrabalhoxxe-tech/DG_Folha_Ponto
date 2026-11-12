@@ -1,0 +1,126 @@
+{% extends "layout.html" %}
+{% block page_title %}Upload Registro Ponto{% endblock %}
+{% block page_heading %}Upload Registro Ponto{% endblock %}
+
+{% block content_inner %}
+{% set menu_grupo = 'jornada' %}
+{% set menu_ativo = 'importacao' %}
+{% include '_menu_modulos.html' %}
+
+<div class="row g-3">
+    <div class="col-xl-4">
+        <div class="card shadow-sm border-0">
+            <div class="card-header fw-semibold py-2">
+                <i class="bi bi-cloud-upload me-2"></i>Arquivo do relógio
+            </div>
+            <div class="card-body">
+                <form id="upload-form" class="d-grid gap-3">
+                    <div>
+                        <label for="file" class="form-label fw-semibold">Arquivo .txt</label>
+                        <input type="file"
+                               class="form-control"
+                               id="file"
+                               name="file"
+                               accept=".txt,text/plain">
+                    </div>
+                    <button class="btn btn-outline-secondary" type="submit">
+                        <i class="bi bi-eye me-2"></i>Pré-visualizar arquivo
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card shadow-sm border-0 mt-3">
+            <div class="card-header fw-semibold py-2">
+                <i class="bi bi-clipboard-data me-2"></i>Resumo
+            </div>
+            <div class="card-body">
+                <div class="row g-2 text-center">
+                    <div class="col-6">
+                        <div class="p-3 bg-body border rounded">
+                            <div id="stat-registros" class="fs-4 fw-bold">0</div>
+                            <div class="small text-muted">Dias</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-3 bg-body border rounded">
+                            <div id="stat-marcacoes" class="fs-4 fw-bold">0</div>
+                            <div class="small text-muted">Marcações</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-3 bg-body border rounded">
+                            <div id="stat-reconhecidos" class="fs-4 fw-bold text-success">0</div>
+                            <div class="small text-muted">Reconhecidos</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-3 bg-body border rounded">
+                            <div id="stat-pendentes" class="fs-4 fw-bold text-warning">0</div>
+                            <div class="small text-muted">Pendentes</div>
+                        </div>
+                    </div>
+                </div>
+                <div id="import-source" class="small text-muted mt-3 text-break"></div>
+                <div id="import-quality" class="small mt-3 d-none"></div>
+            </div>
+        </div>
+
+        <div class="card shadow-sm border-0 mt-3">
+            <div class="card-header fw-semibold py-2 d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-exclamation-triangle me-2"></i>Conferência</span>
+                <button class="btn btn-sm btn-outline-secondary" type="button" id="btn-refresh-issues" title="Atualizar">
+                    <i class="bi bi-arrow-clockwise"></i>
+                </button>
+            </div>
+            <div class="card-body">
+                <div id="issue-summary" class="small text-muted">Carregando inconsistências...</div>
+                <div id="issue-list" class="small mt-3"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-8">
+        <div class="card shadow-sm border-0">
+            <div class="card-header d-flex align-items-center justify-content-between gap-2 py-2">
+                <span class="fw-semibold">
+                    <i class="bi bi-table me-2"></i>Pré-visualização
+                </span>
+                <div class="d-flex gap-2">
+                    <button id="remove-pending-btn" class="btn btn-outline-danger btn-sm" type="button" disabled>
+                        <i class="bi bi-trash3 me-1"></i>Excluir pendentes/inativos
+                    </button>
+                    <button id="apply-btn" class="btn btn-success btn-sm" type="button" disabled>
+                        <i class="bi bi-check2-circle me-1"></i>Aplicar reconhecidos
+                    </button>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <div id="empty-preview" class="empty-table-message">
+                    Nenhum arquivo carregado.
+                </div>
+                <div id="preview-wrap" class="table-responsive d-none">
+                    <table class="table table-sm table-hover align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th class="table-col-w-115">Status</th>
+                                <th>Funcionário</th>
+                                <th>Relógio</th>
+                                <th class="table-col-w-105">Data</th>
+                                <th>Marcações</th>
+                                <th class="text-end table-col-w-52">Ação</th>
+                            </tr>
+                        </thead>
+                        <tbody id="preview-body"></tbody>
+                    </table>
+                </div>
+                <div id="import-results" class="border-top p-3 d-none"></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block page_scripts %}
+<script src="{{ url_for('static', filename='js/pages/ponto_import.js') }}?v={{ static_asset_version('js/pages/ponto_import.js') }}"></script>
+{% endblock %}

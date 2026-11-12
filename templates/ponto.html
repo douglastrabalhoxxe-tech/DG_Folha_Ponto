@@ -1,0 +1,177 @@
+﻿{% extends "layout.html" %}
+{% block page_title %}Registro de Ponto{% endblock %}
+{% block page_heading %}Registro de Ponto{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/ponto.css') }}?v={{ static_asset_version('css/pages/ponto.css') }}">
+{% endblock %}
+
+{% block content_inner %}
+{% set menu_grupo = 'jornada' %}
+{% set menu_ativo = 'ponto' %}
+{% include '_menu_modulos.html' %}
+
+<div class="ponto-wrap">
+
+    <div class="page-title">Registro de Ponto</div>
+    <div class="page-sub">Controle mensal de entrada e saída</div>
+
+    <!-- ── FILTERS ─────────────────────────────────────────────────── -->
+    <div class="filter-card">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <div class="filter-label">Funcionário</div>
+                <select class="filter-select" id="sel-func">
+                    <option value="">Selecione um funcionário</option>
+                    {% for f in funcionarios %}
+                    <option value="{{ f.id }}" {% if prefill_fid == f.id|string %}selected{% endif %}>{{ f.nome }} - {{ f.cargo }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <div class="filter-label">Mês</div>
+                <select class="filter-select" id="sel-mes">
+                    <option value="1">janeiro</option>
+                    <option value="2">fevereiro</option>
+                    <option value="3">março</option>
+                    <option value="4">abril</option>
+                    <option value="5">maio</option>
+                    <option value="6">junho</option>
+                    <option value="7">julho</option>
+                    <option value="8">agosto</option>
+                    <option value="9">setembro</option>
+                    <option value="10">outubro</option>
+                    <option value="11">novembro</option>
+                    <option value="12">dezembro</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <div class="filter-label">Ano</div>
+                <select class="filter-select" id="sel-ano">
+                    {% for y in range(2020, 2036) %}
+                    <option value="{{ y }}">{{ y }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4">
+                <div class="d-flex gap-2">
+                    <button id="btn-imprimir" class="btn btn-outline-secondary flex-fill">
+                        <i class="bi bi-printer me-1"></i>Imprimir
+                    </button>
+                    <button id="btn-pdf" class="btn btn-outline-secondary flex-fill">
+                        <i class="bi bi-file-earmark-pdf me-1"></i>PDF
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── PRINT HEADER (só aparece na impressão) ───────────────────── -->
+    <div class="print-header" id="print-header">
+        <h2 id="print-titulo">Registro de Ponto</h2>
+        <p id="print-subtitulo"></p>
+    </div>
+
+    <!-- ── EMPLOYEE HEADER ─────────────────────────────────────────── -->
+    <div class="emp-header-card" id="emp-header">
+        <div class="emp-header-name" id="emp-name"></div>
+        <div class="emp-header-sub"  id="emp-sub"></div>
+    </div>
+
+    <!-- ── VISTA MOBILE POR DIA ───────────────────────────────────── -->
+    <div class="ponto-mobile-panel" id="ponto-mobile-panel">
+        <div class="ponto-mobile-list" id="ponto-mobile-list">
+            <div class="app-empty-state empty-state-spacious">
+                <div class="app-empty-title">Selecione um funcionário</div>
+                <div class="app-empty-detail">O calendário do mês aparece aqui no celular.</div>
+            </div>
+        </div>
+        <div class="ponto-mobile-detail" id="ponto-mobile-detail" hidden></div>
+    </div>
+
+    <!-- ── TABLE (desktop / tablet largo) ─────────────────────────── -->
+    <div class="table-card ponto-desktop-table">
+        <div class="table-wrapper">
+            <table class="pt" id="tabela-ponto">
+                <thead>
+                    <tr class="grp-row">
+                        <th class="th-dia" rowspan="2">Dia</th>
+                        <th class="th-status" rowspan="2">Status</th>
+                        <th class="th-turno" colspan="4">1° Turno</th>
+                        <th class="th-turno th-turno-border-left" colspan="4">2° Turno</th>
+                        <th class="th-turno th-turno-border-left" colspan="4">3° Turno</th>
+                        <th class="th-tot"  rowspan="2">Total</th>
+                        <th class="th-ext50"  rowspan="2">Ext 50%</th>
+                        <th class="th-ext100" rowspan="2">Ext 100%</th>
+                        <th class="th-falta"  rowspan="2">Falta</th>
+                        <th class="th-obs" rowspan="2">Justificativa</th>
+                    </tr>
+                    <tr class="sub-row">
+                        <th>F</th><th>Ent.</th><th>Saída</th><th class="sep">Total</th>
+                        <th>F</th><th>Ent.</th><th>Saída</th><th class="sep">Total</th>
+                        <th>F</th><th>Ent.</th><th>Saída</th><th class="sep">Total</th>
+                    </tr>
+                </thead>
+                <tbody id="tbody-ponto">
+                    <tr>
+                        <td colspan="19" class="empty-table-message">
+                            Selecione um funcionário para carregar o registro.
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Total footer -->
+    <div class="total-footer" id="total-footer">
+        <span class="tf-label">Total Horas:</span>
+        <span class="tf-val me-4" id="tf-total">00:00</span>
+        <span class="tf-label text-success" id="tf-extras-label">Extras:</span>
+        <span class="tf-val text-success me-4" id="tf-extras">00:00</span>
+        <span class="tf-label text-danger" id="tf-faltas-label">Faltas:</span>
+        <span class="tf-val text-danger" id="tf-faltas">00:00</span>
+    </div>
+
+</div><!-- /ponto-wrap -->
+
+<div class="ponto-adjustment-overlay" id="ponto-adjustment-overlay" hidden>
+    <section class="ponto-adjustment-dialog" role="dialog" aria-modal="true" aria-labelledby="ponto-adjustment-title">
+        <header>
+            <h3 id="ponto-adjustment-title">Justificar lançamento ou alteração</h3>
+            <p id="ponto-adjustment-context">Informe o motivo do lançamento ou da alteração.</p>
+        </header>
+        <div class="ponto-adjustment-body">
+            <ul class="ponto-adjustment-fields" id="ponto-adjustment-fields"></ul>
+            <label for="ponto-adjustment-reason">Justificativa obrigatória</label>
+            <textarea class="form-control" id="ponto-adjustment-reason" maxlength="1000" placeholder="Ex.: Correção autorizada após conferência do comprovante apresentado pelo funcionário."></textarea>
+            <div class="ponto-adjustment-help">Mínimo de 8 caracteres. Informe o motivo uma única vez aqui; ele ficará registrado no histórico do horário.</div>
+            <div class="ponto-adjustment-error" id="ponto-adjustment-error" aria-live="polite"></div>
+        </div>
+        <div class="ponto-adjustment-actions">
+            <button type="button" class="btn btn-outline-secondary" id="ponto-adjustment-cancel">Cancelar</button>
+            <button type="button" class="btn btn-primary" id="ponto-adjustment-confirm">Registrar alteração</button>
+        </div>
+    </section>
+</div>
+
+<div class="ponto-adjustment-overlay" id="ponto-origin-overlay" hidden>
+    <section class="ponto-adjustment-dialog" role="dialog" aria-modal="true" aria-labelledby="ponto-origin-title">
+        <header>
+            <h3 id="ponto-origin-title">Histórico da marcação</h3>
+            <p id="ponto-origin-context"></p>
+        </header>
+        <div class="ponto-adjustment-body ponto-origin-history" id="ponto-origin-history"></div>
+        <div class="ponto-adjustment-actions">
+            <button type="button" class="btn btn-primary" id="ponto-origin-close">Fechar</button>
+        </div>
+    </section>
+</div>
+
+<div class="save-badge" id="save-badge"></div>
+{% endblock %}
+
+{% block page_scripts %}
+<div hidden id="js-context-ponto-1" data-values="[{{ ((prefill_fid)|tojson)|forceescape }},{{ ((prefill_mes)|tojson)|forceescape }},{{ ((prefill_ano)|tojson)|forceescape }},{{ ((prefill_data)|tojson)|forceescape }}]"></div>
+<script src="{{ url_for('static', filename='js/pages/ponto__context1.js') }}?v={{ static_asset_version('js/pages/ponto__context1.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,143 @@
+{% extends "layout.html" %}
+{% block page_title %}Suporte Interno{% endblock %}
+{% block page_heading %}Suporte Interno{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/suporte.css') }}?v={{ static_asset_version('css/pages/suporte.css') }}">
+{% endblock %}
+
+{% block content_inner %}
+{% set menu_grupo = 'administracao' %}
+{% set menu_ativo = 'suporte' %}
+{% include '_menu_modulos.html' %}
+
+{% set badge = {'ok': 'success', 'warning': 'warning', 'error': 'danger'} %}
+<div class="support-page">
+    <section class="support-band">
+        <div class="d-flex flex-column flex-md-row justify-content-between gap-3 align-items-md-center">
+            <div>
+                <h2 class="support-title">Central de suporte interna</h2>
+                <div class="support-sub">Status {{ diagnostico.status }} em {{ diagnostico.timestamp }}</div>
+            </div>
+            <div class="support-actions">
+                <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('tablet_piloto_admin') }}">
+                    <i class="bi bi-tablet me-1"></i>Ponto facial
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <div class="app-section-switcher" data-section-switcher data-default-section="componentes" data-hash-prefix="suporte-">
+        <nav class="app-section-nav app-section-nav--4" aria-label="Seções do suporte interno">
+            <button type="button" class="app-section-nav-button active" data-section-target="componentes" aria-pressed="true">
+                <i class="bi bi-grid-1x2-fill" aria-hidden="true"></i>
+                <span class="app-section-nav-label">Componentes</span>
+                <span class="app-section-nav-hint">Situação atual dos serviços</span>
+            </button>
+            <button type="button" class="app-section-nav-button" data-section-target="erros" aria-pressed="false">
+                <i class="bi bi-exclamation-octagon-fill" aria-hidden="true"></i>
+                <span class="app-section-nav-label">Erros recentes</span>
+                <span class="app-section-nav-hint">Ocorrências relevantes registradas</span>
+            </button>
+            <button type="button" class="app-section-nav-button" data-section-target="procedimentos" aria-pressed="false">
+                <i class="bi bi-list-ol" aria-hidden="true"></i>
+                <span class="app-section-nav-label">Procedimentos</span>
+                <span class="app-section-nav-hint">Passos operacionais orientados</span>
+            </button>
+            <button type="button" class="app-section-nav-button" data-section-target="desempenho" aria-pressed="false">
+                <i class="bi bi-speedometer" aria-hidden="true"></i>
+                <span class="app-section-nav-label">Desempenho</span>
+                <span class="app-section-nav-hint">Rotas lentas e falhas</span>
+            </button>
+        </nav>
+
+    <div data-section-panel="componentes">
+    <section class="support-grid">
+        {% for item in diagnostico.componentes %}
+        <div class="support-panel">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+                <div>
+                    <div class="support-panel-title">{{ item.titulo }}</div>
+                    <div class="support-meta">{{ item.detalhe }}</div>
+                </div>
+                <span class="badge text-bg-{{ badge.get(item.status, 'secondary') }}">{{ item.status }}</span>
+            </div>
+        </div>
+        {% endfor %}
+    </section>
+    </div>
+
+    <div data-section-panel="erros" hidden>
+    <section class="row g-3">
+        <div class="col-12">
+            <div class="support-panel h-100">
+                <div class="support-panel-title">Ultimos erros relevantes</div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover support-table mb-0">
+                        <thead><tr><th>Quando</th><th>Origem</th><th>Item</th><th>Detalhe</th></tr></thead>
+                        <tbody>
+                            {% for item in diagnostico.ultimos_erros %}
+                            <tr>
+                                <td class="text-nowrap">{{ item.quando or '-' }}</td>
+                                <td>{{ item.origem }}</td>
+                                <td>{{ item.titulo }}</td>
+                                <td>{{ item.detalhe or '-' }}</td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="4" class="text-center text-muted py-3">Nenhum erro recente registrado.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </section>
+    </div>
+
+    <div data-section-panel="procedimentos" hidden>
+    <section class="row g-3">
+        <div class="col-12">
+            <div class="support-panel h-100">
+                <div class="support-panel-title">Procedimentos operacionais</div>
+                {% for proc in diagnostico.procedimentos %}
+                <div class="support-procedure">
+                    <div class="fw-semibold mb-1">{{ proc.titulo }}</div>
+                    <ol class="small text-muted">
+                        {% for passo in proc.passos %}
+                        <li>{{ passo }}</li>
+                        {% endfor %}
+                    </ol>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+    </div>
+
+    <div data-section-panel="desempenho" hidden>
+    <section class="support-panel mt-3">
+        <div class="support-panel-title">Rotas lentas no momento</div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover support-table mb-0">
+                <thead><tr><th>Rota</th><th class="text-end">Amostras</th><th class="text-end">Media</th><th class="text-end">P95</th><th class="text-end">Pico</th><th class="text-end">Erros</th></tr></thead>
+                <tbody>
+                    {% for rota in diagnostico.metricas.rotas_lentas %}
+                    <tr>
+                        <td>{{ rota.route }}</td>
+                        <td class="text-end">{{ rota.count }}</td>
+                        <td class="text-end">{{ rota.avg_ms }}ms</td>
+                        <td class="text-end">{{ rota.p95_ms }}ms</td>
+                        <td class="text-end">{{ rota.max_ms }}ms</td>
+                        <td class="text-end">{{ rota.errors }}</td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="6" class="text-center text-muted py-3">Sem metricas de rota ainda.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,580 @@
+{% extends "layout.html" %}
+{# FORA dos blocks: em Jinja2, {% set %} dentro de block nao vaza para page_scripts #}
+{% set can_manage_vales = has_permission('vales.manage') or (session.get('role')|string|lower == 'admin') %}
+{% set can_manage_funcionarios = has_permission('funcionarios.manage') %}
+{% block page_title %}{% if portal_mode %}Meu Portal{% else %}Perfil do Funcionário{% endif %}{% endblock %}
+{% block page_heading %}{% if portal_mode %}Meu Portal{% else %}Perfil do Funcionário{% endif %}{% endblock %}
+
+{% block content_inner %}
+{% if portal_mode %}
+<section class="portal-consulta mb-4">
+    <div class="portal-consulta-main">
+        <div>
+            <span class="analytics-eyebrow">Consulta rápida</span>
+            <h2>{{ func.nome }}</h2>
+            <p>{{ func.cargo }}{% if func.departamento %} · {{ func.departamento }}{% endif %}</p>
+        </div>
+        <a href="/ponto?fid={{ func.id }}" class="btn btn-primary btn-sm">
+            <i class="bi bi-calendar2-check me-1"></i>Ponto
+        </a>
+    </div>
+    <div class="portal-consulta-grid">
+        <div>
+            <span>Status</span>
+            <strong>{{ func.status }}</strong>
+        </div>
+        <div>
+            <span>Pagamento</span>
+            <strong>{{ 'Mensal' if func.tipo_pagamento == 'mensal' else 'Por Hora' }}</strong>
+        </div>
+        {% if projecao_pagamento %}
+        <div>
+            <span>Próximo líquido</span>
+            <strong>R$ {{ "%.2f"|format(projecao_pagamento.valor_liquido_projetado) }}</strong>
+        </div>
+        <div>
+            <span>Horas previstas</span>
+            <strong>{{ "%.2f"|format(projecao_pagamento.horas_projetadas) }}h</strong>
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endif %}
+<div class="row g-4">
+    <!-- Dados do Funcionário -->
+    <div class="col-md-4 d-flex flex-column gap-3">
+        <div class="card shadow-sm">
+            <div class="card-header fw-semibold d-flex justify-content-between align-items-center py-2">
+                <span><i class="bi bi-person-circle me-2"></i>Dados Pessoais</span>
+                {% if can_manage_funcionarios %}
+                <div>
+                    <button class="btn btn-sm btn-outline-primary py-0 px-2 me-1" data-app-event="click" data-app-action="abrirModalEditPerfil" title="Editar Funcionário">
+                        <i class="bi bi-pencil-fill"></i>
+                    </button>
+                    <button class="btn btn-sm {% if func.status == 'Ativo' %}btn-outline-danger{% else %}btn-outline-success{% endif %} py-0 px-2" data-app-event="click" data-app-action="toggleStatusPerfil" data-app-args='[{{ ((func.id)|tojson)|forceescape }},{{ (func.nome | tojson)|forceescape }},{{ (func.status | tojson)|forceescape }}]' title="{% if func.status == 'Ativo' %}Inativar{% else %}Reativar{% endif %}">
+                        <i class="bi {% if func.status == 'Ativo' %}bi-person-x-fill{% else %}bi-person-check-fill{% endif %}"></i>
+                    </button>
+                </div>
+                {% endif %}
+            </div>
+            <div class="card-body">
+                <h5 class="card-title mb-3">{{ func.nome }}</h5>
+                
+                <div class="mb-2">
+                    <span class="text-muted">Cargo:</span>
+                    <span class="fw-semibold text-body">{{ func.cargo }}</span>
+                </div>
+                
+                {% if func.cpf %}
+                <div class="mb-2">
+                    <span class="text-muted">CPF:</span>
+                    <span class="text-body">{{ func.cpf }}</span>
+                </div>
+                {% endif %}
+                
+                {% if func.cnpj_terceirizado %}
+                <div class="mb-2">
+                    <span class="text-muted">CNPJ:</span>
+                    <span class="text-body">{{ func.cnpj_terceirizado }}</span>
+                </div>
+                {% endif %}
+                
+                {% if func.pix %}
+                <div class="mb-2">
+                    <span class="text-muted">PIX:</span>
+                    <span class="text-primary fw-semibold">{{ func.pix }}</span>
+                </div>
+                {% endif %}
+                
+                {% if func.data_admissao %}
+                <div class="mb-2">
+                    <span class="text-muted">Admissão:</span>
+                    <span class="text-body">{{ func.data_admissao }}</span>
+                </div>
+                {% endif %}
+                
+                <div class="mb-2">
+                    <span class="text-muted">Status:</span>
+                    <span class="badge {% if func.status == 'Ativo' %}bg-success{% else %}bg-secondary{% endif %}">{{ func.status }}</span>
+                </div>
+                
+                <hr class="my-3 app-border-color">
+                
+                <div class="mb-2">
+                    <span class="text-muted">Tipo de Pagamento:</span>
+                    <span class="fw-semibold text-body">{{ 'Mensal' if func.tipo_pagamento == 'mensal' else 'Por Hora' }}</span>
+                </div>
+                
+                {% if func.tipo_pagamento == 'mensal' %}
+                <div class="mb-2">
+                    <span class="text-muted">Salário:</span>
+                    <span class="text-success fw-semibold">R$ {{ "%.2f"|format(func.salario_mensal or 0) }}</span>
+                </div>
+                <div class="mb-2">
+                    <span class="text-muted">Carga Horária:</span>
+                    <span class="text-body">{{ func.carga_horaria or 8 }}h/dia ({{ func.carga_horaria_mensal or 220 }}h/mês)</span>
+                </div>
+                {% else %}
+                <div class="mb-2">
+                    <span class="text-muted">Valor/Hora:</span>
+                    <span class="text-success fw-semibold">R$ {{ "%.2f"|format(func.valor_hora or 0) }}</span>
+                </div>
+                {% endif %}
+                
+                <div class="mt-3">
+                    <a href="/ponto?fid={{ func.id }}" class="btn btn-primary btn-sm w-100">
+                        <i class="bi bi-calendar-check me-1"></i>Ver Registro de Ponto
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        {% if not portal_mode and can_manage_funcionarios and (func.banco_horas_ativo or 0)|int == 1 %}
+        <div class="card shadow-sm">
+            <div class="card-header fw-semibold py-2">
+                <i class="bi bi-hourglass-split me-2"></i>Banco de horas
+            </div>
+            <div class="card-body">
+                <div id="perfil-bh-resumo" class="small text-muted mb-2">Carregando saldo…</div>
+                <div class="row g-2">
+                    <div class="col-6">
+                        <label class="form-label small mb-0">Minutos (+ crédito / − débito)</label>
+                        <input type="number" class="form-control form-control-sm" id="perfil-bh-minutos" placeholder="ex: 60 ou -30">
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small mb-0">Tipo</label>
+                        <select class="form-select form-select-sm" id="perfil-bh-tipo">
+                            <option value="compensacao">Compensação</option>
+                            <option value="pagamento_extra">Pagamento como extra</option>
+                            <option value="ajuste_rh">Ajuste RH</option>
+                        </select>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small mb-0">Mês ref.</label>
+                        <input type="number" class="form-control form-control-sm" id="perfil-bh-mes" min="1" max="12">
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small mb-0">Ano ref.</label>
+                        <input type="number" class="form-control form-control-sm" id="perfil-bh-ano" min="2000" max="2100">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small mb-0">Descrição</label>
+                        <input type="text" class="form-control form-control-sm" id="perfil-bh-desc" placeholder="Motivo do ajuste">
+                    </div>
+                    <div class="col-12">
+                        <button type="button" class="btn btn-sm btn-primary w-100" data-app-event="click" data-app-action="salvarAjusteBancoHorasPerfil" data-app-args='[{{ ((func.id)|tojson)|forceescape }}]'>
+                            <i class="bi bi-plus-lg me-1"></i>Lançar ajuste
+                        </button>
+                    </div>
+                </div>
+                <div id="perfil-bh-msg" class="small mt-2"></div>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if projecao_pagamento %}
+        <div class="card shadow-sm">
+            <div class="card-header fw-semibold py-2">
+                <i class="bi bi-graph-up-arrow me-2"></i>Projeção de Pagamento
+            </div>
+            <div class="card-body">
+                <div class="text-muted small mb-1">Próximo período estimado</div>
+                <div class="h5 mb-1">{{ projecao_pagamento.periodo_projetado_label }}</div>
+                <div class="display-6 fw-semibold text-success mb-1">R$ {{ "%.2f"|format(projecao_pagamento.valor_liquido_projetado) }}</div>
+                <div class="text-muted small mb-3">
+                    Líquido estimado com base em {{ projecao_pagamento.meses_utilizados }} mês(es) anteriores.
+                </div>
+
+                <div class="row g-2">
+                    <div class="col-6">
+                        <div class="border rounded p-2 h-100">
+                            <div class="text-muted small">Bruto projetado</div>
+                            <div class="fw-semibold">R$ {{ "%.2f"|format(projecao_pagamento.valor_bruto_projetado) }}</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="border rounded p-2 h-100">
+                            <div class="text-muted small">Vales projetados</div>
+                            <div class="fw-semibold">R$ {{ "%.2f"|format(projecao_pagamento.vales_projetados) }}</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="border rounded p-2 h-100">
+                            <div class="text-muted small">Horas projetadas</div>
+                            <div class="fw-semibold">{{ "%.2f"|format(projecao_pagamento.horas_projetadas) }}h</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="border rounded p-2 h-100">
+                            <div class="text-muted small">Extras projetadas</div>
+                            <div class="fw-semibold">{{ "%.2f"|format(projecao_pagamento.extras_50_projetadas + projecao_pagamento.extras_100_projetadas) }}h</div>
+                        </div>
+                    </div>
+                </div>
+
+                {% if projecao_pagamento.historico_utilizado %}
+                <hr class="my-3 app-border-color">
+                <div class="text-muted small mb-2">Base histórica utilizada</div>
+                <div class="d-flex flex-wrap gap-2">
+                    {% for item in projecao_pagamento.historico_utilizado %}
+                    <span class="badge text-bg-light border">{{ item.periodo_label }}: R$ {{ "%.0f"|format(item.valor_liquido) }}</span>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    
+    <!-- Histórico -->
+    <div class="col-md-8">
+        <div class="card shadow-sm mb-3">
+            <div class="card-header fw-semibold">
+                <i class="bi bi-clock-history me-2"></i>Histórico {{ ano_atual }}
+            </div>
+            <div class="card-body p-0">
+                {% if historico %}
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Mês</th>
+                                <th class="text-end">Horas</th>
+                                <th class="text-end">Ext 50%</th>
+                                <th class="text-end">Ext 100%</th>
+                                <th class="text-end">Faltas</th>
+                                <th class="text-end">Valor Bruto</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for h in historico %}
+                            <tr>
+                                <td>{{ h.mes_nome }}/{{ h.ano }}</td>
+                                <td class="text-end font-monospace">{{ h.horas | horas_hm }}</td>
+                                <td class="text-end font-monospace text-success">{{ h.extras_50 | horas_hm }}</td>
+                                <td class="text-end font-monospace text-success">{{ h.extras_100 | horas_hm }}</td>
+                                <td class="text-end font-monospace text-danger">{{ h.faltas | horas_hm }}</td>
+                                <td class="text-end font-monospace fw-semibold">R$ {{ "%.2f"|format(h.valor_bruto) }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="p-4 text-center text-muted">Nenhum histórico disponível</div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Relatórios aceitos eletronicamente -->
+        <div class="card shadow-sm mb-3">
+            <div class="card-header fw-semibold d-flex flex-wrap justify-content-between align-items-center gap-2 py-2">
+                <span><i class="bi bi-file-earmark-check me-2"></i>Relatórios com aceite eletrônico</span>
+                {% if not portal_mode %}
+                <a class="btn btn-sm btn-outline-primary py-0 px-2" href="/aceites-eletronicos?funcionario_id={{ func.id }}&ano={{ ano_atual }}">
+                    <i class="bi bi-shield-check me-1"></i>Aceites
+                </a>
+                {% endif %}
+            </div>
+            <div class="card-body p-0">
+                {% if relatorios_aceitos %}
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Mês</th>
+                                <th>Status</th>
+                                <th>Assinado em</th>
+                                <th class="text-end">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in relatorios_aceitos %}
+                            <tr>
+                                <td>{{ item.mes_nome }}/{{ item.ano }}</td>
+                                <td>
+                                    <span class="badge {% if item.valida %}bg-success{% else %}bg-warning text-dark{% endif %}">
+                                        {{ item.status_label }}
+                                    </span>
+                                </td>
+                                <td class="font-monospace small">
+                                    {{ item.assinado_em[:16].replace('T', ' ') if item.assinado_em else '—' }}
+                                </td>
+                                <td class="text-end">
+                                    <a class="btn btn-sm btn-outline-secondary py-0 px-2" href="{{ item.url_relatorio }}">
+                                        <i class="bi bi-eye me-1"></i>Ver
+                                    </a>
+                                    {% if not portal_mode %}
+                                    <a class="btn btn-sm btn-outline-primary py-0 px-2" href="{{ item.url_aceites }}">
+                                        <i class="bi bi-search me-1"></i>Auditoria
+                                    </a>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="p-4 text-center text-muted">Nenhum relatório com aceite eletrônico neste ano</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Vales por Mês -->
+        <div class="card shadow-sm">
+            <div class="card-header fw-semibold d-flex justify-content-between align-items-center py-2">
+                <span><i class="bi bi-cash-stack me-2"></i>Vales por Mês {{ ano_atual }}</span>
+                {% if can_manage_vales %}
+                <button class="btn btn-sm btn-success py-0 px-2" data-app-event="click" data-app-action="abrirModalAddVale">
+                    <i class="bi bi-plus-lg me-1"></i>Novo
+                </button>
+                {% endif %}
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Mês</th>
+                                <th class="text-end">Total em Vales</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for v in vales_por_mes %}
+                            <tr {% if v.total > 0 %}class="table-warning cursor-pointer" data-app-event="click" data-app-action="verDetalhesVales" data-app-args='[{{ ((func.id)|tojson)|forceescape }},{{ ((v.mes)|tojson)|forceescape }},{{ ((v.ano)|tojson)|forceescape }},{{ ((v.mes_nome)|tojson)|forceescape }}]' title="Clique para ver os detalhes dos vales"{% endif %}>
+                                <td>{{ v.mes_nome }}/{{ v.ano }}</td>
+                                <td class="text-end font-monospace {% if v.total > 0 %}text-danger fw-bold{% else %}text-muted{% endif %}">
+                                    R$ {{ "%.2f"|format(v.total) }}
+                                    {% if v.total > 0 %}<i class="bi bi-info-circle ms-1 small opacity-50"></i>{% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        {% if can_manage_funcionarios and not portal_mode %}
+        <div class="card shadow-sm mt-3" id="funcionario-timeline-card" data-funcionario-id="{{ func.id }}">
+            <div class="card-header fw-semibold d-flex flex-wrap justify-content-between align-items-center gap-2 py-2">
+                <span><i class="bi bi-shield-check me-2"></i>Histórico operacional do funcionário</span>
+                <div class="d-flex gap-2 align-items-center">
+                    <select class="form-select form-select-sm table-col-w-150" id="timeline-mes" aria-label="Mês da linha do tempo">
+                        <option value="">Último mês</option>
+                        <option value="1">Janeiro</option>
+                        <option value="2">Fevereiro</option>
+                        <option value="3">Março</option>
+                        <option value="4">Abril</option>
+                        <option value="5">Maio</option>
+                        <option value="6">Junho</option>
+                        <option value="7">Julho</option>
+                        <option value="8">Agosto</option>
+                        <option value="9">Setembro</option>
+                        <option value="10">Outubro</option>
+                        <option value="11">Novembro</option>
+                        <option value="12">Dezembro</option>
+                    </select>
+                    <input type="number" class="form-control form-control-sm table-col-w-92" id="timeline-ano" min="2020" max="2100" value="{{ ano_atual }}" aria-label="Ano da linha do tempo">
+                    <button type="button" class="btn btn-sm btn-outline-primary" data-app-event="click" data-app-action="carregarTimelineFuncionario" title="Atualizar linha do tempo">
+                        <i class="bi bi-arrow-clockwise"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <div class="px-3 pt-3 pb-2 border-bottom" id="funcionario-timeline-resumo">
+                    <span class="text-muted small">Carregando...</span>
+                </div>
+                <div class="list-group list-group-flush" id="funcionario-timeline-lista">
+                    <div class="list-group-item text-center text-muted py-4">
+                        <span class="spinner-border spinner-border-sm me-2" role="status"></span>Carregando eventos...
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Modal Detalhes dos Vales -->
+<div class="modal fade" id="modalValesDetalhes" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold">
+                    <i class="bi bi-wallet2 text-primary me-2"></i>Vales - <span id="modalValesMesAno"></span>
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Data</th>
+                                <th>Descrição</th>
+                                <th class="text-end">Valor</th>
+                                <th class="text-end table-col-w-120">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-vales-detalhes">
+                            <tr><td colspan="4" class="text-center text-muted py-4">Carregando...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer py-2 d-flex flex-wrap justify-content-between align-items-center gap-2 app-themed-footer">
+                <div class="d-flex align-items-center gap-2">
+                    {% if can_manage_vales %}
+                    <button type="button" class="btn btn-success btn-sm fw-semibold" data-app-event="click" data-app-action="abrirModalAddVale">
+                        <i class="bi bi-plus-lg me-1"></i>Lançar Novo Vale
+                    </button>
+                    {% endif %}
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="fw-bold text-body">Total do Mês:</span>
+                    <span class="text-danger fw-bold font-monospace text-size-16" id="modalValesTotal">R$ 0,00</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Lançar Novo Vale -->
+{% if can_manage_vales %}
+<div class="modal fade" id="modalAddValePerfil" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold">
+                    <i class="bi bi-plus-circle text-success me-2"></i>Lançar Vale
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-3">
+                    <div class="col-6">
+                        <label class="form-label fw-semibold small text-secondary"><i class="bi bi-calendar-event me-1"></i>Data do Vale *</label>
+                        <input type="date" class="form-control form-control-sm" id="perfil-vale-data">
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label fw-semibold small text-secondary"><i class="bi bi-currency-dollar me-1"></i>Valor (R$) *</label>
+                        <input type="text" inputmode="numeric" autocomplete="off"
+                               class="form-control form-control-sm" id="perfil-vale-valor"
+                               placeholder="R$ 0,00">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold small text-secondary"><i class="bi bi-card-text me-1"></i>Descrição</label>
+                        <input type="text" class="form-control form-control-sm" id="perfil-vale-desc" placeholder="Ex: Adiantamento, Farmácia...">
+                    </div>
+                    <div class="col-12">
+                        <hr class="my-1">
+                        <label class="form-label fw-semibold small text-danger mb-2"><i class="bi bi-calendar-check me-1"></i>Descontar no mês/ano</label>
+                        <div class="row g-2">
+                            <div class="col-8">
+                                <select class="form-select form-select-sm" id="perfil-vale-mes">
+                                    <option value="1">01 - Janeiro</option><option value="2">02 - Fevereiro</option>
+                                    <option value="3">03 - Março</option><option value="4">04 - Abril</option>
+                                    <option value="5">05 - Maio</option><option value="6">06 - Junho</option>
+                                    <option value="7">07 - Julho</option><option value="8">08 - Agosto</option>
+                                    <option value="9">09 - Setembro</option><option value="10">10 - Outubro</option>
+                                    <option value="11">11 - Novembro</option><option value="12">12 - Dezembro</option>
+                                </select>
+                            </div>
+                            <div class="col-4">
+                                <input type="number" class="form-control form-control-sm" id="perfil-vale-ano" min="2020" max="2035">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer py-2 app-themed-footer">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-success btn-sm fw-bold" id="btn-salvar-novo-vale" data-app-event="click" data-app-action="salvarNovoValePerfil" data-app-args='[{{ ((func.id)|tojson)|forceescape }}]'><i class="bi bi-check-lg me-1"></i>Lançar Vale</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Modal Editar Perfil -->
+<div class="modal fade" id="modalEditPerfil" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold">
+                    <i class="bi bi-pencil-fill text-primary me-2"></i>Editar Funcionário
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold small">Nome *</label>
+                        <input type="text" class="form-control form-control-sm" id="ep-nome" value="{{ func.nome }}">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold small">Cargo *</label>
+                        <input type="text" class="form-control form-control-sm" id="ep-cargo" value="{{ func.cargo }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold small">CPF</label>
+                        <input type="text" class="form-control form-control-sm" id="ep-cpf" placeholder="000.000.000-00" maxlength="14" data-app-event="input" data-app-action="formatarCPF_EP" data-app-args='["__APP_EVENT_SELF__"]' value="{{ func.cpf or '' }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold small">CNPJ Terceirizado</label>
+                        <input type="text" class="form-control form-control-sm" id="ep-cnpj" placeholder="00.000.000/0000-00" maxlength="18" data-app-event="input" data-app-action="formatarCNPJ_EP" data-app-args='["__APP_EVENT_SELF__"]' value="{{ func.cnpj_terceirizado or '' }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold small">PIX</label>
+                        <input type="text" class="form-control form-control-sm" id="ep-pix" value="{{ func.pix or '' }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold small">Tipo de Pagamento *</label>
+                        <select class="form-select form-select-sm" id="ep-tipo-pagamento" data-app-event="change" data-app-action="toggleTipoPagamentoPerfil">
+                            <option value="hora" {% if func.tipo_pagamento == 'hora' %}selected{% endif %}>Por Hora</option>
+                            <option value="mensal" {% if func.tipo_pagamento == 'mensal' %}selected{% endif %}>Mensal</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4" id="ep-campo-valor-hora">
+                        <label class="form-label fw-semibold small">Valor/Hora (R$) *</label>
+                        <input type="number" class="form-control form-control-sm" id="ep-valor-hora" step="0.01" min="0" value="{{ func.valor_hora or 0 }}">
+                    </div>
+                    <div class="col-md-4" id="ep-campo-salario-mensal" hidden>
+                        <label class="form-label fw-semibold small">Salário Mensal (R$) *</label>
+                        <input type="number" class="form-control form-control-sm" id="ep-salario-mensal" step="0.01" min="0" value="{{ func.salario_mensal or 0 }}">
+                    </div>
+                    <div class="col-md-4" id="ep-campo-carga-mensal" hidden>
+                        <label class="form-label fw-semibold small">Carga Mensal (h)</label>
+                        <input type="number" class="form-control form-control-sm" id="ep-carga-horaria-mensal" step="0.5" min="1" value="{{ func.carga_horaria_mensal or 220 }}">
+                    </div>
+                    <div class="col-md-4" id="ep-campo-carga-diaria" hidden>
+                        <label class="form-label fw-semibold small">Jornada Diária</label>
+                        <input type="time" class="form-control form-control-sm" id="ep-carga-horaria" value="">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold small">Data Admissão</label>
+                        <input type="date" class="form-control form-control-sm" id="ep-admissao" value="{{ func.data_admissao or '' }}">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer py-2 app-themed-footer">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary btn-sm fw-bold" data-app-event="click" data-app-action="salvarEdicaoPerfil" data-app-args='[{{ ((func.id)|tojson)|forceescape }}]'>Salvar Alterações</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="mt-3">
+    <a href="/funcionarios" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>Voltar
+    </a>
+</div>
+{% endblock %}
+
+{% block page_scripts %}
+<div hidden id="js-context-perfil-1" data-values="[{{ ('true' if (has_permission('vales.manage') or (session.get('role')|string|lower == 'admin')) else 'false')|forceescape }},{{ (func.id | tojson)|forceescape }},{{ ('true' if (func.banco_horas_ativo or 0)|int == 1 else 'false')|forceescape }},{{ (func.id | tojson)|forceescape }},{{ ((func.carga_horaria or 8.75)|tojson)|forceescape }},{{ ((func.status)|tojson)|forceescape }}]"></div>
+<script src="{{ url_for('static', filename='js/pages/perfil__context1.js') }}?v={{ static_asset_version('js/pages/perfil__context1.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,265 @@
+{% extends "base.html" %}
+{% block title %}{% block page_title %}Folha de Ponto{% endblock %} — Folha de Ponto{% endblock %}
+
+{% block content %}
+<script src="{{ url_for('static', filename='js/pages/layout.js') }}?v={{ static_asset_version('js/pages/layout.js') }}"></script>
+<div class="app-wrapper">
+    <!-- Sidebar -->
+    <nav class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-logo">
+                {% if empresa and empresa.logo_path %}
+                    <img src="{{ empresa.logo_path }}?v={{ asset_version }}" alt="Logo {{ empresa.nome if empresa.nome else 'da empresa' }}">
+                {% else %}
+                    <i class="bi bi-fingerprint"></i>
+                {% endif %}
+            </div>
+            <div class="sidebar-title">FOLHA DE PONTO</div>
+        </div>
+        <ul class="sidebar-nav" id="sidebar-nav">
+            {% set employee_self_access = session.get('funcionario_id') and session.get('role') != 'admin' %}
+            {% set operator_home = 'portal_funcionario' if employee_self_access else ('dashboard' if session.get('role') == 'admin' else 'trabalho_home') %}
+            {# Destinos primarios no mobile (barra inferior): ate 4 + Mais #}
+            <li class="sidebar-item nav-mobile-primary">
+                <a href="{{ url_for(operator_home) }}"
+                   class="sidebar-link {% if (active=='dashboard' and session.get('role') == 'admin') or (active=='trabalho' and not employee_self_access and session.get('role') != 'admin') or (active=='portal_funcionario' and employee_self_access) %}active{% endif %}">
+                    <i class="bi bi-grid-1x2"></i>
+                    <span>Início</span>
+                </a>
+            </li>
+            {% if session.get('role') == 'admin' %}
+            <li class="sidebar-item nav-mobile-primary">
+                <a href="{{ url_for('trabalho_home') }}"
+                   class="sidebar-link {% if active=='trabalho' %}active{% endif %}">
+                    <i class="bi bi-inboxes"></i>
+                    <span>Trabalho</span>
+                </a>
+            </li>
+            {% endif %}
+            {% if employee_self_access or has_permission('ponto.view') %}
+            <li class="sidebar-item nav-mobile-primary">
+                <a href="{{ url_for('ponto') }}"
+                   class="sidebar-link {% if active=='ponto' %}active{% endif %}">
+                    <i class="bi bi-calendar2-check"></i>
+                    <span>Ponto</span>
+                </a>
+            </li>
+            {% endif %}
+            {% if has_permission('funcionarios.manage') %}
+            <li class="sidebar-item nav-mobile-primary">
+                <a href="{{ url_for('funcionarios') }}"
+                   class="sidebar-link {% if active=='funcionarios' %}active{% endif %}">
+                    <i class="bi bi-people"></i>
+                    <span>Funcionários</span>
+                </a>
+            </li>
+            {% endif %}
+            {% if employee_self_access or has_permission('vales.manage') %}
+            <li class="sidebar-item{% if not has_permission('funcionarios.manage') %} nav-mobile-primary{% endif %}">
+                <a href="{{ url_for('vales') }}"
+                   class="sidebar-link {% if active=='vales' %}active{% endif %}">
+                    <i class="bi bi-wallet2"></i>
+                    <span>Vales</span>
+                </a>
+            </li>
+            {% endif %}
+            {% if employee_self_access or has_permission('relatorios.view') or has_permission('relatorios.close') %}
+            <li class="sidebar-item{% if employee_self_access %} nav-mobile-primary{% endif %}">
+                <a href="{{ url_for('relatorios') }}"
+                   class="sidebar-link {% if active=='relatorios' %}active{% endif %}">
+                    <i class="bi bi-file-earmark-bar-graph"></i>
+                    <span>Relatórios</span>
+                </a>
+            </li>
+            {% endif %}
+            {% if has_permission('analytics.view') %}
+            <li class="sidebar-item">
+                <a href="{{ url_for('analytics_principal') }}" data-preserve-filters="analytics"
+                   class="sidebar-link {% if request.path.startswith('/analytics/') %}active{% endif %}">
+                    <i class="bi bi-bar-chart"></i>
+                    <span>Analytics</span>
+                </a>
+            </li>
+            {% endif %}
+            {% if has_permission('tablet.manage') %}
+            <li class="sidebar-item">
+                <a href="/tablet/piloto"
+                   id="sidebar-ponto-facial"
+                   class="sidebar-link {% if active=='tablet_piloto' %}active{% endif %}">
+                    <i class="bi bi-person-bounding-box"></i>
+                    <span>Ponto Facial</span>
+                </a>
+            </li>
+            {% endif %}
+            {% if session.get('role') == 'admin' or has_permission('config.manage') or has_permission('logs.view') or has_permission('system.metrics') %}
+            <li class="sidebar-item">
+                {% set admin_home = 'configuracoes' if has_permission('config.manage') else ('auditoria' if has_permission('logs.view') else 'system_health_page') %}
+                <a href="{{ url_for(admin_home) }}"
+                        class="sidebar-link sidebar-toggle-button {% if active in ['configuracoes', 'usuarios', 'auditoria', 'logs', 'system_health', 'support_center'] %}active{% endif %}"
+                        id="config-toggle">
+                    <i class="bi bi-sliders2"></i>
+                    <span>Administração</span>
+                </a>
+            </li>
+            {% endif %}
+            <li class="sidebar-item nav-mobile-logout-item">
+                <form method="post" action="{{ url_for('logout') }}" class="sidebar-logout-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="sidebar-link text-danger-light">
+                    <i class="bi bi-door-open"></i>
+                    <span>Sair</span>
+                    </button>
+                </form>
+            </li>
+            <li class="sidebar-item nav-mobile-primary nav-mobile-more-item">
+                <button type="button" class="sidebar-link" id="btn-nav-more" aria-expanded="false" aria-controls="mobile-more-sheet">
+                    <i class="bi bi-grid-3x3-gap"></i>
+                    <span>Mais</span>
+                </button>
+            </li>
+        </ul>
+        <div class="sidebar-footer">
+            <form method="post" action="{{ url_for('logout') }}" class="sidebar-logout-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="sidebar-link text-danger-light">
+                <i class="bi bi-door-open"></i>
+                <span>Sair</span>
+                </button>
+            </form>
+        </div>
+    </nav>
+
+    <!-- Menu "Mais" (mobile): demais telas fora da barra primaria -->
+    <div id="mobile-more-sheet" class="mobile-more-sheet" hidden aria-hidden="true">
+        <button type="button" class="mobile-more-backdrop" id="mobile-more-backdrop" aria-label="Fechar menu"></button>
+        <div class="mobile-more-panel" role="dialog" aria-modal="true" aria-labelledby="mobile-more-title">
+            <div class="mobile-more-header">
+                <strong id="mobile-more-title">Mais opções</strong>
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="mobile-more-close" aria-label="Fechar">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+            <div class="mobile-more-grid" id="mobile-more-grid"></div>
+        </div>
+    </div>
+
+    <!-- Main -->
+    <main class="main-content">
+        <div class="main-header">
+            <div class="d-flex align-items-center gap-2">
+                {% if active|default('') and active|default('') != 'dashboard' %}
+                <button type="button" class="btn btn-sm btn-outline-secondary app-back-button" id="btn-page-back" title="Voltar">
+                    <i class="bi bi-arrow-left"></i>
+                </button>
+                {% endif %}
+                <h1 class="main-title mb-0">{% block page_heading %}{% endblock %}</h1>
+            </div>
+            <div class="d-flex align-items-center gap-3">
+                {% if demo_mode %}
+                <span class="demo-mode-badge d-none d-md-inline-flex">
+                    <i class="bi bi-shield-check"></i>
+                    Demo segura
+                </span>
+                {% endif %}
+                <!-- Busca Global -->
+                <div class="position-relative global-search-wrap">
+                    <label class="visually-hidden" for="busca-global">Buscar funcionário, setor, tela ou ação</label>
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text" aria-hidden="true"><i class="bi bi-search"></i></span>
+                        <input type="text" id="busca-global" class="form-control"
+                               placeholder="Buscar funcionário, setor ou tela..." autocomplete="off"
+                               role="combobox" aria-autocomplete="list" aria-expanded="false"
+                               aria-controls="busca-dropdown" aria-haspopup="listbox">
+                    </div>
+                    <div id="busca-dropdown" class="dropdown-menu w-100 shadow search-results-menu"
+                         role="listbox" aria-label="Resultados da busca" hidden></div>
+                </div>
+                
+                <!-- Notificações -->
+                <div class="dropdown">
+                    <button class="btn btn-sm btn-outline-secondary position-relative" id="btn-notif" title="Abrir notificações" aria-label="Abrir notificações" data-bs-toggle="dropdown">
+                        <i class="bi bi-bell" aria-hidden="true"></i>
+                        <span id="notif-badge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" hidden>0</span>
+                    </button>
+                    <ul id="notif-list" class="dropdown-menu dropdown-menu-end shadow notification-menu-size">
+                        <li class="dropdown-item text-muted text-center">Nenhuma notificação</li>
+                    </ul>
+                </div>
+                
+                <button id="btn-dark-mode" title="Alternar tema" aria-label="Alternar tema"><i class="bi bi-moon" aria-hidden="true"></i></button>
+                <a href="{{ url_for('conta_seguranca') }}" class="text-muted small d-none d-sm-inline text-decoration-none" title="Segurança da minha conta">
+                    <i class="bi bi-shield-lock me-1"></i>{{ session.get('username', '') }}
+                </a>
+            </div>
+        </div>
+        <div class="main-body">
+            <div id="app-offline-banner" role="status" aria-live="polite">
+                <i class="bi bi-wifi-off"></i>
+                <span>Sem conexão com a internet. Algumas ações podem falhar até a rede voltar.</span>
+            </div>
+            {% if demo_mode %}
+            <div class="demo-context-banner" role="status">
+                <i class="bi bi-shield-check"></i>
+                <span>Modo demonstração ativo: dados fictícios e seguros para apresentação comercial.</span>
+            </div>
+            {% endif %}
+            {% block content_inner %}{% endblock %}
+        </div>
+    </main>
+</div>
+
+<!-- Backup toast -->
+<div class="position-fixed bottom-0 end-0 p-3 layer-topmost">
+    <div id="backupToast" class="toast align-items-center text-bg-success border-0" role="alert">
+        <div class="d-flex">
+            <div class="toast-body" id="backupMsg">Backup realizado com sucesso!</div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto"
+                    aria-label="Fechar aviso" data-bs-dismiss="toast"></button>
+        </div>
+    </div>
+</div>
+
+<!-- Container para toasts dinâmicos -->
+<div id="toast-container" class="toast-container position-fixed top-0 end-0 p-3 layer-topmost"></div>
+{% endblock %}
+
+{% block scripts %}
+<div hidden id="layout-js-context"
+     data-ponto="{{ 'true' if has_permission('ponto.view') else 'false' }}"
+     data-vales="{{ 'true' if has_permission('vales.manage') else 'false' }}"
+     data-analytics="{{ 'true' if has_permission('analytics.view') else 'false' }}"
+     data-dashboard-url="{{ url_for('dashboard') }}">
+    {% if employee_self_access or has_permission('ponto.view') %}
+    <span data-global-page data-titulo="Registro de Ponto" data-subtitulo="Lançar e revisar marcações" data-href="/ponto" data-icone="bi-calendar2-check"></span>
+    {% endif %}
+    {% if has_permission('contingencia.manage') %}
+    <span data-global-page data-titulo="Contingência" data-subtitulo="Registrar e acompanhar indisponibilidades" data-href="/contingencia" data-icone="bi-exclamation-triangle"></span>
+    {% endif %}
+    {% if has_permission('funcionarios.manage') %}
+    <span data-global-page data-titulo="Funcionários" data-subtitulo="Cadastro e dados do funcionário" data-href="/funcionarios" data-icone="bi-people"></span>
+    {% endif %}
+    {% if employee_self_access or has_permission('relatorios.view') or has_permission('relatorios.close') %}
+    <span data-global-page data-titulo="Relatórios" data-subtitulo="Espelhos e exportações" data-href="/relatorios" data-icone="bi-file-earmark-bar-graph"></span>
+    {% endif %}
+    {% if has_permission('analytics.view') %}
+    <span data-global-page data-titulo="Analytics Estratégico" data-subtitulo="Cenários, evidências e qualidade" data-href="/analytics/estrategico" data-icone="bi-diagram-3"></span>
+    <span data-global-page data-titulo="Gestão Avançada" data-subtitulo="Alertas, anomalias e decisões" data-href="/analytics/gestao-avancada" data-icone="bi-stars"></span>
+    <span data-global-page data-titulo="Impactos e Dossiês" data-subtitulo="Jornada, vínculo e documentos" data-href="/analytics/impactos" data-icone="bi-folder2-open"></span>
+    {% endif %}
+    {% if has_permission('system.metrics') %}
+    <span data-global-page data-titulo="Saúde Técnica" data-subtitulo="Banco, cache, jobs e latência" data-href="/sistema/saude" data-icone="bi-activity"></span>
+    <span data-global-page data-titulo="Saúde mobile" data-subtitulo="Resumo para celular do admin" data-href="/sistema/saude-mobile" data-icone="bi-phone"></span>
+    <span data-global-page data-titulo="Indicadores do mês" data-subtitulo="Ciência, pendências, extras e BH" data-href="/dashboard/clima-mes" data-icone="bi-bar-chart-line"></span>
+    {% endif %}
+    {% if has_permission('config.manage') %}
+    <span data-global-page data-titulo="Configurações" data-subtitulo="Empresa, caminhos, atalhos, backups e jobs" data-href="/configuracoes" data-icone="bi-sliders2"></span>
+    {% endif %}
+    {% if has_permission('tablet.manage') %}
+    <span data-global-page data-titulo="Ponto Facial" data-subtitulo="Ponto facial por reconhecimento e dispositivo móvel" data-href="/tablet/piloto" data-icone="bi-tablet"></span>
+    {% endif %}
+</div>
+<script src="{{ url_for('static', filename='js/pages/section_nav.js') }}?v={{ static_asset_version('js/pages/section_nav.js') }}"></script>
+<script src="{{ url_for('static', filename='js/pages/analytics_drilldown.js') }}?v={{ static_asset_version('js/pages/analytics_drilldown.js') }}"></script>
+<script src="{{ url_for('static', filename='js/pages/layout__main.js') }}?v={{ static_asset_version('js/pages/layout__main.js') }}"></script>
+{% block page_scripts %}{% endblock %}
+{% endblock %}

@@ -1,0 +1,568 @@
+# Histórico de versões
+
+## 2026-11-12 — Governança do GitHub
+
+- novo `docs/GOVERNANCA_GITHUB.md`: fluxo obrigatório de branch → PR → merge →
+  tag/release para produção, dois modos de entrega (A: SSH manual; B: GitHub
+  Actions quando existir), proibição de segredos/dados pessoais, commits claros
+  e changelog obrigatório por PR;
+- novo `.github/pull_request_template.md` com checklist de validação;
+- política permanente: nenhuma mudança entra na `main` por push direto;
+  toda mudança segue o fluxo de PRs e atualiza `CHANGELOG.md`;
+- repositório segue privado neste momento.
+
+## 2026-11-12 — Controle Linux (systemd) e tray opcional
+
+- novos `scripts/linux/folha_ponto_ctl.py` (CLI: status/start/stop/restart/
+  open/logs/health/cloudflared/tray), `folha_ponto_tray.py` (tray opcional via
+  pystray+Pillow), `folha-ponto.service.template` (unit systemd) e
+  `install_service.sh` (instalador com sudo);
+- o servidor passa a ser controlado em Linux headless ou gráfico; requer
+  systemd; a unit usa o `.venv` do projeto e `FOLHA_PONTO_USE_WAITRESS=1`;
+- sem ambiente gráfico o tray exibe instrução e encerra sem erro;
+- README atualizado com os comandos Linux; sem mudanças em dependências de
+  produção (`pystray`/`Pillow` só para quem quiser o tray).
+- `documentação/` (223 PDFs de pessoas) e `dados/assinaturas_espelho/`
+  removidos; referências ao domínio substituídas por `example.com`.
+
+
+## Download direto do Portal do Funcionário - 2026-11-03
+
+- `/apk` passa a oferecer o APK do Portal sem login, selecionando a maior versão
+  disponível em `runtime/apk/` ou no caminho configurado para o catálogo;
+- o arquivo é enviado como anexo com cabeçalhos de versão e SHA-256, sem cache;
+- após o reinício manual, a rota pública respondeu HTTP 200 e o download
+  integral da v8 teve SHA-256 igual ao arquivo publicado.
+
+## Limpeza de artefatos e documentação - 2026-11-03
+
+- o manual HTML passou a ser a edição vigente; o PDF anterior foi retirado e
+  os links foram corrigidos;
+- a cópia HTML redundante da auditoria foi retirada, mantendo Markdown e JSON
+  como evidência histórica;
+- caches de compilação e arquivos temporários sem uso foram removidos após
+  conferência de referências.
+- APKs antigos sem referência foram retirados; permaneceram Kiosque Fixo v30
+  (rollback) e v31 (atual), e Portal v8;
+- o monitoramento foi alinhado ao catálogo de download na v31; o fallback
+  obsoleto v16 e seu APK foram retirados. O APK v24 também foi retirado; sua
+  homologação de 14/08/2026 permanece apenas como registro histórico;
+- perfis históricos de `.agents/agents/` e seu catálogo foram retirados;
+  os quatro perfis ativos de `.codex/agents/` e o padrão de handoff permanecem.
+
+## Encerramento da lista autorizada - 2026-11-03
+
+- o usuário confirmou que realizou manualmente as provas operacionais e que
+  estão corretas; OPS-01 foi encerrada por essa confirmação, distinta do teste
+  sintético independente;
+- DOC-07 foi dispensada no encerramento: fonte e suíte históricas seguem
+  ausentes deste checkout e não se declara sua reprodutibilidade;
+- a integração externa anterior foi retirada do checkout; o backup externo
+  atual é feito pelo aplicativo escolhido pelo usuário.
+
+## Validação após reinício - 2026-11-03
+
+- `/health`, `/ready` e rotas de liveness/readiness responderam HTTP 200 na LAN;
+- TEC-01: consultas administrativas recusaram acesso anônimo, aceitaram sessão
+  administrativa de validação e recusaram o mesmo token após logout; o usuário
+  confirmou que dispositivo e retirada de permissão já foram validados e pediu
+  encerramento, sem prova independente desses dois cenários nesta sessão;
+- TEC-06: o OpenAPI servido com sessão apresentou as seis rotas do Portal,
+  respostas 200/409/503, `Retry-After`, foto binária e 413 no lote; a
+  divergência documental foi encerrada;
+- os service workers publicados coincidem com os arquivos locais; o usuário
+  confirmou os dois cenários de clique real da TEC-10, encerrando o item por
+  confirmação do responsável; o ensaio automatizado foi sintético;
+- OPS-01 foi repetida somente com dados sintéticos, conforme escolha do usuário.
+
+## Pacote completo e fechamento das correções locais - 2026-11-03
+
+- o pacote manual cifrado inclui agora fonte da aplicação, templates, arquivos
+  estáticos, documentação e fonte Android, sem diretórios transitórios de build;
+  criação e restauração passaram em teste focalizado com dados sintéticos;
+- TEC-02, TEC-03, TEC-04, TEC-05 e TEC-07 cumpriram os critérios de aceite das
+  correções e saíram do backlog ativo de correções; a implantação controlada
+  continua separada da evidência de testes locais.
+- TEC-08 passou em Chromium com Portal e terminal sob a mesma origem sintética;
+  o shell offline do terminal passou a ser gravado antes da resposta online
+  ser entregue e as duas aplicações mantiveram seus próprios fallbacks.
+
+## Alinhamento documental do Portal - 2026-11-03
+
+- instruções atuais alinhadas ao código: a conta conectada e sua permissão
+  autorizam o aparelho; a foto facial identifica o funcionário da batida;
+- o manual passa a indicar a tela de sessões disponível nas Preferências;
+- o usuário confirmou o Portal funcionando em 30/10/2026. As entradas de
+  implementação da mesma data continuam históricas; esta nota não afirma
+  execução de teste funcional adicional.
+
+## Retirada da integração Google Drive - 2026-11-03
+
+- cancelado pelo usuário o espelho externo anterior; outro aplicativo é usado
+  para backup externo;
+- scripts, validador, configuração local e logs dedicados ao Drive foram
+  retirados; backups locais cifrados permanecem;
+- entradas anteriores deste histórico descrevem o estado nas respectivas datas
+  e não reativam a integração cancelada.
+
+## TEC-01 e cancelamento da folha separada - 2026-10-30
+
+- implementada conferência de sessão persistida, revogação, validade,
+  identidade e permissão atuais nas leituras administrativas de fotos,
+  batidas e diagnósticos. Cookie sem SID e Bearer inválido não autorizam;
+- credencial legítima de dispositivo permanece independente do cookie nas
+  fotos. POSTs, pareamento, filas, Portal e Kiosque não foram alterados;
+- projeto separado de folha de pagamento cancelado pelo usuário: código,
+  iniciadores e dois planos foram arquivados reversivelmente em
+  `runtime/projetos_cancelados/folha_pagamento_2026-10-30/`. Banco, chave e
+  backups permanecem intactos em `folha_pagamento_app/dados/`;
+- folha removida do escopo de tipagem e excluída da imagem Docker; instruções,
+  central e relatório foram ajustados para não manter tarefas canceladas ativas;
+- TEC-01 implementado e inspecionado, com parsing Python aprovado e revisão
+  independente. Testes não executados; servidor não reiniciado. Ativação por
+  reinício manual e validação funcional continuam pendentes. Nenhum outro
+  achado técnico da auditoria foi corrigido nesta etapa.
+
+## Portal do Funcionário - menus na tela de batida - 2026-10-30
+
+- restaurada a navegação Home, Ponto, Bater, Mês e Perfil na tela de batida do
+  Portal, com Bater destacado e espaço próprio para a barra inferior;
+- os links consultam os dados da conta conectada; reconhecer outra pessoa na
+  batida não troca o usuário dos menus. A barra existe somente no Portal;
+- o menu aguarda a conclusão de uma batida em andamento antes de navegar;
+- alteração de template, CSS e evento de navegação, preservando o layout do
+  Kiosque Fixo e as regras de autorização e reconhecimento. Análises estáticas
+  de sintaxe Jinja e JavaScript aprovadas. Validação visual no telefone
+  pendente; testes não executados.
+
+## Portal do Funcionário - autorização por usuário - 2026-10-30
+
+Estado: implementado e inspecionado no código; aguarda reinício manual e
+validação funcional no telefone. Análises estáticas de sintaxe Python,
+JavaScript e Jinja aprovadas. Testes não foram executados.
+
+- removido o formulário de pareamento do Portal. O controle é feito em
+  **Usuários > Permissões > Bater no portal**. O botão consulta a permissão
+  persistida; a API confere sessão e permissão em cada operação;
+- qualquer funcionário cadastrado pode bater em um telefone com o Portal
+  autorizado. A foto identifica quem bate; a conta conectada autoriza a tela;
+- o navegador recebe contexto automático assinado, sem código manual. A
+  credencial interna fica no servidor. Reabrir o contexto exige a prova
+  anterior assinada; um UUID informado pelo cliente não permite assumir outro
+  aparelho. Registros internos não aparecem no painel de pareamento manual;
+- reconhecimento, batida, lote, recibo e foto usam APIs exclusivas do Portal,
+  protegidas por sessão, permissão e CSRF. Mantidos reconhecimento facial,
+  GPS, UUID/horário original e confirmação de aplicação no ponto oficial;
+- sessão inválida ou permissão revogada bloqueia novas operações. Alterar
+  permissões continua encerrando sessões; o usuário precisa entrar novamente;
+- manifesto e navegação do Portal não levam ao pareamento do Kiosque. APK,
+  credenciais e fluxo do Kiosque Fixo foram preservados;
+- esta implementação substitui as tentativas anteriores de reparar o pareamento
+  manual do Portal. O registro e a auditoria da renovação legada feita antes
+  desta mudança permanecem preservados; esse código deixou de ser necessário
+  para o Portal. Nenhum identificador pessoal foi incluído neste documento.
+
+## Kiosque Fixo v24 - 2026-08-14
+
+- os dois controles nativos do topo agora ocupam uma faixa reservada de 64 dp;
+  o WebView e o relógio começam abaixo dela, eliminando a sobreposição vista no
+  tablet em modo retrato;
+- nenhuma regra de batida, fila, sincronização ou reconhecimento facial foi
+  alterada nesta revisão visual;
+- a consulta e o download de atualizações do APK usam sempre o endereço público
+  fixo, sem alterar os servidores escolhidos para a operação do ponto;
+- versão promovida para `1.0.0-interno.24` (`versionCode 24`). APK assinado em
+  `C:\Folha_ponto\runtime\apk\Kiosque-Fixo-1.0.0-interno.24.apk`, SHA-256
+  `fa3883ecd175e1e78a5742ee2d7844b372a3e9c2428ea4dfcb54218edd2d41ed`;
+- validação direcionada: 86/86 testes aprovados; build release e assinaturas
+  v1, v2 e v3 conferidos; uma rodada final adicional aprovou 10/10 testes;
+- smoke operacional observado em 14/08/2026: servidor reiniciado, v24
+  instalada sobre a versão anterior sem limpar os dados, download pelo endereço
+  público concluído e faixa dos controles confirmada sem cobrir o relógio;
+- uma batida real de funcionário autorizado, capturada às 22:36:42, foi
+  sincronizada às 22:36:52 e conferida no registro oficial, com status
+  sincronizado/aplicado, campo `saida2`, UUID único, integridade presente e sem
+  erro, rejeição ou pendência recente. A evidência não contém identificadores
+  pessoais neste documento.
+
+## Kiosque Fixo v23 - 2026-08-14
+
+- a atualização manual das referências faciais passa a baixar, validar,
+  persistir e reler o pacote antes de confirmar o resultado, sem inicializar o
+  ONNX/YuNet/SFace durante essa consulta; o motor é carregado somente quando o
+  reconhecimento realmente precisa dele e é reutilizado pelo fingerprint dos
+  modelos;
+- cada atualização facial recebe `operation_id`, timeout iniciado somente
+  depois da seleção do servidor e cancelamento que ignora respostas tardias;
+  cliques repetidos compartilham a operação em andamento e não disparam duas
+  consultas concorrentes;
+- a fila de batidas é persistente e não possui TTL de descarte. A batida usa
+  UUID estável, fica cifrada com AES-GCM v2 e só é removida do aparelho após
+  recibo oficial com `status_aplicacao=aplicado`, `registro_ponto_id` e campo do
+  ponto; troca de credencial migra e relê a fila antes de confirmar a nova
+  credencial;
+- batidas faciais do Portal do Funcionário também só são confirmadas depois de
+  aplicadas em `registros_ponto`; o token de reconhecimento v2 vincula
+  funcionário, aparelho, UUID e horário original, permitindo entrega posterior
+  da mesma batida sem transformar atraso de rede em perda do registro;
+- o schema 14 do domínio de dispositivos preserva snapshot biométrico histórico
+  e imutável por provisionamento. Revogar aparelho bloqueia novos usos, mas
+  mantém batidas e provas anteriores; exclusão física é recusada quando existe
+  histórico protegido;
+- o mapa fixo continua reutilizando coordenadas, iframe e cache enquanto a
+  localização salva não mudar;
+- versão Android promovida para `1.0.0-interno.23` (`versionCode 23`). APK
+  release assinado publicado em
+  `C:\Folha_ponto\runtime\apk\Kiosque-Fixo-1.0.0-interno.23.apk`, com assinaturas
+  v1, v2 e v3 e
+  SHA-256
+  `9b09e65201b1355bb4ed5eda9773222584f5015d10ed18578ca2b028551f792d`;
+- validação automatizada concluída com 955/955 testes em 449,54 s, `pip check`
+  sem inconsistências e `py_compile` aprovado;
+- pendente: instalar obrigatoriamente a v23 e executar smoke em aparelho e rede
+  reais. O backend e a migração podem exigir reinício controlado do servidor
+  antes da homologação.
+
+## Kiosque Fixo v22 - 2026-08-14
+
+- Kiosque Fixo mantido sem obra/local e sem a engrenagem web duplicada, com um
+  único acesso nativo às configurações;
+- internet e rede local permanecem selecionáveis de forma independente;
+- referências faciais permanecem armazenadas no aparelho; enquanto o pacote
+  local estiver válido, não há consulta repetitiva a cada batida, abertura ou
+  reconexão. O servidor continua sendo consultado no provisionamento inicial e
+  na recuperação de pacote ausente ou inválido;
+- a ação manual `Atualizar faciais locais` consulta no servidor os funcionários
+  com biometria cadastrada e encerra com quantidade disponível ou erro; a
+  seleção silenciosa de LAN/internet não é apresentada como atualização;
+- o mapa de GPS fixo reutiliza o mesmo iframe enquanto a coordenada não muda e o
+  WebView respeita o cache HTTP normal dos recursos do Google Maps;
+- modo demonstração preservado e isolado da base operacional;
+- versão Android promovida no código-fonte para `1.0.0-interno.22`
+  (`versionCode 22`);
+- validação concluída com 120/120 testes integrados, suíte completa 915/915,
+  `pip check` sem inconsistências e `assembleRelease` aprovado;
+- APK release validado com assinaturas v1, v2 e v3 e SHA-256
+  `4527e1759c55989de8058c0817ceb131e6585d1224d01bd8cebbdf1ceba75f0e`;
+  a homologação em aparelho real permanece pendente.
+
+## Kiosque Fixo v21 - 2026-08-14
+
+- o APK fixo deixa de exibir o campo de obra/local;
+- removida a engrenagem duplicada da pagina, mantendo o acesso nativo as
+  configuracoes;
+- a atualizacao manual das faciais locais informa conclusao, quantidade
+  atualizada ou erro em mensagem nativa;
+- versao Android promovida para `1.0.0-interno.21` (`versionCode 21`).
+
+## Kiosque Fixo v20 - 2026-08-14
+
+- escolha independente entre o servidor pela internet e o servidor da rede
+  local, exigindo ao menos um destino ativo;
+- referências faciais mantidas no aparelho, com atualização manual nas
+  configurações e sem reprovisionamento repetitivo a cada operação;
+- cadastro e reconhecimento facial baseados somente na foto cadastrada;
+- versão Android promovida para `1.0.0-interno.20` (`versionCode 20`).
+
+## Autorização do portal e painel de dispositivos - 2026-08-13
+
+- batidas online e offline iniciadas no Portal do Funcionário passam a manter a
+  origem confiável `portal`, derivada da sessão no servidor;
+- registro unitário, envio em lote e consulta de recibo pelo portal exigem a
+  permissão atual de bater ponto e ficam limitados ao funcionário vinculado à
+  própria sessão; permissão antiga em cookie não autoriza a operação;
+- a lista operacional de dispositivos passa a retornar e exibir somente
+  registros ativos; a revogação preserva batidas e demais históricos, e novo
+  cadastro com o mesmo identificador reativa o mesmo ID;
+- o painel separa terminais fixos de dispositivos de uso comum. As colunas
+  `APK`, `Último sync` e `Solicitação remota` aparecem somente para terminais
+  fixos;
+- Kiosque Fixo atualizado no código-fonte para `1.0.0-interno.19`;
+- dependência `cryptography` atualizada e fixada em `50.0.0`.
+
+Validação desta revisão: suíte completa 890/890 — 888 testes principais em
+128,52 s, 1 teste demo em 4,40 s e 1 teste em navegador real em 14,87 s. Nesse
+conjunto, passaram 8 contratos direcionados do portal/dispositivos e 7 testes
+direcionados do painel. Frontend JavaScript, CSS e CSP aprovados; `pip check`
+sem inconsistências; `pip-audit` sem vulnerabilidades conhecidas; Bandit sem
+achados de severidade alta; `assembleDebug` aprovado nos APKs Portal do
+Funcionário e Kiosque Fixo. O Node.js portátil `22.23.2` foi usado na validação.
+Assinatura, publicação e homologação dos APKs permanecem pendentes.
+
+## Fluxo resiliente do quiosque v18 - 2026-08-12
+
+- batidas pendentes passam a ser enviadas em lotes idempotentes de até dez
+  itens, mantendo cada registro no aparelho até o recibo individual confirmar
+  a aplicação no ponto oficial;
+- a conectividade Android passa a reagir à troca de rede, prioriza a LAN, usa
+  heartbeat adaptativo entre 60 e 120 segundos e suspende temporariamente um
+  destino após falhas repetidas, evitando tempestades de requisições;
+- uma requisição `POST` com resultado ambíguo não é repetida imediatamente em
+  outro destino; a fila preservada e o UUID da batida permitem uma retomada
+  idempotente e segura;
+- a atualização do APK fica bloqueada enquanto houver batidas pendentes e a
+  condição é verificada novamente antes da instalação;
+- o painel administrativo recebe eventos de curta duração somente enquanto a
+  aba está visível, mantém polling de contingência e exibe fila reportada,
+  idade do último contato e falhas consecutivas;
+- o servidor limita o lote a dez itens e 12 MiB, preserva os endpoints
+  unitários e publica eventos administrativos autenticados sem manter estado
+  em memória por processo;
+- o shell offline passou a empacotar explicitamente o bootstrap da versão do
+  IndexedDB, evitando dependência acidental de arquivo externo.
+
+Validação histórica daquela entrega: 875/875 testes automatizados; APK release
+v18 compilado, assinado e publicado em `runtime/apk`, com assinatura v1/v2/v3,
+pacote, versionCode, inventário offline e checksums verificados. A homologação
+em aparelho real ainda não foi executada.
+
+## Sincronização responsiva do quiosque - 2026-08-12
+
+- depois de confirmar a gravação cifrada no aparelho, o quiosque agenda o envio
+  ao servidor em poucos segundos, usando a mesma API para LAN ou internet;
+- abertura do APK e recuperação da conexão também antecipam o envio de
+  pendências; falhas usam backoff exponencial com jitter até o teto de cinco
+  minutos;
+- o ciclo de segurança passa a verificar somente a fila local a cada cinco
+  minutos e não faz requisições quando ela está vazia;
+- o envio automático não acopla atualização facial, telemetria de sincronização
+  nem upload de diagnóstico a cada batida, reduzindo a carga adicional;
+- alteração implementada e inspecionada estaticamente; Temurin 17 e o Android
+  SDK foram instalados de forma portátil no projeto, e o APK release v17 foi
+  compilado, assinado e publicado em `runtime/apk`. Testes automatizados e
+  homologação no aparelho não foram executados nesta revisão.
+
+## Otimização de memória, estabilidade e feriados - 2026-08-11
+
+- conexões SQLite abertas por `get_conn()` passam a fechar sempre ao sair do
+  contexto; requisições Flask reutilizam uma conexão e a encerram no teardown;
+- `/health` passa a ser liveness sem consultas; `/ready` executa apenas
+  `SELECT 1` e cacheia o inventário de migrações; o diagnóstico completo usa
+  cache curto e lock contra coletas simultâneas;
+- Redis permanece habilitado e recebe teto padrão de 128 MB com `allkeys-lru`;
+  o fallback Python fica limitado a 256 entradas por LRU;
+- jobs ociosos usam backoff de até 30 segundos, Waitress passa a quatro threads
+  e reconhecimento facial/OpenCV usam uma execução/thread por padrão;
+- o status `Feriado` torna-se autoritativo mesmo sem cadastro prévio no
+  calendário: sem marcações soma zero; trabalho real gera extra de 100%;
+- testes deixam de compartilhar os contadores do Redis de produção;
+- autorização de relatórios do administrador secundário exige permissão
+  explícita, e falta de horista continua sem ser contabilizada como hora paga.
+
+Validação final: 868/868 testes automatizados. A ativação do novo código no
+processo web exige reinício controlado do serviço.
+
+## Preparado para homologação - quiosque local-first v16 - 2026-08-11
+
+- o quiosque fixo passa a reconhecer e persistir a batida primeiro no aparelho,
+  sem aguardar a latência do servidor para mostrar a confirmação;
+- a sincronização ocorre em segundo plano, preserva a ordem de captura e só
+  remove a pendência depois do recibo aplicado pelo servidor; o envio automático
+  acontece somente a cada uma hora, ou manualmente por comando no quiosque, sem
+  disparo imediato após batida, abertura do APK ou reconexão da rede;
+- o painel `Ponto Facial` passa a registrar uma solicitação remota de
+  sincronização por dispositivo; o APK consulta comandos por uma chamada leve a
+  cada cinco minutos, antecipa o envio da fila quando recebe a solicitação e
+  reporta ao painel se o processamento foi concluído ou terminou com erro;
+- o painel local passa a mostrar os cinco pontos mais recentes, com nome,
+  horário e status, em uma lista cifrada no aparelho;
+- a ponte Android de API passa a ser assíncrona e encaminha somente os
+  cabeçalhos de dispositivo permitidos para carregar a foto protegida;
+- a foto capturada aparece temporariamente na confirmação e é removida ao
+  retornar para a tela inicial;
+- o fluxo de batida e o cadastro facial usam uma única foto.
+- o horário do quiosque fixo deixa de ser classificado como suspeito; a análise
+  de divergência de relógio passa a ser exclusiva da origem autenticada do
+  Portal do Funcionário;
+- o Portal do Funcionário pode reutilizar, no mesmo navegador/aparelho, a
+  localização GPS capturada por até 10 minutos para batidas sequenciais de um
+  grupo na obra; a captura original, a origem compartilhada e a expiração são
+  enviadas ao servidor e validadas antes do registro.
+
+Estado da entrega: alterações implementadas e validadas por 99 testes
+direcionados; APK release v16 compilado, assinado e publicado em `runtime/apk`.
+A instalação e a homologação em aparelho real ainda não foram executadas.
+
+## 3.3.2 - quiosque fixo autônomo - 2026-07-23
+
+- o APK `Kiosque Fixo` passa a abrir com shell, ONNX Runtime e modelos
+  YuNet/SFace empacotados, sem depender do Flask ou do Cloudflare para iniciar;
+- LAN e internet permanecem configuráveis, com prioridade local, failover e
+  modo offline quando os dois destinos falham;
+- batidas offline ficam cifradas e assinadas no aparelho, são reenviadas de
+  forma idempotente a cada 10 minutos e aplicadas no ponto oficial após
+  revalidação facial no servidor;
+- funcionários e referências biométricas continuam dinâmicos e são renovados
+  no mesmo ciclo, sem recompilar o APK;
+- a origem WebView anterior foi preservada para manter pareamento, chaves e
+  pendências durante a atualização.
+
+## 3.3.1 - endurecimento operacional e portal - 2026-07-20
+
+- backups só são publicados após restauração temporária, `integrity_check`,
+  checksum e manifesto; o transporte externo então usado foi cancelado em
+  03/11/2026;
+- sessões passam a acompanhar a versão de autorização e são invalidadas quando
+  perfil, escopo, permissões, senha ou vínculo funcional mudam;
+- jobs ganharam idempotência, backoff com jitter, fila morta, reprocessamento e
+  limpeza facial recuperável por outbox;
+- telemetria distingue falha ativa de histórico, registra recuperação e executa
+  prova sintética periódica de entrega do webhook;
+- métricas HTTP passam a usar janela móvel de 15 minutos; o alerta P95 exige
+  cinco amostras e informa rota, latência e tamanho da amostra, evitando falso
+  positivo permanente causado por aquecimento ou chamada isolada;
+- a aplicação publica versão, commit, estado do build e horário de inicialização
+  no login e nos endpoints de saúde, com `/live` e `/ready` separados;
+- Portal do Funcionário ganhou correção contextual por dia, documentos, linha do
+  tempo, pedidos cadastrais, comprovante verificável, caixa unificada, privacidade
+  com reautenticação curta e tela offline sem dados pessoais;
+- pedidos cadastrais passam a abrir um tratamento real na Central de Trabalho,
+  comparando valor atual e solicitado antes de aprovar ou recusar;
+- o comparativo mensal do Perfil do Funcionário passa a usar o salário bruto,
+  antes de vales e ajustes, deixando a projeção líquida no card específico;
+- valores operacionais de funcionário, ajustes e fechamentos passam a ter
+  representação autoritativa em centavos, mantendo leitura legada compatível;
+- CI separa dependências de produção/desenvolvimento e bloqueia cobertura de
+  diff, lint Python/frontend, segurança, Windows, Docker não-root e builds APK.
+- documentação de encerramento consolidada nos guias permanentes; relatórios
+  Markdown temporários foram removidos e a lista de pendências mantém somente
+  decisões jurídicas.
+
+## 3.3.0 - fechamento final - 2026-07-20
+
+- revogação manual e automática de funcionários no Ponto Facial; inativar o
+  cadastro principal elimina a identidade facial vigente, e uma reativação
+  exige nova autorização e novo cadastro facial; a lista de autorizados exibe
+  somente acessos vigentes, mantendo revogações na auditoria;
+- cards de indicadores mensais transformados em atalhos contextuais para
+  aceites, pendências de ponto, contestações, registro de extras e banco de
+  horas, sempre preservando o período selecionado;
+- acesso por setor e funcionário, perfil restritivo para gestores e edição de
+  escopo na administração de usuários;
+- senha inicial obrigatória, troca forçada no primeiro acesso e home por perfil;
+- Central de Trabalho com pendências transversais, prioridade, responsável,
+  prazo, evidência e próximo passo;
+- corte operacional da Central em 01/07/2026, com finalização auditada das
+  ocorrências anteriores e das vinculadas a funcionários inativos;
+- auditoria crítica transacional e encadeada por HMAC;
+- migrações formais versionadas e comandos `db-migrate`/`db-migration-status`;
+- schema de Analytics retirado do caminho das requisições e incorporado às
+  migrações formais;
+- restauração online coordenada, worker pausado, validações anterior/posterior e
+  rollback automático;
+- jobs com claim atômico, lease, heartbeat e recuperação de execução órfã;
+- outbox transacional para garantir invalidação derivada do Analytics mesmo
+  quando o enfileiramento imediato estiver indisponível;
+- histórico persistido de telemetria e webhook externo com cooldown;
+- adapter antigo removido; contratos v1 usam handlers congelados no bootstrap;
+- saldo elevado calculado em lote, sem N+1 ou limite silencioso de 80 pessoas;
+- eliminação física de embedding e arquivo quando uma biometria é excluída;
+- eliminação biométrica coordenada entre banco, auditoria e arquivo, com
+  restauração da foto quando a transação falha;
+- alertas automáticos passaram a consumir as metas vigentes, inclusive
+  substituições específicas por departamento;
+- alertas, auditoria e Central de Trabalho passaram a ocultar registros fora do
+  escopo do gestor mesmo quando o item não traz funcionário explícito;
+- busca global por teclado, gráficos nomeados para leitor de tela e feedback
+  visual compartilhado entre painel, portal e terminal;
+- gates de lint, tipagem, segurança e cobertura passam a bloquear o CI;
+- anomalias de distância GPS e ajustes manuais com regra, evidência, precisão e
+  revisão humana obrigatória;
+- revisão auditável de anomalias com classificação confirmada, falso positivo
+  ou inconclusiva, responsável, parecer, usuário e data da decisão;
+- KPIs Analytics com drill-down por domínio, preservação de filtros e operação
+  por teclado;
+- OpenAPI enriquecida com envelopes, schemas e exemplos reutilizáveis por
+  domínio;
+- navegação mobile compacta, alvos de toque, foco visível e movimento reduzido;
+- composição de anomalias extraída do serviço Analytics principal;
+- rotas antigas retiradas do mapa público; somente `/api/v1/*` e `/api/docs`
+  permanecem expostos;
+- contingências passaram a consumir diretamente o serviço de domínio pela v1;
+  as três implementações HTTP antigas desse módulo foram eliminadas;
+- Saúde Técnica ampliada com erros e P95 da API v1, fila de jobs, eficiência do
+  cache e tentativas feitas contra rotas removidas;
+- assets estáticos textuais com negociação gzip e gráfico do dashboard carregado
+  somente quando entra no viewport;
+- dashboard mobile corrigido para landmark principal, labels de período e
+  contraste integral;
+- telemetria final: quatro chamadas agregadas de `GET /api/health`, somente por
+  navegador/web e nenhuma por APK ou terminal;
+- histórico `api_legacy_usage` preservado no banco para auditoria;
+- catálogo atualizado com 190 regras v1, uma rota de documentação e zero APIs
+  sem versão;
+- 778 testes aprovados na suíte completa, incluindo Chromium real, com 45,74%
+  de cobertura e piso bloqueante de 45%;
+- Black, Pylint, mypy incremental, Bandit de severidade alta e `pip-audit`
+  aprovados sem tolerância silenciosa no CI;
+- smoke autenticado em oito telas críticas com HTTP 200 e zero exceções de página;
+- Lighthouse mobile autenticado: desempenho 89, acessibilidade 100, boas
+  práticas 100 e SEO 100;
+- manual reconstruído com 41 capturas e autorização temporária do quiosque
+  confirmada ausente ao final;
+- backup criptografado `backup_folha_20260720_124528.db.enc` validado com 65
+  tabelas, integridade `ok` e nenhuma divergência de chave estrangeira;
+- compilação dos módulos alterados e auditoria OpenAPI aprovadas.
+
+## 3.3.0 - 2026-07-17
+
+### API e arquitetura
+
+- API v1 concluída para cadastros, ponto, relatórios, portal, dispositivos,
+  Analytics, Configuração, Sistema, Logs e Auditoria;
+- catálogo executável e documentação de contratos atualizados;
+- cobertura Swagger automática para todos os caminhos e operações v1;
+- Fase 8 concluída: telemetria das APIs antigas ativada e consumidores
+  validados; a retirada física posterior está registrada no bloco local acima;
+- telemetria separada por navegador, APK, terminal e integração API;
+- consumidores internos migrados para `/api/v1/`;
+- origem individual de cada marcação de ponto e histórico de ajuste preservados.
+
+### Interface
+
+- JavaScript e CSS de página extraídos dos templates;
+- blocos, atributos JavaScript e handlers gerados retirados das telas
+  operacionais; eventos declarativos passam por `static/js/app-events.js`;
+- CSP operacional ajustada para `script-src 'self'`, mantendo exceção isolada
+  apenas para Swagger quando necessário;
+- contextos Jinja isolados por módulo;
+- correção do carregamento inicial do Registro de Ponto e do Ponto Facial;
+- superfícies administrativa, portal do funcionário e quiosque mantidas
+  separadas.
+- aprovação móvel exibe autor/data, exige confirmação e grava auditoria geral;
+
+### Analytics e operação
+
+- consultas especializadas, dossiês, alertas e exportações reais em PDF/XLSX;
+- Cockpit Executivo com frescor do dado, integridade de captura, metas,
+  forecast, confiança e ações do dia;
+- forecast enriquecido com snapshots, validação histórica, faixas de confiança
+  e premissas configuráveis;
+- workflow de alertas com responsável, prioridade, vencimento, SLA, impacto,
+  evidência, próximo passo e conclusão auditável;
+- anomalias explicáveis para revisão humana, sem decisão automática sobre o
+  funcionário;
+- lucratividade corrigida para margem contratual real, com clientes, contratos,
+  receita vigente, ponto de equilíbrio e custo sem contrato;
+- dossiê individual v1 corrigido para XLSX real;
+- Configurações ampliadas para empresa, jornada, feriados, backups e jobs;
+- backup criptografado e espelho externo então operacional, posteriormente
+  cancelado pelo usuário;
+- atualização e rollback controlados dos dois APKs.
+
+### Qualidade e documentação
+
+- teste Playwright com navegador real para os fluxos críticos;
+- 765 testes aprovados na suíte completa da versão;
+- backup criptografado validado com 59 tabelas, integridade `ok` e nenhuma
+  divergência de chave estrangeira;
+- manual HTML/PDF reconstruído a partir do modo demonstração;
+- documentação técnica da estrutura e operação consolidada;
+- relatório de auditoria e evolução priorizada adicionado;
+- pendências jurídicas e de custódia mantidas separadas de funcionalidades
+  concluídas.
+
+## 3.2.0
+
+- versão operacional anterior à consolidação completa da API v1 e da separação
+  dos módulos JavaScript/CSS.

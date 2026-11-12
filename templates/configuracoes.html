@@ -1,0 +1,532 @@
+{% extends "layout.html" %}
+{% block page_title %}Configurações{% endblock %}
+{% block page_heading %}Configurações da Empresa{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/configuracoes.css') }}?v={{ static_asset_version('css/pages/configuracoes.css') }}">
+{% endblock %}
+
+{% block content_inner %}
+{% set menu_grupo = 'administracao' %}
+{% set menu_ativo = 'configuracoes' %}
+{% include '_menu_modulos.html' %}
+
+<div class="app-section-switcher" data-section-switcher data-default-section="empresa" data-hash-prefix="config-">
+    <nav class="app-section-nav app-section-nav--5" aria-label="Seções das configurações">
+        <button type="button" class="app-section-nav-button active" data-section-target="empresa" aria-pressed="true">
+            <i class="bi bi-building-fill" aria-hidden="true"></i>
+            <span class="app-section-nav-label">Empresa</span>
+            <span class="app-section-nav-hint">Cadastro, identidade e avisos</span>
+        </button>
+        <button type="button" class="app-section-nav-button" data-section-target="calendario" aria-pressed="false">
+            <i class="bi bi-calendar-event-fill" aria-hidden="true"></i>
+            <span class="app-section-nav-label">Calendário</span>
+            <span class="app-section-nav-hint">Feriados e datas especiais</span>
+        </button>
+        <button type="button" class="app-section-nav-button" data-section-target="jornada" aria-pressed="false">
+            <i class="bi bi-clock-history" aria-hidden="true"></i>
+            <span class="app-section-nav-label">Jornada</span>
+            <span class="app-section-nav-hint">Horários e banco de horas</span>
+        </button>
+        <button type="button" class="app-section-nav-button" data-section-target="ambiente" aria-pressed="false">
+            <i class="bi bi-pc-display" aria-hidden="true"></i>
+            <span class="app-section-nav-label">Ambiente</span>
+            <span class="app-section-nav-hint">Caminhos, atalhos e inicialização</span>
+        </button>
+        <button type="button" class="app-section-nav-button" data-section-target="sistema" aria-pressed="false">
+            <i class="bi bi-hdd-stack-fill" aria-hidden="true"></i>
+            <span class="app-section-nav-label">Sistema</span>
+            <span class="app-section-nav-hint">Backups, integridade e jobs</span>
+        </button>
+    </nav>
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div data-section-panel="empresa">
+        <!-- Card de Dados da Empresa -->
+        <div class="card shadow-sm mb-4 border-0">
+            <div class="card-header fw-semibold py-2">
+                <i class="bi bi-building-fill me-2"></i>Dados da Empresa
+            </div>
+            <div class="card-body p-4">
+                <div id="alert-cfg" class="alert alert-success d-none" role="alert">
+                    <i class="bi bi-check-circle-fill me-2"></i>Configurações salvas com sucesso!
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-7">
+                        <label class="form-label fw-semibold">Nome da Empresa *</label>
+                        <input type="text" class="form-control" id="cfg-nome" placeholder="Razão Social ou Nome Fantasia">
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label fw-semibold">CNPJ</label>
+                        <div class="input-group">
+                            <input type="text" class="form-control" id="cfg-cnpj"
+                                   placeholder="00.000.000/0000-00" maxlength="18" data-app-event="input" data-app-action="formatarCNPJ" data-app-args='["__APP_EVENT_SELF__"]'>
+                        <button class="btn btn-primary" type="button" id="btn-buscar-cnpj" data-app-event="click" data-app-action="buscarCNPJ" title="Busca online desativada no modo local">
+                                <i class="bi bi-search"></i>
+                            </button>
+                        </div>
+                        <div class="form-text text-muted text-size-11"><i class="bi bi-pencil-square me-1"></i>Preenchimento manual no modo local</div>
+                    </div>
+                    
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">CEP</label>
+                        <div class="input-group">
+                            <input type="text" class="form-control" id="cfg-cep"
+                                   placeholder="00000-000" maxlength="9" data-app-event="input" data-app-action="formatarCEP" data-app-args='["__APP_EVENT_SELF__"]'>
+                            <button class="btn btn-outline-secondary" type="button" id="btn-buscar-cep" data-app-event="click" data-app-action="buscarCEP" title="Busca online desativada no modo local">
+                                <i class="bi bi-geo-alt-fill"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="col-md-8">
+                        <label class="form-label fw-semibold">Endereço</label>
+                        <input type="text" class="form-control" id="cfg-endereco"
+                               placeholder="Rua, número, bairro">
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Cidade</label>
+                        <input type="text" class="form-control" id="cfg-cidade">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Estado</label>
+                        <select class="form-select" id="cfg-estado">
+                            <option value="">—</option>
+                            {% for uf in ['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'] %}
+                            <option value="{{ uf }}">{{ uf }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Telefone</label>
+                        <input type="text" class="form-control" id="cfg-tel"
+                               placeholder="(00) 00000-0000" maxlength="15" data-app-event="input" data-app-action="formatarTelefone" data-app-args='["__APP_EVENT_SELF__"]'>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">E-mail</label>
+                        <input type="email" class="form-control" id="cfg-email"
+                               placeholder="contato@empresa.com">
+                    </div>
+                    
+                    <div class="col-12 mt-4">
+                        <label class="form-label fw-semibold">Logo da Empresa</label>
+                        <div class="d-flex align-items-center gap-4 mt-2 p-3 border rounded app-surface-panel app-border-dashed">
+                            <div id="logo-preview-container" class="logo-preview-container">
+                                <img id="logo-preview-img" class="logo-preview-img" alt="Logo da empresa" hidden>
+                                <span id="logo-preview-text" class="logo-preview-text">Sem Logo</span>
+                            </div>
+                            <div class="flex-grow-1">
+                                <input type="file" class="form-control form-control-sm mb-2" id="cfg-logo" accept="image/png, image/jpeg, image/jpg">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="form-text text-muted mb-0 small">A imagem aparecerá no cabeçalho do PDF.</span>
+                                    <button type="button" class="btn btn-sm btn-outline-danger" data-app-event="click" data-app-action="apagarLogo"><i class="bi bi-trash"></i> Remover</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Avisos: menu dedicado -->
+        <div class="card shadow-sm mb-4 border-0">
+            <div class="card-header fw-semibold py-2">
+                <i class="bi bi-megaphone-fill me-2 text-primary"></i>Avisos do RH
+            </div>
+            <div class="card-body p-4">
+                <p class="small text-muted mb-3">
+                    Publique recados para todos ou para um funcionário específico. Os avisos aparecem no menu
+                    <strong>Mês</strong> do portal.
+                </p>
+                <a class="btn btn-primary btn-sm" href="{{ url_for('avisos_portal_page') }}">
+                    <i class="bi bi-box-arrow-up-right me-1"></i>Abrir tela de Avisos do RH
+                </a>
+            </div>
+        </div>
+        </div>
+
+        <div data-section-panel="calendario" hidden>
+        <!-- Card de Gestão de Feriados -->
+        <div class="card shadow-sm mb-4 border-0">
+            <div class="card-header fw-semibold py-2">
+                <i class="bi bi-calendar-event-fill me-2 config-icon-warning"></i>Gestão de Feriados
+            </div>
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <div class="alert alert-info py-2 mb-0 d-flex align-items-center text-size-13">
+                        <i class="bi bi-info-circle-fill me-2 fs-5"></i>
+                        Feriados cadastrados contam como <strong class="ms-1">Horas Extras 100%</strong> na folha de ponto.
+                    </div>
+                </div>
+                
+                <div class="row g-2 align-items-end mb-4 p-3 rounded border app-surface-panel">
+                    <div class="col-12 mb-1">
+                        <span class="fw-bold text-primary"><i class="bi bi-plus-circle me-1"></i>Cadastrar Feriado Manual</span>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold form-label-xs">Data</label>
+                        <input type="date" class="form-control form-control-sm" id="feriado-data">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold form-label-xs">Descrição</label>
+                        <input type="text" class="form-control form-control-sm" id="feriado-desc" placeholder="Ex: Natal, Proclamação da República">
+                    </div>
+                    <div class="col-md-3">
+                        <button class="btn btn-success btn-sm w-100 fw-bold" data-app-event="click" data-app-action="addFeriado">
+                            <i class="bi bi-plus-lg"></i> Adicionar
+                        </button>
+                    </div>
+                </div>
+
+                <hr>
+
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h6 class="fw-semibold m-0">Feriados Cadastrados:</h6>
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-sm btn-outline-primary fw-bold" id="btn-importar-feriados" data-app-event="click" data-app-action="importarFeriadosNacionais" title="Importação online desativada no modo local">
+                            <i class="bi bi-magic me-1"></i>Importar Nacionais
+                        </button>
+                        <select class="form-select form-select-sm w-auto fw-bold" id="feriado-ano" data-app-event="change" data-app-action="loadFeriados">
+                            {% for y in range(2023, 2036) %}
+                            <option value="{{ y }}">{{ y }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle text-size-13">
+                        <tbody id="tbody-feriados">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        </div>
+
+        <div data-section-panel="jornada" hidden>
+                <div class="card shadow-sm mb-4 border-0">
+            <div class="card-header fw-semibold py-2">
+                <i class="bi bi-clock-history me-2 config-icon-primary"></i>Jornada padrão da empresa
+            </div>
+            <div class="card-body p-4">
+                <div id="alert-jornada" class="alert d-none" role="alert"></div>
+
+                <div class="alert alert-light border small mb-3">
+                    <div class="fw-semibold mb-1"><i class="bi bi-info-circle me-1 text-primary"></i>Para que serve?</div>
+                    <p class="mb-2">Define o <strong>horário esperado</strong> de um dia normal. O sistema usa isso na
+                    <strong>importação do relógio</strong> para organizar batidas em manhã e tarde quando faltar marcação.</p>
+                    <p class="mb-0 text-muted">Não altera salário nem ponto já lançado. A jornada individual continua no cadastro de cada funcionário.</p>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                    <span class="small text-muted align-self-center me-1">Modelos rápidos:</span>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-app-event="click" data-app-action="aplicarModeloJornada" data-app-args='["comercial"]'>Comercial 08–12 / 13:30–18</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-app-event="click" data-app-action="aplicarModeloJornada" data-app-args='["industrial"]'>Industrial 07:30–11:45 / 13:30–18</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-app-event="click" data-app-action="aplicarModeloJornada" data-app-args='["flex"]'>Meio período 08–12</button>
+                </div>
+
+                <div class="border rounded p-3 mb-3 app-surface-muted">
+                    <div class="fw-semibold small text-primary mb-2"><i class="bi bi-sun me-1"></i>Manhã (1º período)</div>
+                    <div class="row g-2">
+                        <div class="col-6 col-md-3">
+                            <label class="form-label small fw-semibold mb-1">Entra às</label>
+                            <input type="time" class="form-control" id="jornada-entrada1" value="07:30" data-app-event="change" data-app-action="atualizarResumoJornada">
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label class="form-label small fw-semibold mb-1">Sai às</label>
+                            <input type="time" class="form-control" id="jornada-saida1" value="11:45" data-app-event="change" data-app-action="atualizarResumoJornada">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="border rounded p-3 mb-3 app-surface-muted">
+                    <div class="fw-semibold small text-warning mb-2"><i class="bi bi-moon-stars me-1"></i>Tarde (2º período)</div>
+                    <div class="row g-2">
+                        <div class="col-6 col-md-3">
+                            <label class="form-label small fw-semibold mb-1">Entra às</label>
+                            <input type="time" class="form-control" id="jornada-entrada2" value="13:30" data-app-event="change" data-app-action="atualizarResumoJornada">
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label class="form-label small fw-semibold mb-1">Sai às</label>
+                            <input type="time" class="form-control" id="jornada-saida2" value="18:00" data-app-event="change" data-app-action="atualizarResumoJornada">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="border rounded p-3 mb-3">
+                    <div class="small text-muted mb-1">Resumo do dia padrão</div>
+                    <div class="fw-semibold" id="jornada-resumo-texto">—</div>
+                    <div class="small text-muted mt-1" id="jornada-resumo-intervalo">—</div>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2">
+                    <button class="btn btn-primary btn-sm" id="btn-save-jornada">
+                        <i class="bi bi-floppy me-1"></i>Salvar jornada padrão
+                    </button>
+                    <button class="btn btn-outline-secondary btn-sm" type="button" data-app-event="click" data-app-action="loadJornadaConfig">
+                        <i class="bi bi-arrow-clockwise me-1"></i>Recarregar
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="card shadow-sm mb-4 border-0">
+            <div class="card-header fw-semibold py-2">
+                <i class="bi bi-hourglass-split me-2"></i>Banco de horas (CLT art. 59)
+            </div>
+            <div class="card-body p-4">
+                <div id="alert-bh-politica" class="alert d-none" role="alert"></div>
+                <p class="text-muted small mb-3">
+                    Define o prazo de compensação dos créditos. Acordo <strong>individual</strong>: até 6 meses (§5º).
+                    Acordo <strong>coletivo</strong>: até 12 meses (§6º). Só aparece no portal se o funcionário tiver banco ativo no cadastro.
+                </p>
+                <div class="row g-3">
+                    <div class="col-xl-4 col-md-6">
+                        <label class="form-label fw-semibold" for="bh-tipo-acordo">Tipo de acordo</label>
+                        <select class="form-select" id="bh-tipo-acordo">
+                            <option value="individual">Individual escrito (6 meses)</option>
+                            <option value="coletivo">Coletivo / CCT (12 meses)</option>
+                        </select>
+                    </div>
+                    <div class="col-xl-4 col-md-6">
+                        <label class="form-label fw-semibold" for="bh-validade-meses">Validade (meses)</label>
+                        <input type="number" class="form-control" id="bh-validade-meses" min="1" max="24" value="6">
+                    </div>
+                    <div class="col-xl-4 col-md-12 d-flex align-items-end">
+                        <button type="button" class="btn btn-primary w-100" id="btn-save-bh-politica" data-app-event="click" data-app-action="salvarPoliticaBancoHoras">
+                            <i class="bi bi-floppy me-1"></i>Salvar política
+                        </button>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold" for="bh-observacao">Observação interna</label>
+                        <textarea class="form-control" id="bh-observacao" rows="2" placeholder="Ex.: CCT 2026, cláusula X"></textarea>
+                    </div>
+                    <div class="col-12 small text-muted" id="bh-politica-meta">—</div>
+                </div>
+            </div>
+        </div>
+        </div>
+        
+        <div data-section-panel="ambiente" hidden>
+<div class="card shadow-sm border-0 mb-4">
+            <div class="card-header fw-semibold py-2">
+                <i class="bi bi-folder2-open me-2 config-icon-primary"></i>Caminhos, Atalhos e Inicialização
+            </div>
+            <div class="card-body p-4">
+                <div id="alert-paths" class="alert d-none" role="alert"></div>
+
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">Caminho do banco SQLite</label>
+                        <input type="text" class="form-control" id="path-db" placeholder="dados\folha_ponto.db">
+                        <div class="form-text">Atual em uso: <code id="path-db-active">carregando...</code></div>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">Pasta de backups</label>
+                        <input type="text" class="form-control" id="path-backup" placeholder="dados\backup">
+                        <div class="form-text">Atual em uso: <code id="path-backup-active">carregando...</code></div>
+                    </div>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2 mt-3">
+                    <button class="btn btn-primary btn-sm" id="btn-save-paths">
+                        <i class="bi bi-floppy"></i> Salvar caminhos
+                    </button>
+                    <button class="btn btn-outline-secondary btn-sm" data-app-event="click" data-app-action="loadRuntimeConfig">
+                        <i class="bi bi-arrow-clockwise"></i> Atualizar status
+                    </button>
+                </div>
+
+                <hr>
+
+                <div class="row g-3" id="shortcut-status">
+                    <div class="col-md-4">
+                        <div class="analytics-mini-stat">
+                            <div class="analytics-mini-stat-label">Inicialização Windows</div>
+                            <div class="analytics-mini-stat-value" id="shortcut-startup">...</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="analytics-mini-stat">
+                            <div class="analytics-mini-stat-label">Atalho Desktop</div>
+                            <div class="analytics-mini-stat-value" id="shortcut-desktop">...</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="analytics-mini-stat">
+                            <div class="analytics-mini-stat-label">Atalho Taskbar</div>
+                            <div class="analytics-mini-stat-value" id="shortcut-taskbar">...</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2 mt-3">
+                    <button class="btn btn-outline-success btn-sm" data-app-event="click" data-app-action="shortcutAction" data-app-args='["install_shortcuts"]'>
+                        <i class="bi bi-pin-angle"></i> Criar atalhos
+                    </button>
+                    <button class="btn btn-outline-primary btn-sm" data-app-event="click" data-app-action="shortcutAction" data-app-args='["install_startup"]'>
+                        <i class="bi bi-play-circle"></i> Instalar início automático
+                    </button>
+                    <button class="btn btn-outline-danger btn-sm" data-app-event="click" data-app-action="shortcutAction" data-app-args='["remove_startup"]'>
+                        <i class="bi bi-x-circle"></i> Remover início automático
+                    </button>
+                </div>
+
+                <div class="small text-muted mt-3">
+                    Alterações de banco e backup são salvas no <code>config.ini</code> e exigem reinício do servidor para aplicação completa.
+                </div>
+            </div>
+        </div>
+        </div>
+
+        <div data-section-panel="sistema" hidden>
+        <!-- Card de Backup e Restauração -->
+        <div class="card shadow-sm border-0 mb-5">
+            <div class="card-header fw-semibold py-2">
+                <i class="bi bi-cloud-arrow-down-fill me-2 config-icon-primary"></i>Sistema e Backups
+            </div>
+            <div class="card-body p-4">
+                <div id="alert-backup" class="alert d-none" role="alert"></div>
+
+                <!-- Botão de Backup -->
+                <div class="mb-4 p-3 border rounded d-flex justify-content-between align-items-center app-surface-panel">
+                    <div>
+                        <h6 class="fw-bold mb-1"><i class="bi bi-shield-check text-success me-2"></i>Backup de Segurança</h6>
+                        <div class="text-muted small">Os backups são salvos automaticamente na pasta <code>backup/</code> e agora podem ser enfileirados sem travar a interface.</div>
+                        <div id="backup-summary" class="small mt-2 text-muted">Último backup: carregando...</div>
+                    </div>
+                    <button class="btn btn-info text-white fw-bold px-4" id="btn-fazer-backup">
+                        <i class="bi bi-cloud-plus-fill me-2"></i>Enfileirar Backup
+                    </button>
+                </div>
+
+                <h6 class="fw-semibold mb-3">Arquivos de Backup:</h6>
+                <div id="backup-list" class="pe-2 scroll-y-300">
+                    <div class="text-center text-muted py-3">
+                        <i class="bi bi-hourglass-split"></i> Carregando backups...
+                    </div>
+                </div>
+
+                <h6 class="fw-semibold mt-4 mb-3">Histórico de Backup e Restore:</h6>
+                <div id="backup-events" class="pe-2 scroll-y-260">
+                    <div class="text-center text-muted py-3">
+                        <i class="bi bi-hourglass-split"></i> Carregando histórico...
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card shadow-sm border-0 mb-5">
+            <div class="card-header fw-semibold py-2 d-flex justify-content-between align-items-center gap-2">
+                <span><i class="bi bi-activity me-2"></i>Painel Operacional</span>
+                <a class="btn btn-sm btn-outline-primary" href="/api/v1/system/health/export">
+                    <i class="bi bi-download me-1"></i>Exportar saúde
+                </a>
+            </div>
+            <div class="card-body p-4">
+                <div class="row g-3 mb-4" id="operational-status-cards">
+                    <div class="col-md-4 col-xl-2">
+                        <div class="border rounded p-3 h-100 app-surface-panel">
+                            <div class="text-muted small">Banco SQLite</div>
+                            <div class="fw-bold fs-6" id="ops-db-status">Carregando...</div>
+                            <div class="small text-muted" id="ops-db-detail">Verificando banco principal.</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 col-xl-2">
+                        <div class="border rounded p-3 h-100 app-surface-panel">
+                            <div class="text-muted small">Backup</div>
+                            <div class="fw-bold fs-6" id="ops-backup-status">Carregando...</div>
+                            <div class="small text-muted" id="ops-backup-detail">Conferindo arquivos e criptografia.</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 col-xl-2">
+                        <div class="border rounded p-3 h-100 app-surface-panel">
+                            <div class="text-muted small">APK / Chave</div>
+                            <div class="fw-bold fs-6" id="ops-android-status">Carregando...</div>
+                            <div class="small text-muted" id="ops-android-detail">Validando artefatos internos.</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 col-xl-2">
+                        <div class="border rounded p-3 h-100 app-surface-panel">
+                            <div class="text-muted small">Redis / Cache</div>
+                            <div class="fw-bold fs-6" id="ops-cache-status">Carregando...</div>
+                            <div class="small text-muted" id="ops-cache-detail">Verificando backend de cache.</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 col-xl-2">
+                        <div class="border rounded p-3 h-100 app-surface-panel">
+                            <div class="text-muted small">Jobs em Background</div>
+                            <div class="fw-bold fs-6" id="ops-jobs-status">Carregando...</div>
+                            <div class="small text-muted" id="ops-jobs-detail">Lendo fila e worker.</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 col-xl-2">
+                        <div class="border rounded p-3 h-100 app-surface-panel">
+                            <div class="text-muted small">Latência Média</div>
+                            <div class="fw-bold fs-6" id="ops-latency-status">Carregando...</div>
+                            <div class="small text-muted" id="ops-latency-detail">Top rotas mais lentas.</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="alert alert-warning small" id="ops-alerts" hidden></div>
+
+                <div class="row g-3">
+                    <div class="col-lg-5">
+                        <div class="border rounded p-3 h-100 app-surface-panel">
+                            <h6 class="fw-bold mb-3"><i class="bi bi-list-check me-2"></i>Checklist Operacional</h6>
+                            <div class="small text-muted mb-2">Restore e rotação de segredos agora fazem parte da rotina mínima recomendada.</div>
+                            <ul class="small mb-0 ps-3">
+                                <li>validar restore em ambiente isolado antes de deploys críticos</li>
+                                <li>registrar a data do último restore testado</li>
+                                <li>rotacionar <code>FOLHA_PONTO_SECRET</code> com janela planejada e sessão reiniciada</li>
+                                <li>confirmar Redis saudável ou aceitar fallback conscientemente</li>
+                            </ul>
+                            <h6 class="fw-bold mb-2 mt-4">Verificações automáticas</h6>
+                            <div id="ops-checks-list" class="d-flex flex-column gap-2">
+                                <div class="text-muted small">Carregando checks...</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-7">
+                        <div class="border rounded p-3 h-100 app-surface-panel">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h6 class="fw-bold mb-0"><i class="bi bi-cpu me-2"></i>Fila de Jobs</h6>
+                                <div class="d-flex gap-2">
+                                    <button class="btn btn-sm btn-outline-primary" data-app-event="click" data-app-action="enqueueJob" data-app-args='["analytics.invalidate_cache"]'>
+                                        <i class="bi bi-arrow-repeat me-1"></i>Recalcular Analytics
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-secondary" data-app-event="click" data-app-action="loadJobs">
+                                        <i class="bi bi-arrow-clockwise me-1"></i>Atualizar
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="scroll-y-320" id="jobs-list">
+                                <div class="text-center text-muted py-3">
+                                    <i class="bi bi-hourglass-split"></i> Carregando jobs...
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        </div>
+    </div>
+</div>
+
+<!-- Acoes de salvar -->
+<div class="d-flex justify-content-end pt-3 floating-save-btn" data-section-panel="empresa">
+    <button class="btn btn-primary btn-lg shadow-lg rounded-pill px-4 fw-bold" id="btn-save-cfg">
+        <i class="bi bi-floppy-fill me-2"></i>Salvar Configurações
+    </button>
+</div>
+</div>
+{% endblock %}
+
+{% block page_scripts %}
+<script src="{{ url_for('static', filename='js/pages/configuracoes.js') }}?v={{ static_asset_version('js/pages/configuracoes.js') }}"></script>
+{% endblock %}

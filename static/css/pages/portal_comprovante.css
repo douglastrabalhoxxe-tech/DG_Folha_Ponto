@@ -1,0 +1,7 @@
+.receipt-page{min-height:100dvh;display:grid;place-items:center;padding:24px;background:var(--bg)}
+.receipt-card{width:min(100%,520px);padding:28px;border:1px solid var(--border);border-radius:18px;background:var(--surface);color:var(--text);box-shadow:var(--shadow-lg)}
+.receipt-card h1{font-size:1.55rem;margin:12px 0 8px}.receipt-card p{color:var(--text-secondary)}
+.receipt-icon{font-size:2.4rem}.receipt-icon--ok{color:var(--success)}.receipt-icon--error{color:var(--danger)}
+.receipt-card dl{margin:22px 0}.receipt-card dl div{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid var(--border)}
+.receipt-card dt{color:var(--text-secondary);font-weight:600}.receipt-card dd{margin:0;text-align:right;font-weight:750}
+@media print{.receipt-page{padding:0}.receipt-card{box-shadow:none;border:0}.btn{display:none!important}}

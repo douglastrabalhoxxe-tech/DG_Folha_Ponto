@@ -1,0 +1,31 @@
+{% extends "layout.html" %}
+{% block page_title %}Segurança da Conta{% endblock %}
+{% block page_heading %}Segurança da Conta{% endblock %}
+
+{% block content_inner %}
+<div class="mx-auto app-content-narrow">
+    {% if obrigatoria %}
+    <div class="alert alert-warning" role="alert">
+        <strong>Troca obrigatória:</strong> a senha atual é temporária. Defina uma senha pessoal antes de continuar.
+    </div>
+    {% endif %}
+    <section class="card shadow-sm" aria-labelledby="password-title">
+        <div class="card-header"><h1 id="password-title" class="h5 mb-0"><i class="bi bi-shield-lock me-2"></i>Alterar senha</h1></div>
+        <div class="card-body">
+            <form id="password-form">
+                <div class="mb-3"><label class="form-label" for="current-password">Senha atual</label><input class="form-control" id="current-password" type="password" autocomplete="current-password" required></div>
+                <div class="mb-3"><label class="form-label" for="new-password">Nova senha</label><input class="form-control" id="new-password" type="password" autocomplete="new-password" required><div class="form-text">Use letras e números.</div></div>
+                <div class="mb-3"><label class="form-label" for="confirm-password">Confirmar nova senha</label><input class="form-control" id="confirm-password" type="password" autocomplete="new-password" required></div>
+                <button class="btn btn-primary" type="submit" id="password-submit"><i class="bi bi-check2-circle me-1"></i>Salvar nova senha</button>
+                {% if not obrigatoria %}
+                <a class="btn btn-outline-secondary ms-2" href="{{ url_for('conta_sessoes') }}"><i class="bi bi-phone me-1"></i>Revisar aparelhos</a>
+                {% endif %}
+            </form>
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block page_scripts %}
+<script src="{{ url_for('static', filename='js/pages/conta_seguranca.js') }}?v={{ static_asset_version('js/pages/conta_seguranca.js') }}"></script>
+{% endblock %}

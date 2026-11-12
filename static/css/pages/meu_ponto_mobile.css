@@ -1,0 +1,227 @@
+/* Extraido de templates/meu_ponto_mobile.html. */
+.ponto-toolbar-wrap {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+}
+
+.day-row {
+    display: grid;
+    grid-template-columns: 66px 1fr 58px;
+    align-items: stretch;
+    margin-bottom: 10px;
+}
+
+.day-badge {
+    width: 58px;
+    height: 58px;
+    border-radius: var(--radius-full);
+    border: 2px solid var(--accent);
+    background: var(--surface);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: var(--accent);
+    font-weight: 800;
+    line-height: 1;
+}
+
+.day-badge .num { font-size: 21px; }
+.day-badge .dow { margin-top: 4px; font-size: 11px; }
+
+.day-main {
+    background: var(--surface);
+    min-height: 54px;
+    border: 1px solid var(--border);
+    border-right: 0;
+    display: flex;
+    align-items: center;
+    padding: 10px 12px;
+    color: var(--text-secondary);
+    font-weight: 700;
+}
+
+.day-main.incompleto,
+.day-main.sem-justificativa {
+    color: var(--danger);
+    background: var(--danger-subtle);
+}
+
+.day-total {
+    min-height: 54px;
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    background: var(--accent-subtle);
+    color: var(--accent);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-size: 16px;
+    line-height: 1.15;
+    font-weight: 800;
+}
+
+.calendar-title {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    color: var(--text);
+    font-size: 28px;
+    margin: 8px 0 18px;
+}
+
+.calendar-title a {
+    color: var(--accent);
+}
+
+.calendar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+}
+
+.week,
+.week-head {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+}
+
+.week-head {
+    background: var(--table-header-bg);
+    color: var(--text);
+    font-weight: 800;
+    text-align: center;
+}
+
+.week-head div,
+.cell {
+    min-height: 72px;
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 6px;
+}
+
+.week-head div {
+    min-height: auto;
+    padding: 10px 4px;
+}
+
+.cell {
+    color: var(--text-tertiary);
+    font-size: 16px;
+}
+
+.cell.out {
+    opacity: .35;
+}
+
+.cell.today {
+    background: var(--accent-subtle);
+}
+
+.cell .cell-total {
+    margin-top: 12px;
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 800;
+    line-height: 1.15;
+}
+
+.summary-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    text-align: center;
+}
+
+.summary-item {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px 8px;
+    background: var(--surface-raised);
+}
+
+.summary-item i {
+    font-size: 28px;
+    color: var(--accent);
+}
+
+.summary-item strong {
+    display: block;
+    margin-top: 4px;
+    font-size: 18px;
+}
+
+.legend-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+}
+
+.legend-grid span {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: var(--text-secondary);
+}
+
+.legend-grid i,
+.legend-grid b {
+    color: var(--accent);
+    font-size: 22px;
+}
+
+.map-preview {
+    height: 290px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    background:
+        linear-gradient(90deg, rgba(141,141,141,.14) 1px, transparent 1px),
+        linear-gradient(rgba(141,141,141,.14) 1px, transparent 1px),
+        var(--surface);
+    background-size: 34px 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-secondary);
+    text-align: center;
+}
+
+.map-preview iframe {
+    width: 100%;
+    height: 100%;
+    border: 0;
+}
+
+.register-clock {
+    margin: 20px 0 10px;
+    text-align: center;
+    color: var(--text);
+    font-size: 30px;
+    letter-spacing: 8px;
+}
+
+.fingerprint-link {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    color: var(--accent);
+    text-decoration: none;
+    font-weight: 800;
+    letter-spacing: 3px;
+}
+
+.fingerprint-link i {
+    font-size: 72px;
+    letter-spacing: 0;
+}
+
+@media (max-width: 420px) {
+    .day-row { grid-template-columns: 62px 1fr 54px; }
+    .day-badge { width: 54px; height: 54px; }
+    .summary-grid { grid-template-columns: 1fr; }
+}

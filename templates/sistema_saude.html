@@ -1,0 +1,271 @@
+{% extends "layout.html" %}
+{% block page_title %}Saúde Técnica{% endblock %}
+{% block page_heading %}Saúde Técnica{% endblock %}
+
+{% block content_inner %}
+{% set menu_grupo = 'administracao' %}
+{% set menu_ativo = 'saude' %}
+{% include '_menu_modulos.html' %}
+
+{% set cache = health.services.cache.stats %}
+{% set checks_by_id = operations.checks_by_id or {} %}
+{% set restore_check = checks_by_id.get('restore_test') %}
+{% set recent_errors_check = checks_by_id.get('recent_errors') %}
+<div class="analytics-page">
+    <section class="card analytics-hero shadow-sm border-0">
+        <div class="card-body">
+            <div class="row g-3 align-items-center">
+                <div class="col-lg-8">
+                    <span class="analytics-eyebrow">Operação</span>
+                    <h2 class="analytics-hero-title">Banco, backups, jobs, cache, erros e latência</h2>
+                    <p class="analytics-hero-subtitle">Painel visual para acompanhar estabilidade técnica sem abrir logs ou console.</p>
+                </div>
+                <div class="col-lg-4">
+                    <div class="analytics-mini-stat">
+                        <div class="analytics-mini-stat-label">Status geral</div>
+                        <div class="analytics-mini-stat-value">{{ health.status }}</div>
+                        <div class="analytics-kpi-meta">{{ health.timestamp }}</div>
+                        <a class="btn btn-outline-primary btn-sm mt-3" href="{{ url_for('system_health_export') }}">
+                            <i class="bi bi-download me-1"></i>Exportar auditoria técnica
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="app-section-switcher" data-section-switcher data-default-section="resumo" data-hash-prefix="saude-">
+        <nav class="app-section-nav app-section-nav--3" aria-label="Seções da saúde técnica">
+            <button type="button" class="app-section-nav-button active" data-section-target="resumo" aria-pressed="true">
+                <i class="bi bi-speedometer2" aria-hidden="true"></i>
+                <span class="app-section-nav-label">Resumo</span>
+                <span class="app-section-nav-hint">Serviços, backup e erros recentes</span>
+            </button>
+            <button type="button" class="app-section-nav-button" data-section-target="verificacoes" aria-pressed="false">
+                <i class="bi bi-ui-checks" aria-hidden="true"></i>
+                <span class="app-section-nav-label">Verificações</span>
+                <span class="app-section-nav-hint">Checklist de prontidão operacional</span>
+            </button>
+            <button type="button" class="app-section-nav-button" data-section-target="desempenho" aria-pressed="false">
+                <i class="bi bi-graph-up-arrow" aria-hidden="true"></i>
+                <span class="app-section-nav-label">Desempenho</span>
+                <span class="app-section-nav-hint">Latência de rotas e alertas técnicos</span>
+            </button>
+        </nav>
+
+    <div data-section-panel="resumo">
+    <section class="row g-3">
+        <div class="col-lg-5">
+            <div class="card h-100">
+                <div class="card-header"><h5 class="mb-0">Backup e restore</h5></div>
+                <div class="card-body">
+                    <div class="fw-semibold">{{ restore_check.detail if restore_check else 'Sem dados de restore.' }}</div>
+                    <div class="small text-muted mt-2">
+                        {% if operations.backups.latest %}
+                        Último backup: {{ operations.backups.latest.filename }}
+                        {% if operations.backups.age_hours is not none %} · {{ operations.backups.age_hours }}h{% endif %}
+                        {% else %}
+                        Nenhum backup encontrado.
+                        {% endif %}
+                    </div>
+                    {% if operations.backups.stale %}
+                    <div class="alert alert-warning small mt-3 mb-0">Backup antigo para o limite operacional configurado.</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-7">
+            <div class="card h-100">
+                <div class="card-header"><h5 class="mb-0">Erros recentes relevantes</h5></div>
+                <div class="card-body">
+                    {% set recent_errors = (recent_errors_check.get('meta', {}).get('items', []) if recent_errors_check else []) %}
+                    {% if recent_errors %}
+                    <div class="d-flex flex-column gap-2">
+                        {% for item in recent_errors[:5] %}
+                        <div class="border rounded p-2">
+                            <div class="fw-semibold small">{{ item.resource }} · {{ item.action }}</div>
+                            <div class="small text-muted">{{ item.timestamp }} · {{ item.status }}</div>
+                            {% if item.error %}<div class="small text-danger">{{ item.error }}</div>{% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="analytics-empty-state">Nenhum erro estruturado recente.</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="row g-3">
+        <div class="col-md-3"><div class="card analytics-kpi-card border-left-info"><div class="card-body"><div class="card-title text-muted mb-0">Banco</div><div class="analytics-kpi-value">{{ 'ok' if health.services.database.ok else 'falha' }}</div><div class="analytics-kpi-meta">SQLite operacional</div></div></div></div>
+        <div class="col-md-3"><div class="card analytics-kpi-card border-left-warning"><div class="card-body"><div class="card-title text-muted mb-0">Cache</div><div class="analytics-kpi-value">{{ 'ativo' if cache.enabled else 'fallback' }}</div><div class="analytics-kpi-meta">{{ cache.cache_hits or 0 }} hit(s), {{ cache.cache_misses or 0 }} miss(es)</div></div></div></div>
+        <div class="col-md-3"><div class="card analytics-kpi-card border-left-success"><div class="card-body"><div class="card-title text-muted mb-0">Jobs</div><div class="analytics-kpi-value">{{ 'online' if jobs.worker_alive else 'parado' }}</div><div class="analytics-kpi-meta">{{ jobs.counts.pending or 0 }} pendente(s) · {{ jobs.counts.failed or 0 }} falha(s) em aberto</div></div></div></div>
+        <div class="col-md-3"><div class="card analytics-kpi-card border-left-danger"><div class="card-body"><div class="card-title text-muted mb-0">Alertas</div><div class="analytics-kpi-value">{{ health.alerts|length }}</div><div class="analytics-kpi-meta">Técnicos/operacionais</div></div></div></div>
+    </section>
+
+    <section class="row g-3">
+        <div class="col-md-3"><div class="card analytics-kpi-card border-left-info"><div class="card-body"><div class="card-title text-muted mb-0">Chamadas API v1</div><div class="analytics-kpi-value">{{ v1_request_summary.total_requests }}</div><div class="analytics-kpi-meta">{{ v1_request_summary.tracked_routes }} rota(s) observada(s)</div></div></div></div>
+        <div class="col-md-3"><div class="card analytics-kpi-card border-left-danger"><div class="card-body"><div class="card-title text-muted mb-0">Erros HTTP API v1</div><div class="analytics-kpi-value">{% if v1_request_summary.total_requests %}{{ v1_request_summary.error_rate }}%{% else %}—{% endif %}</div><div class="analytics-kpi-meta">{% if v1_request_summary.total_requests %}{{ v1_request_summary.client_errors }} cliente (4xx) · {{ v1_request_summary.server_errors }} servidor (5xx){% else %}Sem amostras na janela{% endif %}</div></div></div></div>
+        <div class="col-md-3"><div class="card analytics-kpi-card border-left-warning"><div class="card-body"><div class="card-title text-muted mb-0">P95 API v1</div><div class="analytics-kpi-value text-nowrap">{% if v1_request_summary.total_requests %}{{ v1_request_summary.p95_ms }} ms{% else %}—{% endif %}</div><div class="analytics-kpi-meta">{% if not v1_request_summary.total_requests %}Sem amostras · {% endif %}Janela recente de {{ v1_request_summary.window_minutes }} min</div></div></div></div>
+        <div class="col-md-3"><div class="card analytics-kpi-card border-left-warning"><div class="card-body"><div class="card-title text-muted mb-0">Rotas removidas</div><div class="analytics-kpi-value">{{ retired_api_attempts.total }}</div><div class="analytics-kpi-meta">{{ retired_api_attempts.unique_paths }} caminho(s) ainda tentado(s)</div></div></div></div>
+    </section>
+
+    <p class="small text-muted">P95 é o tempo no servidor até o qual terminaram aproximadamente 95% das chamadas observadas. Não inclui a viagem pela internet nem a renderização no navegador. Poucas amostras podem refletir apenas uma demora isolada.</p>
+
+    <section class="row g-3">
+        <div class="col-lg-5">
+            <div class="card h-100">
+                <div class="card-header"><h5 class="mb-0">Integridade da plataforma</h5></div>
+                <div class="card-body">
+                    {% set integrity = health.services.integrity %}
+                    <div class="d-flex justify-content-between mb-2"><span>Migrações</span><strong>{{ integrity.migrations.current }}/{{ integrity.migrations.target }}</strong></div>
+                    <div class="d-flex justify-content-between"><span>Cadeia de auditoria</span><strong class="text-{{ 'success' if integrity.audit_chain.ok else 'danger' }}">{{ 'íntegra' if integrity.audit_chain.ok else 'inválida' }}</strong></div>
+                    <div class="small text-muted mt-3">{{ integrity.audit_chain.checked }} registro(s) assinados conferidos.</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-7">
+            <div class="card h-100">
+                <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <h5 class="mb-0">Histórico de telemetria</h5>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge text-bg-light border">persistido</span>
+                    </div>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead><tr><th>Captura (UTC)</th><th>Status</th><th class="text-end">Erros HTTP gerais</th><th class="text-end">P95 geral</th><th class="text-end">Falhas em aberto</th><th class="text-end">Falhas históricas</th></tr></thead>
+                            <tbody>
+                                {% for item in telemetry[:8] %}
+                                <tr><td class="small text-nowrap">{{ item.capturado_em }}</td><td><span class="badge text-bg-{{ 'success' if item.status == 'ok' else 'warning' }}">{{ item.status }}</span></td><td class="text-end text-nowrap">{% if item.total_requests %}{{ item.error_rate }}%{% else %}<span class="text-muted">Sem amostras</span>{% endif %}</td><td class="text-end text-nowrap">{% if item.total_requests %}{{ item.p95_ms }} ms{% else %}<span class="text-muted">Sem amostras</span>{% endif %}</td><td class="text-end">{% if item.get('jobs_failed_active') is not none %}{{ item.jobs_failed_active }}{% else %}<span class="text-muted">Não registrado</span>{% endif %}</td><td class="text-end">{{ item.jobs_failed }}</td></tr>
+                                {% else %}
+                                <tr><td colspan="6" class="text-center text-muted py-3">O primeiro snapshot será gravado após o início do serviço.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="small text-muted p-3 mb-0">Cada captura resume todas as rotas monitoradas na janela recente, incluindo páginas e APIs; os cartões acima mostram apenas a API v1. Falhas históricas incluem jobs em aberto e com ocorrência encerrada. Repetir o mesmo total em várias capturas não significa novas falhas. Encerrar uma ocorrência não confirma a execução do job.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+    </div>
+
+    <div data-section-panel="verificacoes" hidden>
+    <section class="card">
+        <div class="card-header"><h5 class="mb-0">Checklist operacional</h5></div>
+        <div class="card-body">
+            <div class="row g-3">
+                {% for item in operations.checks %}
+                <div class="col-md-6 col-xl-3">
+                    <div class="border rounded p-3 h-100">
+                        <div class="d-flex justify-content-between align-items-start gap-2">
+                            <div>
+                                <div class="fw-semibold">{{ item.title }}</div>
+                                <div class="small text-muted">{{ item.detail }}</div>
+                            </div>
+                            <span class="badge text-bg-{{ 'success' if item.status == 'ok' else ('warning' if item.status == 'warning' else 'danger') }}">{{ item.status }}</span>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+    </div>
+
+    <div data-section-panel="desempenho" hidden>
+    <section class="row g-3">
+        <div class="col-xl-7">
+            <div class="card h-100">
+                <div class="card-header"><h5 class="mb-0">Rotas v1 mais lentas</h5></div>
+                <div class="card-body">
+                    <p class="small text-muted">Tempo no servidor na janela de {{ v1_request_summary.window_minutes }} min, ordenado pelo P95. Com uma amostra, média, P95 e pico são iguais. A indicação de amostra insuficiente significa que a rota ainda não atingiu o mínimo configurado para avaliar alertas de latência.</p>
+                    <div class="table-responsive">
+                        <table class="table table-hover table-sm align-middle mb-0">
+                            <thead><tr><th>Rota</th><th class="text-end">Amostras</th><th class="text-end">Média</th><th class="text-end">P95</th><th class="text-end">Pico</th></tr></thead>
+                            <tbody>
+                                {% for item in v1_routes %}
+                                <tr><td>{{ item.route }}{% if not item.sample_qualified %}<div class="small text-warning">Amostra insuficiente</div>{% endif %}</td><td class="text-end">{{ item.count }}</td><td class="text-end text-nowrap">{{ item.avg_ms }} ms</td><td class="text-end text-nowrap">{{ item.p95_ms }} ms</td><td class="text-end text-nowrap">{{ item.max_ms }} ms</td></tr>
+                                {% else %}
+                                <tr><td colspan="5" class="text-center text-muted py-3">Sem amostras de rotas API v1 na janela recente.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-5 d-flex flex-column gap-3">
+            <div class="card">
+                <div class="card-header"><h5 class="mb-0">Alertas técnicos</h5></div>
+                <div class="card-body">
+                    {% if health.alerts %}
+                    <div class="d-flex flex-column gap-2">
+                        {% for item in health.alerts %}
+                        <div class="alert alert-warning mb-0">{{ item }}</div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="analytics-empty-state">Nenhum alerta técnico no momento.</div>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-header"><h5 class="mb-0">Tentativas em rotas removidas</h5></div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead><tr><th>Método</th><th>Caminho</th><th class="text-end">Total</th><th>Última</th></tr></thead>
+                            <tbody>
+                                {% for item in retired_api_attempts.get('items', []) %}
+                                <tr><td>{{ item.method }}</td><td><code>{{ item.path }}</code></td><td class="text-end">{{ item.count }}</td><td class="small text-muted">{{ item.last_seen }}</td></tr>
+                                {% else %}
+                                <tr><td colspan="4" class="text-center text-muted py-3">Nenhuma tentativa após a retirada.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="row g-3">
+        <div class="col-lg-6">
+            <div class="card h-100">
+                <div class="card-header"><h5 class="mb-0">Jobs em segundo plano</h5></div>
+                <div class="card-body">
+                    <div class="row g-2 text-center">
+                        <div class="col-3"><div class="fw-semibold fs-5">{{ jobs.counts.pending or 0 }}</div><div class="small text-muted">Pendentes</div></div>
+                        <div class="col-3"><div class="fw-semibold fs-5">{{ jobs.counts.running or 0 }}</div><div class="small text-muted">Executando</div></div>
+                        <div class="col-3"><div class="fw-semibold fs-5">{{ jobs.counts.completed or 0 }}</div><div class="small text-muted">Concluídos</div></div>
+                        <div class="col-3"><div class="fw-semibold fs-5 {{ 'text-danger' if jobs.counts.failed else 'text-muted' }}">{{ jobs.counts.failed or 0 }}</div><div class="small text-muted">Falhas em aberto</div></div>
+                    </div>
+                    <div class="small text-muted mt-3">Falhas históricas: {{ jobs.counts.get('failed_history', 'Não registrado') }} (incluem as em aberto e as ocorrências encerradas). Encerrar uma ocorrência não confirma a execução do job.</div>
+                    <div class="small text-muted mt-3">Worker {{ 'ativo' if jobs.worker_alive else 'inativo' }}{% if jobs.last_heartbeat %} · heartbeat {{ jobs.last_heartbeat }}{% endif %}</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card h-100">
+                <div class="card-header"><h5 class="mb-0">Eficiência do cache</h5></div>
+                <div class="card-body">
+                    {% set total_cache = (cache.cache_hits or 0) + (cache.cache_misses or 0) %}
+                    {% set taxa_cache = ((cache.cache_hits or 0) * 100 / total_cache) if total_cache else 0 %}
+                    <div class="analytics-kpi-value">{{ '%.1f'|format(taxa_cache) }}%</div>
+                    <div class="analytics-kpi-meta">Taxa de acerto · {{ cache.cache_hits or 0 }} hit(s) / {{ cache.cache_misses or 0 }} miss(es)</div>
+                    <div class="small text-muted mt-3">Modo: {{ 'cache configurado' if cache.enabled else 'fallback local' }}</div>
+                </div>
+            </div>
+        </div>
+    </section>
+    </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block page_scripts %}
+{% endblock %}

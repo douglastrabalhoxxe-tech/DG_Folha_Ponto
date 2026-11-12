@@ -1,0 +1,268 @@
+{% extends "layout.html" %}
+{% block page_title %}Impactos e Dossiês{% endblock %}
+{% block page_heading %}Impactos e Dossiês{% endblock %}
+
+{% block content_inner %}
+<div class="analytics-page">
+    <section class="card analytics-hero shadow-sm border-0">
+        <div class="card-body">
+            <div class="row g-3 align-items-center">
+                <div class="col-lg-8">
+                    <span class="analytics-eyebrow">Analytics avançado</span>
+                    <h2 class="analytics-hero-title">Jornada, vínculo, documentos e dossiê mensal</h2>
+                    <p class="analytics-hero-subtitle">
+                        Painel informativo para apoiar decisão manual, sem alterar ponto, contratos, assinaturas ou fechamento.
+                    </p>
+                </div>
+                <div class="col-lg-4">
+                    <div class="analytics-filter-summary justify-content-lg-end">
+                        <span class="badge analytics-pill">{{ "%02d"|format(mes_selecionado) }}/{{ ano_selecionado }}</span>
+                        <span class="badge analytics-pill">{{ dados.matriz_clt_pj_horista.resumo.total }} colaborador(es)</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {% include "analytics/_menu_areas.html" %}
+    {% include "analytics/_filtros_avancados.html" %}
+
+    <section class="row g-3">
+        <div class="col-12 col-md-6 col-xl-3">
+            <div class="card analytics-kpi-card border-left-warning">
+                <div class="card-body">
+                    <div class="card-title text-muted mb-0">Impacto 40h</div>
+                    <div class="analytics-kpi-value">R$ {{ "%.0f"|format(dados.simulador_jornada.impacto_incremental_40h) }}</div>
+                    <div class="analytics-kpi-meta">Incremental sobre cenário 44h</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-md-6 col-xl-3">
+            <div class="card analytics-kpi-card border-left-info">
+                <div class="card-body">
+                    <div class="card-title text-muted mb-0">CLT / PJ / Horista</div>
+                    <div class="analytics-kpi-value">{{ dados.matriz_clt_pj_horista.resumo.clt }}/{{ dados.matriz_clt_pj_horista.resumo.pj }}/{{ dados.matriz_clt_pj_horista.resumo.horista_pj }}</div>
+                    <div class="analytics-kpi-meta">Horista tratado como PJ contratual</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-md-6 col-xl-3">
+            <div class="card analytics-kpi-card border-left-danger">
+                <div class="card-body">
+                    <div class="card-title text-muted mb-0">Intervalos</div>
+                    <div class="analytics-kpi-value">{{ dados.mapa_intervalos.resumo.ocorrencias }}</div>
+                    <div class="analytics-kpi-meta">{{ dados.mapa_intervalos.resumo.funcionarios_afetados }} funcionário(s) afetado(s)</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-md-6 col-xl-3">
+            <div class="card analytics-kpi-card border-left-success">
+                <div class="card-body">
+                    <div class="card-title text-muted mb-0">Folha Prevista</div>
+                    <div class="analytics-kpi-value">R$ {{ "%.0f"|format(dados.previsao_fechamento.custo_previsto_fechamento) }}</div>
+                    <div class="analytics-kpi-meta">{{ dados.documentos_pendentes.resumo.pendencias }} documento(s) pendente(s)</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="card">
+        <div class="card-body">
+            <ul class="nav nav-tabs" id="impactos-tabs" role="tablist">
+                <li class="nav-item" role="presentation"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-simulador" type="button">Simulador</button></li>
+                <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-matriz" type="button">Matriz</button></li>
+                <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-pj" type="button">Risco PJ</button></li>
+                <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-auditoria" type="button">Auditoria</button></li>
+                <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-intervalos" type="button">Intervalos</button></li>
+                <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-fechamento" type="button">Fechamento</button></li>
+                <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-documentos" type="button">Documentos</button></li>
+                <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-dossie" type="button">Dossiê</button></li>
+            </ul>
+
+            <div class="tab-content pt-4">
+                <div class="tab-pane fade show active" id="tab-simulador">
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4"><div class="analytics-mini-stat"><div class="analytics-mini-stat-label">Cenário 44h</div><div class="analytics-mini-stat-value">R$ {{ "%.0f"|format(dados.simulador_jornada.custo_cenario_44h) }}</div></div></div>
+                        <div class="col-md-4"><div class="analytics-mini-stat"><div class="analytics-mini-stat-label">Cenário 40h</div><div class="analytics-mini-stat-value">R$ {{ "%.0f"|format(dados.simulador_jornada.custo_cenario_40h) }}</div></div></div>
+                        <div class="col-md-4"><div class="analytics-mini-stat"><div class="analytics-mini-stat-label">Impacto incremental</div><div class="analytics-mini-stat-value">R$ {{ "%.0f"|format(dados.simulador_jornada.impacto_incremental_40h) }}</div></div></div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover table-sm align-middle">
+                            <thead><tr><th>Funcionário</th><th>Setor</th><th class="text-end">Impacto 40h</th><th class="text-end">Incremental</th></tr></thead>
+                            <tbody>
+                                {% for item in dados.simulador_jornada.ranking_impacto_40h %}
+                                <tr><td>{{ item.nome }}</td><td>{{ item.departamento }}</td><td class="text-end">R$ {{ "%.2f"|format(item.impacto_40h) }}</td><td class="text-end">R$ {{ "%.2f"|format(item.impacto_incremental) }}</td></tr>
+                                {% else %}
+                                <tr><td colspan="4" class="text-center text-muted py-3">Sem impacto incremental no período.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="tab-pane fade" id="tab-matriz">
+                    <div class="table-responsive">
+                        <table class="table table-hover table-sm align-middle">
+                            <thead><tr><th>Funcionário</th><th>Categoria</th><th>Tipo</th><th>Setor</th><th class="text-end">Horas</th><th class="text-end">Custo ref.</th><th>Observação</th><th>Atalhos</th></tr></thead>
+                            <tbody>
+                                {% for item in dados.matriz_clt_pj_horista.itens %}
+                                <tr>
+                                    <td>{{ item.nome }}</td>
+                                    <td><span class="badge {% if item.aplica_clt %}bg-primary{% else %}bg-secondary{% endif %}">{{ item.categoria }}</span></td>
+                                    <td>{{ item.tipo_pagamento }}</td>
+                                    <td>{{ item.departamento }}</td>
+                                    <td class="text-end">{{ item.horas_mes }}h</td>
+                                    <td class="text-end">R$ {{ "%.2f"|format(item.custo_referencia) }}</td>
+                                    <td class="small text-muted">{{ item.observacao }}</td>
+                                    <td>
+                                        <div class="analytics-shortcuts">
+                                            <a class="btn btn-outline-secondary btn-sm" href="/perfil/{{ item.funcionario_id }}" title="Perfil"><i class="bi bi-person"></i></a>
+                                            <a class="btn btn-outline-secondary btn-sm" href="/ponto?fid={{ item.funcionario_id }}&mes={{ mes_selecionado }}&ano={{ ano_selecionado }}" title="Ponto"><i class="bi bi-calendar2-check"></i></a>
+                                            <button class="btn btn-outline-secondary btn-sm" type="button" data-app-event="click" data-app-action="selecionarDossie" data-app-args='[{{ ((item.funcionario_id)|tojson)|forceescape }}]' title="Dossiê"><i class="bi bi-folder2-open"></i></button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="tab-pane fade" id="tab-pj">
+                    <div class="table-responsive">
+                        <table class="table table-hover table-sm align-middle">
+                            <thead><tr><th>Nome</th><th>Setor</th><th class="text-end">Score</th><th>Classificação</th><th>Sinais</th><th>Atalhos</th></tr></thead>
+                            <tbody>
+                                {% for item in dados.risco_vinculo_pj %}
+                                <tr>
+                                    <td>{{ item.nome }}</td><td>{{ item.departamento }}</td><td class="text-end">{{ item.score }}</td><td>{{ item.classificacao }}</td><td class="small text-muted">{{ item.sinais|join(', ') }}</td>
+                                    <td>
+                                        <div class="analytics-shortcuts">
+                                            <a class="btn btn-outline-secondary btn-sm" href="/perfil/{{ item.funcionario_id }}" title="Perfil"><i class="bi bi-person"></i></a>
+                                            <a class="btn btn-outline-secondary btn-sm" href="/ponto?fid={{ item.funcionario_id }}&mes={{ mes_selecionado }}&ano={{ ano_selecionado }}" title="Ponto"><i class="bi bi-calendar2-check"></i></a>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr><td colspan="6" class="text-center text-muted py-3">Nenhum PJ/Horista com ponto no período.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="tab-pane fade" id="tab-auditoria">
+                    <div class="table-responsive">
+                        <table class="table table-hover table-sm align-middle">
+                            <thead><tr><th>Data/hora</th><th>Usuário</th><th>Funcionário</th><th>Ação</th><th>Data ponto</th><th>Status</th></tr></thead>
+                            <tbody>
+                                {% for item in dados.auditoria_alteracoes %}
+                                <tr><td>{{ item.data_hora }}</td><td>{{ item.usuario }}</td><td>{{ item.funcionario or '-' }}</td><td>{{ item.acao }}</td><td>{{ item.data or '-' }}</td><td>{{ item.status or '-' }}</td></tr>
+                                {% else %}
+                                <tr><td colspan="6" class="text-center text-muted py-3">Sem alterações auditadas no período.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="tab-pane fade" id="tab-intervalos">
+                    <div class="table-responsive">
+                        <table class="table table-hover table-sm align-middle">
+                            <thead><tr><th>Data</th><th>Funcionário</th><th>Tipo</th><th>Esperado</th><th>Realizado</th><th>Severidade</th><th>Atalhos</th></tr></thead>
+                            <tbody>
+                                {% for item in dados.mapa_intervalos.ocorrencias %}
+                                <tr>
+                                    <td>{{ item.data }}</td><td>{{ item.funcionario }}</td><td>{{ item.tipo }}</td><td>{{ item.esperado }}</td><td>{{ item.realizado }}</td><td><span class="badge {% if item.severidade == 'risco' %}bg-danger{% else %}bg-warning{% endif %}">{{ item.severidade }}</span></td>
+                                    <td>
+                                        <div class="analytics-shortcuts">
+                                            <a class="btn btn-outline-secondary btn-sm" href="/ponto?fid={{ item.funcionario_id }}&mes={{ mes_selecionado }}&ano={{ ano_selecionado }}&data={{ item.data }}" title="Ponto"><i class="bi bi-calendar2-check"></i></a>
+                                            <a class="btn btn-outline-secondary btn-sm" href="/perfil/{{ item.funcionario_id }}" title="Perfil"><i class="bi bi-person"></i></a>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr><td colspan="7" class="text-center text-muted py-3">Sem ocorrências de intervalo.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="tab-pane fade" id="tab-fechamento">
+                    <div class="row g-3">
+                        <div class="col-md-3"><div class="analytics-mini-stat"><div class="analytics-mini-stat-label">Custo previsto</div><div class="analytics-mini-stat-value">R$ {{ "%.0f"|format(dados.previsao_fechamento.custo_previsto_fechamento) }}</div></div></div>
+                        <div class="col-md-3"><div class="analytics-mini-stat"><div class="analytics-mini-stat-label">Custo ampliado</div><div class="analytics-mini-stat-value">R$ {{ "%.0f"|format(dados.previsao_fechamento.custo_ampliado_previsto_fechamento) }}</div></div></div>
+                        <div class="col-md-3"><div class="analytics-mini-stat"><div class="analytics-mini-stat-label">HE previstas</div><div class="analytics-mini-stat-value">{{ dados.previsao_fechamento.horas_extras_previstas }}h</div></div></div>
+                        <div class="col-md-3"><div class="analytics-mini-stat"><div class="analytics-mini-stat-label">Faltas previstas</div><div class="analytics-mini-stat-value">{{ dados.previsao_fechamento.faltas_previstas }}</div></div></div>
+                    </div>
+                </div>
+
+                <div class="tab-pane fade" id="tab-documentos">
+                    <div class="table-responsive">
+                        <table class="table table-hover table-sm align-middle">
+                            <thead><tr><th>Funcionário</th><th>Documento</th><th>Status</th><th>Detalhe</th><th class="text-end">Ação</th></tr></thead>
+                            <tbody>
+                                {% for item in dados.documentos_pendentes.itens %}
+                                <tr>
+                                    <td>{{ item.funcionario }}</td>
+                                    <td>{{ item.tipo }}</td>
+                                    <td><span class="badge bg-info">{{ item.status }}</span></td>
+                                    <td class="small text-muted">{{ item.detalhe }}</td>
+                                    <td class="text-end">
+                                        <div class="d-inline-flex flex-wrap gap-1 justify-content-end">
+                                        {% if item.confirmavel %}
+                                            <button
+                                                class="btn btn-primary btn-sm"
+                                                type="button"
+                                                data-funcionario-id="{{ item.funcionario_id }}"
+                                                data-tipo="{{ item.tipo }}"
+                                                data-mes="{{ item.conferencia_mes or mes_selecionado }}"
+                                                data-ano="{{ item.conferencia_ano or ano_selecionado }}" data-app-event="click" data-app-action="confirmarDocumento" data-app-args='["__APP_EVENT_SELF__"]'
+                                            >
+                                                {{ item.confirmacao_label or 'Confirmar' }}
+                                            </button>
+                                        {% endif %}
+                                        {% if item.acao_href %}
+                                            <a class="btn btn-outline-secondary btn-sm" href="{{ item.acao_href }}">{{ item.acao_label or 'Abrir' }}</a>
+                                        {% elif not item.confirmavel %}
+                                            <span class="text-muted small">Manual</span>
+                                        {% endif %}
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr><td colspan="5" class="text-center text-muted py-3">Sem pendências documentais calculadas.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="tab-pane fade" id="tab-dossie">
+                    <div class="row g-3 align-items-end">
+                        <div class="col-md-8">
+                            <label class="form-label fw-semibold">Funcionário</label>
+                            <select class="form-select" id="dossie-funcionario">
+                                <option value="">Selecione</option>
+                                {% for funcionario in filtros_disponiveis.funcionarios %}
+                                <option value="{{ funcionario.id }}" {% if filtros.get('funcionario_id') == funcionario.id %}selected{% endif %}>{{ funcionario.nome }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4 d-grid d-sm-flex gap-2">
+                            <button class="btn btn-primary flex-fill" type="button" data-app-event="click" data-app-action="carregarDossie"><i class="bi bi-search me-1"></i>Carregar</button>
+                            <button class="btn btn-outline-secondary flex-fill" type="button" data-app-event="click" data-app-action="exportarDossie"><i class="bi bi-download me-1"></i>Exportar</button>
+                        </div>
+                    </div>
+                    <div id="dossie-preview" class="mt-4 text-muted">Selecione um funcionário para montar o dossiê mensal.</div>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block page_scripts %}
+<script src="{{ url_for('static', filename='js/pages/analytics__impactos.js') }}?v={{ static_asset_version('js/pages/analytics__impactos.js') }}"></script>
+{% endblock %}

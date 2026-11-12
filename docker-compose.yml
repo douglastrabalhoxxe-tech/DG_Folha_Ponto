@@ -1,0 +1,65 @@
+version: '3.8'
+
+services:
+  folha-ponto:
+    build: .
+    container_name: folha_ponto_app
+    ports:
+      - "${FOLHA_PONTO_PORT:-5000}:5000"
+    volumes:
+      - folha_data:/app/dados
+      - ./config.ini:/app/config.ini
+    environment:
+      - FLASK_ENV=production
+      - FLASK_APP=app.py
+      - FOLHA_PONTO_SECRET=${FOLHA_PONTO_SECRET}
+      - FOLHA_PONTO_BACKUP_KEY=${FOLHA_PONTO_BACKUP_KEY}
+      - FOLHA_PONTO_DB=${FOLHA_PONTO_DB:-/app/dados/folha_ponto.db}
+      - REDIS_URL=${REDIS_URL:-redis://:${REDIS_PASSWORD}@redis:6379/0}
+      - RATELIMIT_STORAGE_URI=${RATELIMIT_STORAGE_URI:-redis://:${REDIS_PASSWORD}@redis:6379/1}
+      - WAITRESS_THREADS=${WAITRESS_THREADS:-4}
+      - FOLHA_PONTO_ENABLE_JOBS=${FOLHA_PONTO_ENABLE_JOBS:-1}
+      - FOLHA_PONTO_ENABLE_SCHEDULER=${FOLHA_PONTO_ENABLE_SCHEDULER:-1}
+      - FOLHA_PONTO_JOB_POLL_SECONDS=${FOLHA_PONTO_JOB_POLL_SECONDS:-5}
+      - EXTERNAL_HEALTHCHECK_URLS=${EXTERNAL_HEALTHCHECK_URLS:-}
+      - FOLHA_PONTO_COOKIE_SECURE=${FOLHA_PONTO_COOKIE_SECURE:-1}
+      - FOLHA_PONTO_FORCE_HSTS=${FOLHA_PONTO_FORCE_HSTS:-1}
+    networks:
+      - folha-network
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 40s
+
+  redis:
+    image: redis:7-alpine
+    container_name: folha_ponto_redis
+    volumes:
+      - redis_data:/data
+    environment:
+      - REDIS_PASSWORD=${REDIS_PASSWORD}
+    networks:
+      - folha-network
+    restart: unless-stopped
+    command: >
+      sh -c 'redis-server --appendonly yes --protected-mode yes
+      --requirepass "$${REDIS_PASSWORD:?REDIS_PASSWORD required}"'
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$${REDIS_PASSWORD}\" ping | grep PONG"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+networks:
+  folha-network:
+    driver: bridge
+
+volumes:
+  folha_data:
+  redis_data:

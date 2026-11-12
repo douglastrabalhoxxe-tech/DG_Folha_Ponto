@@ -1,0 +1,126 @@
+{% extends "funcionario_app_base.html" %}
+{% block app_title %}Espelho {{ mes_nome }}/{{ ano }}{% endblock %}
+{% block app_shell_class %}fa-espelho-shell{% endblock %}
+
+{% block app_head_extra %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/funcionario_app_espelho.css') }}?v={{ static_asset_version('css/pages/funcionario_app_espelho.css') }}">
+<script src="{{ url_for('static', filename='js/pages/funcionario_app_espelho.js') }}?v={{ static_asset_version('js/pages/funcionario_app_espelho.js') }}"></script>
+{% endblock %}
+
+{% block app_content %}
+<div class="fa-espelho-scroll" id="fa-espelho-scroll" role="region" aria-label="Conteúdo do espelho — role para ver todos os dias">
+<div class="fa-main fa-espelho-main">
+    {% if not espelho_card.espelho_disponivel %}
+    <section class="fa-card">
+        <div class="fa-card-header d-flex justify-content-between align-items-center">
+            <span>Espelho · {{ mes_nome }}/{{ ano }}</span>
+            <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('funcionario_app_mes', fid=func.id, mes=mes, ano=ano) }}">Voltar</a>
+        </div>
+        <div class="fa-card-body text-center py-4">
+            <i class="bi bi-lock fs-2 text-secondary" aria-hidden="true"></i>
+            <h2 class="h6 mt-3 mb-2">Aguardando liberação do RH</h2>
+            <p class="fa-espelho-muted mb-0">O espelho deste mês ficará disponível aqui depois que o RH liberar o aceite.</p>
+        </div>
+    </section>
+    {% else %}
+    <section class="fa-card">
+        <div class="fa-card-header d-flex justify-content-between align-items-center">
+            <span>Espelho · {{ mes_nome }}/{{ ano }}</span>
+            <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('funcionario_app_mes', fid=func.id, mes=mes, ano=ano) }}">Voltar</a>
+        </div>
+        <div class="fa-card-body">
+            <div class="fa-espelho-muted mb-2">{{ func.nome }}{% if func.cargo %} · {{ func.cargo }}{% endif %}</div>
+            <div class="fa-espelho-kpi mb-2">
+                <div class="cell"><div class="lbl">Horas</div><strong>{{ espelho_resumo.total_horas }}</strong></div>
+                <div class="cell"><div class="lbl">Extras</div><strong>{{ espelho_resumo.extras }}</strong></div>
+                <div class="cell"><div class="lbl">Vales</div><strong>{{ espelho_resumo.total_vales }}</strong></div>
+                {% if mostrar_valor_mes_portal %}<div class="cell"><div class="lbl">Líquido est.</div><strong>{{ espelho_resumo.valor_final }}</strong></div>{% endif %}
+            </div>
+            {% if espelho_card.mostrar_ciencia %}
+            <div class="mb-2">
+                <span class="fa-espelho-muted">Ciência:</span>
+                <span class="badge {% if espelho_card.ciencia_status == 'assinado' %}text-bg-success{% elif espelho_card.ciencia_status in ['pendente','desatualizada'] %}text-bg-warning{% else %}text-bg-secondary{% endif %}">
+                    {{ espelho_card.ciencia_label }}
+                </span>
+            </div>
+            {% endif %}
+
+            {% if espelho_card.mostrar_ciencia and espelho_card.pode_assinar and termo_ciencia %}
+            <div class="fa-termo-box" id="fa-termo-box">
+                <h3>{{ termo_ciencia.titulo }}</h3>
+                <div class="fa-termo-meta">Versão {{ termo_ciencia.versao }} · {{ termo_ciencia.data }}</div>
+                <div class="fa-termo-text" id="fa-termo-text">{{ termo_ciencia.texto_completo }}</div>
+                <div class="fa-termo-check">
+                    <input type="checkbox" id="termo-ciencia-check" data-app-event="change" data-app-action="atualizarBotaoAceite">
+                    <label for="termo-ciencia-check">{{ termo_ciencia.checkbox_label }}</label>
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="fa-espelho-actions mt-3">
+                {% if espelho_card.mostrar_ciencia and espelho_card.pode_assinar %}
+                <button type="button" class="btn btn-success btn-sm" id="btn-aceitar-espelho" data-app-event="click" data-app-action="aceitarEspelhoNoApp" disabled>
+                    <i class="bi bi-camera-fill me-1"></i>Aceitar com foto
+                </button>
+                {% endif %}
+                <a class="btn btn-outline-primary btn-sm"
+                   id="btn-imprimir-espelho"
+                   href="{{ url_for('ponto_pdf', funcionario_id=func.id, mes=mes, ano=ano) }}">
+                    <i class="bi bi-printer me-1"></i>Imprimir
+                </a>
+            </div>
+            <div id="espelho-feedback" class="small mt-2"></div>
+        </div>
+    </section>
+
+    <section class="fa-card fa-espelho-days-card">
+        <div class="fa-card-header d-flex justify-content-between align-items-center">
+            <span>Dias do mês</span>
+            <span class="fa-espelho-muted fw-normal">{{ days|length }} dia(s)</span>
+        </div>
+        <div class="fa-card-body py-1">
+            {% if days and days|length > 6 %}
+            <div class="fa-espelho-scroll-hint"><i class="bi bi-chevron-double-down me-1"></i>Role para ver todos os dias</div>
+            {% endif %}
+            {% for d in days %}
+            <div class="fa-espelho-day">
+                <div>
+                    <strong>{{ d.dia_str or (d.date_obj.day if d.date_obj is defined else '') }}</strong>
+                    <div class="sub">{{ d.dia_sem or '' }}</div>
+                </div>
+                <div>
+                    <div>{{ d.marks_text or d.status_dia or '—' }}</div>
+                    {% if d.observacao %}<div class="sub">{{ d.observacao }}</div>{% endif %}
+                </div>
+                <div class="text-end fw-semibold">{{ d.total or '00:00' }}</div>
+            </div>
+            {% else %}
+            <div class="fa-espelho-muted small py-3 text-center">Sem registros neste mês.</div>
+            {% endfor %}
+        </div>
+    </section>
+
+    {% if vales %}
+    <section class="fa-card">
+        <div class="fa-card-header">Vales / descontos</div>
+        <div class="fa-card-body py-1">
+            {% for v in vales %}
+            <div class="fa-espelho-day">
+                <div class="sub">{{ v.data or '' }}</div>
+                <div>{{ v.descricao or 'Vale' }}</div>
+                <div class="text-end text-danger fw-semibold">R$ {{ '%.2f'|format(v.valor|float) }}</div>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+    {% endif %}
+</div>
+</div>
+{% endblock %}
+
+{% block app_scripts %}
+<script src="{{ url_for('static', filename='js/aceite-camera-capture.js') }}?v={{ asset_version }}"></script>
+<div hidden id="js-context-funcionario_app_espelho-1" data-values="[{{ (func.id | tojson)|forceescape }},{{ (mes | tojson)|forceescape }},{{ (ano | tojson)|forceescape }},{{ ('true' if auto_aceitar else 'false')|forceescape }},{{ ((termo_ciencia or {}) | tojson)|forceescape }},{{ ('true' if (espelho_card.mostrar_ciencia and espelho_card.pode_assinar) else 'false')|forceescape }},{{ ((url_for('funcionario_app_mes', fid=func.id, mes=mes, ano=ano))|tojson)|forceescape }}]"></div>
+<script src="{{ url_for('static', filename='js/pages/funcionario_app_espelho__context1.js') }}?v={{ static_asset_version('js/pages/funcionario_app_espelho__context1.js') }}"></script>
+{% endblock %}

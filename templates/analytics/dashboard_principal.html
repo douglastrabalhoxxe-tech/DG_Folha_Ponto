@@ -1,0 +1,197 @@
+{% extends "layout.html" %}
+{% block page_title %}Analytics Principal{% endblock %}
+{% block page_heading %}Analytics Principal{% endblock %}
+
+{% block content_inner %}
+<div class="analytics-page">
+    <section class="card analytics-hero shadow-sm border-0">
+        <div class="card-body">
+            <div class="row g-3 align-items-center">
+                <div class="col-lg-8">
+                    <span class="analytics-eyebrow">BI operacional</span>
+                    <h2 class="analytics-hero-title">Visão geral da operação</h2>
+                    <p class="analytics-hero-subtitle">
+                        Assiduidade, presença diária, turnos e alertas ativos em um painel preparado para desktop e celular.
+                    </p>
+                </div>
+                <div class="col-lg-4">
+                    <div class="analytics-filter-summary justify-content-lg-end">
+                        <span class="badge analytics-pill">{{ "%02d"|format(mes_selecionado) }}/{{ ano_selecionado }}</span>
+                        {% if filtros %}
+                            {% for chave, valor in filtros.items() %}
+                            <span class="badge analytics-pill">{{ chave }}: {{ valor }}</span>
+                            {% endfor %}
+                        {% else %}
+                            <span class="badge analytics-pill">Sem filtros avançados</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {% include "analytics/_menu_areas.html" %}
+    {% include "analytics/_filtros_avancados.html" %}
+
+    <section class="row g-3">
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card analytics-kpi-card kpi-card border-left-primary">
+                <div class="card-body">
+                    <div class="card-title text-muted mb-0">Assiduidade</div>
+                    <div class="analytics-kpi-value">{{ dados.kpis.taxa_assiduidade_geral }}%</div>
+                    <div class="analytics-kpi-meta">Meta operacional sugerida: 95%</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card analytics-kpi-card kpi-card border-left-danger">
+                <div class="card-body">
+                    <div class="card-title text-muted mb-0">Absenteísmo</div>
+                    <div class="analytics-kpi-value">{{ dados.kpis.taxa_absenteismo_geral }}%</div>
+                    <div class="analytics-kpi-meta">Meta operacional sugerida: abaixo de 3%</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card analytics-kpi-card kpi-card border-left-warning">
+                <div class="card-body">
+                    <div class="card-title text-muted mb-0">Atrasos</div>
+                    <div class="analytics-kpi-value">{{ dados.kpis.total_atrasos }}</div>
+                    <div class="analytics-kpi-meta">Ocorrências no período filtrado</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card analytics-kpi-card kpi-card border-left-info">
+                <div class="card-body">
+                    <div class="card-title text-muted mb-0">Horas Extras</div>
+                    <div class="analytics-kpi-value">{{ dados.kpis.total_horas_extras }}h</div>
+                    <div class="analytics-kpi-meta">{{ dados.kpis.total_funcionarios }} colaborador(es) ativos no contexto</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="row g-3">
+        <div class="col-12 col-lg-7">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0">Presença diária</h5>
+                </div>
+                <div class="card-body">
+                    <div class="analytics-chart-wrap">
+                        <canvas id="chartPresenca"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-lg-5">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0">Distribuição por turno</h5>
+                </div>
+                <div class="card-body">
+                    <div class="analytics-chart-wrap analytics-chart-wrap-sm">
+                        <canvas id="chartTurnos"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="row g-3">
+        <div class="col-12 col-xl-6">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0">Top atrasos</h5>
+                </div>
+                <div class="card-body">
+                    {% if dados.top_atrasos %}
+                    <div class="table-responsive">
+                        <table class="table table-hover table-sm align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Funcionário</th>
+                                    <th class="text-center">Atrasos</th>
+                                    <th class="text-end">Média</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in dados.top_atrasos %}
+                                <tr>
+                                    <td>{{ item.nome }}</td>
+                                    <td class="text-center"><span class="badge bg-danger">{{ item.total_atrasos }}</span></td>
+                                    <td class="text-end">{{ item.atraso_medio }} min</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="analytics-empty-state">Nenhum atraso registrado para o período e filtros atuais.</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-xl-6">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0">Top faltas</h5>
+                </div>
+                <div class="card-body">
+                    {% if dados.top_faltas %}
+                    <div class="table-responsive">
+                        <table class="table table-hover table-sm align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Funcionário</th>
+                                    <th class="text-center">Faltas</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in dados.top_faltas %}
+                                <tr>
+                                    <td>{{ item.nome }}</td>
+                                    <td class="text-center"><span class="badge bg-danger">{{ item.total_faltas }}</span></td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="analytics-empty-state">Nenhuma falta consolidada para o período e filtros atuais.</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {% if alertas %}
+    <section class="card border-danger">
+        <div class="card-header bg-danger text-white">
+            <h5 class="mb-0">Alertas ativos ({{ alertas|length }})</h5>
+        </div>
+        <div class="card-body">
+            <div class="row g-2">
+                {% for alerta in alertas[:6] %}
+                <div class="col-12 col-lg-6">
+                    <div class="alert alert-warning h-100 mb-0">
+                        <div class="fw-semibold">{{ alerta['titulo'] }}</div>
+                        <div class="small text-secondary mb-2">{{ alerta['descricao'] or 'Sem descrição adicional.' }}</div>
+                        <button type="button" class="btn btn-sm btn-success" data-app-event="click" data-app-action="resolverAlerta" data-app-args='[{{ ((alerta['id'])|tojson)|forceescape }}]'>
+                            Resolver
+                        </button>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block page_scripts %}
+<div hidden id="js-context-analytics__dashboard_principal-1" data-values="[{{ (dados.presenca_diaria|tojson)|forceescape }},{{ (dados.turnos|tojson)|forceescape }}]"></div>
+<script src="{{ url_for('static', filename='js/pages/analytics__dashboard_principal__context1.js') }}?v={{ static_asset_version('js/pages/analytics__dashboard_principal__context1.js') }}"></script>
+{% endblock %}

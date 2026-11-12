@@ -1,0 +1,441 @@
+{% extends "layout.html" %}
+{% block page_title %}Ponto Facial{% endblock %}
+{% block page_heading %}Ponto Facial{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/tablet_piloto_admin.css') }}?v={{ static_asset_version('css/pages/tablet_piloto_admin.css') }}">
+{% endblock %}
+
+{% block content_inner %}
+<div class="piloto-wrap">
+    <div class="d-flex flex-column flex-md-row justify-content-between gap-3 align-items-md-center mb-3">
+        <div>
+            <div class="piloto-title">Ponto Facial</div>
+            <div class="piloto-sub">Batidas faciais aprovadas também são gravadas no ponto oficial. Botão sem câmera permanece somente no histórico do tablet.</div>
+        </div>
+        <div class="d-flex flex-column flex-sm-row gap-2">
+            {% if android_apk_portal.available %}
+            <a class="btn btn-primary" href="/api/v1/dispositivos/apks/download?apk=portal" title="Baixar versão {{ android_apk_portal.version }}">
+                <i class="bi bi-android2 me-1"></i>Baixar Portal do Funcionário <span class="badge text-bg-dark ms-1">{{ android_apk_portal.version }}</span>
+            </a>
+            {% endif %}
+            {% if android_apk_ponto.available %}
+            <a class="btn btn-success" href="/api/v1/dispositivos/apks/download?apk=ponto" title="Baixar versão {{ android_apk_ponto.version }}">
+                <i class="bi bi-android2 me-1"></i>Baixar Kiosque Fixo <span class="badge text-bg-dark ms-1">{{ android_apk_ponto.version }}</span>
+            </a>
+            {% endif %}
+            <a class="btn btn-outline-secondary" href="/tablet/ponto" target="_blank" rel="noopener">
+                <i class="bi bi-tablet me-1"></i>Abrir Terminal
+            </a>
+        </div>
+    </div>
+
+    <div id="piloto-alert"></div>
+    <nav class="app-section-nav app-section-nav--6 piloto-subnav" id="piloto-subnav" aria-label="Áreas do Ponto Facial">
+        <button type="button" class="app-section-nav-button piloto-subnav-button active" data-piloto-menu="resumo" aria-pressed="true">
+            <i class="bi bi-speedometer2" aria-hidden="true"></i>
+            <span class="app-section-nav-label piloto-subnav-label">Resumo</span>
+            <span class="app-section-nav-hint piloto-subnav-hint">Situação geral e movimento de hoje</span>
+        </button>
+        <button type="button" class="app-section-nav-button piloto-subnav-button" data-piloto-menu="funcionarios" aria-pressed="false">
+            <i class="bi bi-people" aria-hidden="true"></i>
+            <span class="app-section-nav-label piloto-subnav-label">Funcionários</span>
+            <span class="app-section-nav-hint piloto-subnav-hint">Autorizações e pessoas liberadas</span>
+        </button>
+        <button type="button" class="app-section-nav-button piloto-subnav-button" data-piloto-menu="biometria" aria-pressed="false">
+            <i class="bi bi-person-bounding-box" aria-hidden="true"></i>
+            <span class="app-section-nav-label piloto-subnav-label">Biometria facial</span>
+            <span class="app-section-nav-hint piloto-subnav-hint">Cadastro e recadastro</span>
+        </button>
+        <button type="button" class="app-section-nav-button piloto-subnav-button" data-piloto-menu="dispositivos" aria-pressed="false">
+            <i class="bi bi-tablet" aria-hidden="true"></i>
+            <span class="app-section-nav-label piloto-subnav-label">Dispositivos</span>
+            <span class="app-section-nav-hint piloto-subnav-hint">Pareamento, GPS e terminais</span>
+        </button>
+        <button type="button" class="app-section-nav-button piloto-subnav-button" data-piloto-menu="batidas" aria-pressed="false">
+            <i class="bi bi-clock-history" aria-hidden="true"></i>
+            <span class="app-section-nav-label piloto-subnav-label">Batidas</span>
+            <span class="app-section-nav-hint piloto-subnav-hint">Histórico, pendências e revisões</span>
+        </button>
+        <button type="button" class="app-section-nav-button piloto-subnav-button" data-piloto-menu="apk" aria-pressed="false">
+            <i class="bi bi-android2" aria-hidden="true"></i>
+            <span class="app-section-nav-label piloto-subnav-label">APK e sincronização</span>
+            <span class="app-section-nav-hint piloto-subnav-hint">Releases, versões e sincronizações</span>
+        </button>
+    </nav>
+
+    <div class="alert alert-secondary py-2" id="motor-facial-status" role="status" data-piloto-section="resumo">
+        Verificando motor facial...
+    </div>
+
+    {% if android_apk_portal.available or android_apk_ponto.available %}
+    <div class="alert alert-info" role="status" data-piloto-section="apk" hidden>
+        <div class="fw-bold mb-1">APK release para homologação interna</div>
+        {% if android_apk_portal.available %}
+        <div class="small mb-1">
+            Portal do Funcionario: Versão {{ android_apk_portal.version }} · {{ android_apk_portal.size_mb }} MB ·
+            pacote <code>{{ android_apk_portal.package_id }}</code>
+        </div>
+        <div class="small mb-1">SHA-256: <code class="small apk-hash">{{ android_apk_portal.sha256 }}</code></div>
+        {% endif %}
+        {% if android_apk_ponto.available %}
+        <div class="small mb-1">
+            Kiosque Fixo: Versão {{ android_apk_ponto.version }} · {{ android_apk_ponto.size_mb }} MB ·
+            pacote <code>{{ android_apk_ponto.package_id }}</code>
+        </div>
+        <div class="small mb-1">SHA-256: <code class="small apk-hash">{{ android_apk_ponto.sha256 }}</code></div>
+        {% endif %}
+        <div class="small mt-2">Releases internos não depuráveis, assinados com a chave interna definitiva.</div>
+    </div>
+    {% else %}
+    <div class="alert alert-warning" role="alert" data-piloto-section="apk" hidden>
+        O APK Android ainda não está disponível no servidor.
+    </div>
+    {% endif %}
+
+    <div class="piloto-kpis" data-piloto-section="resumo">
+        <div class="piloto-kpi">
+            <div class="value" id="kpi-dispositivos">0</div>
+            <div class="label">Dispositivos</div>
+        </div>
+        <div class="piloto-kpi">
+            <div class="value" id="kpi-funcionarios">0</div>
+            <div class="label">Funcionários autorizados</div>
+        </div>
+        <div class="piloto-kpi">
+            <div class="value" id="kpi-batidas">0</div>
+            <div class="label">Batidas registradas</div>
+        </div>
+        <div class="piloto-kpi">
+            <div class="value" id="kpi-biometrias">0</div>
+            <div class="label">Biometrias ativas</div>
+        </div>
+        <div class="piloto-kpi">
+            <div class="value" id="kpi-suspeitas">0</div>
+            <div class="label">Horários suspeitos</div>
+        </div>
+        <div class="piloto-kpi">
+            <div class="value" id="kpi-revisao">0</div>
+            <div class="label">Pendentes de revisão</div>
+        </div>
+        <div class="piloto-kpi">
+            <div class="value" id="kpi-sem-sync">0</div>
+            <div class="label">Sem sync 24h</div>
+        </div>
+        <div class="piloto-kpi">
+            <div class="value" id="kpi-apk-atencao">0</div>
+            <div class="label">APK em atenção</div>
+        </div>
+        <div class="piloto-kpi">
+            <div class="value" id="kpi-pessoas-hoje">0</div>
+            <div class="label">Pessoas hoje</div>
+        </div>
+        <div class="piloto-kpi">
+            <div class="value" id="kpi-batidas-hoje">0</div>
+            <div class="label">Batidas hoje</div>
+        </div>
+    </div>
+
+    <section class="alert alert-warning piloto-operational-alert" id="piloto-alertas-operacionais" role="region" aria-live="polite" aria-labelledby="piloto-alertas-operacionais-titulo" data-piloto-section="resumo" data-piloto-empty="true" hidden>
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+            <div class="fw-bold" id="piloto-alertas-operacionais-titulo"><i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>Atenção operacional</div>
+            <span class="badge text-bg-warning" id="piloto-alertas-operacionais-contagem" hidden>0</span>
+        </div>
+        <p class="small mb-2" id="piloto-alertas-operacionais-resumo" hidden></p>
+        <ul class="mb-0 ps-3" id="piloto-alertas-operacionais-lista"></ul>
+    </section>
+
+    <div class="piloto-panel piloto-live" id="painel-quem-bateu-hoje" aria-live="polite" data-piloto-section="resumo">
+        <div class="piloto-live-head">
+            <div class="piloto-live-title">
+                <span class="piloto-live-dot" aria-hidden="true"></span>
+                <h5 class="fw-bold mb-0">Quem bateu hoje</h5>
+                <span class="badge text-bg-success" id="live-count-badge">0</span>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <span class="piloto-live-meta" id="live-updated-at">Atualizando…</span>
+                <button type="button" class="btn btn-outline-success btn-sm" id="btn-refresh-live" data-app-event="click" data-app-action="loadQuemBateuHoje" data-app-args='[true]'>
+                    <i class="bi bi-arrow-clockwise me-1"></i>Atualizar
+                </button>
+            </div>
+        </div>
+        <div class="piloto-live-grid" id="live-hoje-grid">
+            <div class="piloto-live-empty">Carregando mapa ao vivo…</div>
+        </div>
+    </div>
+
+    <div class="piloto-panel" data-piloto-section="funcionarios" hidden>
+        <h5 class="fw-bold mb-3">Autorizar funcionário no ponto mobile</h5>
+        <div class="row g-2 align-items-end">
+            <div class="col-md-8">
+                <label class="form-label">Nome do funcionário</label>
+                <select class="form-select" id="funcionario-id">
+                    <option value="">Carregando funcionários...</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <button class="btn btn-primary w-100" id="btn-add-funcionario">
+                    <i class="bi bi-person-check me-1"></i>Autorizar
+                </button>
+            </div>
+        </div>
+        <div class="small text-muted mt-2">
+            Escolha pelo nome; o código interno do funcionário fica oculto e é usado apenas pelo sistema.
+            Revogar ou inativar o funcionário elimina a identidade facial atual; uma futura reativação exige nova autorização e novo cadastro facial.
+        </div>
+    </div>
+
+    <div class="piloto-panel" id="painel-cadastro-facial" data-piloto-section="biometria" hidden>
+        <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-3">
+            <h5 class="fw-bold mb-0">Cadastro / recadastro facial do funcionário</h5>
+            <a class="btn btn-sm btn-outline-primary" href="{{ url_for('funcionario_app_facial_admin') }}">
+                <i class="bi bi-camera me-1"></i>Cadastrar pelo celular
+            </a>
+        </div>
+        <div class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label" for="face-funcionario">Funcionário autorizado</label>
+                <select class="form-select" id="face-funcionario">
+                    <option value="">Carregando funcionários...</option>
+                </select>
+            </div>
+            <div class="col-md-5">
+                <label class="form-label" for="face-file">Foto frontal (rosto)</label>
+                <input type="file" class="form-control" id="face-file" accept="image/png,image/jpeg">
+                <div class="form-text" id="face-file-label">Nenhum arquivo</div>
+            </div>
+            <div class="col-md-3">
+                <button type="button" class="btn btn-primary w-100" id="btn-save-face">
+                    <i class="bi bi-person-bounding-box me-1"></i>Salvar cadastro
+                </button>
+            </div>
+        </div>
+        <div class="small text-muted mt-2">
+            Envie uma foto frontal nítida do rosto. O sistema comprime a imagem antes de enviar.
+            Use <strong>Recadastrar</strong> na lista para pré-selecionar o funcionário.
+        </div>
+        <div class="row g-2 mt-3">
+            <div class="col-md-4">
+                <div class="border rounded p-2 app-surface-card">
+                    <div class="small text-secondary text-uppercase fw-bold">Sem biometria</div>
+                    <div class="fs-4 fw-bold app-text" id="kpi-recadastro-sem">0</div>
+                </div>
+            </div>
+            <div class="col-md-8">
+                <div class="border rounded p-2 app-surface-card">
+                    <div class="small text-secondary text-uppercase fw-bold">Com biometria ativa</div>
+                    <div class="fs-4 fw-bold app-text" id="kpi-recadastro-ok">0</div>
+                </div>
+            </div>
+        </div>
+        <div class="table-responsive mt-3">
+            <table class="table table-hover piloto-table mb-0 app-cards-table">
+                <thead><tr><th>Funcionário</th><th>Situação</th><th class="text-end">Ação</th></tr></thead>
+                <tbody id="tbody-recadastro"><tr><td colspan="3" class="piloto-empty">Carregando plano de recadastro...</td></tr></tbody>
+            </table>
+        </div>
+        <div class="table-responsive mt-3">
+            <table class="table table-hover piloto-table mb-0">
+                <thead><tr><th>Funcionário</th><th>Cargo</th><th>Status</th><th>Atualizado em</th><th class="text-end">Ação</th></tr></thead>
+                <tbody id="tbody-biometrias"><tr><td colspan="5" class="piloto-empty">Carregando...</td></tr></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="piloto-panel" data-piloto-section="dispositivos" hidden>
+        <h5 class="fw-bold mb-3">Cadastrar dispositivo</h5>
+        <div class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label">Nome</label>
+                <input class="form-control" id="device-name" placeholder="Tablet Obra 01">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Identificador único</label>
+                <input class="form-control" id="device-uid" placeholder="tablet-obra-01">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Código de pareamento</label>
+                <input class="form-control" id="device-key" inputmode="numeric" maxlength="4" placeholder="gerar automático">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Local</label>
+                <input class="form-control" id="device-local" placeholder="Recepção">
+            </div>
+            <div class="col-md-1">
+                <button class="btn btn-primary w-100" id="btn-save-device" title="Salvar dispositivo">
+                    <i class="bi bi-plus-lg"></i>
+                </button>
+            </div>
+            <div class="col-12 mt-3">
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" role="switch" id="device-gps-fixo">
+                    <label class="form-check-label fw-semibold" for="device-gps-fixo">
+                        Tablet fixo: capturar o GPS uma vez e reutilizar a localização salva
+                    </label>
+                </div>
+            </div>
+            <div class="col-12">
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" role="switch" id="device-modo-kiosk">
+                    <label class="form-check-label fw-semibold" for="device-modo-kiosk">
+                        Terminal exclusivo: solicitar tela cheia e manter orientacao vertical
+                    </label>
+                </div>
+            </div>
+        </div>
+        <div class="small text-muted mt-2">Se deixar em branco, o sistema gera um código de 4 dígitos. O hash valida o pareamento e o código visível ao admin fica criptografado no banco.</div>
+        <div class="alert alert-warning mt-3 d-none" id="pairing-box">
+            <div class="fw-bold">Código para autorizar o tablet</div>
+            <div class="display-6 fw-bold" id="pairing-code">----</div>
+            <div class="small">Digite este código no tablet para parear o dispositivo.</div>
+            <div class="small mt-2 text-muted">Payload para QR Code:</div>
+            <code class="d-block small text-break" id="pairing-qr-payload"></code>
+        </div>
+    </div>
+
+    <div class="piloto-panel" data-piloto-section="dispositivos" hidden>
+        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-3">
+            <div>
+                <h5 class="fw-bold mb-1">Dispositivos operacionais</h5>
+                <div class="small text-muted">A lista mostra somente dispositivos ativos. Registros revogados continuam preservados para auditoria.</div>
+            </div>
+            <button class="btn btn-outline-secondary btn-sm align-self-start align-self-sm-center" data-app-event="click" data-app-action="loadPiloto">Atualizar</button>
+        </div>
+
+        <div class="piloto-device-groups">
+            <section class="piloto-device-group piloto-device-group--kiosk" aria-labelledby="devices-kiosk-title">
+                <div class="piloto-device-group-heading">
+                    <div>
+                        <h6 class="fw-bold mb-1" id="devices-kiosk-title"><i class="bi bi-display me-1" aria-hidden="true"></i>Terminais fixos</h6>
+                        <p class="small text-muted mb-0">Quiosques exclusivos com acompanhamento de APK e sincronização remota.</p>
+                    </div>
+                    <span class="badge text-bg-primary" id="devices-kiosk-count" aria-label="Total de terminais fixos">0</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover piloto-table mb-0">
+                        <thead><tr><th>Nome</th><th>Identificador</th><th>Status</th><th>GPS</th><th>APK</th><th>Último sync</th><th>Solicitação remota</th><th>Local</th><th class="text-end">Ação</th></tr></thead>
+                        <tbody id="tbody-devices-kiosk"><tr><td colspan="9" class="piloto-empty">Carregando terminais fixos...</td></tr></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="piloto-device-group" aria-labelledby="devices-common-title">
+                <div class="piloto-device-group-heading">
+                    <div>
+                        <h6 class="fw-bold mb-1" id="devices-common-title"><i class="bi bi-phone me-1" aria-hidden="true"></i>Dispositivos de uso comum</h6>
+                        <p class="small text-muted mb-0">Celulares e tablets que não operam como terminal exclusivo.</p>
+                    </div>
+                    <span class="badge text-bg-secondary" id="devices-common-count" aria-label="Total de dispositivos de uso comum">0</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover piloto-table mb-0">
+                        <thead><tr><th>Nome</th><th>Identificador</th><th>Status</th><th>GPS</th><th>Local</th><th class="text-end">Ação</th></tr></thead>
+                        <tbody id="tbody-devices-common"><tr><td colspan="6" class="piloto-empty">Carregando dispositivos de uso comum...</td></tr></tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <div class="piloto-panel" data-piloto-section="apk" hidden>
+        <h5 class="fw-bold mb-2">Historico de APK por aparelho</h5>
+        <div class="table-responsive">
+            <table class="table table-hover piloto-table mb-0">
+                <thead><tr><th>Data</th><th>Dispositivo</th><th>Tipo</th><th>Anterior</th><th>Nova</th><th>Publicada</th><th>Status</th><th>Responsavel</th></tr></thead>
+                <tbody id="tbody-apk-history"><tr><td colspan="8" class="piloto-empty">Carregando...</td></tr></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="piloto-panel" data-piloto-section="apk" hidden>
+        <div class="d-flex flex-column flex-md-row justify-content-between gap-2 align-items-md-center mb-3">
+            <div>
+                <h5 class="fw-bold mb-1">Atualização e rollback dos APKs</h5>
+                <div class="small text-muted">Controle operacional de release interno, versões anteriores, simulações e aceites.</div>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <button class="btn btn-outline-primary btn-sm" data-app-event="click" data-app-action="registrarApkSimulacao" data-app-args='["atualizacao"]'>Registrar atualização OK</button>
+                <button class="btn btn-outline-secondary btn-sm" data-app-event="click" data-app-action="registrarApkSimulacao" data-app-args='["rollback"]'>Registrar rollback OK</button>
+            </div>
+        </div>
+        <div id="apk-release-control" class="row g-3">
+            <div class="col-12 text-muted small">Carregando controle de release...</div>
+        </div>
+    </div>
+
+    <div class="piloto-panel" data-piloto-section="funcionarios" hidden>
+        <h5 class="fw-bold mb-2">Funcionários autorizados</h5>
+        <div class="table-responsive">
+            <table class="table table-hover piloto-table mb-0">
+                <thead><tr><th>Nome</th><th>Cargo</th><th>Departamento</th><th>Status</th><th class="text-end">Ação</th></tr></thead>
+                <tbody id="tbody-funcs"><tr><td colspan="5" class="piloto-empty">Carregando...</td></tr></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="piloto-panel" data-piloto-section="batidas" hidden>
+        <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+            <div>
+                <h5 class="fw-bold mb-0">Divergências de marcação</h5>
+                <div class="small text-muted">Batidas aprovadas que não puderam ser vinculadas automaticamente a Entrada 1, Saída 1 etc.</div>
+            </div>
+            <span class="badge text-bg-warning" id="divergencias-count">0</span>
+        </div>
+        <div class="table-responsive mb-4">
+            <table class="table table-hover piloto-table mb-0">
+                <thead><tr><th>Data</th><th>Hora</th><th>Funcionário</th><th>Dispositivo/local</th><th>Motivo</th><th>Vincular a</th><th class="text-end">Ação</th></tr></thead>
+                <tbody id="tbody-divergencias"><tr><td colspan="7" class="piloto-empty">Carregando...</td></tr></tbody>
+            </table>
+        </div>
+        <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+            <h5 class="fw-bold mb-0" id="batidas-title">Batidas de hoje</h5>
+            <div class="d-flex gap-2 flex-wrap">
+                <button class="btn btn-outline-warning btn-sm" id="btn-toggle-pendentes" data-app-event="click" data-app-action="togglePendingPunches">Só pendentes</button>
+                <button class="btn btn-outline-secondary btn-sm" id="btn-toggle-batidas" data-app-event="click" data-app-action="toggleMobileHistory">Histórico (3 dias)</button>
+                <button class="btn btn-outline-secondary btn-sm" data-app-event="click" data-app-action="loadPiloto">Atualizar</button>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover piloto-table mb-0">
+                <thead>
+                    <tr>
+                        <th>Data</th>
+                        <th>Hora</th>
+                        <th>Funcionário</th>
+                        <th>Dispositivo</th>
+                        <th>Validação</th>
+                        <th>Localização GPS</th>
+                        <th>Revisão</th>
+                        <th>Aplicação</th>
+                        <th class="text-end">Ação</th>
+                    </tr>
+                </thead>
+                <tbody id="tbody-batidas"><tr><td colspan="9" class="piloto-empty">Carregando...</td></tr></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="piloto-panel" data-piloto-section="apk" hidden>
+        <h5 class="fw-bold mb-2">Últimas sincronizações</h5>
+        <div class="table-responsive">
+            <table class="table table-hover piloto-table mb-0">
+                <thead><tr><th>Fim</th><th>Dispositivo</th><th>Enviado</th><th>Aceito</th><th>Rejeitado</th><th>IP</th><th>Erro</th></tr></thead>
+                <tbody id="tbody-sync"><tr><td colspan="7" class="piloto-empty">Carregando...</td></tr></tbody>
+            </table>
+        </div>
+        <h5 class="fw-bold mb-2 mt-4">Diagnóstico dos quiosques</h5>
+        <div class="small text-muted mb-2">Eventos gravados no aparelho durante uso offline e enviados quando a conexão retorna.</div>
+        <div class="table-responsive">
+            <table class="table table-hover piloto-table mb-0">
+                <thead><tr><th>Data</th><th>Dispositivo</th><th>Nível</th><th>Evento</th><th>UUID da batida</th><th>Fila</th><th>Conexão</th><th>Detalhes</th></tr></thead>
+                <tbody id="tbody-diagnosticos"><tr><td colspan="8" class="piloto-empty">Carregando...</td></tr></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block page_scripts %}
+<div hidden id="js-context-tablet_piloto_admin-1" data-values="[{{ (android_apk_portal.version|tojson)|forceescape }},{{ (android_apk_ponto.version|tojson)|forceescape }}]"></div>
+<script src="{{ url_for('static', filename='js/pages/tablet_piloto_admin__context1.js') }}?v={{ static_asset_version('js/pages/tablet_piloto_admin__context1.js') }}"></script>
+{% endblock %}

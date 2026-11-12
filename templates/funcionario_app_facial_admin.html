@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Cadastro facial | Portal{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/funcionario_app_base.css') }}?v={{ static_asset_version('css/pages/funcionario_app_base.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/funcionario_app_facial_admin.css') }}?v={{ static_asset_version('css/pages/funcionario_app_facial_admin.css') }}">
+{% endblock %}
+
+{% block content %}
+<main class="func-app fa-facial-admin">
+    <header class="fa-header fa-facial-header">
+        <div class="fa-header-left">
+            <div class="fa-greeting">Administração</div>
+            <div class="fa-name">Cadastro facial</div>
+            <div class="fa-role">Ponto Facial · {{ session.get('username', 'admin') }}</div>
+        </div>
+        <div class="fa-logo">
+            <i class="bi bi-person-bounding-box" aria-hidden="true"></i>
+        </div>
+        <div class="fa-header-right fa-clock">
+            <div class="fa-clock-top">
+                <a class="fa-logout" href="{{ url_for('dashboard') }}">
+                    <i class="bi bi-speedometer2" aria-hidden="true"></i><span>Painel</span>
+                </a>
+            </div>
+            <div class="date">Cadastro pelo celular</div>
+        </div>
+    </header>
+
+    <section class="fa-main fa-facial-main">
+        <div class="fa-card fa-facial-card">
+            <div class="fa-card-body">
+                <label class="form-label fw-bold" for="facial-funcionario">Funcionário</label>
+                <select class="form-select" id="facial-funcionario" disabled>
+                    <option>Carregando funcionários...</option>
+                </select>
+                <div class="fa-facial-status" id="facial-status" role="status" aria-live="polite">
+                    Carregando dados do Ponto Facial...
+                </div>
+            </div>
+        </div>
+
+        <div class="fa-card fa-facial-card">
+            <div class="fa-card-body">
+                <div class="fa-facial-camera" id="facial-camera">
+                    <video id="facial-video" playsinline autoplay muted hidden></video>
+                    <img id="facial-preview" alt="Prévia da foto facial" hidden>
+                    <div class="fa-facial-placeholder" id="facial-placeholder">
+                        <i class="bi bi-camera" aria-hidden="true"></i>
+                        <strong>Abra a câmera frontal</strong>
+                        <span>Enquadre o rosto, em local claro, sem boné ou máscara.</span>
+                    </div>
+                </div>
+
+                <div class="fa-facial-actions">
+                    <button type="button" class="btn btn-primary" id="btn-abrir-camera">
+                        <i class="bi bi-camera-video me-1" aria-hidden="true"></i>Abrir câmera
+                    </button>
+                    <button type="button" class="btn btn-success" id="btn-tirar-foto" hidden>
+                        <i class="bi bi-camera me-1" aria-hidden="true"></i>Tirar foto
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary" id="btn-nova-foto" hidden>
+                        <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>Nova foto
+                    </button>
+                </div>
+
+                <label class="fa-facial-file" for="facial-arquivo">
+                    <span>Ou escolher uma foto salva</span>
+                    <input type="file" id="facial-arquivo" accept="image/*">
+                </label>
+
+                <label class="fa-facial-confirm" id="facial-confirm-wrap" hidden>
+                    <input type="checkbox" id="facial-confirm">
+                    <span>Confirmo substituir a foto facial atual deste funcionário.</span>
+                </label>
+
+                <div class="fa-facial-message" id="facial-message" role="status" aria-live="polite"></div>
+
+                <button type="button" class="btn btn-primary w-100 fa-facial-save" id="btn-salvar-facial" disabled>
+                    <i class="bi bi-person-check me-1" aria-hidden="true"></i>Salvar cadastro facial
+                </button>
+            </div>
+        </div>
+    </section>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/pages/funcionario_app_facial_admin.js') }}?v={{ static_asset_version('js/pages/funcionario_app_facial_admin.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,161 @@
+/* Extraido de templates/recibo_vale.html. */
+.receipt-line-wide { min-width: 190px; }
+* { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+        font-family: 'Segoe UI', Arial, sans-serif;
+        font-size: 13px;
+        background: #f3f4f6;
+        padding: 20px;
+        color: #0f172a;
+    }
+    .pagina {
+        width: 180mm;
+        margin: 0 auto;
+        background: #fff;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+    }
+    .via-separador {
+        border-top: 2px dashed #cbd5e1;
+        margin: 30px 0;
+        position: relative;
+        text-align: center;
+    }
+    .via-separador span {
+        background: #fff;
+        padding: 0 12px;
+        font-size: 12px;
+        color: #64748b;
+        position: relative;
+        top: -10px;
+    }
+    .recibo {
+        border: 1px solid #1e293b;
+        border-radius: 8px;
+        width: 100%;
+        overflow: hidden;
+    }
+    .recibo-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: #f8fafc;
+        border-bottom: 1px solid #1e293b;
+        padding: 12px 16px;
+    }
+    .recibo-header .titulo {
+        font-size: 20px;
+        font-weight: 800;
+        letter-spacing: 1px;
+    }
+    .recibo-header .numero {
+        font-size: 13px;
+        white-space: nowrap;
+    }
+    .recibo-header .numero span {
+        display: inline-block;
+        min-width: 50px;
+        border-bottom: 1.5px solid #000;
+        margin-left: 4px;
+        text-align: center;
+        font-weight: bold;
+    }
+    .recibo-header .valor-box {
+        display: flex;
+        align-items: center;
+        border: 1.5px solid #1e293b;
+        border-radius: 6px;
+        padding: 6px 12px;
+        background: #fff;
+        white-space: nowrap;
+        font-size: 14px;
+    }
+    .recibo-header .valor-box .rs { font-weight: bold; }
+    .recibo-header .valor-box .valor-num {
+        min-width: 85px;
+        text-align: right;
+        font-weight: bold;
+    }
+    .recibo-body {
+        padding: 16px 20px;
+    }
+    .empresa-info-recibo {
+        font-size: 10px;
+        color: #475569;
+        margin-bottom: 12px;
+    }
+    .recibo-linha {
+        display: flex;
+        align-items: flex-end;
+        gap: 6px;
+        margin-bottom: 12px;
+    }
+    .recibo-linha label {
+        white-space: nowrap;
+        font-size: 12px;
+    }
+    .recibo-linha .linha {
+        flex: 1;
+        border-bottom: 1px solid #000;
+        min-width: 60px;
+        text-align: center;
+    }
+    .recibo-linha .linha-valor {
+        font-size: 13px;
+        font-weight: 600;
+        padding-bottom: 1px;
+        display: inline-block;
+    }
+    .recibo-assinatura {
+        display: flex;
+        gap: 8px;
+        margin-top: 24px;
+        margin-bottom: 12px;
+        align-items: flex-end;
+    }
+    .recibo-assinatura .linha-ass {
+        flex: 1;
+        border-bottom: 1px solid #000;
+        text-align: center;
+    }
+    .recibo-assinatura .separador {
+        font-size: 14px;
+        align-self: flex-end;
+    }
+    .recibo-rodape {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        margin-top: 16px;
+    }
+    .recibo-rodape .campo {
+        display: flex;
+        align-items: flex-end;
+        gap: 5px;
+        flex: 1;
+        min-width: 250px;
+    }
+    .recibo-rodape .campo label { white-space: nowrap; font-size: 12px; }
+    .recibo-rodape .campo .linha {
+        border-bottom: 1px solid #000;
+        flex: 1;
+        text-align: center;
+    }
+
+    .no-print { text-align: center; margin-bottom: 14px; }
+    .btn-print { padding: 8px 16px; font-size: 14px; cursor: pointer; background: #3B82F6; color: #fff; border: none; border-radius: 6px; font-weight: 600; }
+    .btn-print:hover { background: #2563EB; }
+    .btn-close-print { margin-left: 10px; padding: 8px 16px; font-size: 14px; cursor: pointer; background: #e2e8f0; color: #475569; border: none; border-radius: 6px; font-weight: 600; }
+    .btn-close-print:hover { background: #cbd5e1; }
+
+    @media print {
+        body { padding: 0; background: #fff; }
+        .no-print { display: none !important; }
+        .pagina { width: 100%; padding: 0; box-shadow: none; border: none; }
+        .recibo { border: 1px solid #000; }
+        .recibo-header { background: transparent !important; border-bottom: 1px solid #000; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        .recibo-header .valor-box { border-color: #000; }
+        .via-separador { border-top: 1px dashed #000; }
+        .via-separador span { color: #000; }
+    }

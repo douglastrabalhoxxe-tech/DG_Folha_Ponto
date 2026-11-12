@@ -1,0 +1,22 @@
+/* Extraido de templates/configuracoes.html. */
+.ops-alert-list {
+    margin: 0;
+    padding-left: 18px;
+    display: grid;
+    gap: 4px;
+}
+.ops-alert-list li {
+    overflow-wrap: anywhere;
+}
+@media (max-width: 576px) {
+    .floating-save-btn {
+        position: static !important;
+        display: flex;
+        width: 100%;
+        padding: 16px 0 0 !important;
+    }
+    .floating-save-btn .btn {
+        width: 100%;
+        justify-content: center;
+    }
+}

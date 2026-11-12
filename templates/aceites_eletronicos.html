@@ -1,0 +1,191 @@
+{% extends "layout.html" %}
+{% block page_title %}Aceites eletrônicos{% endblock %}
+{% block page_heading %}Aceites eletrônicos — Ciência do espelho{% endblock %}
+{% block head_extra %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/aceites_eletronicos.css') }}?v={{ static_asset_version('css/pages/aceites_eletronicos.css') }}">
+{% endblock %}
+
+{% block content_inner %}
+{% set menu_grupo = 'fechamento' %}
+{% set menu_ativo = 'aceites' %}
+{% include '_menu_modulos.html' %}
+
+<div class="d-flex flex-wrap gap-2 align-items-end justify-content-between mb-3">
+    <div>
+        <p class="text-muted small mb-0">
+            Consulta dos aceites digitais do espelho (sessão + foto facial) feitos no portal do funcionário.
+            Também resume quem ainda está pendente no mês.
+        </p>
+    </div>
+    <form class="d-flex flex-wrap gap-2 align-items-end" id="form-filtros-aceites" data-app-event="submit" data-app-action="appPreventDefault">
+        <div>
+            <label class="form-label small mb-0 fw-semibold">Mês</label>
+            <select class="form-select form-select-sm control-min-w-7rem" id="filtro-mes">
+                {% for m in range(1, 13) %}
+                <option value="{{ m }}" {% if m == mes %}selected{% endif %}>{{ '%02d'|format(m) }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label class="form-label small mb-0 fw-semibold">Ano</label>
+            <input type="number" class="form-control form-control-sm control-w-6rem" id="filtro-ano" value="{{ ano }}" min="2000" max="2100">
+        </div>
+        <div class="form-check mb-1">
+            <input class="form-check-input" type="checkbox" id="filtro-obrigatorios" checked>
+            <label class="form-check-label small" for="filtro-obrigatorios">Só com ciência obrigatória</label>
+        </div>
+        <div>
+            <label class="form-label small mb-0 fw-semibold">Status</label>
+            <select class="form-select form-select-sm control-min-w-9rem" id="filtro-status">
+                <option value="">Todos</option>
+                <option value="bloqueado">Aguardando liberação RH</option>
+                <option value="pendente">Liberados aguardando aceite</option>
+                <option value="assinado">Aceitos</option>
+                <option value="desatualizado">Desatualizados</option>
+            </select>
+        </div>
+        <div>
+            <label class="form-label small mb-0 fw-semibold">Biometria</label>
+            <select class="form-select form-select-sm control-min-w-9rem" id="filtro-biometria">
+                <option value="">Todas</option>
+                <option value="ok">Com biometria</option>
+                <option value="faltando">Sem biometria</option>
+                <option value="pendente_sem_bio">Pendente + sem biometria</option>
+            </select>
+        </div>
+        <button type="button" class="btn btn-sm btn-primary" data-app-event="click" data-app-action="carregarAceites">
+            <i class="bi bi-arrow-clockwise me-1"></i>Atualizar
+        </button>
+        <a class="btn btn-sm btn-outline-success" id="btn-pacote-rh" href="#">
+            <i class="bi bi-file-earmark-zip me-1"></i>Pacote RH do mês
+        </a>
+    </form>
+</div>
+
+<div class="row g-2 mb-3" id="kpis-aceites">
+    <div class="col-6 col-md-3">
+        <button type="button" class="card shadow-sm h-100 aceite-kpi-card aceite-kpi-card--warning" data-kpi-filter="pendente" aria-pressed="false" title="Filtrar funcionários liberados aguardando aceite">
+            <div class="card-body py-2">
+                <div class="aceite-kpi-label"><span>Pendentes de aceite</span><i class="bi bi-funnel" aria-hidden="true"></i></div>
+                <div class="fs-4 fw-bold text-warning" id="kpi-pendentes">—</div>
+            </div>
+        </button>
+    </div>
+    <div class="col-6 col-md-3">
+        <button type="button" class="card shadow-sm h-100 aceite-kpi-card aceite-kpi-card--success" data-kpi-filter="assinado" aria-pressed="false" title="Filtrar aceites concluídos">
+            <div class="card-body py-2">
+                <div class="aceite-kpi-label"><span>Aceitos</span><i class="bi bi-funnel" aria-hidden="true"></i></div>
+                <div class="fs-4 fw-bold text-success" id="kpi-assinados">—</div>
+            </div>
+        </button>
+    </div>
+    <div class="col-6 col-md-3">
+        <button type="button" class="card shadow-sm h-100 aceite-kpi-card aceite-kpi-card--danger" data-kpi-filter="desatualizado" aria-pressed="false" title="Filtrar aceites desatualizados">
+            <div class="card-body py-2">
+                <div class="aceite-kpi-label"><span>Desatualizados</span><i class="bi bi-funnel" aria-hidden="true"></i></div>
+                <div class="fs-4 fw-bold text-danger" id="kpi-desatualizados">—</div>
+            </div>
+        </button>
+    </div>
+    <div class="col-6 col-md-3">
+        <button type="button" class="card shadow-sm h-100 aceite-kpi-card" data-kpi-filter="obrigatorios" aria-pressed="false" title="Filtrar funcionários com ciência obrigatória">
+            <div class="card-body py-2">
+                <div class="aceite-kpi-label"><span>Obrigatórios no mês</span><i class="bi bi-funnel" aria-hidden="true"></i></div>
+                <div class="fs-4 fw-bold" id="kpi-obrigatorios">—</div>
+            </div>
+        </button>
+    </div>
+</div>
+
+<div class="app-section-switcher" data-section-switcher data-default-section="status" data-hash-prefix="aceites-">
+    <nav class="app-section-nav app-section-nav--2" aria-label="Seções dos aceites eletrônicos">
+        <button type="button" class="app-section-nav-button active" data-section-target="status" aria-pressed="true">
+            <i class="bi bi-people-fill" aria-hidden="true"></i>
+            <span class="app-section-nav-label">Status por funcionário</span>
+            <span class="app-section-nav-hint">Pendências, biometria e ações do mês</span>
+        </button>
+        <button type="button" class="app-section-nav-button" data-section-target="auditoria" aria-pressed="false">
+            <i class="bi bi-clock-history" aria-hidden="true"></i>
+            <span class="app-section-nav-label">Auditoria de aceites</span>
+            <span class="app-section-nav-hint">Eventos, falhas, usuários e IPs</span>
+        </button>
+    </nav>
+
+<div data-section-panel="status">
+<div class="card shadow-sm mb-3">
+    <div class="card-header fw-semibold py-2 d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-people me-2"></i>Status por funcionário</span>
+        <span class="small text-muted" id="label-periodo"></span>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0 responsive-cards-table">
+                <thead>
+                    <tr>
+                        <th>Funcionário</th>
+                        <th>Período</th>
+                        <th>Status</th>
+                        <th>Biometria</th>
+                        <th>Aceito em</th>
+                        <th>Por</th>
+                        <th>Método</th>
+                        <th class="text-end">Ações</th>
+                    </tr>
+                </thead>
+                <tbody id="tbody-aceites">
+                    <tr><td colspan="8" class="text-center text-muted py-4">Carregando...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+</div>
+
+<div data-section-panel="auditoria" hidden>
+<div class="card shadow-sm">
+    <div class="card-header fw-semibold py-2">
+        <i class="bi bi-clock-history me-2"></i>Últimos eventos de aceite (auditoria)
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0 responsive-cards-table">
+                <thead>
+                    <tr>
+                        <th>Quando</th>
+                        <th>Funcionário</th>
+                        <th>Evento</th>
+                        <th>Status</th>
+                        <th>Motivo</th>
+                        <th>Usuário</th>
+                        <th>IP</th>
+                    </tr>
+                </thead>
+                <tbody id="tbody-logs-aceite">
+                    <tr><td colspan="7" class="text-center text-muted py-3">—</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+</div>
+</div>
+
+<!-- Modal foto -->
+<div class="modal fade" id="modalFotoAceite" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header py-2">
+                <h6 class="modal-title" id="modalFotoAceiteTitulo">Foto do aceite</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body text-center">
+                <img id="modalFotoAceiteImg" src="" alt="Foto facial do aceite" class="img-fluid rounded border media-max-vh-70">
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block page_scripts %}
+<script src="{{ url_for('static', filename='js/pages/aceites_eletronicos.js') }}?v={{ static_asset_version('js/pages/aceites_eletronicos.js') }}"></script>
+{% endblock %}

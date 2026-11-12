@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="description" content="Kiosque Fixo autonomo para registro de ponto">
+    <meta name="csrf-token" content="">
+    <title>Terminal de Ponto</title>
+    <link rel="icon" type="image/png" href="/static/ponto-192.png">
+    <link rel="stylesheet" href="/static/vendor/inter/inter.css">
+    <link rel="stylesheet" href="/static/vendor/bootstrap/bootstrap.min.css">
+    <link rel="stylesheet" href="/static/vendor/bootstrap-icons/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="/static/style.css">
+    <link rel="stylesheet" href="/static/css/utilities.css">
+    
+<link rel="manifest" href="/static/tablet_manifest.webmanifest">
+<meta name="theme-color" content="#050507">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ponto">
+<meta name="format-detection" content="telephone=no">
+
+<link rel="apple-touch-icon" sizes="192x192" href="/static/ponto-192.png">
+
+<link rel="stylesheet" href="/static/css/pages/tablet_ponto.css?v=1.0.0-interno.31">
+
+    <script>
+    window.showConfirm = async message => window.confirm(message);
+    window.showToast = message => {
+        const feedback = document.getElementById('tablet-feedback');
+        if (feedback) feedback.textContent = String(message || '');
+    };
+    </script>
+</head>
+<body>
+    
+<div class="terminal-mode-gate" id="terminal-mode-gate" role="dialog" aria-modal="true" aria-labelledby="terminal-mode-title">
+    <div class="terminal-mode-dialog">
+        <i class="bi bi-phone" aria-hidden="true"></i>
+        <h2 class="h4" id="terminal-mode-title">Terminal de ponto</h2>
+        <p class="text-secondary" id="terminal-mode-message">Ative a tela cheia para usar este aparelho somente no ponto.</p>
+        <button type="button" class="btn btn-light btn-lg w-100" id="btn-ativar-terminal">
+            Ativar tela cheia
+        </button>
+    </div>
+</div>
+<main class="tablet-terminal">
+    <section class="tablet-card" id="terminal-card" aria-label="Terminal de ponto">
+        <div class="tablet-view active" id="view-home">
+            <header class="tablet-home-header">
+                <div class="tablet-brand">
+                    <div class="tablet-logo">
+                        
+                            <div class="tablet-logo-fallback"><i class="bi bi-fingerprint"></i></div>
+                        
+                    </div>
+                    <div class="tablet-brand-copy">
+                        <div class="tablet-company">FOLHA DE PONTO</div>
+                        <div class="tablet-subtitle">Sistema de Controle de Jornada</div>
+                    </div>
+                </div>
+                <div class="tablet-header-tools">
+                    <div class="tablet-clock" aria-live="polite">
+                        <div class="tablet-clock-time" id="tablet-time">--:--:--</div>
+                        <div class="tablet-clock-date" id="tablet-date">Carregando data...</div>
+                    </div>
+                </div>
+            </header>
+
+            <section class="tablet-location-panel" aria-label="Localização da batida">
+                <div class="tablet-gps-map" id="tablet-gps-map">
+                    <div class="tablet-gps-map-placeholder" id="tablet-gps-map-placeholder">
+                        <i class="bi bi-geo-alt-fill"></i>
+                        <strong>Localização da batida</strong>
+                        <span id="tablet-gps-map-help">Atualize o GPS para exibir sua posição no Google Maps.</span>
+                    </div>
+                    <iframe
+                        id="tablet-gps-map-frame"
+                        title="Localização atual no Google Maps"
+                        loading="lazy"
+                        referrerpolicy="no-referrer-when-downgrade"
+                        hidden
+                    ></iframe>
+                </div>
+                <div class="tablet-location-actions">
+                    <a
+                        class="tablet-gps-map-link"
+                        id="tablet-gps-map-link"
+                        href="#"
+                        target="_blank"
+                        rel="noopener"
+                        hidden
+                    >Abrir no Google Maps</a>
+                    <button type="button" class="btn btn-outline-light btn-sm" id="btn-refresh-gps">
+                        Atualizar localização
+                    </button>
+                </div>
+            </section>
+
+            <div class="tablet-form">
+                <div id="employee-select-wrap">
+                    <label for="employee-select">Funcionário</label>
+                    <select class="tablet-select" id="employee-select">
+                        <option value="">Pareie o tablet para carregar funcionários</option>
+                    </select>
+                </div>
+                <div id="obra-local-wrap">
+                    <label for="obra-local" id="obra-local-label">Obra/local opcional</label>
+                    <input class="tablet-input" id="obra-local" placeholder="Ex.: Obra Centro" autocomplete="off">
+                    <div class="tablet-field-help" id="obra-local-help">Use quando estiver em obra, viagem ou atendimento externo.</div>
+                </div>
+                <label class="tablet-mode-row" for="button-only-mode">
+                    <input type="checkbox" id="button-only-mode" checked>
+                    <span>Registrar somente pelo botão, sem câmera</span>
+                </label>
+            </div>
+
+            <section class="tablet-punch-action" aria-label="Ação de bater ponto">
+                <button type="button" class="fingerprint-button" id="btn-bater-ponto" aria-label="Bater ponto">
+                    <i class="bi bi-fingerprint"></i><span>Bater ponto</span>
+                </button>
+                <div class="tablet-action-label">BATER PONTO</div>
+                <div class="tablet-action-help text-warning" id="tablet-gps-instruction">
+                    Atualize a localização do dispositivo antes de capturar a foto. GPS obrigatório para batidas mobile.
+                </div>
+                <div class="tablet-action-help" id="tablet-action-help">Toque na digital para registrar o ponto</div>
+                <div class="tablet-feedback" id="tablet-feedback" role="status" aria-live="polite">Terminal pronto para teste visual.</div>
+                <div class="tablet-queue-banner" id="tablet-queue-banner" role="status" aria-live="polite" data-sync-state=""></div>
+                <button type="button" class="btn btn-warning btn-sm mt-2" id="btn-sync-pendentes" hidden>Sincronizar pendentes</button>
+                <button type="button" class="btn btn-outline-danger btn-sm mt-2" id="btn-clear-pendentes" hidden>Limpar pendentes</button>
+                <button type="button" class="btn btn-outline-light btn-sm mt-2" id="btn-teste-sem-camera" hidden>Registrar teste sem câmera</button>
+            </section>
+
+            <section class="tablet-recent-punches" id="tablet-recent-punches" aria-labelledby="recent-punches-title" hidden>
+                <div class="tablet-recent-header">
+                    <h2 id="recent-punches-title">Últimos pontos neste quiosque</h2>
+                    <span>máximo 5</span>
+                </div>
+                <ol class="tablet-recent-list" id="tablet-recent-list" aria-live="polite"></ol>
+            </section>
+
+            <footer class="tablet-footer-state">
+                <div class="terminal-device" id="terminal-device">Tablet não pareado</div>
+                <div class="tablet-status">
+                    <span class="tablet-pill" id="network-pill">Verificando rede</span>
+                    <span class="tablet-pill" id="gps-pill">GPS na batida</span>
+                    <span class="tablet-pill" id="queue-pill">Pendentes: 0</span>
+                    <span class="tablet-pill offline" id="offline-face-pill" title="Reconhecimento executado no próprio quiosque fixo">Facial local: não preparado</span>
+                    <span class="tablet-pill online">Envio: automático em poucos segundos</span>
+                </div>
+            </footer>
+        </div>
+
+        
+        <div class="tablet-view" id="view-pairing">
+            <div class="tablet-logo-fallback mb-3"><i class="bi bi-tablet"></i></div>
+            <div class="tablet-company">PAREAR TABLET</div>
+            <div class="tablet-subtitle">Informe os dados gerados no painel Ponto Facial.</div>
+            <div class="tablet-form">
+                <div class="mb-3">
+                    <label for="pair-device-id">Identificador do tablet</label>
+                    <input class="tablet-input" id="pair-device-id" placeholder="tablet-obra-01">
+                </div>
+                <div class="mb-3">
+                    <label for="pair-code">Código de 4 dígitos</label>
+                    <input class="tablet-input pairing-code" id="pair-code" maxlength="16" inputmode="numeric" placeholder="0000">
+                </div>
+                <button type="button" class="btn btn-light btn-lg w-100" id="btn-pair-device">Autorizar tablet</button>
+            </div>
+            <div class="tablet-feedback" id="pair-feedback">O código fica salvo apenas neste navegador/tablet.</div>
+        </div>
+
+        
+        <div class="tablet-view result-card" id="view-success">
+            <div class="result-icon success"><i class="bi bi-check2"></i></div>
+            <div class="result-title success" id="success-title">PONTO BATIDO</div>
+            <div class="result-time">
+                <div class="date" id="success-date">--</div>
+                <div class="time" id="success-time">--:--</div>
+            </div>
+            <div class="registered-photo-fallback" id="registered-photo-fallback">
+                <i class="bi bi-person-bounding-box"></i>
+            </div>
+            <img class="registered-photo" id="registered-photo" alt="Foto cadastrada do funcionário" hidden>
+            <div class="employee-name" id="employee-name">Funcionario</div>
+            <div class="employee-role" id="employee-role">Funcao na empresa</div>
+            <div class="tablet-action-help mt-3" id="success-message" aria-live="polite">Batida facial gravada no ponto oficial.</div>
+            <div class="tablet-action-help mt-2" id="success-sync-state" role="status" aria-live="polite" hidden></div>
+            <div class="success-auto-return" id="success-auto-return" aria-live="polite">
+                Nova batida em <strong><span id="success-countdown">4</span>s</strong>.
+            </div>
+            <div class="result-actions">
+                <button type="button" class="btn btn-light btn-lg" id="btn-voltar-sucesso">Voltar</button>
+            </div>
+        </div>
+
+        <div class="tablet-view result-card" id="view-failure">
+            <div class="result-icon danger"><i class="bi bi-x-lg"></i></div>
+            <div class="result-title danger" id="failure-title">NÃO RECONHECIDO</div>
+            <div class="tablet-action-help mt-3" id="failure-message">Não reconhecido, tente novamente.</div>
+            <div class="result-actions">
+                <button type="button" class="btn btn-danger btn-lg" id="btn-tentar-novamente">Tentar novamente</button>
+                <button type="button" class="btn btn-outline-light" id="btn-voltar-falha">Voltar para bater ponto</button>
+            </div>
+        </div>
+    </section>
+
+    <section class="camera-shell" id="camera-shell" aria-label="Camera para bater ponto">
+        <div class="camera-topbar">
+            <button type="button" class="camera-icon-button" id="btn-cancelar-camera" aria-label="Voltar">
+                <i class="bi bi-chevron-left"></i>
+            </button>
+            <div class="camera-title">
+                Camera frontal<br>
+                <span class="text-secondary">Enquadre o rosto</span>
+            </div>
+            <button type="button" class="camera-icon-button" id="btn-camera-info" aria-label="Informacao">
+                <i class="bi bi-camera"></i>
+            </button>
+        </div>
+        <div class="camera-preview-wrap">
+            <video class="camera-video" id="camera-video" autoplay playsinline muted></video>
+            <div class="camera-guide"></div>
+            <div class="camera-guide-line"></div>
+        </div>
+        <div class="camera-bottom">
+            <img class="captured-thumb" id="captured-thumb" alt="Ultima foto capturada" hidden>
+            <div class="camera-actions">
+                <button type="button" class="capture-button" id="btn-capturar" aria-label="Tirar foto">
+                    <i class="bi bi-camera-fill" aria-hidden="true"></i>
+                    <span>Tirar foto</span>
+                </button>
+                <button type="button" class="camera-icon-button" id="btn-refazer-camera" aria-label="Reiniciar camera">
+                    <i class="bi bi-arrow-clockwise"></i>
+                </button>
+            </div>
+        </div>
+    </section>
+    <canvas class="hidden-canvas" id="capture-canvas"></canvas>
+    
+</main>
+
+    
+<script src="/static/js/pages/tablet_ponto_bootstrap.js?v=1.0.0-interno.31"></script>
+<script src="/static/vendor/onnxruntime-web/ort.wasm.min.js"></script>
+<script src="/static/js/kiosk_offline_face.js?v=1.0.0-interno.31"></script>
+<div hidden id="js-context-tablet_ponto-1" data-values="[null,&#34;1.0.0-interno.31&#34;,false]"></div>
+<script src="/static/js/pages/tablet_ponto__context1_v26.js?v=1.0.0-interno.31"></script>
+
+</body>
+</html>

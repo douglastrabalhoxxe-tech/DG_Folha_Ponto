@@ -1,0 +1,98 @@
+{% extends "layout.html" %}
+{% block page_title %}Pendências do Ponto{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/ponto_pendencias.css') }}?v={{ static_asset_version('css/pages/ponto_pendencias.css') }}">
+{% endblock %}
+
+{% block content_inner %}
+{% set menu_grupo = 'jornada' %}
+{% set menu_ativo = 'pendencias' %}
+{% include '_menu_modulos.html' %}
+
+<div class="pendencias-wrap">
+    <div class="d-flex flex-column flex-md-row justify-content-between gap-3 align-items-md-center mb-3">
+        <div>
+            <div class="pendencias-title">Pendências do Ponto</div>
+            <div class="pendencias-sub">Turnos incompletos que precisam de conferência e justificativa.</div>
+        </div>
+        <a href="/ponto/import" class="btn btn-outline-secondary">
+            <i class="bi bi-cloud-upload me-1"></i>Upload Ponto
+        </a>
+    </div>
+
+    <div class="pendencias-filter">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">Mês</label>
+                <select class="form-select" id="sel-mes">
+                    <option value="1">janeiro</option>
+                    <option value="2">fevereiro</option>
+                    <option value="3">março</option>
+                    <option value="4">abril</option>
+                    <option value="5">maio</option>
+                    <option value="6">junho</option>
+                    <option value="7">julho</option>
+                    <option value="8">agosto</option>
+                    <option value="9">setembro</option>
+                    <option value="10">outubro</option>
+                    <option value="11">novembro</option>
+                    <option value="12">dezembro</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">Ano</label>
+                <select class="form-select" id="sel-ano">
+                    {% for y in range(2020, 2036) %}
+                    <option value="{{ y }}">{{ y }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <button class="btn btn-primary w-100" id="btn-carregar">
+                    <i class="bi bi-search me-1"></i>Carregar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="pendencias-kpis">
+        <div class="pendencias-kpi">
+            <div class="value" id="kpi-total">0</div>
+            <div class="label">Pendências</div>
+        </div>
+        <div class="pendencias-kpi">
+            <div class="value" id="kpi-turnos">0</div>
+            <div class="label">Turnos incompletos</div>
+        </div>
+        <div class="pendencias-kpi">
+            <div class="value" id="kpi-sem-justificativa">0</div>
+            <div class="label">Sem justificativa</div>
+        </div>
+    </div>
+
+    <div class="pendencias-table-card">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0 pendencias-table app-cards-table">
+                <thead>
+                    <tr>
+                        <th>Data</th>
+                        <th>Funcionário</th>
+                        <th>Pendência</th>
+                        <th>Marcação</th>
+                        <th>Justificativa</th>
+                        <th class="text-end">Ação</th>
+                    </tr>
+                </thead>
+                <tbody id="tbody-pendencias">
+                    <tr><td colspan="6" class="pendencias-empty">Carregando pendências...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block page_scripts %}
+<script src="{{ url_for('static', filename='js/pages/ponto_pendencias.js') }}?v={{ static_asset_version('js/pages/ponto_pendencias.js') }}"></script>
+{% endblock %}

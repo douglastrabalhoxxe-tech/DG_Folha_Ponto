@@ -1,0 +1,27 @@
+/* Extraido de templates/funcionario_app_contestacoes.html. */
+.fa-cont-main {
+    width: 100%;
+    max-width: 470px;
+    min-height: 0;
+    margin: 0 auto;
+    padding: 10px;
+    display: grid;
+    gap: 10px;
+    align-content: start;
+    overflow-y: auto;
+    height: calc(100dvh - var(--fa-header-h, 112px) - var(--fa-bottom-nav-h, 76px) - env(safe-area-inset-bottom, 0px));
+    scrollbar-width: none;
+}
+.fa-cont-main::-webkit-scrollbar { display: none; }
+.fa-cont-main .fa-card { margin: 0; }
+.fa-cont-comprovante {
+    border: 1px dashed var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px;
+    background: var(--surface-raised);
+}
+@media print {
+    .fa-header, .fa-bottom-nav, #portal-push-banner, .no-print { display: none !important; }
+    .fa-cont-main { height: auto; overflow: visible; max-width: 100%; }
+    .func-app { box-shadow: none; }
+}

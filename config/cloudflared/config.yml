@@ -1,0 +1,17 @@
+tunnel: 1a17437c-4fad-4b41-b0ef-d473be127c98
+credentials-file: C:\Folha_ponto\config\cloudflared\1a17437c-4fad-4b41-b0ef-d473be127c98.json
+logfile: C:\Folha_ponto\runtime\cloudflared\cloudflared.log
+loglevel: info
+
+ingress:
+  - hostname: example.com
+    service: http://127.0.0.1:5000
+    originRequest:
+      connectTimeout: 30s
+      noTLSVerify: false
+  - hostname: fluxo.example.com
+    service: http://127.0.0.1:3000
+    originRequest:
+      connectTimeout: 30s
+      noTLSVerify: false
+  - service: http_status:404

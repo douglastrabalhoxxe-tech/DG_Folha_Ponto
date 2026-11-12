@@ -1,0 +1,136 @@
+{% extends "funcionario_app_base.html" %}
+{% block app_title %}Preferências{% endblock %}
+
+{% block app_head_extra %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/funcionario_app_preferencias.css') }}?v={{ static_asset_version('css/pages/funcionario_app_preferencias.css') }}">
+{% endblock %}
+
+{% block app_content %}
+<div class="fa-main fa-pref-main">
+
+    <div class="fa-pref-top">
+        <h1>Preferências</h1>
+        <p>Tema, notificações e aparelhos com acesso à sua conta.</p>
+    </div>
+
+    <section class="fa-card">
+        <div class="fa-card-header">Tema</div>
+        <div class="fa-card-body">
+            <div class="fa-pref-muted mb-1">Aparência neste aparelho</div>
+            <div class="fw-bold mb-2 app-text text-size-14" id="pref-theme-label">—</div>
+            <div class="fa-pref-theme-row" role="group" aria-label="Tema">
+                <button type="button" class="fa-pref-theme-btn" id="pref-theme-light" data-app-event="click" data-app-action="setPortalTheme" data-app-args='["light"]'>Claro</button>
+                <button type="button" class="fa-pref-theme-btn" id="pref-theme-dark" data-app-event="click" data-app-action="setPortalTheme" data-app-args='["dark"]'>Escuro</button>
+                <button type="button" class="fa-pref-theme-btn" id="pref-theme-system" data-app-event="click" data-app-action="setPortalTheme" data-app-args='["system"]'>Sistema</button>
+            </div>
+            <p class="fa-pref-muted mt-3 mb-0">Salvo só neste aparelho. Não altera o cadastro no servidor.</p>
+        </div>
+    </section>
+
+    <section class="fa-card">
+        <div class="fa-card-header">Notificações</div>
+        <div class="fa-card-body">
+            <div class="fa-pref-push-status" id="pref-push-status">Verificando…</div>
+            <div class="fa-pref-actions">
+                <button type="button" class="btn btn-sm btn-primary" id="pref-push-btn" data-app-event="click" data-app-action="ativarNotificacoesPortal">
+                    <i class="bi bi-bell-fill me-1"></i>Ativar push
+                </button>
+            </div>
+            <p class="fa-pref-muted mt-3 mb-0">
+                No iPhone, adicione o portal à <strong class="app-text">Tela de Início</strong> (PWA)
+                para receber avisos com o app fechado.
+            </p>
+        </div>
+    </section>
+
+    <section class="fa-card" id="pref-apk-card">
+        <div class="fa-card-header">
+            <span>Aplicativo Android</span>
+            {% if portal_apk_status.current %}
+            <span class="badge text-bg-success">Atualizado</span>
+            {% elif portal_apk_status.update_available %}
+            <span class="badge text-bg-warning">Atualização disponível</span>
+            {% endif %}
+        </div>
+        <div class="fa-card-body">
+            <div class="fa-pref-apk-status" id="pref-apk-status">
+                {% if portal_apk_status.current %}
+                    Portal do Funcionário já está atualizado.
+                {% elif portal_apk_status.update_available %}
+                    Uma nova versão do Portal do Funcionário está disponível.
+                {% elif portal_apk_status.identified %}
+                    Verificando a versão publicada do aplicativo.
+                {% else %}
+                    Versão do APK não identificada neste acesso.
+                {% endif %}
+            </div>
+            <div class="fa-pref-apk-versions">
+                <span>Instalada: <strong>{{ portal_apk_status.installed_version or 'Navegador/PWA' }}</strong></span>
+                <span>Publicada: <strong>{{ portal_apk_status.published_version or 'Indisponível' }}</strong></span>
+            </div>
+            <div class="fa-pref-actions mt-3">
+                {% if portal_apk_status.current %}
+                <button type="button" class="btn btn-sm btn-outline-success" id="pref-apk-current" disabled>
+                    <i class="bi bi-check-circle me-1" aria-hidden="true"></i>Já está atualizado
+                </button>
+                {% elif android_apk_portal.available %}
+                <a class="btn btn-sm btn-primary"
+                   id="pref-apk-update"
+                   href="{{ url_for('funcionario_app_apk_android_download') }}">
+                    <i class="bi bi-android2 me-1" aria-hidden="true"></i>
+                    {{ 'Atualizar APK' if portal_apk_status.update_available else 'Baixar APK atual' }}
+                </a>
+                {% else %}
+                <button type="button" class="btn btn-sm btn-outline-secondary" disabled>APK indisponível</button>
+                {% endif %}
+            </div>
+            <p class="fa-pref-muted mt-3 mb-0">
+                No navegador ou PWA, as telas são atualizadas automaticamente. O download é necessário apenas para o aplicativo Android.
+            </p>
+        </div>
+    </section>
+
+    <section class="fa-card">
+        <div class="fa-card-header">Ajuda do portal</div>
+        <div class="fa-card-body">
+            <p class="fa-pref-muted mb-3">
+                Reveja quando quiser o guia sobre notificações, Meu Ponto e espelho mensal.
+            </p>
+            <a class="btn btn-sm btn-outline-primary"
+               id="pref-rever-onboarding"
+               href="{{ url_for('funcionario_app_preferencias', fid=func.id, onboarding=1) }}">
+                <i class="bi bi-compass me-1" aria-hidden="true"></i>Rever guia do portal
+            </a>
+        </div>
+    </section>
+
+    <section class="fa-card">
+        <div class="fa-card-header">
+            <span>Sessões ativas</span>
+            <div class="d-flex gap-1 flex-wrap">
+                <button type="button" class="btn btn-sm btn-outline-warning" data-app-event="click" data-app-action="portalRevogarOutras">Outros aparelhos</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-app-event="click" data-app-action="portalCarregarSessoes" title="Atualizar" aria-label="Atualizar">
+                    <i class="bi bi-arrow-clockwise"></i>
+                </button>
+            </div>
+        </div>
+        <div class="fa-card-body">
+            <div id="pref-sessoes-list" class="fa-pref-sess-list">
+                <div class="fa-pref-empty">Carregando…</div>
+            </div>
+            <p class="fa-pref-muted mt-3 mb-0">
+                Encerrar um aparelho corta o acesso na hora. Sessões de app (API) também aparecem aqui.
+            </p>
+        </div>
+    </section>
+
+    <a class="fa-pref-back" href="{{ url_for('funcionario_app_perfil', fid=func.id) }}">
+        <i class="bi bi-arrow-left"></i> Voltar ao perfil
+    </a>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script src="{{ url_for('static', filename='js/pages/funcionario_app_preferencias.js') }}?v={{ static_asset_version('js/pages/funcionario_app_preferencias.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,1146 @@
+{% extends "layout.html" %}
+{% block page_title %}Painel Executivo{% endblock %}
+{% block page_heading %}Painel Executivo{% endblock %}
+
+{% block content_inner %}
+<div class="analytics-page">
+    <section class="card analytics-hero shadow-sm border-0">
+        <div class="card-body">
+            <div class="row g-3 align-items-center">
+                <div class="col-lg-8">
+                    <span class="analytics-eyebrow">Painel Executivo</span>
+                    <h2 class="analytics-hero-title">Decisão, tendência, risco e evidência em uma visão única</h2>
+                    <p class="analytics-hero-subtitle">
+                        Combine realizado, metas, forecast, confiança, ações e integridade da captura sem perder o caminho até o ponto e sua auditoria.
+                    </p>
+                </div>
+                <div class="col-lg-4">
+                    <div class="analytics-filter-summary justify-content-lg-end">
+                        <span class="badge analytics-pill">{{ "%02d"|format(mes_selecionado) }}/{{ ano_selecionado }}</span>
+                        {% if dados.filters %}
+                            {% for chave, valor in dados.filters.items() %}
+                            <span class="badge analytics-pill">{{ chave }}: {{ valor }}</span>
+                            {% endfor %}
+                        {% else %}
+                            <span class="badge analytics-pill">Visão consolidada</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {% include "analytics/_menu_areas.html" %}
+    {% include "analytics/_filtros_avancados.html" %}
+
+    {% set frescor = dados.frescor_dados|default({}) %}
+    <section class="row g-3" aria-label="Frescor e integridade dos dados">
+        <div class="col-12 col-md-6 col-xl-3">
+            <div class="card analytics-kpi-card h-100">
+                <div class="card-body">
+                    <div class="card-title text-muted mb-0">Frescor do dado</div>
+                    <div class="analytics-kpi-value text-capitalize">{{ frescor.estado|default('desconhecido')|replace('_', ' ') }}</div>
+                    <div class="analytics-kpi-meta">Verificado em {{ frescor.verificado_em|default('-') }}</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-md-6 col-xl-3">
+            <div class="card analytics-kpi-card h-100">
+                <div class="card-body">
+                    <div class="card-title text-muted mb-0">Último registro operacional</div>
+                    <div class="analytics-kpi-value fs-5">{{ frescor.ultimo_registro_operacional|default('-') or '-' }}</div>
+                    <div class="analytics-kpi-meta">Último fato: {{ frescor.ultimo_fato_analitico|default('-') or '-' }}</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-md-6 col-xl-3">
+            <div class="card analytics-kpi-card h-100">
+                <div class="card-body">
+                    <div class="card-title text-muted mb-0">Sincronização analítica</div>
+                    <div class="analytics-kpi-value fs-5">{{ frescor.ultima_sincronizacao_analitica|default('-') or '-' }}</div>
+                    <div class="analytics-kpi-meta">Defasagem: {{ frescor.dias_defasagem_dados|default('-') }} dia(s) · diferença: {{ frescor.diferenca_registros|default(0) }}</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-md-6 col-xl-3">
+            <div class="card analytics-kpi-card h-100">
+                <div class="card-body">
+                    <div class="card-title text-muted mb-0">Cache do painel</div>
+                    <div class="analytics-kpi-value fs-5">{{ frescor.cache.modo|default('desconhecido') }}</div>
+                    <div class="analytics-kpi-meta">{{ frescor.cache.hits|default(0) }} hit(s) · {{ frescor.cache.misses|default(0) }} miss(es){% if frescor.cache.fallback %} · fallback{% endif %}</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="card">
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+                <h5 class="mb-0">Metas e limites do período</h5>
+                <div class="small text-muted">Valores persistentes, com responsável e limites de atenção e crítico.</div>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                {% for meta in dados.cockpit.metas %}
+                <div class="col-12 col-md-6 col-xl-3">
+                    <div class="border rounded p-3 h-100 analytics-meta-editor" data-indicador="{{ meta.indicador }}" data-escopo-tipo="{{ meta.escopo_tipo }}" data-escopo-valor="{{ meta.escopo_valor }}">
+                        <div class="fw-semibold text-capitalize mb-2">{{ meta.indicador|replace('_', ' ') }}</div>
+                        <div class="row g-2">
+                            <div class="col-4"><label class="form-label small mb-1">Meta</label><input class="form-control form-control-sm meta-valor" type="number" step="0.01" value="{{ meta.meta }}"></div>
+                            <div class="col-4"><label class="form-label small mb-1">Atenção</label><input class="form-control form-control-sm meta-atencao" type="number" step="0.01" value="{{ meta.limite_atencao }}"></div>
+                            <div class="col-4"><label class="form-label small mb-1">Crítico</label><input class="form-control form-control-sm meta-critico" type="number" step="0.01" value="{{ meta.limite_critico }}"></div>
+                            <div class="col-12"><label class="form-label small mb-1">Responsável</label><input class="form-control form-control-sm meta-responsavel" value="{{ meta.responsavel }}"></div>
+                            <div class="col-12 d-grid"><button class="btn btn-sm btn-outline-primary" type="button" data-app-event="click" data-app-action="salvarMetaAnalytics" data-app-args='["__APP_EVENT_SELF__"]'>Salvar meta</button></div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+
+    <section class="row g-3">
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card analytics-kpi-card kpi-card border-left-danger">
+                <div class="card-body">
+                    <div class="card-title text-muted mb-0">Risco Trabalhista</div>
+                    <div class="analytics-kpi-value">{{ dados.inteligencia.risco_trabalhista.score }}</div>
+                    <div class="analytics-kpi-meta">{{ dados.inteligencia.risco_trabalhista.classificacao }} · {{ dados.inteligencia.risco_trabalhista.total_alertas }} alerta(s)</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card analytics-kpi-card kpi-card border-left-warning">
+                <div class="card-body">
+                    <div class="card-title text-muted mb-0">Passivo CLT Estimado</div>
+                    <div class="analytics-kpi-value">R$ {{ "%.0f"|format(dados.inteligencia.risco_trabalhista.valor_estimado) }}</div>
+                    <div class="analytics-kpi-meta">{{ dados.inteligencia.risco_trabalhista.ocorrencias_financeiras }} ocorrência(s) · PJ fora da CLT</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card analytics-kpi-card kpi-card border-left-info">
+                <div class="card-body">
+                    <div class="card-title text-muted mb-0">HE Previstas</div>
+                    <div class="analytics-kpi-value">{{ dados.inteligencia.previsao_folha_mes_atual.horas_extras_previstas }}h</div>
+                    <div class="analytics-kpi-meta">Faltas previstas: {{ dados.inteligencia.previsao_folha_mes_atual.faltas_previstas }}</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card analytics-kpi-card kpi-card border-left-success">
+                <div class="card-body">
+                    <div class="card-title text-muted mb-0">Qualidade dos Dados</div>
+                    <div class="analytics-kpi-value">{{ dados.inteligencia.analytics_avancados.qualidade_dados.score }}%</div>
+                    <div class="analytics-kpi-meta">{{ dados.inteligencia.analytics_avancados.qualidade_dados.cobertura_funcionarios }}% de cobertura</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="row g-3">
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card analytics-kpi-card kpi-card border-left-warning">
+                <div class="card-body">
+                    <div class="card-title text-muted mb-0">Folha Prevista</div>
+                    <div class="analytics-kpi-value">R$ {{ "%.0f"|format(dados.inteligencia.previsao_folha_mes_atual.custo_previsto_fechamento) }}</div>
+                    <div class="analytics-kpi-meta">{{ dados.inteligencia.previsao_folha_mes_atual.dias_uteis_decorridos }}/{{ dados.inteligencia.previsao_folha_mes_atual.dias_uteis }} dias úteis</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card analytics-kpi-card kpi-card border-left-danger">
+                <div class="card-body">
+                    <div class="card-title text-muted mb-0">Concentração do Risco</div>
+                    <div class="analytics-kpi-value">{{ dados.inteligencia.analytics_avancados.concentracao_risco.top3_percentual }}%</div>
+                    <div class="analytics-kpi-meta">{{ dados.inteligencia.analytics_avancados.concentracao_risco.classificacao }} nos 3 maiores</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card analytics-kpi-card kpi-card border-left-info">
+                <div class="card-body">
+                    <div class="card-title text-muted mb-0">PJs Monitorados</div>
+                    <div class="analytics-kpi-value">{{ dados.inteligencia.risco_trabalhista_financeiro.pjs_monitorados_total }}</div>
+                    <div class="analytics-kpi-meta">Excluídos das regras CLT estimadas</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card analytics-kpi-card kpi-card border-left-success">
+                <div class="card-body">
+                    <div class="card-title text-muted mb-0">Exportação</div>
+                    <button class="btn btn-sm btn-outline-secondary w-100 mt-2" type="button" data-app-event="click" data-app-action="exportarInteligencia">
+                        <i class="bi bi-download me-1"></i>Excel Inteligência
+                    </button>
+                    <div class="analytics-kpi-meta mt-2">Riscos, scores e comparativo</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="row g-3">
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card analytics-kpi-card kpi-card border-left-primary">
+                <div class="card-body">
+                    <div class="card-title text-muted mb-0">Assiduidade</div>
+                    <div class="analytics-kpi-value">{{ dados.kpis.taxa_assiduidade_geral }}%</div>
+                    <div class="analytics-kpi-meta">Meta: {{ dados.cockpit.metas_por_indicador.get('assiduidade', {}).get('meta', '-') }}% · anterior: {{ dados.comparacao.assiduidade.p1|default('-') }}%</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card analytics-kpi-card kpi-card border-left-danger">
+                <div class="card-body">
+                    <div class="card-title text-muted mb-0">Ausências Previsto</div>
+                    <div class="analytics-kpi-value">{{ dados.previsao.forecast_absenteismo }}%</div>
+                    <div class="analytics-kpi-meta">
+                        Confiança {{ dados.previsao.confianca.nivel|default('baixa') }} ({{ dados.previsao.confianca.score|default(0) }}%) · {{ dados.previsao.meses_historico|default(0) }} mês(es)
+                        {% if dados.previsao.sazonalidade and dados.previsao.sazonalidade.aplicada %} · sazonal{% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card analytics-kpi-card kpi-card border-left-warning">
+                <div class="card-body">
+                    <div class="card-title text-muted mb-0">Custo adicional previsto</div>
+                    <div class="analytics-kpi-value">R$ {{ "%.0f"|format(dados.previsao.forecast_custo_total) }}</div>
+                    <div class="analytics-kpi-meta">Faixa R$ {{ "%.0f"|format(dados.previsao.faixas.custo.minimo|default(0)) }} a R$ {{ "%.0f"|format(dados.previsao.faixas.custo.maximo|default(0)) }} · horas extras + vales</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card analytics-kpi-card kpi-card border-left-info">
+                <div class="card-body">
+                    <div class="card-title text-muted mb-0">Horas Extras</div>
+                    <div class="analytics-kpi-value">{{ dados.kpis.total_horas_extras }}h</div>
+                    <div class="analytics-kpi-meta">{{ dados.kpis.total_funcionarios }} colaborador(es) ativos</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="row g-3">
+        <div class="col-12 col-xl-7">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0">Resumo financeiro</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3 text-center">
+                        <div class="col-12 col-md-6 col-xl-3">
+                            <div class="analytics-mini-stat">
+                                <div class="analytics-mini-stat-label">Custo de HE</div>
+                                <div class="analytics-mini-stat-value">R$ {{ "%.0f"|format(dados.financeiro.horas_extras.custo_estimado) }}</div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-6 col-xl-3">
+                            <div class="analytics-mini-stat">
+                                <div class="analytics-mini-stat-label">Vales Utilizados</div>
+                                <div class="analytics-mini-stat-value">R$ {{ "%.0f"|format(dados.financeiro.vales.utilizado) }}</div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-6 col-xl-3">
+                            <div class="analytics-mini-stat">
+                                <div class="analytics-mini-stat-label">Saldo de Vales</div>
+                                <div class="analytics-mini-stat-value">R$ {{ "%.0f"|format(dados.financeiro.vales.saldo) }}</div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-6 col-xl-3">
+                            <div class="analytics-mini-stat">
+                                <div class="analytics-mini-stat-label">Folha {{ dados.projecao_pagamento.periodo_projetado_label }}</div>
+                                <div class="analytics-mini-stat-value">R$ {{ "%.0f"|format(dados.projecao_pagamento.total_liquido_projetado) }}</div>
+                                <div class="analytics-kpi-meta">
+                                    Base média de {{ dados.projecao_pagamento.meses_historico_medio }} mês(es)
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <hr>
+                    <p class="mb-1 fw-semibold">Comparação com o período anterior</p>
+                    <p class="mb-0 text-muted">
+                        Assiduidade: {{ dados.comparacao.assiduidade.variacao }} p.p. |
+                        Ausências: {{ dados.comparacao.absenteismo.variacao }} p.p. |
+                        Horas extras: {{ dados.comparacao.horas_extras.variacao }}h
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-xl-5">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0">Contexto do painel</h5>
+                </div>
+                <div class="card-body d-flex flex-column gap-3">
+                    <div>
+                        <div class="card-title text-muted mb-1">Última atualização</div>
+                        <div class="fw-semibold">{{ dados.data_atualizacao }}</div>
+                    </div>
+                    <div>
+                        <div class="card-title text-muted mb-1">Filtros aplicados</div>
+                        <div class="analytics-filter-summary">
+                            {% if dados.filters %}
+                                {% for chave, valor in dados.filters.items() %}
+                                <span class="badge analytics-pill">{{ chave }}: {{ valor }}</span>
+                                {% endfor %}
+                            {% else %}
+                                <span class="text-muted">Nenhum filtro avançado aplicado.</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="row g-3">
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card analytics-kpi-card kpi-card border-left-success">
+                <div class="card-body">
+                    <div class="card-title text-muted mb-0">Custo adicional monitorado</div>
+                    <div class="analytics-kpi-value">R$ {{ "%.0f"|format(dados.indicadores_financeiros.custo_total_periodo) }}</div>
+                    <div class="analytics-kpi-meta">{{ dados.indicadores_financeiros.variacao_custo_total_percentual }}% vs período anterior</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card analytics-kpi-card kpi-card border-left-warning">
+                <div class="card-body">
+                    <div class="card-title text-muted mb-0">Custo Médio / Func.</div>
+                    <div class="analytics-kpi-value">R$ {{ "%.0f"|format(dados.indicadores_financeiros.custo_medio_por_funcionario) }}</div>
+                    <div class="analytics-kpi-meta">Média do contexto filtrado</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card analytics-kpi-card kpi-card border-left-danger">
+                <div class="card-body">
+                    <div class="card-title text-muted mb-0">Impacto das Ausências</div>
+                    <div class="analytics-kpi-value">R$ {{ "%.0f"|format(dados.indicadores_financeiros.impacto_absenteismo_estimado) }}</div>
+                    <div class="analytics-kpi-meta">Custo estimado das ausências</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card analytics-kpi-card kpi-card border-left-info">
+                <div class="card-body">
+                    <div class="card-title text-muted mb-0">Utilização de Vales</div>
+                    <div class="analytics-kpi-value">{{ dados.indicadores_financeiros.indice_utilizacao_vales }}%</div>
+                    <div class="analytics-kpi-meta">Participação de HE: {{ dados.indicadores_financeiros.share_horas_extras }}%</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="row g-3">
+        <div class="col-12 col-xl-6">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0">Análise por setor</h5>
+                </div>
+                <div class="card-body">
+                    {% if dados.inteligencia.analise_setores.setores %}
+                    <div class="table-responsive">
+                        <table class="table table-hover table-sm align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Setor</th>
+                                    <th class="text-center">Score</th>
+                                    <th class="text-end">Risco CLT</th>
+                                    <th class="text-end">PJs/Horistas</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in dados.inteligencia.analise_setores.setores[:8] %}
+                                <tr>
+                                    <td>{{ item.departamento }}</td>
+                                    <td class="text-center"><span class="badge {% if item.score_setor >= 70 %}bg-danger{% elif item.score_setor >= 35 %}bg-warning{% else %}bg-success{% endif %}">{{ item.score_setor }}</span></td>
+                                    <td class="text-end">R$ {{ "%.2f"|format(item.risco_clt_estimado) }}</td>
+                                    <td class="text-end">{{ item.pjs_monitorados }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="analytics-empty-state">Sem dados por setor no período filtrado.</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-xl-6">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0">Tendência preditiva</h5>
+                </div>
+                <div class="card-body">
+                    {% if dados.inteligencia.tendencias_preditivas.proximos_3_meses %}
+                    <div class="table-responsive">
+                        <table class="table table-hover table-sm align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Período</th>
+                                    <th class="text-end">Custo adicional previsto</th>
+                                    <th class="text-end">Ausências</th>
+                                    <th class="text-end">HE</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in dados.inteligencia.tendencias_preditivas.proximos_3_meses %}
+                                <tr>
+                                    <td>{{ item.periodo }}</td>
+                                    <td class="text-end">R$ {{ "%.2f"|format(item.custo_total_ampliado_previsto) }}</td>
+                                    <td class="text-end">{{ item.absenteismo_previsto }}%</td>
+                                    <td class="text-end">{{ item.horas_extras_previstas }}h</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="analytics-empty-state">Histórico insuficiente para previsão de 3 meses.</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="row g-3">
+        <div class="col-12 col-xl-6">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0">Regras analíticas atuais</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-2 text-center">
+                        <div class="col-6 col-md-3">
+                            <div class="analytics-mini-stat">
+                                <div class="analytics-mini-stat-label">Dia</div>
+                                <div class="analytics-mini-stat-value">{{ dados.inteligencia.regras_trabalhistas.limite_diario_horas }}h</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="analytics-mini-stat">
+                                <div class="analytics-mini-stat-label">HE/dia</div>
+                                <div class="analytics-mini-stat-value">{{ dados.inteligencia.regras_trabalhistas.limite_extra_diaria_horas }}h</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="analytics-mini-stat">
+                                <div class="analytics-mini-stat-label">Semana</div>
+                                <div class="analytics-mini-stat-value">{{ dados.inteligencia.regras_trabalhistas.limite_semanal_horas }}h</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="analytics-mini-stat">
+                                <div class="analytics-mini-stat-label">Cenário</div>
+                                <div class="analytics-mini-stat-value">{{ dados.inteligencia.regras_trabalhistas.cenario_semanal_horas }}h</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="analytics-kpi-meta mt-3">Editável via API; não altera registros, folha ou fechamento automaticamente.</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-xl-6">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0">Justificativas e escalas</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-2 text-center mb-3">
+                        <div class="col-6">
+                            <div class="analytics-mini-stat">
+                                <div class="analytics-mini-stat-label">Escalas cadastradas</div>
+                                <div class="analytics-mini-stat-value">{{ dados.inteligencia.escalas_formais|length }}</div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="analytics-mini-stat">
+                                <div class="analytics-mini-stat-label">Justificativas</div>
+                                <div class="analytics-mini-stat-value">{{ dados.inteligencia.justificativas|length }}</div>
+                            </div>
+                        </div>
+                    </div>
+                    {% if dados.inteligencia.justificativas %}
+                    <div class="table-responsive">
+                        <table class="table table-hover table-sm align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Funcionário</th>
+                                    <th>Tipo</th>
+                                    <th class="text-end">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in dados.inteligencia.justificativas[:5] %}
+                                <tr>
+                                    <td>{{ item.funcionario_nome }}</td>
+                                    <td>{{ item.tipo }}</td>
+                                    <td class="text-end">{{ item.status }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="analytics-empty-state">Sem justificativas registradas neste período.</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="row g-3">
+        <div class="col-12 col-xl-5">
+            <div class="card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center gap-2">
+                    <h5 class="mb-0">Integridade da captura</h5>
+                    <span class="badge analytics-pill">{{ dados.cockpit.captura.percentual_identificado }}% identificada</span>
+                </div>
+                <div class="card-body">
+                    <div class="row g-2 text-center mb-3">
+                        <div class="col-6"><div class="analytics-mini-stat"><div class="analytics-mini-stat-label">Marcações</div><div class="analytics-mini-stat-value">{{ dados.cockpit.captura.total_marcacoes }}</div></div></div>
+                        <div class="col-6"><div class="analytics-mini-stat"><div class="analytics-mini-stat-label">Dispositivos</div><div class="analytics-mini-stat-value">{{ dados.cockpit.captura.dispositivos }}</div></div></div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead><tr><th>Origem</th><th class="text-end">Marcações</th></tr></thead>
+                            <tbody>
+                                {% for item in dados.cockpit.captura.canais %}
+                                <tr><td>{{ item.canal|replace('_', ' ')|title }}</td><td class="text-end">{{ item.total }}</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-xl-7">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0">Forecast realizado × previsto</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-2 text-center">
+                        <div class="col-6 col-md-3"><div class="analytics-mini-stat"><div class="analytics-mini-stat-label">Confiança</div><div class="analytics-mini-stat-value">{{ dados.previsao.confianca.score|default(0) }}%</div><div class="analytics-kpi-meta text-capitalize">{{ dados.previsao.confianca.nivel|default('baixa') }}</div></div></div>
+                        <div class="col-6 col-md-3"><div class="analytics-mini-stat"><div class="analytics-mini-stat-label">Histórico</div><div class="analytics-mini-stat-value">{{ dados.previsao.meses_historico|default(0) }}</div><div class="analytics-kpi-meta">meses</div></div></div>
+                        <div class="col-6 col-md-3"><div class="analytics-mini-stat"><div class="analytics-mini-stat-label">MAE Ausências</div><div class="analytics-mini-stat-value">{{ dados.previsao.validacao_historica.absenteismo.mae|default('-') }}</div><div class="analytics-kpi-meta">p.p.</div></div></div>
+                        <div class="col-6 col-md-3"><div class="analytics-mini-stat"><div class="analytics-mini-stat-label">MAPE custo</div><div class="analytics-mini-stat-value">{{ dados.previsao.validacao_historica.custo.mape|default('-') }}</div><div class="analytics-kpi-meta">%</div></div></div>
+                    </div>
+                    <p class="small text-muted mt-3 mb-0">{{ dados.previsao.confianca.explicacao|default('A previsão deve ser interpretada com revisão gerencial.') }}</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="row g-3">
+        <div class="col-12 col-xl-6">
+            <div class="card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center gap-2">
+                    <h5 class="mb-0">O que exige ação hoje</h5>
+                    <a class="btn btn-sm btn-outline-primary" href="{{ url_for('analytics_gestao_avancada', mes=mes_selecionado, ano=ano_selecionado) }}#tab-alertas">Gerenciar workflow</a>
+                </div>
+                <div class="card-body">
+                    {% if dados.cockpit.acoes_hoje %}
+                    <div class="d-flex flex-column gap-2">
+                        {% for alerta in dados.cockpit.acoes_hoje[:8] %}
+                        <div class="alert {% if alerta.severidade == 'critical' %}alert-danger{% elif alerta.severidade == 'warning' %}alert-warning{% else %}alert-info{% endif %} mb-0">
+                            <div class="d-flex justify-content-between gap-2">
+                                <strong>{{ alerta.titulo }}</strong>
+                                <span class="badge analytics-pill">{{ alerta.prioridade|title }}</span>
+                            </div>
+                            <div class="small mt-1">{{ alerta.descricao }}</div>
+                            <div class="small mt-2"><strong>Responsável:</strong> {{ alerta.responsavel }} · <strong>Prazo:</strong> {{ alerta.vencimento }} · <strong>SLA:</strong> {{ alerta.sla_horas }}h</div>
+                            <div class="small"><strong>Próximo passo:</strong> {{ alerta.proximo_passo }}</div>
+                            {% if alerta.funcionario_id %}
+                            <div class="analytics-shortcuts mt-2">
+                                <a class="btn btn-sm btn-outline-secondary" href="/perfil/{{ alerta.funcionario_id }}">Funcionário</a>
+                                <a class="btn btn-sm btn-outline-secondary" href="/ponto?fid={{ alerta.funcionario_id }}&mes={{ mes_selecionado }}&ano={{ ano_selecionado }}{% if alerta.data %}&data={{ alerta.data }}{% endif %}">Ponto e evidência</a>
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="analytics-empty-state">Nenhuma ação pendente para o período e filtros atuais.</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-xl-6">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0">Score mensal por funcionário</h5>
+                </div>
+                <div class="card-body">
+                    {% if dados.inteligencia.scores_funcionarios %}
+                    <div class="table-responsive">
+                        <table class="table table-hover table-sm align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Funcionário</th>
+                                    <th class="text-center">Score</th>
+                                    <th class="text-end">Faltas</th>
+                                    <th class="text-end">Atrasos</th>
+                                    <th class="text-end">HE</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in dados.inteligencia.scores_funcionarios[:8] %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ item.nome }}</strong>
+                                        <div class="small text-muted">{{ item.classificacao }}</div>
+                                    </td>
+                                    <td class="text-center"><span class="badge {% if item.score < 50 %}bg-danger{% elif item.score < 70 %}bg-warning{% else %}bg-success{% endif %}">{{ item.score }}</span></td>
+                                    <td class="text-end">{{ item.faltas }}</td>
+                                    <td class="text-end">{{ item.atrasos }}</td>
+                                    <td class="text-end">{{ item.horas_extras }}h</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="analytics-empty-state">Sem dados suficientes para calcular score no período.</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="row g-3">
+        <div class="col-12 col-xl-6">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0">Risco CLT estimado por categoria</h5>
+                </div>
+                <div class="card-body">
+                    {% if dados.inteligencia.risco_trabalhista_financeiro.por_categoria %}
+                    <div class="table-responsive">
+                        <table class="table table-hover table-sm align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Categoria</th>
+                                    <th class="text-end">Ocorrências</th>
+                                    <th class="text-end">Valor estimado</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in dados.inteligencia.risco_trabalhista_financeiro.por_categoria %}
+                                <tr>
+                                    <td>{{ item.categoria }}</td>
+                                    <td class="text-end">{{ item.ocorrencias }}</td>
+                                    <td class="text-end fw-semibold">R$ {{ "%.2f"|format(item.valor_estimado) }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="analytics-empty-state">Sem passivo CLT estimado para o período e filtros atuais.</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-xl-6">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0">Risco CLT estimado por funcionário</h5>
+                </div>
+                <div class="card-body">
+                    {% if dados.inteligencia.risco_trabalhista_financeiro.por_funcionario %}
+                    <div class="table-responsive">
+                        <table class="table table-hover table-sm align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Funcionário</th>
+                                    <th class="text-end">Ocorrências</th>
+                                    <th class="text-end">Horas</th>
+                                    <th class="text-end">Valor</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in dados.inteligencia.risco_trabalhista_financeiro.por_funcionario[:10] %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ item.nome }}</strong>
+                                        <div class="small text-muted">{{ item.departamento }} · {{ item.tipo_pagamento }}</div>
+                                    </td>
+                                    <td class="text-end">{{ item.ocorrencias }}</td>
+                                    <td class="text-end">{{ item.horas_risco }}h</td>
+                                    <td class="text-end fw-semibold">R$ {{ "%.2f"|format(item.valor_estimado) }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="analytics-empty-state">Nenhum funcionário CLT com risco financeiro estimado.</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {% if dados.inteligencia.risco_trabalhista_financeiro.pjs_monitorados %}
+    <section class="card">
+        <div class="card-header">
+            <h5 class="mb-0">PJs monitorados no ponto</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover table-sm align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Prestador</th>
+                            <th>Setor</th>
+                            <th class="text-end">Dias com ponto</th>
+                            <th class="text-end">Horas registradas</th>
+                            <th>Tratamento</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in dados.inteligencia.risco_trabalhista_financeiro.pjs_monitorados %}
+                        <tr>
+                            <td>{{ item.nome }}</td>
+                            <td>{{ item.departamento }}</td>
+                            <td class="text-end">{{ item.dias_com_ponto }}</td>
+                            <td class="text-end">{{ item.horas_registradas }}h</td>
+                            <td class="small text-muted">{{ item.observacao }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+    {% endif %}
+
+    <section class="row g-3">
+        <div class="col-12 col-xl-7">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0">Checklist inteligente de fechamento</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover table-sm align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Item</th>
+                                    <th class="text-center">Status</th>
+                                    <th class="text-end">Valor</th>
+                                    <th>Detalhe</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in dados.inteligencia.checklist_fechamento.itens %}
+                                <tr>
+                                    <td>{{ item.titulo }}</td>
+                                    <td class="text-center">
+                                        <span class="badge {% if item.status == 'ok' %}bg-success{% elif item.status == 'manual' %}bg-info{% else %}bg-warning{% endif %}">{{ item.status }}</span>
+                                    </td>
+                                    <td class="text-end">{{ item.valor }}</td>
+                                    <td class="small text-muted">{{ item.detalhe }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="analytics-kpi-meta mt-3">Modo informativo: não bloqueia fechamento, assinatura ou ajustes manuais.</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-xl-5">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0">Banco de horas analítico</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-2 text-center mb-3">
+                        <div class="col-4">
+                            <div class="analytics-mini-stat">
+                                <div class="analytics-mini-stat-label">Ativos</div>
+                                <div class="analytics-mini-stat-value">{{ dados.inteligencia.banco_horas.ativos }}</div>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="analytics-mini-stat">
+                                <div class="analytics-mini-stat-label">Positivo</div>
+                                <div class="analytics-mini-stat-value">{{ dados.inteligencia.banco_horas.saldo_positivo_fmt }}</div>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="analytics-mini-stat">
+                                <div class="analytics-mini-stat-label">Negativo</div>
+                                <div class="analytics-mini-stat-value">{{ dados.inteligencia.banco_horas.saldo_negativo_fmt }}</div>
+                            </div>
+                        </div>
+                    </div>
+                    {% if dados.inteligencia.banco_horas.top_saldos %}
+                    <div class="table-responsive">
+                        <table class="table table-hover table-sm align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Funcionário</th>
+                                    <th class="text-end">Saldo</th>
+                                    <th class="text-end">Situação</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in dados.inteligencia.banco_horas.top_saldos[:6] %}
+                                <tr>
+                                    <td>{{ item.nome }}</td>
+                                    <td class="text-end fw-semibold">{{ item.saldo_fmt }}</td>
+                                    <td class="text-end">{{ item.situacao }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="analytics-empty-state">Nenhum banco de horas ativo no período filtrado.</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="row g-3">
+        <div class="col-12 col-xl-6">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0">Mapa de conformidade por dia</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        <span class="badge bg-success">OK: {{ dados.inteligencia.mapa_conformidade.resumo.ok }}</span>
+                        <span class="badge bg-warning">Atenção: {{ dados.inteligencia.mapa_conformidade.resumo.atencao }}</span>
+                        <span class="badge bg-danger">Risco: {{ dados.inteligencia.mapa_conformidade.resumo.risco }}</span>
+                    </div>
+                    <div class="calendar-grid">
+                        {% for item in dados.inteligencia.mapa_conformidade.dias %}
+                        <div class="calendar-day-card {% if item.status == 'risco' %}missing{% elif item.status == 'atencao' %}weekend{% else %}recorded{% endif %}" title="{{ item.riscos|join(', ') }}">
+                            <div class="calendar-day-number">{{ "%02d"|format(item.dia) }}</div>
+                            <div class="calendar-day-hours">{{ item.status }}</div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-xl-6">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0">Risco contratual PJ</h5>
+                </div>
+                <div class="card-body">
+                    {% if dados.inteligencia.risco_vinculo_pj %}
+                    <div class="table-responsive">
+                        <table class="table table-hover table-sm align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>PJ</th>
+                                    <th class="text-center">Score</th>
+                                    <th>Sinais</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in dados.inteligencia.risco_vinculo_pj[:8] %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ item.nome }}</strong>
+                                        <div class="small text-muted">{{ item.horas }}h · {{ item.dias_com_ponto }} dia(s)</div>
+                                    </td>
+                                    <td class="text-center"><span class="badge {% if item.score >= 70 %}bg-danger{% elif item.score >= 35 %}bg-warning{% else %}bg-success{% endif %}">{{ item.score }}</span></td>
+                                    <td class="small">{{ item.sinais|join(', ') }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="analytics-empty-state">Nenhum PJ com registro de ponto no período filtrado.</div>
+                    {% endif %}
+                    <div class="analytics-kpi-meta mt-3">Informativo contratual: não aplica regras CLT automaticamente aos PJs.</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="row g-3">
+        <div class="col-12 col-xl-6">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0">Simulador de cenários</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3 text-center">
+                        <div class="col-12 col-md-4">
+                            <div class="analytics-mini-stat">
+                                <div class="analytics-mini-stat-label">Cenário 44h</div>
+                                <div class="analytics-mini-stat-value">R$ {{ "%.0f"|format(dados.inteligencia.simulador_cenarios.custo_cenario_44h) }}</div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <div class="analytics-mini-stat">
+                                <div class="analytics-mini-stat-label">Cenário 40h</div>
+                                <div class="analytics-mini-stat-value">R$ {{ "%.0f"|format(dados.inteligencia.simulador_cenarios.custo_cenario_40h) }}</div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <div class="analytics-mini-stat">
+                                <div class="analytics-mini-stat-label">Diferença</div>
+                                <div class="analytics-mini-stat-value">R$ {{ "%.0f"|format(dados.inteligencia.simulador_cenarios.impacto_incremental_40h) }}</div>
+                            </div>
+                        </div>
+                    </div>
+                    {% if dados.inteligencia.simulador_cenarios.ranking_impacto_40h %}
+                    <hr>
+                    <div class="table-responsive">
+                        <table class="table table-hover table-sm align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Funcionário</th>
+                                    <th class="text-end">Impacto 40h</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in dados.inteligencia.simulador_cenarios.ranking_impacto_40h[:6] %}
+                                <tr>
+                                    <td>{{ item.nome }}</td>
+                                    <td class="text-end fw-semibold">R$ {{ "%.2f"|format(item.impacto_incremental) }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-xl-6">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0">Tendência e qualidade</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3 text-center">
+                        <div class="col-12 col-md-4">
+                            <div class="analytics-mini-stat">
+                                <div class="analytics-mini-stat-label">Custo ampliado</div>
+                                <div class="analytics-mini-stat-value">{{ dados.inteligencia.analytics_avancados.tendencia_recente.custo_ampliado_percentual }}%</div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <div class="analytics-mini-stat">
+                                <div class="analytics-mini-stat-label">Ausências</div>
+                                <div class="analytics-mini-stat-value">{{ dados.inteligencia.analytics_avancados.tendencia_recente.absenteismo_pontos_percentuais }} p.p.</div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <div class="analytics-mini-stat">
+                                <div class="analytics-mini-stat-label">Registros</div>
+                                <div class="analytics-mini-stat-value">{{ dados.inteligencia.analytics_avancados.qualidade_dados.registros_consolidados }}</div>
+                            </div>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="analytics-kpi-meta">
+                        {{ dados.inteligencia.analytics_avancados.qualidade_dados.funcionarios_com_ponto }}/{{ dados.inteligencia.analytics_avancados.qualidade_dados.funcionarios_ativos }} funcionário(s) com ponto no período.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="row g-3">
+        <div class="col-12 col-xl-6">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0">Ranking de impacto financeiro</h5>
+                </div>
+                <div class="card-body">
+                    {% if dados.inteligencia.ranking_impacto_financeiro %}
+                    <div class="table-responsive">
+                        <table class="table table-hover table-sm align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Funcionário</th>
+                                    <th class="text-end">Custo</th>
+                                    <th class="text-end">HE</th>
+                                    <th class="text-end">Vales</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in dados.inteligencia.ranking_impacto_financeiro %}
+                                <tr>
+                                    <td>{{ item.nome }}</td>
+                                    <td class="text-end fw-semibold">R$ {{ "%.2f"|format(item.custo_total) }}</td>
+                                    <td class="text-end">{{ item.horas_extras }}h</td>
+                                    <td class="text-end">R$ {{ "%.2f"|format(item.vales) }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="analytics-empty-state">Sem impacto financeiro apurado no período.</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-xl-6">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0">Comparativo mensal</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover table-sm align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Métrica</th>
+                                    <th class="text-end">Atual</th>
+                                    <th class="text-end">Anterior</th>
+                                    <th class="text-end">Variação</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in dados.inteligencia.comparativo_mensal.metricas %}
+                                <tr>
+                                    <td>{{ item.nome }}</td>
+                                    <td class="text-end">{{ item.atual }} {{ item.unidade }}</td>
+                                    <td class="text-end">{{ item.anterior }} {{ item.unidade }}</td>
+                                    <td class="text-end {% if item.variacao > 0 %}text-warning{% elif item.variacao < 0 %}text-success{% endif %}">
+                                        {{ item.variacao }} {{ item.unidade }}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="row g-3">
+        <div class="col-12 col-xl-8">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0">Visão mensal consolidada</h5>
+                </div>
+                <div class="card-body">
+                    <div class="analytics-chart-wrap">
+                        <canvas id="chartConsolidado"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-xl-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0">Previsão histórica</h5>
+                </div>
+                <div class="card-body">
+                    <div class="analytics-chart-wrap analytics-chart-wrap-sm">
+                        <canvas id="chartPrevisao"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="card">
+        <div class="card-header">
+            <h5 class="mb-0">Auditoria visual de ponto</h5>
+        </div>
+        <div class="card-body">
+            {% if dados.inteligencia.auditoria_visual %}
+            <div class="table-responsive">
+                <table class="table table-hover table-sm align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Quando</th>
+                            <th>Usuário</th>
+                            <th>Ação</th>
+                            <th>Funcionário</th>
+                            <th>Data do ponto</th>
+                            <th>Resumo</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in dados.inteligencia.auditoria_visual %}
+                        <tr>
+                            <td class="text-nowrap">{{ item.data_hora }}</td>
+                            <td>{{ item.usuario }}</td>
+                            <td><span class="badge analytics-pill">{{ item.acao }}</span></td>
+                            <td>{{ item.funcionario or '-' }}</td>
+                            <td>{{ item.data or '-' }}</td>
+                            <td class="small">
+                                {% for chave, valor in item.campos.items() %}
+                                    <span class="me-2"><strong>{{ chave }}:</strong> {{ valor or '-' }}</span>
+                                {% endfor %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="analytics-empty-state">Nenhuma alteração de ponto registrada na auditoria para este período.</div>
+            {% endif %}
+        </div>
+    </section>
+
+    <section class="card">
+        <div class="card-header">
+            <h5 class="mb-0">Tabela executiva consolidada</h5>
+        </div>
+        <div class="card-body">
+            {% if dados.consolidado_mensal %}
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Período</th>
+                            <th class="text-end">Assiduidade</th>
+                            <th class="text-end">Ausências</th>
+                            <th class="text-end">Horas Extras</th>
+                            <th class="text-end">Custo adicional monitorado</th>
+                            <th class="text-end">Impacto Ausências</th>
+                            <th class="text-end">Custo Ampliado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in dados.consolidado_mensal %}
+                        <tr>
+                            <td><strong>{{ item.periodo }}</strong></td>
+                            <td class="text-end">{{ item.assiduidade }}%</td>
+                            <td class="text-end">{{ item.absenteismo }}%</td>
+                            <td class="text-end">{{ item.horas_extras }}h</td>
+                            <td class="text-end">R$ {{ "%.2f"|format(item.custo_total) }}</td>
+                            <td class="text-end">R$ {{ "%.2f"|format(item.impacto_absenteismo) }}</td>
+                            <td class="text-end">R$ {{ "%.2f"|format(item.custo_total_ampliado) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="analytics-empty-state">Não há histórico consolidado suficiente para a visão executiva.</div>
+            {% endif %}
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block page_scripts %}
+<div hidden id="js-context-analytics__dashboard_executivo-1" data-values="[{{ (dados.consolidado_mensal|tojson)|forceescape }},{{ (dados.previsao|tojson)|forceescape }}]"></div>
+<script src="{{ url_for('static', filename='js/pages/analytics__dashboard_executivo__context1.js') }}?v={{ static_asset_version('js/pages/analytics__dashboard_executivo__context1.js') }}"></script>
+{% endblock %}
