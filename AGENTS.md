@@ -80,6 +80,25 @@ incluídos: portal employee redirect/403 em `/dashboard*`, `/api/dashboard*`,
 `tablet_horario_suspendido`/`tablet_facial_rejeitado`/`biometria_pendente` com
 seed sintético. Canônica segue **v20** até a global v21.
 
+## LOTE 5 PÓS-v20 — analytics_rotas, fechamento_guiado, monitoring, app (2026-11-13)
+
+Branch `feature/cobertura-lote5` (PR #11), coordenador sequencial, sem agentes;
+dados sintéticos; nenhuma regra de negócio alterada. **96 casos novos**:
+`tests/test_analytics_rotas_lote5.py` (21),
+`tests/test_fechamento_guiado_cobertura.py` (33),
+`tests/test_monitoring_service_cobertura.py` (33),
+`tests/test_app_cobertura.py` (33/+app helpers).
+
+Lacunas v20 fechadas: `rotas/analytics_rotas.py` 65→**48** (17 linhas: filtros
+gestor, 12 MB, caminho fora da raiz, revenue CRUD, tax);
+`servicos/fechamento_guiado_service.py` 70→**0** (bloco de contestação,
+finalizar/reabrir completo); `servicos/monitoring_service.py` 43→**0**
+(snapshots com banco/backup degradados, alertas e cache healthcheck);
+`app.py` 71→**67** (4 linhas: 95-96, 278, 281; não cobre tudo do módulo).
+Com os lotes 1–5, **~1.068 linhas** de lacunas v20 fechadas (~94,8% estimado;
+canônica segue **v20** até a global v21).
+
+
 ## LOTES CONCLUÍDOS ANTES DA GLOBAL v18 (2026-11-12)
 
 Todos os oito módulos do pedido foram trabalhados por coordenador sequencial,
