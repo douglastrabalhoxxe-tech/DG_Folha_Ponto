@@ -893,7 +893,6 @@ def test_write_envelope_unlink_falha_na_limpeza(tmp_path, monkeypatch):
     monkeypatch.setattr(spc.Path, "unlink", _unlink)
 
     # falha durante o write (encrypt passa, mas a escrita no disco falha)
-    import tempfile
 
     class _BadHandle:
         def __init__(self):
