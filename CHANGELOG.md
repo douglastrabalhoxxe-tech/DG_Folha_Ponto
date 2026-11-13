@@ -13,6 +13,16 @@
   as linhas comprovadamente inalcançáveis (sem exclusões novas);
 - canônica continua **v20** até uma execução global v21.
 
+## 2026-11-13 — Cobertura lote 4: dashboard_rotas (alertas tablet)
+
+- novo `tests/test_dashboard_rotas_extra_cobertura.py` (**9 casos**) com seeds
+  sintéticos: alertas `tablet_horario_suspeito/facial_rejeitado/biometria_pendente`
+  em `/api/notificacoes`, redirect/403 para portal employee nas rotas de
+  dashboard, `mes/ano` inválidos e `/api/notificacoes/dispensar` com `alert_id`
+  inválido;
+- lacunas v20 fechadas no módulo `dashboard_rotas.py` (parcial); canônica segue
+  **v20** até a global v21.
+
 ## 2026-11-13 — Cobertura lote 3: migrations, database, vales_model, kpi, jobs, monitoring
 
 - nova leva de testes de cobertura (**112 casos**) para `nucleo/migrations.py`

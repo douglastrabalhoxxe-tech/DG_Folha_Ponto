@@ -67,6 +67,19 @@ complexos); `servicos/monitoring_service.py` 43→**23** (caminhos de degradaç�
 Com os lotes 1–3, **~923 linhas** de lacunas v20 fechadas (~94,25% estimado;
 canônica segue **v20** até a global v21).
 
+## LOTE 4 PÓS-v20 — dashboard_rotas extra (2026-11-13)
+
+Branch `feature/cobertura-lote4` (PR #10), coordenador sequencial, sem agentes;
+dados sintéticos; nenhuma regra de negócio alterada. **9 casos novos**:
+`tests/test_dashboard_rotas_extra_cobertura.py`.
+
+Lacunas v20 fechadas: `rotas/dashboard_rotas.py` 67→**57** (linhas confirmadas pelo
+recorte: 324, 325, 363, 364, 373, 402, 403, 409, 541, 542). Perfis adicionais
+incluídos: portal employee redirect/403 em `/dashboard*`, `/api/dashboard*`,
+`/api/notificacoes`, validação de `mes/ano` inválidos, e alerta
+`tablet_horario_suspendido`/`tablet_facial_rejeitado`/`biometria_pendente` com
+seed sintético. Canônica segue **v20** até a global v21.
+
 ## LOTES CONCLUÍDOS ANTES DA GLOBAL v18 (2026-11-12)
 
 Todos os oito módulos do pedido foram trabalhados por coordenador sequencial,
