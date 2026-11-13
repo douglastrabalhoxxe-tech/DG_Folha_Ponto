@@ -15,15 +15,17 @@
 
 ## 2026-11-13 — Cobertura lote 2: api_v1_cadastros, backup e contingencia
 
-- nova leva de testes de cobertura (**288 casos**) para
+- nova leva de testes de cobertura (**317 casos**) para
   `rotas/api_v1_cadastros_rotas.py` (CRUD/permissões/fotos/escopos de gestor),
   `servicos/backup_service.py` (backup criptografado, restore, rollback de
   migração), `servicos/contingencia_service.py` (fluxo completo com
   fail-closed de escopo), `nucleo/signature_photo_crypto.py` (keyrings,
   envelopes, login criptográfico), `nucleo/anexos_seguranca.py`,
   `nucleo/field_crypto.py`, `nucleo/security_integrity.py`,
-  `servicos/cache_service.py` (fallback Redis/local) e
-  `modelos/usuarios_model.py` (login, lockout, permissões);
+  `servicos/cache_service.py` (fallback Redis/local),
+  `modelos/usuarios_model.py` (login, lockout, permissões),
+  `modelos/auditoria_model.py` (cadeia de auditoria, filtros) e
+  `modelos/sessoes_model.py` (sessões, refresh, cleanup);
 - lacunas v20 fechadas nesses módulos sem alteração em aplicação;
 - canônica continua **v20** até a global v21.
 
