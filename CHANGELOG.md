@@ -13,6 +13,16 @@
   as linhas comprovadamente inalcançáveis (sem exclusões novas);
 - canônica continua **v20** até uma execução global v21.
 
+## 2026-11-13 — Cobertura lote 2: api_v1_cadastros, backup e contingencia
+
+- nova leva de testes de cobertura (**111 casos**) para
+  `rotas/api_v1_cadastros_rotas.py` (CRUD/permissões/fotos/escopos de gestor),
+  `servicos/backup_service.py` (backup criptografado, restore, rollback de
+  migração) e `servicos/contingencia_service.py` (fluxo completo com
+  fail-closed de escopo);
+- lacunas v20 fechadas nos três módulos sem alteração em aplicação;
+- canônica continua **v20** até a global v21.
+
 ## 2026-11-12 — v20 aprovada (canônica); limpeza e instalação
 
 - **v20 aprovada**: 1.596 passed, 0 failed/errors/skipped; 88,81% linhas (24.440/26.906) e 81,84% branches (6.390/7.808); fontes inalteradas (source-verification.json: unchanged=true); `docs/coverage.json` regenerado do datafile v20 e confere integralmente com `coverage_full_2026-11-12_v20.json`.

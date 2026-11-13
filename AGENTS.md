@@ -26,6 +26,17 @@ Lacunas v20 por módulo (linhas faltantes): `relatorios_rotas.py` 67→**0**;
 documentadas sem pragma/exclusão nova em `docs/EVIDENCIAS_LOTE1_2026-11-13.md`.
 Canônica segue **v20** (recortes verdes; v21 mede tudo junto).
 
+## LOTE 2 PÓS-v20 — api_v1_cadastros/backup/contingencia (2026-11-13)
+
+Branch `feature/cobertura-lote2` (PR #8), coordenador sequencial, sem agentes;
+dados sintéticos; nenhuma regra de negócio alterada. **111 casos novos**:
+`tests/test_api_v1_cadastros_cobertura.py` (63), `tests/test_backup_service_cobertura.py`
+(39), `tests/test_contingencia_service_cobertura.py` (9).
+
+Lacunas v20 fechadas: `api_v1_cadastros_rotas.py` 73→**6**; `backup_service.py`
+68→**0**; `contingencia_service.py` 71→**0**. Com os lotes 1 e 2, **499 linhas**
+de lacunas v20 fechadas (~92,7% estimado; canônica segue **v20** até a global v21).
+
 ## LOTES CONCLUÍDOS ANTES DA GLOBAL v18 (2026-11-12)
 
 Todos os oito módulos do pedido foram trabalhados por coordenador sequencial,
