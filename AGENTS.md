@@ -1,18 +1,14 @@
 # Plano de melhorias — DG Folha Ponto
 
-## v19 concluída — canônica segue v18; v20 em curso (2026-11-12)
+## v20 aprovada — canônica v20 publicada (2026-11-12)
 
-- **v19 finalizou verde**: 1.596 passed / 0 failed/errors/skipped,
-  fontes congeladas mas o `source-verification.json` reportou `changed`
-  pelo arquivo `tests/test_relatorios_erros_cobertura.py` (editado durante
-  o run para corrigir testes).
-- Destinos `docs/coverage_full_2026-11-12_v19.json` e
-  `docs/pytest_full_2026-11-12_v19.xml`.
-- **v20 em andamento** (com a branch congelada) — destinos
-  `docs/coverage_full_2026-11-12_v20.json` e `docs/pytest_full_2026-11-12_v20.xml`.
-  Resultado pendente.
-- Pós-v20: PR de `feature/cobertura-100` em GitHub (governance setup) o mais
-  rápido possível.
+- **v20 aprovada**: 1.596 passed / 0 failed/errors/skipped; **88,81% linhas**,
+  **81,84% branches**; fontes inalteradas (`source-verification.json`: unchanged=true).
+- **v19** (verde com ressalva): 1.596 passed, editado na medição; não vira canônica.
+- Canônica publicada: **v20** — `docs/coverage.json` regenerado do datafile v20
+  e confere integralmente. Canônica segue **v20** até v21.
+
+Próximo: PR de `feature/cobertura-100` em GitHub (governance setup) o mais rápido.
 
 ## LOTES CONCLUÍDOS ANTES DA GLOBAL v18 (2026-11-12)
 
