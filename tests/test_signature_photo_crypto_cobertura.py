@@ -24,7 +24,12 @@ PNG_HASH = hashlib.sha256(PNG).hexdigest()
 
 def _keyring(tmp_path):
     keyring_path = tmp_path / "keyring.json"
-    keyring_path, active = spc.provision_signature_photo_keyring(keyring_path)
+    fotos = tmp_path / "fotos_vazias"
+    fotos.mkdir()
+    keyring_path, active = spc.provision_signature_photo_keyring(
+        keyring_path,
+        photo_root=fotos,
+    )
     return keyring_path, active
 
 
@@ -150,7 +155,7 @@ def test_keyring_material_invalido(tmp_path):
 
 def test_provision_keyring_existente_retorna(tmp_path):
     keyring_path, _ = _keyring(tmp_path)
-    keyring_path2, active2 = spc.provision_signature_photo_keyring(keyring_path)
+    keyring_path2, active2 = spc.provision_signature_photo_keyring(keyring_path, photo_root=tmp_path / 'fotos_vazias')
     assert keyring_path2 == keyring_path
     assert active2
 
@@ -514,7 +519,7 @@ def test_provision_falha_generica_limpa_artefato(tmp_path, monkeypatch):
 
     monkeypatch.setattr(spc.os, "open", _open)
     try:
-        spc.provision_signature_photo_keyring(keyring_path)
+        spc.provision_signature_photo_keyring(keyring_path, photo_root=tmp_path / 'fotos_vazias')
         raise AssertionError()
     except PermissionError:
         pass
@@ -529,7 +534,7 @@ def test_provision_race_file_exists_retorna_existente(tmp_path, monkeypatch):
         raise FileExistsError("corrida")
 
     monkeypatch.setattr(spc.os, "open", _open)
-    keyring_path2, active2 = spc.provision_signature_photo_keyring(keyring_path)
+    keyring_path2, active2 = spc.provision_signature_photo_keyring(keyring_path, photo_root=tmp_path / 'fotos_vazias')
     assert keyring_path2 == keyring_path
     assert active2
 
@@ -774,7 +779,7 @@ def test_provision_race_cria_arquivo_depois_da_checagem(tmp_path, monkeypatch):
         raise FileExistsError("corrida")
 
     monkeypatch.setattr(spc.os, "open", _open)
-    keyring_path2, _ = spc.provision_signature_photo_keyring(keyring_path)
+    keyring_path2, _ = spc.provision_signature_photo_keyring(keyring_path, photo_root=tmp_path / 'fotos_vazias')
     assert keyring_path2 == keyring_path
 
 
@@ -786,7 +791,7 @@ def test_provision_falha_na_escrita_limpa_artefato(tmp_path, monkeypatch):
 
     monkeypatch.setattr(spc.os, "fdopen", _fdopen)
     try:
-        spc.provision_signature_photo_keyring(keyring_path)
+        spc.provision_signature_photo_keyring(keyring_path, photo_root=tmp_path / 'fotos_vazias')
         raise AssertionError()
     except PermissionError:
         pass
@@ -871,7 +876,7 @@ def test_provision_unlink_falha_na_limpeza(tmp_path, monkeypatch):
     monkeypatch.setattr(spc.os, "fdopen", _fdopen)
     monkeypatch.setattr(spc.Path, "unlink", _unlink)
     try:
-        spc.provision_signature_photo_keyring(keyring_path)
+        spc.provision_signature_photo_keyring(keyring_path, photo_root=tmp_path / 'fotos_vazias')
         raise AssertionError()
     except PermissionError:
         pass
