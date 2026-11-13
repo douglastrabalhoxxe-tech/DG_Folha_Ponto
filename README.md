@@ -267,7 +267,7 @@ devem permanecer no projeto após a validação.
 O build assinado e os testes automatizados não substituem a homologação em
 aparelho real.
 
-## Linux (VPS futura)
+## Linux (e desenvolvimento local)
 
 No Linux a aplicação também roda como serviço do sistema. A unit template fica
 em `scripts/linux/folha-ponto.service.template` e o instalador:
@@ -276,6 +276,11 @@ em `scripts/linux/folha-ponto.service.template` e o instalador:
 sudo bash scripts/linux/install_service.sh
 sudo systemctl enable --now folha-ponto.service
 ```
+
+Para desenvolvimento: `scripts/linux/setup_developer.sh` cria virtualenv,
+instala dependências, copia `.env.example`/`config.ini.example` para arquivos
+locais (gitignored) e valida o boot sintético.
+
 
 Para o provisionamento completo do servidor (Nginx, Certbot, tenants
 multi-tenants/Oracle), o script existente `scripts/linux/configurar_servidor_local.sh`
