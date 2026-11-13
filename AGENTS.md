@@ -49,6 +49,18 @@ Lacunas v20 fechadas: `api_v1_cadastros_rotas.py` 73→**6**; `backup_service.py
 2, **~764 linhas** de lacunas v20 fechadas (~93,7% estimado; canônica segue
 **v20** até a global v21).
 
+## LOTE 3 PÓS-v20 — migrations, database, vales_model (2026-11-13)
+
+Branch `feature/cobertura-lote3` (PR #9), coordenador sequencial, sem agentes;
+dados sintéticos; nenhuma regra de negócio alterada. **55 casos novos**:
+`tests/test_migrations_cobertura.py` (17), `tests/test_database_cobertura.py`
+(24), `tests/test_vales_model_cobertura.py` (16).
+
+Lacunas v20 fechadas: `nucleo/migrations.py` 29→**0**; `nucleo/database.py`
+43→**5** (140 inalcançável; 321-322 WAL defensivo; 1242-1243 índice silencioso);
+`modelos/vales_model.py` 21→**0**. Com os lotes 1–3, **~852 linhas** de lacunas
+v20 fechadas (~94,0% estimado; canônica segue **v20** até a global v21).
+
 ## LOTES CONCLUÍDOS ANTES DA GLOBAL v18 (2026-11-12)
 
 Todos os oito módulos do pedido foram trabalhados por coordenador sequencial,

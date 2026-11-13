@@ -13,6 +13,15 @@
   as linhas comprovadamente inalcançáveis (sem exclusões novas);
 - canônica continua **v20** até uma execução global v21.
 
+## 2026-11-13 — Cobertura lote 3: migrations, database e vales_model
+
+- nova leva de testes de cobertura (**55 casos**) para `nucleo/migrations.py`
+  (migrações legadas 008/009/013, retry com lock), `nucleo/database.py`
+  (validação de caminhos, demo, migração de registros_ponto) e
+  `modelos/vales_model.py` (escopo, ciência, cancelamento);
+- lacunas v20 fechadas nesses módulos; ramos inalcançáveis/defensivos
+  documentados; canônica continua **v20** até a global v21.
+
 ## 2026-11-13 — Cobertura lote 2: api_v1_cadastros, backup e contingencia
 
 - nova leva de testes de cobertura (**317 casos**) para
