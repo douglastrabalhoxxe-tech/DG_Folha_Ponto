@@ -29,20 +29,22 @@ Canônica segue **v20** (recortes verdes; v21 mede tudo junto).
 ## LOTE 2 PÓS-v20 — api_v1_cadastros/backup/contingencia/crypto (2026-11-13)
 
 Branch `feature/cobertura-lote2` (PR #8), coordenador sequencial, sem agentes;
-dados sintéticos; nenhuma regra de negócio alterada. **221 casos novos**:
+dados sintéticos; nenhuma regra de negócio alterada. **288 casos novos**:
 `tests/test_api_v1_cadastros_cobertura.py` (63), `tests/test_backup_service_cobertura.py`
 (39), `tests/test_contingencia_service_cobertura.py` (9),
 `tests/test_signature_photo_crypto_cobertura.py` (60),
 `tests/test_anexos_seguranca_cobertura.py` (19),
 `tests/test_field_crypto_cobertura.py` (19),
 `tests/test_security_integrity_cobertura.py` (15),
-`tests/test_cache_service_cobertura.py` (45).
+`tests/test_cache_service_cobertura.py` (45),
+`tests/test_usuarios_model_cobertura.py` (19).
 
 Lacunas v20 fechadas: `api_v1_cadastros_rotas.py` 73→**6**; `backup_service.py`
 68→**0**; `contingencia_service.py` 71→**0**; `signature_photo_crypto.py` 75→**8**;
 `anexos_seguranca.py` 24→**0**; `field_crypto.py` 19→**0**; `security_integrity.py`
-18→**0**; `cache_service.py` 56→**0**. Com os lotes 1 e 2, **~625 linhas**
-de lacunas v20 fechadas (~93,2% estimado; canônica segue **v20** até a global v21).
+18→**0**; `cache_service.py` 56→**0**; `usuarios_model.py` 31→**0**. Com os
+lotes 1 e 2, **~714 linhas** de lacunas v20 fechadas (~93,5% estimado;
+canônica segue **v20** até a global v21).
 
 ## LOTES CONCLUÍDOS ANTES DA GLOBAL v18 (2026-11-12)
 
