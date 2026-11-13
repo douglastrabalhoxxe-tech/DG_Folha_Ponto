@@ -26,13 +26,10 @@ original, substituídos por um marcador público não utilizado no acesso.
 
 Histórico de validação de testes (2026-11-12):
 
-- **v19 (concluída — verds mas com ressalva)**: **1.596 passed**, 0
-  failures/errors/skipped. `source-verification.json` detectou edição do
-  arquivo de testes durante a medição. Resultado verde; não vira canônica
-  (só a v18 até a v20 confirmar).
-- **v20 (em curso, com a branch congelada)**): destinos
-  `docs/coverage_full_2026-11-12_v20.json` e `docs/pytest_full_2026-11-12_v20.xml`.
-  Aguardando conferência para publicar canônica.
+- **v20 aprovada (canônica)**: **1.596 passed**, 0 failures/errors/skipped,
+  **88,81% linhas** (24.440/26.906) e **81,84% branches** (6.390/7.808).
+  Fontes inalteradas (`source-verification.json`: unchanged=true); 555 exclusões
+  preservadas. Canônica **v20** publicada em `docs/coverage.json`.
 - **v18 aprovada**: **1.574 passed**, 0 failures/errors/skipped,
   4156,4s. Fontes inalteradas (verificação de hash). Cobertura:
   **90,6526%** linhas (24.391/26.906) e **81,5446%** branches (6.367/7.808).
