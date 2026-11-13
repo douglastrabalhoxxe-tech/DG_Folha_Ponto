@@ -8,7 +8,23 @@
 - Canônica publicada: **v20** — `docs/coverage.json` regenerado do datafile v20
   e confere integralmente. Canônica segue **v20** até v21.
 
-Próximo: PR de `feature/cobertura-100` em GitHub (governance setup) o mais rápido.
+Próximo: PR de `feature/cobertura-100` já fundido (PR #5). Lote 1 (relatorios,
+config, funcionarios, vales) em `feature/cobertura-lote1` — ver
+`docs/EVIDENCIAS_LOTE1_2026-11-13.md`.
+
+## LOTE 1 PÓS-v20 — relatorios/config/funcionarios/vales (2026-11-13)
+
+Branch `feature/cobertura-lote1`, coordenador sequencial, sem agentes; dados
+sintéticos; nenhuma regra de negócio alterada. **151 casos novos**:
+`tests/test_relatorios_cobertura_lote2.py` (32), `tests/test_config_rotas_cobertura.py`
+(+37), `tests/test_funcionarios_rotas_cobertura.py` (+48),
+`tests/test_vales_rotas_cobertura.py` (34).
+
+Lacunas v20 por módulo (linhas faltantes): `relatorios_rotas.py` 67→**0**;
+`config_rotas.py` 88→**2**; `funcionarios_rotas.py` 85→**16**; `vales_rotas.py`
+74→**3**. Todas as linhas restantes são comprovadamente inalcançáveis,
+documentadas sem pragma/exclusão nova em `docs/EVIDENCIAS_LOTE1_2026-11-13.md`.
+Canônica segue **v20** (recortes verdes; v21 mede tudo junto).
 
 ## LOTES CONCLUÍDOS ANTES DA GLOBAL v18 (2026-11-12)
 
