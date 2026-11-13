@@ -3,23 +3,38 @@
 <#
 Execute este arquivo no PowerShell como Administrador.
 Ele configura somente a Folha Ponto para acesso local e online via Cloudflare Tunnel.
+
+Parametros obrigatorios:
+  -TunnelId    GUID do tunnel Cloudflare (obrigatorio)
+  -Hostname    Host publico servido pelo tunnel (ex.: exemplo.com)
+
+Exemplo:
+  .\Configurar_Servidor_FolhaPonto.ps1 `
+    -TunnelId "a1b2c3d4-0000-0000-0000-000000000000" `
+    -Hostname "exemplo.com"
 #>
 
+param(
+    [string]$TunnelId = "",
+    [string]$TunnelName = "folha-ponto",
+    [string]$Hostname = "example.com",
+    [string]$LocalServiceUrl = "http://127.0.0.1:5000",
+    [int]$LocalPort = 5000,
+    [string]$LocalSubnet = "10.0.0.0/24",
+    [string]$CloudflaredExe = "C:\Program Files (x86)\cloudflared\cloudflared.exe",
+    [string]$ServiceName = "cloudflared",
+    [string]$BaseDir = "C:\Folha_ponto"
+)
+
 $ErrorActionPreference = "Stop"
+
+if ([string]::IsNullOrWhiteSpace($TunnelId)) {
+    throw 'Informe -TunnelId: ele nao e versionado no repositorio.'
+}
 
 # =========================
 # CONFIGURACOES PRINCIPAIS
 # =========================
-$TunnelId = "1a17437c-4fad-4b41-b0ef-d473be127c98"
-$TunnelName = "folha-ponto"
-$Hostname = "example.com"
-$LocalServiceUrl = "http://127.0.0.1:5000"
-$LocalPort = 5000
-$LocalSubnet = "10.0.0.0/24"
-
-$CloudflaredExe = "C:\Program Files (x86)\cloudflared\cloudflared.exe"
-$ServiceName = "cloudflared"
-$BaseDir = "C:\Folha_ponto"
 $ScriptDir = Join-Path $BaseDir "scripts\windows"
 $LogDir = Join-Path $BaseDir "runtime\cloudflared"
 $BackupDir = Join-Path $BaseDir "dados\backup"
