@@ -26,10 +26,10 @@ Lacunas v20 por módulo (linhas faltantes): `relatorios_rotas.py` 67→**0**;
 documentadas sem pragma/exclusão nova em `docs/EVIDENCIAS_LOTE1_2026-11-13.md`.
 Canônica segue **v20** (recortes verdes; v21 mede tudo junto).
 
-## LOTE 2 PÓS-v20 — api_v1_cadastros/backup/contingencia (2026-11-13)
+## LOTE 2 PÓS-v20 — api_v1_cadastros/backup/contingencia/crypto (2026-11-13)
 
 Branch `feature/cobertura-lote2` (PR #8), coordenador sequencial, sem agentes;
-dados sintéticos; nenhuma regra de negócio alterada. **111 casos novos**:
+dados sintéticos; nenhuma regra de negócio alterada. **221 casos novos**:
 `tests/test_api_v1_cadastros_cobertura.py` (63), `tests/test_backup_service_cobertura.py`
 (39), `tests/test_contingencia_service_cobertura.py` (9),
 `tests/test_signature_photo_crypto_cobertura.py` (60),
