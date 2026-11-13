@@ -1,5 +1,18 @@
 # Histórico de versões
 
+## 2026-11-13 — Cobertura lote 1: relatorios, config, funcionarios, vales
+
+- nova leva de testes de cobertura (**151 casos**) para `rotas/relatorios_rotas.py`
+  (`test_relatorios_cobertura_lote2.py`), `rotas/config_rotas.py` e
+  `rotas/funcionarios_rotas.py` (estendidos os arquivos `*_cobertura.py`) e
+  `rotas/vales_rotas.py` (`test_vales_rotas_cobertura.py`);
+- ramos de erro, permissões negadas, fluxos de aceite de espelho, logout/lockout,
+  rotas de backup/restore/jobs e revalidação negativa cobertos com sessões reais
+  e dados sintéticos; nenhuma alteração em código-fonte de aplicação;
+- `docs/EVIDENCIAS_LOTE1_2026-11-13.md` lista lacunas v20 fechadas por módulo e
+  as linhas comprovadamente inalcançáveis (sem exclusões novas);
+- canônica continua **v20** até uma execução global v21.
+
 ## 2026-11-12 — v20 aprovada (canônica); limpeza e instalação
 
 - **v20 aprovada**: 1.596 passed, 0 failed/errors/skipped; 88,81% linhas (24.440/26.906) e 81,84% branches (6.390/7.808); fontes inalteradas (source-verification.json: unchanged=true); `docs/coverage.json` regenerado do datafile v20 e confere integralmente com `coverage_full_2026-11-12_v20.json`.

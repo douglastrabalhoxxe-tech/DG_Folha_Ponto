@@ -338,3 +338,624 @@ def test_backup_post_padrao_403():
 def test_jornada_put_padrao_403():
     _, c = _padrao_web()
     assert c.put("/api/v1/configuracao/jornada", json={"entrada1": "08:00"}).status_code == 403
+
+
+# ============================================================================
+# D) Ramificações de erro e caminhos externos — lote 2
+# ============================================================================
+
+def test_tray_startup_task_enabled_windows(monkeypatch):
+    import rotas.config_rotas as modulo
+
+    class _R:
+        def __init__(self, code, out):
+            self.returncode = code
+            self.stdout = out
+
+    monkeypatch.setattr(modulo.platform, "system", lambda: "Windows")
+    monkeypatch.setattr(
+        modulo.subprocess,
+        "run",
+        lambda *a, **k: _R(0, "<Enabled>true</Enabled>"),
+    )
+    assert modulo._tray_startup_task_enabled() is True
+    monkeypatch.setattr(
+        modulo.subprocess,
+        "run",
+        lambda *a, **k: _R(0, "<Enabled>false</Enabled>"),
+    )
+    assert modulo._tray_startup_task_enabled() is False
+    monkeypatch.setattr(
+        modulo.subprocess,
+        "run",
+        lambda *a, **k: _R(1, "error"),
+    )
+    assert modulo._tray_startup_task_enabled() is False
+
+
+def test_run_windows_script_windows_ok(monkeypatch):
+    import rotas.config_rotas as modulo
+
+    class _R:
+        def __init__(self, code, out, err):
+            self.returncode = code
+            self.stdout = out
+            self.stderr = err
+
+    monkeypatch.setattr(modulo.platform, "system", lambda: "Windows")
+    monkeypatch.setattr(
+        modulo.subprocess,
+        "run",
+        lambda *a, **k: _R(0, "x" * 5000, "e" * 5000),
+    )
+    data, status = modulo._run_windows_script(["cmd"])
+    assert status == 200
+    assert data["returncode"] == 0
+    assert len(data["stdout"]) == 4000
+
+    monkeypatch.setattr(
+        modulo.subprocess,
+        "run",
+        lambda *a, **k: _R(3, "out", "err"),
+    )
+    data, status = modulo._run_windows_script(["cmd"])
+    assert status == 500
+    assert data["ok"] is False
+
+
+def test_sniff_logo_mimetype_sem_stream():
+    from rotas.config_rotas import _sniff_logo_mimetype
+
+    class _Upload:
+        stream = None
+
+    assert _sniff_logo_mimetype(_Upload()) is None
+
+
+def test_sniff_logo_mimetype_stream_erro(monkeypatch):
+    from rotas.config_rotas import _sniff_logo_mimetype
+
+    class _Stream:
+        def read(self, n):
+            raise OSError("disco falhou")
+
+        def seek(self, n):
+            pass
+
+    class _Upload:
+        stream = _Stream()
+
+    assert _sniff_logo_mimetype(_Upload()) is None
+
+
+def test_sniff_logo_mimetype_oversized(monkeypatch):
+    from rotas.config_rotas import _sniff_logo_mimetype
+
+    class _Stream:
+        def read(self, n):
+            return b"\x00" * n
+
+        def seek(self, n):
+            pass
+
+    class _Upload:
+        stream = _Stream()
+
+    assert _sniff_logo_mimetype(_Upload()) is None
+
+
+def _png_bytes():
+    return b"\x89PNG\r\n\x1a\n" + b"\xde\xad\xbe\xef" * 32
+
+
+def test_empresa_logo_ext_invalida_400(monkeypatch):
+    import io
+
+    app, c = _admin_web()
+    data = {"logo": (io.BytesIO(b"MZ" ), "logo.exe", "application/octet-stream")}
+    r = c.post("/api/empresa", data=data, content_type="multipart/form-data")
+    assert r.status_code == 400
+
+
+def test_empresa_logo_ext_invalida_v1_400(monkeypatch):
+    import io
+
+    app, c = _admin_web()
+    data = {"logo": (io.BytesIO(b"MZ" ), "logo.exe", "application/octet-stream")}
+    r = c.put("/api/v1/configuracao/empresa", data=data, content_type="multipart/form-data")
+    assert r.status_code == 400
+
+
+def test_empresa_logo_mimetype_mismatch_v1_400():
+    import io
+
+    app, c = _admin_web()
+    data = {"logo": (io.BytesIO(b"MZ not a png at all"), "logo.png", "image/png")}
+    r = c.put("/api/v1/configuracao/empresa", data=data, content_type="multipart/form-data")
+    assert r.status_code == 400
+
+
+def test_empresa_logo_valido_para_branding_dir(monkeypatch, tmp_path):
+    import io
+
+    monkeypatch.setenv("FOLHA_PONTO_BRANDING_DIR", str(tmp_path))
+    app, c = _admin_web()
+    data = {"logo": (io.BytesIO(_png_bytes()), "logo.png", "image/png")}
+    r = c.post("/api/empresa", data=data, content_type="multipart/form-data")
+    assert r.status_code == 200
+    arquivos = list(tmp_path.iterdir())
+    assert arquivos, "logo nao foi gravado no branding dir"
+
+
+def test_empresa_logo_valido_static_dir(monkeypatch, tmp_path):
+    import io
+
+    app, c = _admin_web()
+    monkeypatch.setenv("FOLHA_PONTO_BRANDING_DIR", "")
+    monkeypatch.setattr(app, "root_path", str(tmp_path))
+    data = {"logo": (io.BytesIO(_png_bytes()), "logo.png", "image/png")}
+    r = c.post("/api/empresa", data=data, content_type="multipart/form-data")
+    assert r.status_code == 200
+    assert list((tmp_path / "static" / "logo").iterdir())
+
+
+def test_backups_list_erro_500(monkeypatch):
+    import rotas.config_rotas as modulo
+
+    app, c = _admin_web()
+
+    def _falha(*a, **kw):
+        raise RuntimeError("listagem quebrada")
+
+    monkeypatch.setattr(modulo, "list_backups", _falha)
+    r = c.get("/api/backups_list")
+    assert r.status_code == 500
+    r = c.get("/api/v1/configuracao/backups")
+    assert r.status_code == 500
+
+
+def test_backup_post_sucesso_e_falha(monkeypatch):
+    import rotas.config_rotas as modulo
+
+    app, c = _admin_web()
+
+    class _Jobs:
+        def enqueue_backup_job_with_status(self, **kw):
+            return (42, True, "queued")
+
+    monkeypatch.setattr(modulo.jobs_service, "enqueue_backup_job_with_status", _Jobs().enqueue_backup_job_with_status)
+    r = c.post("/api/backup", json={})
+    assert r.status_code == 200
+    assert r.get_json()["created"] is True
+
+    r = c.post("/api/v1/configuracao/backups", json={})
+    assert r.status_code == 202
+
+    monkeypatch.setattr(
+        modulo.jobs_service,
+        "enqueue_backup_job_with_status",
+        lambda **kw: (42, False, "queued"),
+    )
+    r = c.post("/api/backup", json={})
+    assert r.status_code == 200
+    assert r.get_json()["created"] is False
+
+    def _falha(**kw):
+        raise RuntimeError("fila quebrada")
+
+    monkeypatch.setattr(modulo.jobs_service, "enqueue_backup_job_with_status", _falha)
+    r = c.post("/api/backup", json={})
+    assert r.status_code == 500
+    r = c.post("/api/v1/configuracao/backups", json={})
+    assert r.status_code == 500
+
+
+def test_backup_restore_pause_flow_sucesso(monkeypatch, tmp_path):
+    import rotas.config_rotas as modulo
+
+    app, c = _admin_web()
+    backup = tmp_path / "backup_sintetico.db"
+    backup.write_bytes(b"sqlite")
+
+    calls = []
+
+    class _Jobs:
+        def get_stats(self):
+            return {"worker_alive": True}
+
+        def stop_worker(self, wait=True, timeout=30):
+            calls.append(("stop_worker", wait, timeout))
+
+        def start_worker(self):
+            calls.append(("start_worker",))
+
+    class _Telemetry:
+        def is_alive(self):
+            return True
+
+        def stop(self, timeout=10):
+            calls.append(("telemetry_stop", timeout))
+
+        def start(self):
+            calls.append(("telemetry_start",))
+
+    monkeypatch.setattr(modulo, "list_backups", lambda: [{"filename": "backup_sintetico.db", "size": 6, "mtime": 0, "filepath": str(backup)}])
+    monkeypatch.setattr(modulo, "get_current_backup_dir", lambda: str(tmp_path))
+    monkeypatch.setattr(modulo, "restore_db", lambda *a, **kw: ("anterior.db", {"ok": True}))
+    monkeypatch.setattr(modulo, "jobs_service", _Jobs())
+    monkeypatch.setattr(modulo, "telemetry_service", _Telemetry())
+
+    r = c.post("/api/backup_restore", json={"filename": "backup_sintetico.db"})
+    assert r.status_code == 200
+    assert calls[:2] == [("stop_worker", True, 30), ("telemetry_stop", 10)]
+    assert ("start_worker",) in calls
+    assert ("telemetry_start",) in calls
+
+    r = c.post("/api/v1/configuracao/backups/backup_sintetico.db/restore", json={})
+    assert r.status_code == 200
+
+
+def test_backup_restore_404_v1(monkeypatch, tmp_path):
+    import rotas.config_rotas as modulo
+
+    app, c = _admin_web()
+    monkeypatch.setattr(modulo, "list_backups", lambda: [{"filename": "backup_sintetico.db", "size": 6, "mtime": 0, "filepath": str(tmp_path / "backup_sintetico.db")}])
+    monkeypatch.setattr(modulo, "get_current_backup_dir", lambda: str(tmp_path))
+    r = c.post("/api/backup_restore", json={"filename": "backup_sintetico.db"})
+    assert r.status_code == 404
+    r = c.post(
+        "/api/v1/configuracao/backups/backup_sintetico.db/restore", json={}
+    )
+    assert r.status_code == 404
+
+
+def test_backup_restore_exception_500(monkeypatch, tmp_path):
+    import rotas.config_rotas as modulo
+
+    app, c = _admin_web()
+    backup = tmp_path / "backup_sintetico.db"
+    backup.write_bytes(b"sqlite")
+    monkeypatch.setattr(modulo, "list_backups", lambda: [{"filename": "backup_sintetico.db", "size": 6, "mtime": 0, "filepath": str(backup)}])
+    monkeypatch.setattr(modulo, "get_current_backup_dir", lambda: str(tmp_path))
+
+    def _falha(*a, **kw):
+        raise RuntimeError("restore quebrado")
+
+    monkeypatch.setattr(modulo, "restore_db", _falha)
+    r = c.post("/api/backup_restore", json={"filename": "backup_sintetico.db"})
+    assert r.status_code == 500
+    r = c.post("/api/v1/configuracao/backups/backup_sintetico.db/restore", json={})
+    assert r.status_code == 500
+
+
+def test_backup_download_v1_404_e_200(monkeypatch, tmp_path):
+    import rotas.config_rotas as modulo
+
+    app, c = _admin_web()
+    backup = tmp_path / "backup_sintetico.db"
+    backup.write_bytes(b"sqlite-bytes")
+    monkeypatch.setattr(modulo, "list_backups", lambda: [{"filename": "backup_sintetico.db", "size": 11, "mtime": 0, "filepath": str(backup)}])
+    monkeypatch.setattr(modulo, "get_current_backup_dir", lambda: str(tmp_path))
+
+    r = c.get("/api/backup_download/backup_sintetico.db")
+    assert r.status_code == 200
+
+    r = c.get("/api/v1/configuracao/backups/backup_sintetico.db/download")
+    assert r.status_code == 200
+    assert r.headers.get("X-API-Version") == "1"
+
+    r = c.get("/api/v1/configuracao/backups/../etc/passwd/download")
+    assert r.status_code in (404, 400)
+
+
+def test_backup_policy_excecao_500(monkeypatch):
+    import rotas.config_rotas as modulo
+
+    app, c = _admin_web()
+
+    class _CP:
+        def read(self, *a, **k):
+            raise RuntimeError("config.ini ilegivel")
+
+    monkeypatch.setattr(modulo._cp, "ConfigParser", _CP)
+    r = c.post("/api/config_backup", json={"backup_hora": 5})
+    assert r.status_code == 500
+    r = c.put("/api/v1/configuracao/backup-policy", json={"backup_hora": 5})
+    assert r.status_code == 500
+
+
+def test_backup_policy_get_excecao_500(monkeypatch):
+    import rotas.config_rotas as modulo
+
+    app, c = _admin_web()
+
+    class _CP:
+        def read(self, *a, **k):
+            raise RuntimeError("config.ini ilegivel")
+
+    monkeypatch.setattr(modulo._cp, "ConfigParser", _CP)
+    r = c.get("/api/config_backup")
+    assert r.status_code == 500
+    r = c.get("/api/v1/configuracao/backup-policy")
+    assert r.status_code == 500
+
+
+def test_config_paths_database_memory_mkdir(monkeypatch):
+    import tempfile
+
+    import rotas.config_rotas as modulo
+
+    app, c = _admin_web()
+    monkeypatch.setattr(modulo, "_write_config_values", lambda updates: None)
+    alvo = os.path.join(tempfile.gettempdir(), "subdir-cobertura-banco", "novo.db")
+    if os.path.exists(alvo):
+        os.remove(alvo)
+    r = c.patch("/api/v1/configuracao/caminhos", json={"database_path": alvo})
+    assert r.status_code == 200
+    assert os.path.isdir(os.path.dirname(alvo))
+
+
+def test_jornada_put_v1_ok_200(monkeypatch, tmp_path):
+    import servicos.ponto_import_service as pis
+
+    ini_tmp = tmp_path / "config.ini"
+    ini_tmp.write_text("[jornada]\n", encoding="utf-8")
+    monkeypatch.setattr(pis, "CONFIG_PATH", str(ini_tmp))
+    app, c = _admin_web()
+    r = c.put(
+        "/api/v1/configuracao/jornada",
+        json={"entrada1": "08:00", "saida1": "12:00", "entrada2": "13:00", "saida2": "18:00"},
+    )
+    assert r.status_code == 200, r.get_data(as_text=True)[:300]
+
+
+def test_atalhos_acoes_windows(monkeypatch):
+    import rotas.config_rotas as modulo
+
+    app, c = _admin_web()
+
+    def _run(args):
+        return ({"ok": True, "returncode": 0, "stdout": "", "stderr": "", "paths": {}}, 200)
+
+    monkeypatch.setattr(modulo, "_run_windows_script", _run)
+
+    for action in ("install_startup", "remove_startup", "install_shortcuts"):
+        r = c.post("/api/config/shortcuts", json={"action": action})
+        assert r.status_code == 200
+        r = c.post("/api/v1/configuracao/atalhos", json={"action": action})
+        assert r.status_code == 200
+
+    r = c.post("/api/config/shortcuts", json={"action": "desinstalar_tudo"})
+    assert r.status_code == 400
+    r = c.post("/api/v1/configuracao/atalhos", json={"action": "desinstalar_tudo"})
+    assert r.status_code == 400
+
+
+def test_atalhos_falha_v1_500(monkeypatch):
+    import rotas.config_rotas as modulo
+
+    app, c = _admin_web()
+
+    def _run(args):
+        return ({"ok": False, "error": "falhou"}, 500)
+
+    monkeypatch.setattr(modulo, "_run_windows_script", _run)
+    r = c.post("/api/v1/configuracao/atalhos", json={"action": "install_startup"})
+    assert r.status_code == 500
+
+
+def test_feriados_post_analytics_falha_enfileira(monkeypatch):
+    import servicos.analytics_service as analytics_module
+    import servicos.jobs_service as jobs_module
+
+    app, c = _admin_web()
+
+    def _sincronizar(self, mes, ano):
+        raise RuntimeError("analytics fora do ar")
+
+    monkeypatch.setattr(analytics_module.AnalyticsService, "sincronizar_periodo", _sincronizar)
+
+    enqueued = []
+
+    def _enfileirar(**kw):
+        enqueued.append(kw)
+        return 999
+
+    monkeypatch.setattr(jobs_module.jobs_service, "enqueue_analytics_refresh", _enfileirar)
+    r = c.post("/api/feriados", json={"data": "2026-12-25", "descricao": "Natal"})
+    assert r.status_code == 200
+    assert enqueued
+
+
+def test_feriados_post_analytics_e_enqueue_falham(monkeypatch):
+    import servicos.analytics_service as analytics_module
+    import servicos.jobs_service as jobs_module
+
+    app, c = _admin_web()
+
+    def _sincronizar(self, mes, ano):
+        raise RuntimeError("analytics fora do ar")
+
+    monkeypatch.setattr(analytics_module.AnalyticsService, "sincronizar_periodo", _sincronizar)
+
+    def _enfileirar(**kw):
+        raise RuntimeError("fila fora do ar")
+
+    monkeypatch.setattr(jobs_module.jobs_service, "enqueue_analytics_refresh", _enfileirar)
+    r = c.post("/api/feriados", json={"data": "2026-12-26", "descricao": "Teste"})
+    assert r.status_code == 200
+
+
+def test_v1_feriados_post_201_e_delete(monkeypatch):
+    import servicos.analytics_service as analytics_module
+
+    app, c = _admin_web()
+
+    monkeypatch.setattr(
+        analytics_module.AnalyticsService,
+        "sincronizar_periodo",
+        lambda self, mes, ano: None,
+    )
+    r = c.post(
+        "/api/v1/configuracao/feriados",
+        json={"data": "2026-11-15", "descricao": "Feriado Teste"},
+    )
+    assert r.status_code == 201
+    assert r.headers.get("Location", "").endswith("/api/v1/configuracao/feriados/2026-11-15")
+
+    r = c.delete("/api/v1/configuracao/feriados/2026-11-15")
+    assert r.status_code == 200
+
+
+def test_v1_feriados_post_sem_campos_400():
+    app, c = _admin_web()
+    r = c.post("/api/v1/configuracao/feriados", json={"descricao": "Só descrição"})
+    assert r.status_code == 400
+
+
+def test_v1_feriados_permissao_negada_403():
+    _, c = _padrao_web()
+    assert c.get("/api/v1/configuracao/feriados/2026").status_code == 403
+    assert c.delete("/api/v1/configuracao/feriados/2026-11-15").status_code == 403
+
+
+def test_jobs_requeue_ok_e_invalido(monkeypatch):
+    import rotas.config_rotas as modulo
+
+    app, c = _admin_web()
+    monkeypatch.setattr(modulo.jobs_service, "requeue_failed", lambda jid, actor=None: 77)
+    r = c.post("/api/jobs", json={"action": "requeue", "job_id": 1})
+    assert r.status_code == 200
+    assert r.get_json()["job_id"] == 77
+    r = c.post("/api/v1/configuracao/jobs", json={"action": "requeue", "job_id": 1})
+    assert r.status_code == 202
+
+    def _falha(jid, actor=None):
+        raise ValueError("job inexistente")
+
+    monkeypatch.setattr(modulo.jobs_service, "requeue_failed", _falha)
+    r = c.post("/api/jobs", json={"action": "requeue", "job_id": 999})
+    assert r.status_code == 400
+    r = c.post("/api/v1/configuracao/jobs", json={"action": "requeue", "job_id": 999})
+    assert r.status_code == 400
+
+
+def test_jobs_backup_generate_sucesso_e_duplicado(monkeypatch):
+    import rotas.config_rotas as modulo
+
+    app, c = _admin_web()
+
+    class _Jobs:
+        def enqueue_backup_job_with_status(self, **kw):
+            return (5, True, "queued")
+
+    monkeypatch.setattr(modulo.jobs_service, "enqueue_backup_job_with_status", _Jobs().enqueue_backup_job_with_status)
+    r = c.post("/api/jobs", json={"job_type": "backup.generate"})
+    assert r.status_code == 200
+    r = c.post("/api/v1/configuracao/jobs", json={"job_type": "backup.generate"})
+    assert r.status_code == 202
+
+    class _JobsDup:
+        def enqueue_backup_job_with_status(self, **kw):
+            return (5, False, "queued")
+
+    monkeypatch.setattr(modulo.jobs_service, "enqueue_backup_job_with_status", _JobsDup().enqueue_backup_job_with_status)
+    r = c.post("/api/jobs", json={"job_type": "backup.generate"})
+    assert "pendente" in r.get_json()["message"]
+
+
+def test_jobs_analytics_invalidate_cache_202(monkeypatch):
+    import rotas.config_rotas as modulo
+
+    app, c = _admin_web()
+    monkeypatch.setattr(
+        modulo.jobs_service,
+        "enqueue_analytics_refresh",
+        lambda **kw: 88,
+    )
+    r = c.post("/api/jobs", json={"job_type": "analytics.invalidate_cache"})
+    assert r.status_code == 200
+    r = c.post("/api/v1/configuracao/jobs", json={"job_type": "analytics.invalidate_cache"})
+    assert r.status_code == 202
+
+
+def test_jobs_tipo_invalido_400():
+    app, c = _admin_web()
+    r = c.post("/api/jobs", json={"job_type": "tipo.inexistente"})
+    assert r.status_code == 400
+    r = c.post("/api/v1/configuracao/jobs", json={"job_type": "tipo.inexistente"})
+    assert r.status_code == 400
+
+
+def test_jobs_e_backup_events_padrao_403():
+    _, c = _padrao_web()
+    assert c.get("/api/jobs").status_code == 403
+    assert c.post("/api/jobs", json={}).status_code == 403
+    assert c.get("/api/backup_events").status_code == 403
+    assert c.get("/api/backup_download/foo.db").status_code == 403
+
+
+def test_feriados_post_e_v1_post_padrao_403():
+    _, c = _padrao_web()
+    assert c.post("/api/feriados", json={"data": "2026-12-25", "descricao": "Natal"}).status_code == 403
+    assert c.post(
+        "/api/v1/configuracao/feriados",
+        json={"data": "2026-12-25", "descricao": "Natal"},
+    ).status_code == 403
+
+
+def test_backup_list_e_config_padrao_403():
+    _, c = _padrao_web()
+    assert c.get("/api/backups_list").status_code == 403
+    assert c.get("/api/config").status_code == 403
+    assert c.get("/api/config_backup").status_code == 403
+    assert c.post("/api/backup_restore", json={"filename": "x.db"}).status_code == 403
+    assert c.post("/api/v1/configuracao/backups/x.db/restore", json={}).status_code == 403
+
+
+def test_jornada_post_nao_v1_200(monkeypatch, tmp_path):
+    import servicos.ponto_import_service as pis
+
+    ini_tmp = tmp_path / "config.ini"
+    ini_tmp.write_text("[jornada]\n", encoding="utf-8")
+    monkeypatch.setattr(pis, "CONFIG_PATH", str(ini_tmp))
+    app, c = _admin_web()
+    r = c.post(
+        "/api/config/jornada",
+        json={"entrada1": "08:00", "saida1": "12:00", "entrada2": "13:00", "saida2": "18:00"},
+    )
+    assert r.status_code == 200
+    assert "jornada" in r.get_json()
+
+
+def test_backup_policy_sem_secao_server(monkeypatch, tmp_path):
+    app, c = _admin_web()
+    ini_tmp = tmp_path / "config.ini"
+    ini_tmp.write_text("[jornada]\n", encoding="utf-8")
+    real_open = open
+
+    def fake_open(file, mode="r", *args, **kwargs):
+        if str(file).endswith("config.ini") and "w" in mode:
+            return real_open(ini_tmp, mode, *args, **kwargs)
+        if str(file).endswith("config.ini"):
+            return real_open(ini_tmp, mode, *args, **kwargs)
+        return real_open(file, mode, *args, **kwargs)
+
+    monkeypatch.setattr("builtins.open", fake_open)
+    r = c.post("/api/config_backup", json={"backup_hora": 7})
+    assert r.status_code == 200
+    assert "backup_hora = 7" in ini_tmp.read_text(encoding="utf-8")
+
+
+def test_restore_path_extensao_nao_db_invalido(monkeypatch, tmp_path):
+    import rotas.config_rotas as modulo
+
+    app, c = _admin_web()
+    monkeypatch.setattr(
+        modulo,
+        "list_backups",
+        lambda: [{"filename": "backup.txt", "size": 1, "mtime": 0, "filepath": str(tmp_path / "backup.txt")}],
+    )
+    monkeypatch.setattr(modulo, "get_current_backup_dir", lambda: str(tmp_path))
+    r = c.post("/api/backup_restore", json={"filename": "backup.txt"})
+    assert r.status_code == 400
