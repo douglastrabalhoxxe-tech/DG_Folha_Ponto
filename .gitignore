@@ -26,6 +26,9 @@ config.ini
 config.local.ini
 config.*.ini
 !config.example.ini
+.env
+.env.*
+!.env.example
 
 # ---- Bancos, backups, WAL (dados pessoais!) ----
 dados/
