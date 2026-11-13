@@ -26,7 +26,11 @@ original, substituídos por um marcador público não utilizado no acesso.
 
 Histórico de validação de testes (2026-11-12):
 
-- **v18 (atual) aprovada**: **1.574 passed**, 0 failures/errors/skipped,
+- **v20 aprovada (canônica)**: **1.596 passed**, 0 failures/errors/skipped,
+  **88,81% linhas** (24.440/26.906) e **81,84% branches** (6.390/7.808).
+  Fontes inalteradas (`source-verification.json`: unchanged=true); 555 exclusões
+  preservadas. Canônica **v20** publicada em `docs/coverage.json`.
+- **v18 aprovada**: **1.574 passed**, 0 failures/errors/skipped,
   4156,4s. Fontes inalteradas (verificação de hash). Cobertura:
   **90,6526%** linhas (24.391/26.906) e **81,5446%** branches (6.367/7.808).
   Métrica combinada 88,6040%; 555 exclusões preservadas. Comparada à v17:
@@ -349,6 +353,7 @@ movida para representar outro codigo; correcoes posteriores usam nova versao.
 ## Documentação
 
 - [Operação e arquitetura](docs/DOCUMENTACAO_GERAL.md)
+- [Migração Windows → Linux (systemd + venv)](docs/MIGRACAO_LINUX.md)
 - [Implantação futura em Linux/Oracle](docs/DEPLOY_ORACLE.md)
 - [Estrutura técnica detalhada](docs/ESTRUTURA_SISTEMA.md)
 - [Manual completo do usuário](docs/MANUAL_USUARIO_FOLHA_PONTO.html)
