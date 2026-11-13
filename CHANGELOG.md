@@ -13,6 +13,18 @@
   as linhas comprovadamente inalcançáveis (sem exclusões novas);
 - canônica continua **v20** até uma execução global v21.
 
+## 2026-11-13 — Cobertura lote 5: analytics_rotas, fechamento_guiado, monitoring, app
+
+- `rotas/analytics_rotas.py`: filtros (gestor, turno), upload >12 MB, caminho
+  fora da raiz documental, revenue clients/contracts CRUD (404/409/400),
+  `analytics_required` 403 sem permissão, comparar períodos;
+- `servicos/fechamento_guiado_service.py`: ciclo completo de finalizar/reabrir,
+  bloqueios por contestação, cockpit com ponto incompleto;
+- `servicos/monitoring_service.py`: snapshots operacionais degradados, alertas
+  (`redis_fallback`, `database_migrations_pending`), cache healthcheck;
+- `app.py`: helpers de segredo/`is_documentation_path`/hosts e git;
+- canônica continua **v20** até a global v21.
+
 ## 2026-11-13 — Cobertura lote 3: migrations, database, vales_model, kpi, jobs, monitoring
 
 - nova leva de testes de cobertura (**112 casos**) para `nucleo/migrations.py`
