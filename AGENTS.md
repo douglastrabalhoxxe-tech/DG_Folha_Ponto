@@ -1,5 +1,15 @@
 # Plano de melhorias — DG Folha Ponto
 
+## v20 aprovada — canônica v20 publicada (2026-11-12)
+
+- **v20 aprovada**: 1.596 passed / 0 failed/errors/skipped; **88,81% linhas**,
+  **81,84% branches**; fontes inalteradas (`source-verification.json`: unchanged=true).
+- **v19** (verde com ressalva): 1.596 passed, editado na medição; não vira canônica.
+- Canônica publicada: **v20** — `docs/coverage.json` regenerado do datafile v20
+  e confere integralmente. Canônica segue **v20** até v21.
+
+Próximo: PR de `feature/cobertura-100` em GitHub (governance setup) o mais rápido.
+
 ## LOTES CONCLUÍDOS ANTES DA GLOBAL v18 (2026-11-12)
 
 Todos os oito módulos do pedido foram trabalhados por coordenador sequencial,

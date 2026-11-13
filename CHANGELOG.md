@@ -1,5 +1,47 @@
 # Histórico de versões
 
+## 2026-11-12 — v20 aprovada (canônica); limpeza e instalação
+
+- **v20 aprovada**: 1.596 passed, 0 failed/errors/skipped; 88,81% linhas (24.440/26.906) e 81,84% branches (6.390/7.808); fontes inalteradas (source-verification.json: unchanged=true); `docs/coverage.json` regenerado do datafile v20 e confere integralmente com `coverage_full_2026-11-12_v20.json`.
+
+## 2026-11-12 — Limpeza de repositório e instalação
+
+- `#cleanup-coverage-history`: 9 `docs/coverage_full_*.json` históricos removidos (~17,8 MB); canônica continua em `docs/coverage.json`;
+- `#cleanup-duplicate-logos`: 22 PNGs idênticos/órfãos removidos de `static/logo/` (18 logo.png duplicados e 5 cópias do DG.png, mais 2 antigos TEC_CORTE); apenas `1793735248_DG.png` (referenciado pela base) permanece;
+- `#chore-scripts-parameterization`: `Configurar_Servidor_Alemaq_FolhaPonto.ps1` renomeado → `Configurar_Servidor_FolhaPonto.ps1`; GUID de tunnel removido; parâmetros `-TunnelId`, `-TunnelName`, `-Hostname`, etc.
+- `#developer-setup`: novo instalador Linux para desenvolvedor (`setup_developer.sh`); `.env.example` explícito; README documenta o fluxo.
+
+## 2026-11-12 — Cobertura pós-v18
+
+- novos testes de cobertura para ramos de erro em `rotas/relatorios_rotas.py` (`tests/test_relatorios_erros_cobertura.py`);
+- v19 verde: 1.596 passed, 0 falhas. Ressalva: um arquivo de teste editado na medição; canônica segue v18 até conferência da v20;
+- v20 (com a branch congelada) em andamento;
+- artefatos: `docs/coverage_full_2026-11-12_v19.json` e `docs/pytest_full_2026-11-12_v19.xml`.
+- v18 aprovada: 1574 passed, 90,65% linhas e 81,54% branches.
+
+## 2026-11-12 — Governança do GitHub
+
+- `#cleanup-coverage-history`: removidos 9 arquivos `docs/coverage_full_*.json`
+  históricos (~17,8 MB); canônica continua em `docs/coverage.json`;
+- `#cleanup-duplicate-logos`: removidos 22 arquivos PNG idênticos/órfãos de
+  `static/logo/` (18 logo.png duplicados e 5 cópias do DG.png, mais 2 antigos
+  TEC_CORTE); apenas `1793735248_DG.png` (referenciado pela base) permanece;
+- `#chore-scripts-parameterization`: renomeado `Configurar_Servidor_Alemaq_FolhaPonto.ps1`
+  → `Configurar_Servidor_FolhaPonto.ps1`; GUID de tunnel removido; parâmetros
+  `-TunnelId`, `-TunnelName`, `-Hostname`, etc.
+- `#developer-setup`: novo instalador Linux para desenvolvedor
+  (`setup_developer.sh`); `.env.example` explícito; README documenta o fluxo;
+
+## 2026-11-12 — Cobertura pós-v18
+
+- novos testes de cobertura para ramos de erro em `rotas/relatorios_rotas.py`
+  (`tests/test_relatorios_erros_cobertura.py`);
+- v19 verde: 1.596 passed / 0 failed/errors/skipped. Ressalva: um arquivo de
+  teste foi editado durante a medição; canônica segue v18 até conferência da v20;
+- v20 (com a branch congelada) em andamento;
+- artefatos: `docs/coverage_full_2026-11-12_v19.json` e `docs/pytest_full_2026-11-12_v19.xml`.
+- v18 aprovada anteriormente: 1574 passed, 90,65% linhas e 81,54% branches.
+
 ## 2026-11-12 — Governança do GitHub
 
 - novo `docs/GOVERNANCA_GITHUB.md`: fluxo obrigatório de branch → PR → merge →
