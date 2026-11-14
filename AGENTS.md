@@ -126,6 +126,15 @@ Testes novos: `test_analytics_pequenos_lote6.py` (7), `test_analytics_pequenos_p
 `test_analytics_service_lote6.py` (3), `test_analytics_dense_lote6.py` (15),
 `test_analytics_restante_lote6.py` (11). Canônica segue **v21** até a global v22.
 
+## LOTE 7 PÓS-v21 — app/boot/jobs (2026-11-14)
+
+Branch `feature/cobertura-lote7` (PR #15), coordenador sequencial; dados sintéticos;
+nenáhuma regra de negócio alterada. **app.py: 43/67 v21 coberta; 24 inalcançáveis
+documentadas. jobs_service.py: 28/39 coberta; 11 inalcançáveis documentadas.**
+Testes novos: `tests/test_app_lote7.py` (17), `tests/test_jobs_service_lote7.py` (10).
+Recorte combinado app+jobs: **92 passed / 0 failed/errors**. Canônica segue **v21**
+até a global v22.
+
 ## LOTES CONCLUÍDOS ANTES DA GLOBAL v18 (2026-11-12)
 
 Todos os oito módulos do pedido foram trabalhados por coordenador sequencial,
