@@ -109,6 +109,23 @@ Com os lotes 1–5, **~1.068 linhas** de lacunas v20 fechadas (~94,8% estimado;
 canônica segue **v20** até a global v21).
 
 
+## LOTE 6 PÓS-v21 — analytics (2026-11-14)
+
+Branch `feature/cobertura-lote6` (PR #14), coordenador sequencial; dados sintéticos.
+**Todos os 12 módulos do lote em 100% de linhas cobertas no recorte** (exceto as
+inalcançáveis documentadas em `docs/EVIDENCIAS_LOTE6_2026-11-14.md`). **1 correção
+mínima de aplicação**: seção Justificativas de `_linhas_pacote_mensal_auditoria`
+usava chaves divergentes (`funcionario`/`motivo` vs `funcionario_nome`/`descricao`)
+— KeyError no export do pacote de auditoria; fallback seguro aplicado com
+backup `.opencode/safety/pacote-auditoria-20261114/`. Nenhum diagnóstico novo de
+Ruff; nenhuma regra de negócio alterada.
+
+Recorte combinado 27 arquivos analíticos: **192 passed / 0 failed/errors/skipped**.
+Testes novos: `test_analytics_pequenos_lote6.py` (7), `test_analytics_pequenos_pg2_lote6.py` (11),
+`test_analytics_small_modules_lote6.py` (15), `test_analytics_model_lote6.py` (13),
+`test_analytics_service_lote6.py` (3), `test_analytics_dense_lote6.py` (15),
+`test_analytics_restante_lote6.py` (11). Canônica segue **v21** até a global v22.
+
 ## LOTES CONCLUÍDOS ANTES DA GLOBAL v18 (2026-11-12)
 
 Todos os oito módulos do pedido foram trabalhados por coordenador sequencial,
