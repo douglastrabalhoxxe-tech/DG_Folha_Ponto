@@ -1,6 +1,16 @@
 # Plano de melhorias — DG Folha Ponto
 
-## v20 aprovada — canônica v20 publicada (2026-11-12)
+## v21 APROVADA — canônica v21 publicada (2026-11-13)
+
+- **v21 aprovada: 2256 passed / 0 failed/errors/skipped; 93,23% linhas
+  (25.470/26.906), faltam 1.436; 88,29% branches (6.894/7.808); fontes
+  inalteradas (`source-verification.json`: unchanged=true).**
+- **v20** (anterior): 1.596 passed; 88,81% linhas (24.440/26.906).
+- Canônica publicada: **v21** — `docs/coverage.json` regenerado do datafile v21
+  e confere integralmente. Canônica segue **v21** até v22.
+
+Próximo: executar lotes 6–13 pela ordem estabelecida; a canônica só subirá
+quando tudo estiver verde (ver `docs/PLANO_COBERTURA_100.md`).
 
 - **v20 aprovada**: 1.596 passed / 0 failed/errors/skipped; **88,81% linhas**,
   **81,84% branches**; fontes inalteradas (`source-verification.json`: unchanged=true).
