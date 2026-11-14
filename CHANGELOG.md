@@ -1,5 +1,16 @@
 # Histórico de versões
 
+## 2026-11-14 — Cobertura lote 7: app/boot/jobs
+
+- nova leva de testes para `app.py` e `servicos/jobs_service.py` (**27 casos**
+  em `tests/test_app_lote7.py` e `tests/test_jobs_service_lote7.py`);
+- **app.py 43/67 faltantes v21 fechadas; 24 comprovadamente inalcançáveis**
+  (boot bloqueante, laços de manutenção infinitos, log de migração legada de tablet);
+- **jobs_service.py 28/39 fechadas; 11 comprovadamente inalcançáveis**
+  (race de claim, heartbeat de 15s, laço de worker com backoff exponencial);
+- recorte combinado de 8 arquivos app+jobs: **92 passed / 0 failed**;
+- canônica segue **v21** até a global v22.
+
 ## 2026-11-14 — Cobertura lote 6: analytics (finish parcial até 100%)
 
 - nova leva de testes de cobertura para os 12 módulos analíticos do lote 6
