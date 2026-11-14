@@ -5556,9 +5556,9 @@ _build_fato_filter_sql(
         for item in dados["justificativas"]:
             add(
                 "Justificativas",
-                item["funcionario"],
-                item["status"],
-                f"{item['data']} | {item['motivo']}",
+                item.get("funcionario") or item.get("funcionario_nome") or "",
+                item.get("status", ""),
+                f"{item.get('data') or ''} | {item.get('motivo') or item.get('descricao', '')}",
             )
         return linhas
 

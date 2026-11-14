@@ -1,73 +1,53 @@
-# Plano de lotes para 100% — DG Folha Ponto (2026-11-12)
+# Plano de cobertura 100% — lotes 6 a 13 (pós-v20)
 
-> **Objetivo:** fechar os 2.515 linhas / 1.441 branches faltantes por lotes,
-> um módulo (ou grupo) por vez, com testes sintéticos, rodando recorte antes
-> do global final (v20, v21…). Nada é editado em `.venv`.
+Fonte: `docs/coverage_full_2026-11-12_v20.json` (falhas por arquivo) e recortes
+pós-merges dos lotes 1–5 (linhas fechadas comprovadamente):
+`rotas/relatorios_rotas.py` 67→0, `rotas/config_rotas.py` 88→2,
+`rotas/funcionarios_rotas.py` 85→16, `rotas/vales_rotas.py` 74→3,
+`rotas/dashboard_rotas.py` 67→57, `rotas/analytics_rotas.py` 65→48,
+`rotas/api_v1_cadastros_rotas.py` 73→6,
+`servicos/backup_service.py` 68→0, `servicos/contingencia_service.py` 71→0,
+`servicos/fechamento_guiado_service.py` 70→0,
+`servicos/monitoring_service.py` 43→0,
+`servicos/kpi_service.py` 40→0, `servicos/jobs_service.py` 41→30,
+`servicos/cache_service.py` 56→0,
+`nucleo/signature_photo_crypto.py` 75→8,
+`nucleo/anexos_seguranca.py` 24→0,
+`nucleo/field_crypto.py` 19→0, `nucleo/security_integrity.py` 18→0,
+`nucleo/migrations.py` 29→0, `nucleo/database.py` 43→5,
+`modelos/usuarios_model.py` 31→0, `modelos/auditoria_model.py` 27→0,
+`modelos/sessoes_model.py` 23→0, `modelos/vales_model.py` 21→0.
 
-## Regras por lote
-1. Leitura do total do módulo e das lacunas exatas (`missing_lines` + `missing_branches` do JSON v18).
-2. Testes novos em `tests/test_..._cobertura.py` (ou recorte combinado).
-3. Dados **sintéticos** (`tmp_path`, DB única por teste).
-4. Monkeypatch somente de funções importadas no namespace do módulo; **nunca**
-   de closures/factory functions.
-5. Rodar
-   `ruff check` + `compileall` + recorte com `--cov-branch`.
-6. Evidências em `docs/EVIDENCIAS_<MODULO>_<DATA>/`.
-7. CHANGELOG por lote de código; commit claro com mensagem significativa.
-8. Push só depois de PR revisado; nada direto na `main` (ver `docs/GOVERNANCA_GITHUB.md`).
+Restante estimado (v20 + recortes): **~1.400 linhas** em ~73 arquivos.
 
-## Lote 1 — rotas grandes (>80% lin): 285 linhas faltando
-| Arquivo | Lacunas | Ação |
-|---|---|---|
-| `rotas/relatorios_rotas.py` | 97 linhas / ? | Error paths: assinar_espelho 503/400, foto assinatura, aceites 400/403/200, contestacoes ValueError, desafio/autenticação aparelho, envio auditoria |
-| `rotas/config_rotas.py` | 88 linhas / ? | Helpers de tray/startup condicionais, validações de JSON/curvas / Entrada em prod / Sync plugins |
-| `rotas/funcionarios_rotas.py` | 85 linhas / ? | Erros HTTP de atualização, notas/avisos/documentos error paths, permission 403 admin-only |
-| `rotas/vales_rotas.py` | 74 linhas / ? | 404/400/409 error branches, pagina de vales, aprovação permission-boundary |
+## Estratégia
 
-## Lote 2 — serviços grandes de negócio: 372 linhas faltando
-| Arquivo | Lacunas | Ação |
-|---|---|---|
-| `servicos/analytics_service.py` | 78 linhas / ? | Monte rápido de consolidação, índices e valores |
-| `servicos/backup_service.py` | 76 linhas / ? | Erros de chave/cripto/disco, validação de mtime, encrypt de backup real |
-| `servicos/fechamento_guiado_service.py` | 70 linhas / ? | Acesso negado por escopo, janelas de fechamento, alteração de estado |
-| `servicos/contingencia_service.py` | 71 linhas / ? | Fallback de modo de contingencia, limites, reversão |
-| `servicos/central_trabalho_service.py` | 64 linhas / ? | Erros de carregamento, permissões, interface por role |
-| `servicos/funcionario_timeline_service.py` | 62 linhas / ? | Timeline com dados ricos, eventos desconhecidos |
-| `servicos/tablet_piloto_service.py` | 62 linhas / ? | Erros de validação vs duplicatas vs dispositivo ausente |
-| `servicos/cache_service.py` | 56 linhas / ? | Invalidação, TTL, fallback, cache eviction |
-| `servicos/monitoring_service.py` | 46 linhas / ? | Snapshot/readiness, logs relevantes, serviço parado |
-| `servicos/analytics_forecast_freshness.py` | 45 linhas / ? | Dados stale/ausentes, migração de formato |
-| `servicos/banco_horas_service.py` | 45 linhas / ? | Cenário de expiração/vencido, ajuste negativos |
-| `servicos/branding_service.py` | 44 linhas / ? | Falha de disco/permissão, extensão inválida, PNG inválido |
-| `servicos/jobs_service.py` | 42 linhas / ? | Requeue, falha de execução, purge por idade |
-| `servicos/kpi_service.py` | 40 linhas / ? | KPI inválido, divisão por zero, dados ausentes |
+- cada lote vira um PR aberto no GitHub, em sequência especialista
+  (coordenador sequencial, sem agentes, dados sintéticos);
+- nenhuma regra de negócio ou aplicação é alterada;
+- canônica continua **v20** até a **global v21** medir o estado final;
+- ramos comprovadamente inalcançáveis documentados (sem exclusões/pragmas).
 
-## Lote 3 — modelos + núcleo: ~300 linhas faltando
-| Arquivo | Lacunas | Ação |
-|---|---|---|
-| `modelos/analytics_model.py` | 65 linhas | Erros de leitura, dados corrompidos |
-| `modelos/usuarios_model.py` | 31 linhas | Erros de integridade, permissões obsoletas |
-| `nucleo/migrations.py` | 29 linhas | Falha de bookkeeping, idempotência, leitura de fallback |
-| `nucleo/signature_photo_crypto.py` | 75 linhas | AES-GCM real, erro de decifragem, chave ausente/corrompida |
-| `nucleo/database.py` | 43 linhas | Validação de caminho, fallback |
-| `modelos/auditoria_model.py` | 27 linhas | Integridade estrita, logs faltantes |
-| `nucleo/anexos_seguranca.py` | 24 linhas | Tipo/extensão inválida, limite, storage write error |
-| `modelos/sessoes_model.py` | 23 linhas | Revogação, expiração, sessões antigas |
-| `nucleo/structured_logger.py` | 22 linhas | Logger indisponível, log append error |
-| `modelos/vales_model.py` | 21 linhas | Erros de validação, cálculo/decisões |
-| `nucleo/field_crypto.py` | 19 linhas | Chaves inválidas, AES real, fallback |
-| `nucleo/ponto_integrity.py` | 19 linhas | Integridade quebrada, assinatura inválida |
-| `nucleo/security_integrity.py` | 18 linhas | Permissão incoerente, user auditoria |
-| `modelos/funcionarios_model.py` | 20 linhas | Validação/validade dos campos |
+## Distribuição por lote (contando lacunas v20 abertas)
 
-## Lote 4 — rotas restantes + serviços pequenos: ~600 linhas faltando
-O restante (`<20` linhas por arquivo): ~78 arquivos. Consolidar em 3 sublotes
-temáticos (APIs, helpers, error-handlers) conforme carga
+| Lote | Arquivos | Meta (~linhas) | Tema |
+|---|---|---|---|
+| **6** | analytics_service, analytics_model, analytics_anomalias, analytics_cockpit, analytics_comercial, analytics_workflow_service, analytics_anomalias_service, analytics_risco_trabalhista, analytics_projecao_pagamento, analytics_regras_service, analytics_dashboard_financeiro, analytics_common | ~240 | Analytics |
+| **7** | app.py (67) + servicos/jobs_service.py (30) | ~97 | Boot/jobs |
+| **8** | tablet_piloto_service, tablet_piloto_db, tenant_provisioning_rotas, tenant_provisioning_service, tablet_rotas (3) | ~172 | Tablets & provisionamento |
+| **9** | central_trabalho_service, funcionario_timeline_service, ponto_import_service, ponto_origem_service, banco_horas_service, ponto_integrity, facial_cleanup_service, backup_model (4) | ~258 | Ponto/central |
+| **10** | portal_ponto_rotas, trabalho_rotas, api_v1_relatorios_rotas, ponto_rotas (4), auth_rotas (3), auditoria_rotas, logs_rotas | ~118 | Rotas admin/portal |
+| **11** | funcionarios_model, financeiro_model, contestacao_model, portal_onboarding_model, avisos_rh_model, ciencia_vales_model, ponto_model, backup_model | ~76 | Modelos |
+| **12** | limite_pareamento, security_monitor, security_headers, access_scope, swagger_specs, maintenance, structured_logger, analytics_forecast_freshness, branding_service, branding_rotas | ~182 | Infra/segurança |
+| **13** | clima_mes_service, telemetry_service, system_events_service, suporte_service (4), analytics_projecao_pagamento (6), analytics_regras_service (5), api_v1_ui_rotas, api_response, api_contract, path_utils, openapi_inventory, openapi_schemas, application_handlers, time_utils, domain_outbox, analytics_engine / demais pequenos | ~80 | Cauda residual |
 
-## Lote 5 — global verificatória (v20+)
-Depois dos lotes: global integral, verificação, publicação canônica e documentação.
+## Regras de execução por lote
 
-## Notas
-- Tudo **sem dados reais**; credenciais/chaves sintéticas; runtime/ e dados/ excluídos via `.gitignore`.
-- PR obrigatório por lote (ou grupo temático coeso).
-- `docs/CHANGELOG.md` atualizado por lote.
+1. branch `feature/cobertura-loteN` a partir de `main`;
+2. teste novo por linha/ramo alvo, com dados sintéticos e sessão real;
+3. nenhum arquivo de aplicação alterado;
+4. recorte por módulo + combinado do lote imediatamente verde;
+5. PR aberto para revisão; nada é mesclado sem aprovação/usuário;
+6. `AGENTS.md`/`CHANGELOG.md` atualizados no próprio PR;
+7. linhas com cobertura impossível comprovada documentadas; sem exclusões novas;
+8. canônica só sobe para a v21 após global 100% verde com fontes congeladas.
