@@ -65,6 +65,18 @@
 - lacunas v20 fechadas nesses módulos sem alteração em aplicação;
 - canônica continua **v20** até a global v21.
 
+## 2026-11-13 — v21 aprovada (canônica); medição de 100% pós-lotes 6–13 pendente
+
+- **v21 aprovada**: 2.256 passed, 0 failed/errors/skipped; **93,23% linhas**
+  (25.470/26.906), faltam 1.436; **88,29% branches** (6.894/7.808); fontes
+  inalteradas (`source-verification.json`: unchanged=true).
+- 2.256 testes refletindo os 5 lotes pós-v20 já mesclados (relaparo de
+  relatorios/config/funcionarios/vales, api_v1_cadastros/backup/contingencia,
+  crypto/cache/usuarios/auditoria/sessoes, migrations/database/vales_model/kpi/
+  jobs/monitoring, dashboard/analytics_rotas/fechamento_guiado/monitoring).
+- Canônica publicada: **v21** — `docs/coverage.json` confere integralmente.
+  Canônica segue **v21** até v22.
+
 ## 2026-11-12 — v20 aprovada (canônica); limpeza e instalação
 
 - **v20 aprovada**: 1.596 passed, 0 failed/errors/skipped; 88,81% linhas (24.440/26.906) e 81,84% branches (6.390/7.808); fontes inalteradas (source-verification.json: unchanged=true); `docs/coverage.json` regenerado do datafile v20 e confere integralmente com `coverage_full_2026-11-12_v20.json`.
