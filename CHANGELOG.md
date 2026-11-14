@@ -1,5 +1,23 @@
 # Histórico de versões
 
+## 2026-11-14 — Cobertura lote 6: analytics (finish parcial até 100%)
+
+- nova leva de testes de cobertura para os 12 módulos analíticos do lote 6
+  (**70+ casos novos** em 7 arquivos `*_lote6.py` + lote2 históricos);
+- **211/241 lacunas v21 fechadas no recorte** — todas as linhas alcançáveis
+  cobertas em `modelos/analytics_model.py`, `servicos/analytics_anomalias.py`,
+  `analytics_cockpit.py`, `analytics_comercial.py`, `analytics_workflow_service.py`,
+  `analytics_anomalias_service.py`, `analytics_projecao_pagamento.py`,
+  `analytics_regras_service.py`, `analytics_dashboard_financeiro.py`,
+  `analytics_common.py`; `analytics_service.py` 75/78; `analytics_risco_trabalhista.py`
+  10/11; 5 linhas inalcançáveis documentadas sem exclusão nova;
+- **1 correção mínima de aplicação**: seção Justificativas do export de auditoria
+  aceitava chaves divergentes (`funcionario`/`motivo` vs
+  `funcionario_nome`/`descricao`) causando KeyError com justificativa no período;
+  fallback seguro aplicado. Backup em `.opencode/safety/pacote-auditoria-20261114/`
+- recorte combinado 27 arquivos analíticos: **192 passed / 0 failed**;
+- canônica segue **v21** até a global v22.
+
 ## 2026-11-13 — Cobertura lote 1: relatorios, config, funcionarios, vales
 
 - nova leva de testes de cobertura (**151 casos**) para `rotas/relatorios_rotas.py`
@@ -64,6 +82,18 @@
   `modelos/sessoes_model.py` (sessões, refresh, cleanup);
 - lacunas v20 fechadas nesses módulos sem alteração em aplicação;
 - canônica continua **v20** até a global v21.
+
+## 2026-11-13 — v21 aprovada (canônica); medição de 100% pós-lotes 6–13 pendente
+
+- **v21 aprovada**: 2.256 passed, 0 failed/errors/skipped; **93,23% linhas**
+  (25.470/26.906), faltam 1.436; **88,29% branches** (6.894/7.808); fontes
+  inalteradas (`source-verification.json`: unchanged=true).
+- 2.256 testes refletindo os 5 lotes pós-v20 já mesclados (relaparo de
+  relatorios/config/funcionarios/vales, api_v1_cadastros/backup/contingencia,
+  crypto/cache/usuarios/auditoria/sessoes, migrations/database/vales_model/kpi/
+  jobs/monitoring, dashboard/analytics_rotas/fechamento_guiado/monitoring).
+- Canônica publicada: **v21** — `docs/coverage.json` confere integralmente.
+  Canônica segue **v21** até v22.
 
 ## 2026-11-12 — v20 aprovada (canônica); limpeza e instalação
 
