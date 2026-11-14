@@ -135,6 +135,16 @@ Testes novos: `tests/test_app_lote7.py` (17), `tests/test_jobs_service_lote7.py`
 Recorte combinado app+jobs: **92 passed / 0 failed/errors**. Canônica segue **v21**
 até a global v22.
 
+## LOTE 8 PÓS-v21 — tablet/tenant/provisioning (2026-11-14)
+
+Branch `feature/cobertura-lote8` (PR #16), coordenador sequencial; dados sintéticos;
+nenáhuma regra de negócio alterada. **17/35 → 34/35 em tablet_piloto_db; 39/39 em
+tenant_provisioning_rotas e tenant_provisioning_service (100%); 2/3 em tablet_rotas;
+62→21 em tablet_piloto_service.** Testes novos: `test_tablet_service_lote8.py` (29),
+`test_tenant_provisioning_lote8.py` (18), `test_tablet_legacy_migration_lote8.py` (12),
+`test_tablet_rotas_lote8.py` (2). Recorte combinado 482/482. Canônica segue **v21**
+até a global v22.
+
 ## LOTES CONCLUÍDOS ANTES DA GLOBAL v18 (2026-11-12)
 
 Todos os oito módulos do pedido foram trabalhados por coordenador sequencial,
