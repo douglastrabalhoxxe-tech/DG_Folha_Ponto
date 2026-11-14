@@ -1,5 +1,45 @@
 # Histórico de versões
 
+## 2026-11-14 — Cobertura lote 8: tablet/tenant/provisioning
+
+- nova leva de testes para tablet/tenant: `test_tablet_service_lote8.py` (29),
+  `test_tenant_provisioning_lote8.py` (18), `test_tablet_legacy_migration_lote8.py` (12),
+  `test_tablet_rotas_lote8.py` (2);
+- **tenant_provisioning_rotas e tenant_provisioning_service: 100%** das linhas;
+- tablet_piloto_db: 34/35 linhas cobertas (1 inalcançável — branch com `with _INIT_LOCK`);
+- tablet_rotas: 2/3 linhas (1 inalcançável — break no laço SSE);
+- tablet_piloto_service: 62→21 faltantes (41 inalcançáveis documentadas);
+- recorte combinado 482/482 passed; canônica segue **v21** até a global v22.
+
+## 2026-11-14 — Cobertura lote 7: app/boot/jobs
+
+- nova leva de testes para `app.py` e `servicos/jobs_service.py` (**27 casos**
+  em `tests/test_app_lote7.py` e `tests/test_jobs_service_lote7.py`);
+- **app.py 43/67 faltantes v21 fechadas; 24 comprovadamente inalcançáveis**
+  (boot bloqueante, laços de manutenção infinitos, log de migração legada de tablet);
+- **jobs_service.py 28/39 fechadas; 11 comprovadamente inalcançáveis**
+  (race de claim, heartbeat de 15s, laço de worker com backoff exponencial);
+- recorte combinado de 8 arquivos app+jobs: **92 passed / 0 failed**;
+- canônica segue **v21** até a global v22.
+
+## 2026-11-14 — Cobertura lote 6: analytics (finish parcial até 100%)
+
+- nova leva de testes de cobertura para os 12 módulos analíticos do lote 6
+  (**70+ casos novos** em 7 arquivos `*_lote6.py` + lote2 históricos);
+- **211/241 lacunas v21 fechadas no recorte** — todas as linhas alcançáveis
+  cobertas em `modelos/analytics_model.py`, `servicos/analytics_anomalias.py`,
+  `analytics_cockpit.py`, `analytics_comercial.py`, `analytics_workflow_service.py`,
+  `analytics_anomalias_service.py`, `analytics_projecao_pagamento.py`,
+  `analytics_regras_service.py`, `analytics_dashboard_financeiro.py`,
+  `analytics_common.py`; `analytics_service.py` 75/78; `analytics_risco_trabalhista.py`
+  10/11; 5 linhas inalcançáveis documentadas sem exclusão nova;
+- **1 correção mínima de aplicação**: seção Justificativas do export de auditoria
+  aceitava chaves divergentes (`funcionario`/`motivo` vs
+  `funcionario_nome`/`descricao`) causando KeyError com justificativa no período;
+  fallback seguro aplicado. Backup em `.opencode/safety/pacote-auditoria-20261114/`
+- recorte combinado 27 arquivos analíticos: **192 passed / 0 failed**;
+- canônica segue **v21** até a global v22.
+
 ## 2026-11-13 — Cobertura lote 1: relatorios, config, funcionarios, vales
 
 - nova leva de testes de cobertura (**151 casos**) para `rotas/relatorios_rotas.py`
@@ -64,6 +104,18 @@
   `modelos/sessoes_model.py` (sessões, refresh, cleanup);
 - lacunas v20 fechadas nesses módulos sem alteração em aplicação;
 - canônica continua **v20** até a global v21.
+
+## 2026-11-13 — v21 aprovada (canônica); medição de 100% pós-lotes 6–13 pendente
+
+- **v21 aprovada**: 2.256 passed, 0 failed/errors/skipped; **93,23% linhas**
+  (25.470/26.906), faltam 1.436; **88,29% branches** (6.894/7.808); fontes
+  inalteradas (`source-verification.json`: unchanged=true).
+- 2.256 testes refletindo os 5 lotes pós-v20 já mesclados (relaparo de
+  relatorios/config/funcionarios/vales, api_v1_cadastros/backup/contingencia,
+  crypto/cache/usuarios/auditoria/sessoes, migrations/database/vales_model/kpi/
+  jobs/monitoring, dashboard/analytics_rotas/fechamento_guiado/monitoring).
+- Canônica publicada: **v21** — `docs/coverage.json` confere integralmente.
+  Canônica segue **v21** até v22.
 
 ## 2026-11-12 — v20 aprovada (canônica); limpeza e instalação
 
