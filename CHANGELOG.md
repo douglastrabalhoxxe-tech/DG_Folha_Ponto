@@ -1,5 +1,16 @@
 # Histórico de versões
 
+## 2026-11-14 — Cobertura lote 8: tablet/tenant/provisioning
+
+- nova leva de testes para tablet/tenant: `test_tablet_service_lote8.py` (29),
+  `test_tenant_provisioning_lote8.py` (18), `test_tablet_legacy_migration_lote8.py` (12),
+  `test_tablet_rotas_lote8.py` (2);
+- **tenant_provisioning_rotas e tenant_provisioning_service: 100%** das linhas;
+- tablet_piloto_db: 34/35 linhas cobertas (1 inalcançável — branch com `with _INIT_LOCK`);
+- tablet_rotas: 2/3 linhas (1 inalcançável — break no laço SSE);
+- tablet_piloto_service: 62→21 faltantes (41 inalcançáveis documentadas);
+- recorte combinado 482/482 passed; canônica segue **v21** até a global v22.
+
 ## 2026-11-14 — Cobertura lote 7: app/boot/jobs
 
 - nova leva de testes para `app.py` e `servicos/jobs_service.py` (**27 casos**
