@@ -1,4 +1,4 @@
-# Auditoria assistida — protocolo local sem Git
+# Auditoria assistida — protocolo local (Git/GitHub reautorizado 2026-11-16 para PRs e merges)
 
 ## Pré-condições
 
@@ -13,7 +13,11 @@
 - Configuração carrega no início: reinicie a sessão para adotar novos agentes.
 - Restrições de prioridade superior continuam valendo. Uma autorização escrita
   em arquivo não elimina uma proibição ativa de paralelismo na sessão.
-- Não usar Git, GitHub, snapshots Git, worktrees, deploy ou serviços operacionais.
+- Git/GitHub foram **reautorizados em 2026-11-16** por decisão escrita do
+  usuário, exclusivamente para PRs e merges (ver `docs/GITHUB_CONFIG_2026-11-16.md`
+  e a seção 2026-11-16 de `AGENTS.md`). Permanecem proibidos: deploy, serviços
+  operacionais, dados reais, fotos pessoais, credenciais, `git push --force`,
+  `git reset --hard` e push direto em `main` sem PR.
 
 ## Reservas e cópias de segurança
 

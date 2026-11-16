@@ -1,5 +1,27 @@
 # Plano de melhorias — DG Folha Ponto
 
+## 2026-11-16 — GitHub REAUTORIZADO para PRs e merges (decisão do usuário)
+
+- O usuário determinou em 2026-11-16 que o agente volte a usar Git/GitHub para
+  **PRs e merges**; a restrição anterior (“Git fora do escopo”) está encerrada.
+- `.opencode/opencode.json`: removidos os denies de bash `git *` e `gh *`;
+  mantidos `sudo`, `systemctl`, `docker`; adicionados denies para force-push
+  (`git push --force*`, `git push -f*`) e `git reset --hard*`. Backup em
+  `.opencode/safety/github-config-2026-11-16/`. Vale a partir do próximo
+  reinício de sessão.
+- `.opencode/WORKFLOW_AUDITORIA.md` atualizado na mesma data.
+- O servidor MCP `github` do OpenCode responde **404** para este repositório
+  privado: o token precisa de acesso (`repo`/`workflow`) a `douglastrabalhoxxe-tech/DG_Folha_Ponto`,
+  ou usar `gh auth refresh -h github.com -s repo,workflow` no terminal (ação do usuário).
+- CI continua bloqueado até o token ter escopo `workflow`
+  (`gh auth refresh -h github.com -s workflow`).
+- Permanecem proibidos: deploy, serviços operacionais, dados reais, fotos
+  pessoais, credenciais, push forçado e `git reset --hard`.
+- Escopo aprovado pelo usuário (2026-11-16): **mergear os PRs em aberto e
+  subir todo o trabalho local pós-v24 para `main`, em commits por lote e PRs
+  separados.** A campanha de cobertura 100% **não** é retomada neste ciclo.
+- Plano de execução da retomada: `docs/RETOMADA_2026-11-16.md`.
+
 ## v21 APROVADA — canônica v21 publicada (2026-11-13)
 
 - **v21 aprovada: 2256 passed / 0 failed/errors/skipped; 93,23% linhas
@@ -21,6 +43,174 @@ quando tudo estiver verde (ver `docs/PLANO_COBERTURA_100.md`).
 Próximo: PR de `feature/cobertura-100` já fundido (PR #5). Lote 1 (relatorios,
 config, funcionarios, vales) em `feature/cobertura-lote1` — ver
 `docs/EVIDENCIAS_LOTE1_2026-11-13.md`.
+
+## LOTE 14 PÓS-v23 — cauda residual abrangente (2026-11-15)
+
+Coordenador sequencial, sem agentes; dados sintéticos; **nenhuma regra de
+negócio alterada e nenhum arquivo de aplicação editado**. Novo
+`tests/test_lote14_residuais.py` (115 testes em recorte; combinado lote13+14:
+**162/162 passed/0 failed/errors/skipped**, ~3:48). Vs v23 no recorte, o lote 14
+cobriu integralmente `servicos/ciencia_stats_service.py`, `servicos/jornada_service.py`,
+`nucleo/utils.py`, `servicos/pacote_rh_service.py`, `nucleo/signature_photo_crypto.py`
+(exceto 515 comprovadamente inarquivável), `servicos/alerts_service.py` (exceto
+373/inalcançável), `servicos/jobs_service.py`, `servicos/fechamento_pacote_service.py`,
+`servicos/dashboard_service.py`, `servicos/monitoring_service.py`. Detalhes em
+`docs/EVIDENCIAS_LOTE14_2026-11-15.md`. Nenhum pragma/exclusão nova. Fontes
+congeladas desde o início da global v24; resultado aprovado na
+**v24** (ver `EVIDENCIAS_GLOBAL_V24_004.md`).
+
+```bash
+cd /home/douglas/Projetos/DG_Folha_Ponto
+D=/tmp/opencode/audit-lote14-jobs-check-20261115-004 && mkdir -p $D
+TMPDIR=$D TMP=$D COVERAGE_FILE=$D/coverage.data XDG_CACHE_HOME=$D/xdg \
+  .venv/bin/python -m pytest -q --basetemp $D/basetemp \
+  -o cache_dir=$D/pytest-cache --cov=servicos --cov=nucleo --cov=rotas \
+  --cov-branch --cov-report=json:$D/coverage.json --junitxml=$D/pytest.xml \
+  tests/test_jobs_service_cobertura.py tests/test_jobs_service_lote7.py \
+  tests/test_lote13_varie.py tests/test_lote14_residuais.py
+# resultado: 192 passed / 0 failed
+```
+
+## GLOBAL v24 APROVADA — canônica vigente (2026-11-15)
+
+- **2808 passed / 0 failed/errors/skipped; 98,92% linhas (26.726/26.906);
+  97,49% branches (7.612/7.808); 555 exclusões preservadas; fontes
+  inalteradas (`changed_sources=[]`); JUnit 2808/0/0/0; duração ~1:08:58.**
+- Canônica publicada: **v24** — `docs/coverage.json` regenerado do datafile
+  v24 e confere integralmente. Canônica segue **v24**.
+- Faltam **180 linhas / 196 branches** para 100%.
+
+## SESSÃO 2026-11-16 — Progresso em analytics_rotas.py
+
+**15/16 testes analytics passando** em isolamento (1 falha conhecida no helper `_view`).
+
+### Lacunas v24 fechadas (analytics_rotas.py)
+| Tipo | Quantidade | Detalhes |
+|------|------------|----------|
+| Linhas | **12/27** | 101, 145, 148, 154, 155, 164, 1017, 1182, 1435, 1777, 1857, 1956 |
+| Branches | **7/12** | (100,101), (144,145), (147,148), (163,164), (1433,1435), (1770,1777), (1950,1956) |
+
+### Lacunas v24 AINDA ABERTAS (analytics_rotas.py)
+| Tipo | Quantidade | Linhas/Branches | Status |
+|------|------------|-----------------|--------|
+| Linhas | 15 | 107, 124, 125, 132, 133, 192, 630, 633, 652, 1203, 1204, 1550, 1610, 1611, 1627 | Inalcançáveis/estatísticos |
+| Branches | 5 | (106,107), (191,192), (1548,1550), (1623,1627), (1631,1633) | Estados complexos |
+
+**Arquivo de testes:** `tests/test_lote15_lacunas_v24.py` (33 testes, harness robusto)
+
+**Próximos módulos:** `funcionarios_rotas.py` (15L/20B), `tablet_piloto_service.py` (37L/38B), `app.py` (16L/7B), `monitoring_service.py` (~107L/55B).
+
+Ver `docs/HANDOFF_SESSAO_2026-11-16.md` para detalhes completos e comandos de continuação.
+
+## GLOBAL v23 APROVADA — canônica anterior (2026-11-15)
+
+- **2693 passed / 0 failed/errors/skipped; 98,1% linhas (26.573/26.906);
+  555 exclusões preservadas; fontes inalteradas (`changed_sources=[]`);
+  JUnit 2693/0/0/0; duração ~1:09:07.**
+- Canônica publicada: **v23** — `docs/coverage.json` atualizado a partir do
+  datafile v23 e confere integralmente. Canônica segue **v23**.
+- Vs v22: equivale (98,1%; mesma contagem; +1 linha de cobertura por
+  repetição na medição). Artefatos em
+  `docs/coverage_full_2026-11-15_v23.json` e
+  `docs/pytest_full_2026-11-15_v23.xml`.
+- Sem mudanças de aplicação; sem deploy; sem Git/GitHub;* apenas manifesto
+  de integração em `docs/MERGE_2026-11-15.md` (descritivo, sem executar).
+
+## GLOBAL v22 APROVADA — canônica anterior (2026-11-14)
+
+- **2693 passed / 0 failed/errors/skipped; 98,1% linhas (26.572/26.906), 555
+  exclusões preservadas; fontes inalteradas (`sources_before.json` ==
+  `sources_after.json`, `changed_sources=[]`); JUnit 2693/0/0/0.**
+- Canônica publicada: **v22** — `docs/coverage.json` atualizado a partir do
+  datafile v22 e confere integralmente (totais e todos os summaries por arquivo
+  idênticos ao JSON global original). Canônica segue **v22**.
+- Vs v21: **+1.102 linhas cobertas**, faltando **334** (antes 1.436).
+- Artefatos: `docs/coverage_full_2026-11-14_v22.json` e
+  `docs/pytest_full_2026-11-14_v22.xml`; log em
+  `/tmp/opencode/audit-global-v22-20261114-001/`.
+- **Não é 100%**: restam 334 linhas (maiores: `dashboard_rotas.py` 57,
+  `analytics_rotas.py` 48, `tablet_piloto_service.py` 41, `app.py` 24,
+  `alerts_service.py` 19, `monitoring_service.py` 16, `funcionarios_rotas.py` 15).
+- Sem deploy, sem Git/GitHub, sem outras mudanças (apenas testes novos +
+  documentação).
+
+## LOTE 13 PÓS-v21 — cauda residual (2026-11-14)
+
+Coordenador sequencial, sem agentes; dados sintéticos; **nenhuma regra de negócio
+alterada e nenhum arquivo de aplicação editado**. Novo `tests/test_lote13_varie.py`
+(47 testes). **Todos os residuais do lote 13 contra v21 foram fechados no recorte
+— restam apenas `clima_mes_service.py:62/(61,62)`, `analytics_projecao_pagamento.py`
+arco (139,138) e `openapi_inventory.py` arco (98,100), todos comprovadamente
+inalcançáveis**. Detalhes em `docs/EVIDENCIAS_LOTE13_2026-11-14.md`. Canônica
+segue **v21** (93,23%; 25.470/26.906; 88,29% branches; 6.894/7.808), aguardando
+conferência da **global v22** (iniciada única e exclusivamente na mesma data).
+
+Recorte (`--cov=servicos --cov=nucleo --cov=rotas --cov-branch`, diretório
+exclusivo `/tmp/opencode/audit-lote13-20261114-009/`): **47 passed/0 failed**,
+~52s. Ruff/compileall OK. Sem commit/push.
+
+## LOTE 12 PÓS-v21 — infra/segurança (2026-11-14)
+
+Coordenador sequencial, sem agentes; dados sintéticos; **nenhuma regra de negócio
+alterada e nenhum arquivo de aplicação editado**. Novo `tests/test_lote12_infra.py`
+(54 testes). **Todos os residuais do lote 12 contra v21 foram fechados no recorte —
+resta apenas `security_monitor.py:66/(65,66)` comprovadamente inalcançável**
+(`alertas_analytics.id` AUTOINCREMENT). Detalhes em
+`docs/EVIDENCIAS_LOTE12_2026-11-14.md`. Canônica segue **v21** (93,23%; 88,29%).
+
+Recorte (`--cov=nucleo --cov=servicos --cov=rotas --cov-branch`, diretório exclusivo
+`/tmp/opencode/audit-lote12-20261114-006/`): **54 passed/0 failed/errors/skipped**,
+~60s. Ruff/compileall OK. Sem commit/push.
+
+## LOTE 11 PÓS-v21 — modelos (2026-11-14)
+
+Coordenador sequencial, sem agentes; dados sintéticos; **nenhuma regra de negócio
+alterada e nenhum arquivo de aplicação editado**. Novo `tests/test_lote11_modelos.py`
+(41 testes; combinado com 2 arquivos do lote 9: 84). **Todos os residuais do lote 11
+contra v21 foram fechados no recorte — restam apenas comprovadamente inalcançáveis**
+(`funcionarios_model`: 220/(219,220) e `backup_model` já fechado pelo lote 9;
+demais: inalcançáveis AUTOINCREMENT / params de conexão; lista completa em
+`docs/EVIDENCIAS_LOTE11_2026-11-14.md`). Canônica segue **v21** (93,23%; 88,29%).
+
+Recorte (`--cov=modelos --cov-branch`, diretório exclusivo
+`/tmp/opencode/audit-lote11-20261114-005/`): **84 passed/0 failed/errors/skipped**,
+~47s. Ruff/compileall OK. Sem commit/push.
+
+## LOTE 10 PÓS-v21 — rotas admin/portal (2026-11-14)
+
+Coordenador sequencial, sem agentes; dados sintéticos; **nenhuma regra de negócio
+alterada e nenhum arquivo de aplicação editado**. Novo `tests/test_lote10_admin_portal.py`
+(45 testes; recorte). **Todos os residuais do lote 10 contra v21 foram fechados no
+recorte — restam apenas comprovadamente inalcançáveis** (`ponto_rotas`: 120/509/516/593
++ (508,509)/(515,516)/(592,593) — invariante `can_edit_all` 403 antes; hour após-hora);
+`auth_rotas`: 736 + (735,736) — `change_own_password` falsy lança antes). Detalhes em
+`docs/EVIDENCIAS_LOTE10_2026-11-14.md`. Canônica segue **v21** (93,23%; 88,29%).
+
+Recorte (`--cov=rotas --cov-branch`, diretório exclusivo
+`/tmp/opencode/audit-lote10-20261114-010/`): **45 passed/0 failed/errors/skipped**,
+~145s. Ruff/compileall do arquivo OK. Sem commit/push.
+
+## LOTE 9 PÓS-v21 — ponto_import/central/banco_horas/integridade/timeline/origem/backup (2026-11-14)
+
+Coordenador sequencial, sem agentes; dados sintéticos; **nenhuma regra de negócio
+alterada e nenhum arquivo de aplicação editado**. Fechamento do lote 9: 28 testes
+novos em `tests/test_lote9_residuais.py` (total do lote: 93). **Todos os residuais
+do lote contra v21 foram fechados no recorte — restam apenas comprovadamente
+inalcançáveis** (`ponto_integrity:91/(88,91)`; `ponto_import:201/(200,201)`;
+`banco_horas:461/(460,461)` e `515/(514,515)`; `ponto_import:36/(31,36)` coberto por
+double de fronteira documentado; métricas de recorte não são globais). Detalhes em
+`docs/EVIDENCIAS_LOTE9_2026-11-14.md`. Canônica segue **v21** (93,23% linhas;
+25.470/26.906; 88,29% branches; 6.894/7.808).
+
+Recorte (`--cov=servicos --cov=nucleo --cov=modelos --cov-branch`, diretório
+exclusivo `/tmp/opencode/audit-lote9-20261114-004/`): **93 passed/0 failed/errors/
+skipped**, ~61s. `central_trabalho_service.py`, `funcionario_timeline_service.py`,
+`ponto_origem_service.py` e `backup_model.py`: **todos os residuais v21 cobertos
+no recorte**; `banco_horas_service.py`: 3 linhas + 4 branches cobertos, 2+2
+inalcançáveis; `ponto_integrity.py`: 2 branches cobertos, 1 linha+1 arco
+inalcançáveis; `ponto_import_service.py`: 32 linhas + 18 branches cobertos,
+1 linha+1 arco inalcançáveis. Ruff e compileall do arquivo novo OK. Sem
+commit/push (Git fora do escopo).
 
 ## LOTE 1 PÓS-v20 — relatorios/config/funcionarios/vales (2026-11-13)
 
