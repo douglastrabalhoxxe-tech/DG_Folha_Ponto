@@ -164,7 +164,14 @@ def test_execute_job_nao_suportado(tmp_path):
 
 def test_claim_next_job_sem_fila(tmp_path):
     app = _db(tmp_path)
+    from nucleo.database import get_conn
     from servicos import jobs_service as js
+
+    # Mesma pré-condição explícita de fila vazia do test_process_next_job_sem_jobs:
+    # o boot enfileira backup.generate em background e contaminaria o claim.
+    with get_conn() as conn:
+        conn.execute("DELETE FROM job_queue")
+        conn.commit()
 
     with app.app_context():
         svc = js.JobsService()
