@@ -21,8 +21,9 @@
     "edit": "allow",
     "bash": {
       "*": "allow",
-      "git *": "deny",
-      "gh *": "deny",
+      "git push --force*": "deny",
+      "git push -f*": "deny",
+      "git reset --hard*": "deny",
       "sudo *": "deny",
       "systemctl *": "deny",
       "docker *": "deny"
