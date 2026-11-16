@@ -1,5 +1,19 @@
 # Plano de melhorias — DG Folha Ponto
 
+## GLOBAL v25 APROVADA — canônica vigente (2026-11-16)
+
+- **2848 passed / 0 failed/errors/skipped; 99% linhas (26.766/26.906);
+  98% branches (7.634/7.808); 555 exclusões preservadas; fontes inalteradas
+  (`git status` limpo fora de docs); JUnit 2848/0/0/0; duração ~1:12.**
+- Canônica publicada: **v25** — `docs/coverage.json` regenerado do datafile
+  v25 e confere integralmente (totais + summaries por arquivo idênticos).
+  Canônica segue **v25**.
+- Faltam **140 linhas / 174 branches** para 100%.
+- Vs v24: +40 linhas, +22 branches, +40 testes. PRs #17–#28 integrados
+  (incl. correção de 14 testes do lote 15 e do contrato de config).
+- Evidências: `docs/EVIDENCIAS_GLOBAL_V25_2026-11-16.md`; artefatos completos
+  em `docs/coverage_full_2026-11-16_v25.json` e `pytest_full_2026-11-16_v25.xml`.
+
 ## 2026-11-16 — GitHub REAUTORIZADO para PRs e merges (decisão do usuário)
 
 - O usuário determinou em 2026-11-16 que o agente volte a usar Git/GitHub para
