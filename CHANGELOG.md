@@ -1,5 +1,18 @@
 # Histórico de versões
 
+## 2026-11-16 — GitHub reautorizado para PRs e merges (decisão do usuário)
+
+- removidos os denies de bash `git *`/`gh *` em `.opencode/opencode.json` e em
+  `.opencode/agent/folha-coordenador.md` (causa raiz do "GitHub inoperante");
+- adicionados guards `git push --force*`, `git push -f*`, `git reset --hard*`;
+- processo atualizado: `AGENTS.md`, `.opencode/WORKFLOW_AUDITORIA.md` e
+  `.opencode/skills/code-review/SKILL.md` (Git/GitHub só para PRs e merges);
+- token do MCP `github` segue sem acesso ao repo privado (404) — acesso via
+  `gh` CLI/credencial git com escopo `repo`; CI ainda depende de escopo
+  `workflow` no token (`gh auth refresh -h github.com -s repo,workflow`);
+- backups em `.opencode/safety/github-config-2026-11-16/`; sem deploy, sem
+  produção, sem dados reais.
+
 ## 2026-11-14 — Cobertura lote 8: tablet/tenant/provisioning
 
 - nova leva de testes para tablet/tenant: `test_tablet_service_lote8.py` (29),
