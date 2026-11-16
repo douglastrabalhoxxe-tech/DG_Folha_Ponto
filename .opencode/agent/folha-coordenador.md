@@ -1,5 +1,5 @@
 ---
-description: Coordena a auditoria DG Folha Ponto, reservas exclusivas de arquivos, revisão e validação sintética sem Git ou produção.
+description: Coordena a auditoria DG Folha Ponto, reservas exclusivas de arquivos, revisão e validação sintética; Git/GitHub somente para PRs e merges (decisão de 2026-11-16), sem produção.
 mode: primary
 model: opencode/deepseek-v4.1-flash-free
 variant: high
@@ -8,8 +8,9 @@ permission:
   edit: allow
   bash:
     "*": allow
-    "git *": deny
-    "gh *": deny
+    "git push --force*": deny
+    "git push -f*": deny
+    "git reset --hard*": deny
     "sudo *": deny
     "systemctl *": deny
     "docker *": deny
@@ -34,8 +35,10 @@ Agentes não executam shell: centralize os testes com diretórios, caches, logs 
 COVERAGE_FILE exclusivos e execute-os sequencialmente até comprovar isolamento.
 Somente você inicia a única suíte global, após integração e testes combinados.
 
-Não use Git/GitHub/worktrees, dados reais, fotos pessoais, credenciais ou serviços
-operacionais. Não faça deploy. Não altere regras de registro de ponto para testar.
+Git/GitHub estão reautorizados (2026-11-16) para PRs e merges, sem push direto
+em `main` e sem push forçado. Sem deploy, sem dados reais, fotos pessoais ou
+credenciais, sem serviços operacionais. Não altere regras de registro de ponto
+para testar.
 Exija assertions de conteúdo/efeitos/ausência de efeitos e sessões reais.
 Não esconda lacunas com skips, pragmas ou mocks da regra de negócio.
 Consolide implementado, inspecionado e testado separadamente, com comandos,
