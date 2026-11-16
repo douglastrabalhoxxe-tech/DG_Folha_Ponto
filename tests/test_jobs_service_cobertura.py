@@ -121,7 +121,15 @@ def test_process_next_job_desabilitado(monkeypatch, tmp_path):
 
 def test_process_next_job_sem_jobs(tmp_path):
     app = _db(tmp_path)
+    from nucleo.database import get_conn
     from servicos import jobs_service as js
+
+    # A fila é processo-global (set_db_path_for_testing); na suíte completa,
+    # resíduos de outros testes podem aparecer no banco fresco. A pré-condição
+    # "fila vazia" é estabelecida explicitamente, sem relaxar a assertion.
+    with get_conn() as conn:
+        conn.execute("DELETE FROM job_queue")
+        conn.commit()
 
     with app.app_context():
         svc = js.JobsService()
