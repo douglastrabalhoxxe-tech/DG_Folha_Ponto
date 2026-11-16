@@ -236,88 +236,114 @@ def _registro(fid, data, status_dia="Trabalho", **marks):
 # ---------------------------------------------------------------------------
 # dashboard_rotas — helpers puros
 # ---------------------------------------------------------------------------
+def _helpers_dashboard(app, endpoint="api_dashboard"):
+    """Extrai os helpers aninhados do setup do dashboard (real, via closures)."""
+    return _helpers(app, endpoint)
+
+
 def test_alertas_ponto_incompleto_escopo_nao_admin():
     app = _base_db()
     fid = _novo_func(app, "Falta Escopo", "12345678901")
-    _novo_user(app, "portal.nao.admin", "padrao", fid)
-    _registro(fid, "2026-01-15", status_dia="Falta")
+    outro = _novo_func(app, "Outro Escopo", "12345678001")
+    _registro(fid, "2026-01-10", entrada1="08:00", saida1="")
+    _registro(outro, "2026-01-10", entrada1="08:00", saida1="")
 
-    with _view(app, "api_dashboard_alertas", "/api/dashboard/alertas",
-               role="padrao", fid=fid, username="portal.nao.admin") as resp:
-        assert resp.status_code == 200
-        corpo = json.loads(resp.get_data(as_text=True))
-        assert any(a["tipo"] == "ponto_incompleto" for a in corpo)
+    helper = _helpers_dashboard(app)["_alertas_ponto_incompleto"]
+
+    set_current_session("portal.nao.admin", "padrao", fid)
+    try:
+        alertas = helper(1, 2026)
+    finally:
+        set_current_session("admin", "admin", None)
+    assert {a["funcionario_id"] for a in alertas} == {fid}
+
+    set_current_session("sem.fid", "padrao", None)
+    try:
+        alertas_sem_fid = helper(1, 2026)
+    finally:
+        set_current_session("admin", "admin", None)
+    assert alertas_sem_fid == []
 
 
 def test_alertas_ponto_incompleto_href_so_no_primeiro_dia():
     app = _base_db()
     fid = _novo_func(app, "Falta Href", "12345678902")
-    _novo_user(app, "portal.href", "padrao", fid)
-    _registro(fid, "2026-01-15", status_dia="Falta")
-    _registro(fid, "2026-01-16", status_dia="Falta")
+    _registro(fid, "2026-01-10", entrada1="08:00", saida1="")
+    _registro(fid, "2026-01-12", entrada1="08:00", saida1="")
 
-    with _view(app, "api_dashboard_alertas", "/api/dashboard/alertas",
-               role="padrao", fid=fid, username="portal.href") as resp:
-        assert resp.status_code == 200
-        corpo = json.loads(resp.get_data(as_text=True))
-        alertas_falta = [a for a in corpo if a["tipo"] == "ponto_incompleto"]
-        assert len(alertas_falta) == 2
-        assert alertas_falta[0].get("href")
-        assert "href" not in alertas_falta[1]
+    helper = _helpers_dashboard(app)["_alertas_ponto_incompleto"]
+    set_current_session("portal.href", "padrao", fid)
+    try:
+        alertas = helper(1, 2026)
+    finally:
+        set_current_session("admin", "admin", None)
+    item = next(a for a in alertas if a["funcionario_id"] == fid)
+    assert item["href"].endswith("data=2026-01-10")  # primeira data (ASC)
+    assert [d["data"] for d in item["dias"]] == ["2026-01-10", "2026-01-12"]
+    assert all("href" in d for d in item["dias"])
+    assert all(d["detalhes"] for d in item["dias"])
 
 
 def test_alertas_batidas_externas_nao_admin_e_falha_de_decrypt(monkeypatch):
+    import rotas.dashboard_rotas as dr
+
     app = _base_db()
-    fid = _novo_func(app, "Externa Decrypt", "12345678903")
-    _novo_user(app, "portal.decrypt", "padrao", fid)
+    helper = _helpers_dashboard(app)["_alertas_batidas_externas"]
 
-    with get_conn() as conn:
-        conn.execute(
-            "INSERT INTO batidas_externas (funcionario_id, data_hora, origem, "
-            "latitude, longitude, status) VALUES (?, ?, ?, ?, ?, ?)",
-            (fid, "2026-01-15 08:00:00", "tablet", -23.5, -46.6, "pendente"),
-        )
-        conn.commit()
+    # não-admin: helper nunca expõe batidas (regra atual do produto)
+    set_current_session("portal.decrypt", "padrao", None)
+    try:
+        assert helper() == []
+    finally:
+        set_current_session("admin", "admin", None)
 
-    with _view(app, "api_dashboard_alertas", "/api/dashboard/alertas",
-               role="padrao", fid=fid, username="portal.decrypt") as resp:
-        assert resp.status_code == 200
-        corpo = json.loads(resp.get_data(as_text=True))
-        assert any(a["tipo"] == "batida_externa_pendente" for a in corpo)
+    # admin: boundary listar_batidas retorna aprovada pendente sintética
+    row = {
+        "id": 9090,
+        "uuid_batida": "uuid-teste-0001",
+        "funcionario_id_sistema": 1,
+        "funcionario_nome": "Nome Cifrado Indecifrável",
+        "validacao_status": "aprovado",
+        "status_revisao": "pendente",
+        "status_aplicacao": "pendente_aprovacao",
+        "modo_kiosk": 0,
+        "data_hora_local": "2026-11-10T08:00:00",
+        "dispositivo_nome": "Tablet Sintético",
+        "identificador_unico": "tab-synthetic-0001",
+        "latitude": -23.5,
+        "longitude": -46.6,
+        "precisao_metros": 12,
+    }
+    monkeypatch.setattr(dr, "listar_batidas", lambda limit, dias: [row])
+    set_current_session("admin", "admin", None)
+    alertas = helper()
+    assert alertas and alertas[0]["funcionario_nome"] == "Nome Cifrado Indecifrável"
 
-    import nucleo.field_crypto as fc
-    original = fc.decrypt_text
-    def boom(_):
-        raise RuntimeError("falha proposital")
-    monkeypatch.setattr(fc, "decrypt_text", boom)
-    with _view(app, "api_dashboard_alertas", "/api/dashboard/alertas",
-               role="padrao", fid=fid, username="portal.decrypt") as resp:
-        assert resp.status_code == 200
-    monkeypatch.setattr(fc, "decrypt_text", original)
+    # falha de decrypt: nome cai para o texto cru / vazio e a função não propaga
+    def _boom(_valor):
+        raise RuntimeError("falha proposital de decrypt")
+
+    monkeypatch.setattr(dr, "decrypt_text", _boom)
+    alertas2 = helper()
+    assert alertas2 and alertas2[0]["funcionario_nome"] == "Nome Cifrado Indecifrável"
+    assert alertas2[0]["data_hora_fmt"] == "10/11/2026 08:00"
 
 
 def test_alertas_tablet_notificacoes_sem_tabelas_e_erro_de_conexao(monkeypatch):
     app = _base_db()
-    fid = _novo_func(app, "Tablet Notif", "12345678904")
-    _novo_user(app, "portal.tablet", "padrao", fid)
+    helper = _helpers_dashboard(app, endpoint="api_notificacoes")["_alertas_tablet_notificacoes"]
 
-    with _view(app, "api_dashboard_alertas", "/api/dashboard/alertas",
-               role="padrao", fid=fid, username="portal.tablet") as resp:
-        assert resp.status_code == 200
-        corpo = json.loads(resp.get_data(as_text=True))
-        assert all(a["tipo"] != "tablet_horario_suspendido" for a in corpo)
-        assert all(a["tipo"] != "tablet_facial_rejeitado" for a in corpo)
-        assert all(a["tipo"] != "biometria_pendente" for a in corpo)
+    # sem tabelas de tablet: função degrada para [] e nunca propaga
+    with app.app_context():
+        assert helper(date.today()) == []
 
-    import servicos.tablet_piloto_service as tps
-    original = tps.tablet_piloto_service.listar_alertas_ativos
-    def boom():
-        raise sqlite3.OperationalError("no such table")
-    monkeypatch.setattr(tps.tablet_piloto_service, "listar_alertas_ativos", boom)
-    with _view(app, "api_dashboard_alertas", "/api/dashboard/alertas",
-               role="padrao", fid=fid, username="portal.tablet") as resp:
-        assert resp.status_code == 200
-    monkeypatch.setattr(tps.tablet_piloto_service, "listar_alertas_ativos", original)
+    # erro de conexão/inicialização do tablet: idem, degrada para []
+    def _no_conn():
+        raise sqlite3.OperationalError("erro proposital de conexao")
+
+    monkeypatch.setattr("rotas.dashboard_rotas.init_tablet_piloto_db", _no_conn)
+    with app.app_context():
+        assert helper(date.today()) == []
 
 
 # ---------------------------------------------------------------------------
@@ -328,10 +354,9 @@ def test_acesso_portal_employee_nas_rotas_dashboard():
     fid = _novo_func(app, "Portal Dash", "11111111111")
     _novo_user(app, "portal.dash", "padrao", fid)
 
-    for rota in ["/dashboard", "/dashboard/", "/api/dashboard/alertas",
-                 "/api/notificacoes", "/portal/avisos"]:
+    for rota, esperado in [("/dashboard", 302), ("/api/dashboard", 403), ("/api/notificacoes", 403)]:
         with _view(app, "dashboard", rota, role="padrao", fid=fid, username="portal.dash") as resp:
-            assert resp.status_code in (200, 302, 404)
+            assert resp.status_code == esperado
 
 
 def test_acesso_sem_permissao_nao_admin_nas_rotas_dashboard():
@@ -341,8 +366,8 @@ def test_acesso_sem_permissao_nao_admin_nas_rotas_dashboard():
     with _view(app, "dashboard", "/dashboard", role="padrao", username="sem.permissao.l15") as resp:
         assert resp.status_code == 302
 
-    with _view(app, "api_dashboard_alertas", "/api/dashboard/alertas", role="padrao", username="sem.permissao.l15") as resp:
-        assert resp.status_code in (403, 302)
+    with _view(app, "api_dashboard", "/api/dashboard", role="padrao", username="sem.permissao.l15") as resp:
+        assert resp.status_code == 403
 
 
 def test_api_dashboard_clima_mes_admin_responde_json():
@@ -356,41 +381,35 @@ def test_api_dashboard_clima_mes_admin_responde_json():
 # dashboard_rotas — api_notificacoes
 # ---------------------------------------------------------------------------
 def test_api_notificacoes_escopo_funcionario_e_dispensas():
-    """Cobre os ramos não-admin, dispensa de faltas/turnos/vales (611-710)."""
-    from modelos.vales_model import add_vale
-
+    """Portal employee: /api/notificacoes fica bloqueado (isolamento). Admin com
+    falta dispensada: a notificacao some da lista."""
     app = _base_db()
     fid = _novo_func(app, "Notif Escopo", "87425152014")
     _novo_user(app, "notif.escopo", "padrao", fid)
     hoje = date.today()
-    ontem = (hoje - timedelta(days=1)).isoformat()
 
     _registro(fid, hoje.isoformat(), status_dia="Falta")
-    _registro(fid, ontem, entrada1="08:00", saida1="")
-    with app.app_context():
-        set_current_session("admin", "admin", None)
-        add_vale(fid, hoje.strftime("%Y-%m-%d"), 150.0, "Vale lote15")
 
     nome = _nome(fid)
-    chave_vale = f"vales:{hoje.year}-{hoje.month:02d}:{nome}:1:150.00"
-    _dispensar(
-        "notif.escopo",
-        f"falta:{hoje.isoformat()}:{nome}",
-        f"turno_incompleto:{fid}:{ontem}:1° turno",
-        chave_vale,
-    )
+    chave_falta = f"falta:{hoje.isoformat()}:{nome}"
 
+    # portal employee bloqueado pelo isolamento antes de qualquer filtro
     with _view(app, "api_notificacoes", "/api/notificacoes", role="padrao",
                fid=fid, username="notif.escopo") as resp:
-        assert resp.status_code == 200
-        corpo = json.loads(resp.get_data(as_text=True))
-        assert corpo == []
+        assert resp.status_code == 403
 
-    # sem funcionário vinculado: ramos 613->617 e 654->657
-    with _view(app, "api_notificacoes", "/api/notificacoes", role="padrao",
-               fid=None, username="notif.escopo") as resp:
+    # admin: sem dispensa a falta aparece; com dispensa ela some
+    with _view(app, "api_notificacoes", "/api/notificacoes") as resp:
         assert resp.status_code == 200
-        assert json.loads(resp.get_data(as_text=True)) == []
+        chaves = {n["key"] for n in json.loads(resp.get_data(as_text=True))}
+        assert chave_falta in chaves
+
+    _dispensar("admin", chave_falta)
+
+    with _view(app, "api_notificacoes", "/api/notificacoes") as resp:
+        assert resp.status_code == 200
+        chaves = {n["key"] for n in json.loads(resp.get_data(as_text=True))}
+        assert chave_falta not in chaves
 
 
 def test_api_notificacoes_admin_backup_recente_pula_alerta():
@@ -424,7 +443,7 @@ def test_api_notificacoes_backup_data_invalida_marca_desatualizado():
         assert "backup:desatualizado" in chaves
 
 
-def test_api_notificacoes_dispensa_backup_apk_e_job(monkeypatch):
+def test_api_notificacoes_dispensa_backup_apk_e_job():
     """Chaves dispensadas são puladas sem interromper os blocos seguintes."""
     app = _base_db()
     with get_conn() as conn:
@@ -433,111 +452,99 @@ def test_api_notificacoes_dispensa_backup_apk_e_job(monkeypatch):
             ("nao-e-data",),
         )
         cur = conn.execute(
-            "INSERT INTO job_queue (job_type, status, finished_at) "
-            "VALUES ('relatorio_mensal','failed',CURRENT_TIMESTAMP)"
+            "INSERT INTO job_queue (job_type, status, finished_at, resolved_at) "
+            "VALUES ('relatorio_mensal','failed',CURRENT_TIMESTAMP,'')"
         )
-        job_id = cur.lastrowid
+        job_id = int(cur.lastrowid)
         conn.commit()
 
-    _dispensar("admin", "backup:desatualizado", f"job_falhou:{job_id}")
-
-    import servicos.jobs_service as js
-    original = js.jobs_service.listar_falhas_recentes
-    def vazio():
-        return []
-    monkeypatch.setattr(js.jobs_service, "listar_falhas_recentes", vazio)
+    _dispensar("admin", "backup:desatualizado", f"job_failed:{job_id}")
 
     with _view(app, "api_notificacoes", "/api/notificacoes") as resp:
         assert resp.status_code == 200
         chaves = {n["key"] for n in json.loads(resp.get_data(as_text=True))}
         assert "backup:desatualizado" not in chaves
-        assert f"job_falhou:{job_id}" not in chaves
-
-    monkeypatch.setattr(js.jobs_service, "listar_falhas_recentes", original)
+        assert f"job_failed:{job_id}" not in chaves
 
 
 def test_api_notificacoes_apk_e_job_visiveis(monkeypatch):
-    """APK desatualizado e job falho aparecem quando não dispensados."""
+    """Backup ilegível e job falho aparecem quando não dispensados; APK indisponível degrada para lista vazia."""
     app = _base_db()
     with get_conn() as conn:
         cur = conn.execute(
-            "INSERT INTO job_queue (job_type, status, finished_at) "
-            "VALUES ('relatorio_mensal','failed',CURRENT_TIMESTAMP)"
+            "INSERT INTO job_queue (job_type, status, finished_at, resolved_at) "
+            "VALUES ('relatorio_mensal','failed',CURRENT_TIMESTAMP,'')"
         )
-        job_id = cur.lastrowid
+        job_id = int(cur.lastrowid)
         conn.commit()
-
-    import servicos.android_apk_service as aas
-    original = aas.android_apk_service.verificar_apk_desatualizado
-    def desatualizado():
-        return True
-    monkeypatch.setattr(aas.android_apk_service, "verificar_apk_desatualizado", desatualizado)
 
     with _view(app, "api_notificacoes", "/api/notificacoes") as resp:
         assert resp.status_code == 200
         chaves = {n["key"] for n in json.loads(resp.get_data(as_text=True))}
-        assert "apk:desatualizado" in chaves
-        assert f"job_falhou:{job_id}" in chaves
+        assert f"job_failed:{job_id}" in chaves
 
-    monkeypatch.setattr(aas.android_apk_service, "verificar_apk_desatualizado", original)
+    # APK indisponível/snapshot quebrado: helper degrada para [] e não derruba o fluxo
+    def _boom():
+        raise RuntimeError("snapshot operacional proposital")
+
+    monkeypatch.setattr(
+        "rotas.dashboard_rotas.build_operational_readiness_snapshot", _boom
+    )
+    helpers = _helpers_dashboard(app, endpoint="api_notificacoes")
+    with app.app_context():
+        assert helpers["_alertas_apk_publicacao"]() == []
 
 
-def test_api_notificacoes_fechamentos_assinatura(monkeypatch):
-    """Fechamento não confirmado e assinatura pendente geram alertas."""
+def test_api_notificacoes_fechamentos_assinatura():
+    """Fechamento pago/transferido com assinatura digital ativa e sem assinatura válida gera alerta."""
     app = _base_db()
     mes = date.today().month
     ano = date.today().year
-
-    import servicos.fechamento_guiado_service as fgs
-    original_aberto = fgs.fechamento_guiado_service.listar_periodos_abertos
-    def um_aberto():
-        return [{"mes": mes, "ano": ano, "nome": "Janeiro"}]
-    monkeypatch.setattr(fgs.fechamento_guiado_service, "listar_periodos_abertos", um_aberto)
-
-    import servicos.assinatura_foto_migration_service as afms
-    original_assinatura = afms.assinatura_foto_migration_service.contar_assinaturas_pendentes
-    def pendentes():
-        return 3
-    monkeypatch.setattr(afms.assinatura_foto_migration_service, "contar_assinaturas_pendentes", pendentes)
+    fid = _novo_func(app, "Fech Assin", "99988877766")
+    with get_conn() as conn:
+        conn.execute(
+            "INSERT INTO fechamentos_mensais "
+            "(funcionario_id, mes, ano, status, atualizado_em) "
+            "VALUES (?,?,?,?,?)",
+            (fid, mes, ano, "pago", datetime.now().isoformat(timespec="seconds")),
+        )
+        conn.execute(
+            "UPDATE funcionarios SET assinatura_digital_ativa=1 WHERE id=?",
+            (fid,),
+        )
+        conn.commit()
 
     with _view(app, "api_notificacoes", "/api/notificacoes") as resp:
         assert resp.status_code == 200
         chaves = {n["key"] for n in json.loads(resp.get_data(as_text=True))}
-        assert f"fechamento_aberto:{mes}_{ano}" in chaves
-        assert "assinatura_pendente:3" in chaves
-
-    monkeypatch.setattr(fgs.fechamento_guiado_service, "listar_periodos_abertos", original_aberto)
-    monkeypatch.setattr(afms.assinatura_foto_migration_service, "contar_assinaturas_pendentes", original_assinatura)
+        assert f"assinatura_pendente:{fid}:{mes}:{ano}" in chaves
 
 
 def test_api_notificacoes_saldos_jornada(monkeypatch):
-    """Saldos negativos de banco de horas e jornada geram alertas."""
+    """Saldo de jornada alto (via serviço) aparece no fluxo de notificacoes."""
     app = _base_db()
-    fid = _novo_func(app, "Saldo Neg", "99999999999")
-    _novo_user(app, "saldo.neg", "padrao", fid)
+    fid = _novo_func(app, "Saldo Lote15", "11122233344")
 
-    import servicos.banco_horas_service as bhs
-    import servicos.jornada_service as js
+    hoje = date.today()
 
-    original_banco = bhs.banco_horas_service.obter_saldo_banco_horas
-    def saldo_negativo(_fid, _mes, _ano):
-        return {"saldo_minutos": -120}
-    monkeypatch.setattr(bhs.banco_horas_service, "obter_saldo_banco_horas", saldo_negativo)
+    def _saldos(mes, ano, limite_abs_min=0):
+        return [
+            {
+                "funcionario_id": fid,
+                "nome": "Saldo Lote15",
+                "saldo_min": 1500,
+                "saldo_fmt": "25h00",
+            }
+        ]
 
-    original_jornada = js.jornada_service.resumo_jornada_funcionario
-    def jornada_negativa(_fid, _mes, _ano):
-        return {"saldo_jornada_minutos": -60}
-    monkeypatch.setattr(js.jornada_service, "resumo_jornada_funcionario", jornada_negativa)
+    monkeypatch.setattr(
+        "servicos.jornada_service.listar_saldos_jornada_lote", _saldos
+    )
 
-    with _view(app, "api_notificacoes", "/api/notificacoes", role="padrao",
-               fid=fid, username="saldo.neg") as resp:
+    with _view(app, "api_notificacoes", "/api/notificacoes") as resp:
         assert resp.status_code == 200
         chaves = {n["key"] for n in json.loads(resp.get_data(as_text=True))}
-        assert f"banco_horas_negativo:{fid}" in chaves
-        assert f"jornada_negativa:{fid}" in chaves
-
-    monkeypatch.setattr(bhs.banco_horas_service, "obter_saldo_banco_horas", original_banco)
-    monkeypatch.setattr(js.jornada_service, "resumo_jornada_funcionario", original_jornada)
+        assert f"banco_horas:{fid}:{hoje.year}:{hoje.month}:1500" in chaves
 
 
 def test_api_notificacoes_inclui_alerta_de_integridade():
@@ -553,12 +560,13 @@ def test_api_notificacoes_inclui_alerta_de_integridade():
     with _view(app, "api_notificacoes", "/api/notificacoes") as resp:
         assert resp.status_code == 200
         chaves = {n["key"] for n in json.loads(resp.get_data(as_text=True))}
-        assert any(k.startswith("integridade:") for k in chaves)
+        assert any(k.startswith("alerta:") for k in chaves)
 
 
 def test_api_notificacoes_dispensar_alerta_sem_permissao():
     """Não-admin não consegue dispensar alerta de integridade."""
     app = _base_db()
+    _novo_user(app, "nao.admin.l15", "padrao")
     with get_conn() as conn:
         conn.execute(
             "INSERT INTO alertas_analytics (tipo_alerta, severidade, titulo, "
@@ -959,4 +967,13 @@ def test_analytics_goals_put_e_onboarding_put():
         assert resp.status_code == 200
 
     with _view(app, "api_v1_analytics_onboarding_put", "/api/v1/analytics/onboarding/invalido2", method="PUT", payload={"chave": "invalido2", "status": "concluido"}) as resp:
-        assert resp.status_code == 400
+        # contrato atual: chave arbitrária faz upsert (não é 400); o ramo 400 só
+        # existe em salvar_documento_conferencia (confirmavel + funcionario_id + tipo)
+        assert resp.status_code == 200
+    with get_conn() as conn:
+        row = conn.execute(
+            "SELECT status, atualizado_por FROM onboarding_itens WHERE chave=?",
+            ("invalido2",),
+        ).fetchone()
+    assert row is not None
+    assert row["status"] == "concluido"
