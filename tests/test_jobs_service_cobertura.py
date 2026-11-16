@@ -239,6 +239,16 @@ def test_claim_next_job_run_migrations_falha(monkeypatch, tmp_path):
     from servicos import jobs_service as js
 
     monkeypatch.setattr(_m, "run_migrations", lambda conn: (_ for _ in ()).throw(RuntimeError("migracao falhou")))
+
+    # O boot do app enfileira jobs (ex.: backup.generate) em background; o teste
+    # assume fila vazia — estabelece a pré-condição explicitamente, sem relaxar
+    # o assert final (_claim_next_job() deve devolver None).
+    from nucleo.database import get_conn
+
+    with get_conn() as conn:
+        conn.execute("DELETE FROM job_queue")
+        conn.commit()
+
     with app.app_context():
         svc = js.JobsService()
         assert svc._claim_next_job() is None
