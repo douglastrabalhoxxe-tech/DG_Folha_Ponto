@@ -25,8 +25,14 @@ def test_execucao_free_catalogo_opencode_e_sem_snapshots_git():
     assert config["snapshot"] is False
     assert config["default_agent"] == "folha-coordenador"
     assert all(agent["model"] == MODEL and agent["variant"] == "high" for agent in config["agent"].values())
-    assert config["permission"]["bash"]["git *"] == "deny"
-    assert config["permission"]["bash"]["gh *"] == "deny"
+    # GitHub reautorizado pelo usuário em 2026-11-16 (PRs e merges); guards
+    # permanentes: sem force-push, sem reset --hard; demais permissões migradas
+    # para allow com sudo/systemctl/docker em deny.
+    assert config["permission"]["bash"]["git push --force*"] == "deny"
+    assert config["permission"]["bash"]["git push -f*"] == "deny"
+    assert config["permission"]["bash"]["git reset --hard*"] == "deny"
+    assert "git *" not in config["permission"]["bash"]
+    assert "gh *" not in config["permission"]["bash"]
     for name in ("build", "plan", "general", "explore", "title", "summary", "compaction"):
         assert config["agent"][name]["model"] == MODEL
 
