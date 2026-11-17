@@ -216,8 +216,6 @@ def add_funcionario(
             ),
         )
         fid = cur.lastrowid
-        if fid is None:
-            raise RuntimeError("O funcionario foi inserido sem identificador.")
         if _normalize_relogio_id(relogio_id) is None:
             conn.execute("UPDATE funcionarios SET relogio_id=? WHERE id=?", (fid, fid))
         log_acao(

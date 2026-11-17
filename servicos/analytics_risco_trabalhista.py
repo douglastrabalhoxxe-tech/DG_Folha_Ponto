@@ -220,8 +220,6 @@ def obter_risco_trabalhista_financeiro(
         horas: float = 0.0,
         severidade: str = "warning",
     ) -> None:
-        if valor <= 0 and horas <= 0:
-            return
         nome = _DECRYPT_TEXT(row["nome"])
         departamento = str(row["departamento"] or "Sem setor")
         fid = _to_int(row["funcionario_id"])

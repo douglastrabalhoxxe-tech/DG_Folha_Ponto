@@ -58,8 +58,6 @@ def obter_clima_mes(mes: int | None = None, ano: int | None = None) -> dict[str,
     extras_100 = 0
     for f in funcs:
         fid = int(f.get("id") or 0)
-        if not fid:
-            continue
         try:
             days = ponto_service.build_ponto_days(fid, mes, ano, force_all=True)
         except Exception:

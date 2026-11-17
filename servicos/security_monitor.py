@@ -62,8 +62,6 @@ class SecurityMonitor:
                 datetime.now().isoformat(),
             ),
         )
-        if cur.lastrowid is None:
-            raise RuntimeError("O alerta de integridade foi inserido sem identificador.")
         return int(cur.lastrowid)
 
     @staticmethod

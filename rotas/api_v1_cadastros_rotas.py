@@ -712,8 +712,6 @@ def init_api_v1_cadastros_routes(app: Any):
             return api_v1_error("fora_do_escopo", str(exc), status=403)
         except (ValueError, TypeError) as exc:
             return api_v1_error("payload_invalido", str(exc), status=400)
-        except sqlite3.IntegrityError:
-            return api_v1_error("conflito", "Cadastro duplicado.", status=409)
 
     @app.route(
         "/api/v1/funcionarios/<int:fid>", methods=["GET", "PUT", "PATCH", "DELETE"]
@@ -760,8 +758,6 @@ def init_api_v1_cadastros_routes(app: Any):
             return api_v1_error("fora_do_escopo", str(exc), status=403)
         except (ValueError, TypeError) as exc:
             return api_v1_error("payload_invalido", str(exc), status=400)
-        except sqlite3.IntegrityError:
-            return api_v1_error("conflito", "Cadastro duplicado.", status=409)
 
     @app.route("/api/v1/funcionarios/<int:fid>/foto", methods=["GET", "PUT", "DELETE"])
     @login_required
