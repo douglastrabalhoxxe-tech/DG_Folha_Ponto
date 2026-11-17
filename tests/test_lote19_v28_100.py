@@ -30,7 +30,6 @@ import test_analytics_rotas_lote5 as lote5  # noqa: E402
 
 _app = lote5._app
 _login = lote5._login
-_csrf = lote5._csrf
 _clt_fid = lote5._clt_fid
 PNG = lote5.PNG
 
@@ -293,3 +292,121 @@ def test_get_registros_ignora_decrypt_none(monkeypatch):
     monkeypatch.setattr(pm, "decrypt_ponto_row", lambda row: None)
     rows = get_registros(fid)
     assert rows == []
+
+
+# --- gestor sem escopo: PermissionError na fronteira de acesso ---------------
+
+
+def _seed_gestor_without_scope():
+    import tempfile
+
+    from modelos.funcionarios_model import add_funcionario
+    from modelos.usuarios_model import add_usuario, grant_permission
+    from nucleo.database import (
+        get_conn,
+        init_db,
+        set_current_session,
+        set_db_path_for_testing,
+    )
+    from nucleo.security_integrity import sign_user
+
+    d = tempfile.mkdtemp()
+    set_db_path_for_testing(os.path.join(d, "gestor_v28.db"))
+    init_db()
+    fid = add_funcionario(
+        "Dono de Vale V28", "11144477737", "", "", "Técnico", 40,
+        "2024-01-01", "Ativo", tipo_pagamento="hora",
+    )
+    set_current_session("admin", "admin", None)
+    add_usuario("gestor.v28", "SenhaForte1", "padrao", None)
+    grant_permission("gestor.v28", "analytics.view")
+    with get_conn() as conn:
+        conn.execute(
+            "UPDATE usuarios SET must_change_password=0, profile_key='gestor_setor' "
+            "WHERE username='gestor.v28'"
+        )
+        uid = int(
+            conn.execute(
+                "SELECT id FROM usuarios WHERE username='gestor.v28'"
+            ).fetchone()[0]
+        )
+        sign_user(conn, uid)
+        conn.commit()
+
+    from app import create_app
+
+    return create_app({"TESTING": True, "ENABLE_RETIRED_API_INTERNAL_ROUTES": True}), fid
+
+
+def _portal_login(c, user, password):
+    page = c.get("/login").get_data(as_text=True)
+    token = re.search(r'name="csrf_token" value="([^"]+)"', page).group(1)
+    return c.post(
+        "/login",
+        data={"username": user, "password": password, "csrf_token": token},
+        follow_redirects=False,
+    )
+
+
+def test_analytics_scope_fora_do_escopo_403():
+    app, fid = _seed_gestor_without_scope()
+    c = app.test_client()
+    r = _portal_login(c, "gestor.v28", "SenhaForte1")
+    assert r.status_code in (200, 302)
+    r = c.get(f"/api/analytics/executivo?funcionario_id={fid}")
+    assert r.status_code == 403
+
+
+def test_resolver_alerta_fora_do_escopo_403():
+    app, fid = _seed_gestor_without_scope()
+    c = app.test_client()
+    assert _portal_login(c, "gestor.v28", "SenhaForte1").status_code in (200, 302)
+
+    import nucleo.database as dbmod
+
+    with dbmod.get_conn() as conn:
+        conn.execute(
+            """INSERT INTO alertas_analytics
+                (tipo_alerta, severidade, titulo, descricao, funcionario_id,
+                 departamento, resolvido, data_criacao)
+               VALUES ('ponto_incompleto', 'warning', 'Alerta sintético',
+                       'desc sintética', ?, 'Geral', 0, '2026-01-05T00:00:00')""",
+            (int(fid),),
+        )
+        conn.commit()
+        row = conn.execute(
+            "SELECT MAX(id) AS mid FROM alertas_analytics"
+        ).fetchone()
+        aid = int(row["mid"])
+
+    h = {"X-CSRFToken": lote5._csrf_auth(c)}
+    r = c.post(f"/api/analytics/alertas/{aid}/resolver", json={}, headers=h)
+    assert r.status_code == 403
+    r = c.patch(f"/api/v1/analytics/alerts/{aid}", json={"status": "visto"}, headers=h)
+    assert r.status_code == 403
+
+
+# --- monitoring_service: get_latency_assessment ------------------------------
+
+
+def test_get_latency_assessment_confirmed_breach_and_insufficient():
+    from servicos.monitoring_service import RuntimeMonitor
+
+    monitor = RuntimeMonitor(window_seconds=900, alert_min_samples=5)
+    for _ in range(6):
+        monitor.record_request("/api/analytics", "GET", 200, 9000.0)
+    out = monitor.get_latency_assessment(threshold_ms=2000.0)
+    assert out["status"] == "warning"
+    assert out["route"] is not None
+    assert out["route"]["route"] == "/api/analytics"
+    assert "P95 9000" in out["detail"]
+
+    monitor2 = RuntimeMonitor(window_seconds=900, alert_min_samples=5)
+    monitor2.record_request("/api/analytics", "GET", 200, 9000.0)
+    monitor2.record_request("/api/analytics", "GET", 200, 8000.0)
+    out2 = monitor2.get_latency_assessment(threshold_ms=2000.0)
+    assert out2["status"] == "ok"
+    assert "Sem gargalo confirmado" in out2["detail"]
+    assert out2["route"] is not None
+    assert out2["route"]["route"] == "/api/analytics"
+
