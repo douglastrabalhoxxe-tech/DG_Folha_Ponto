@@ -39,12 +39,17 @@ os.environ.setdefault("FOLHA_PONTO_CENTRAL_START_DATE", "2020-01-01")
 
 
 def _db():
-    from nucleo.database import init_db, set_db_path_for_testing
+    from nucleo.database import (
+        init_db,
+        set_current_session,
+        set_db_path_for_testing,
+    )
 
     d = tempfile.mkdtemp()
     db = os.path.join(d, "t.db")
     set_db_path_for_testing(db)
     init_db()
+    set_current_session("admin", "admin", None)
     return d, db
 
 
