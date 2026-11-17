@@ -511,8 +511,6 @@ def read_signature_photo_file(
         )
     if content.startswith(ENVELOPE_MAGIC) or suffix not in {".jpg", ".jpeg", ".png"}:
         raise SignaturePhotoIntegrityError("Formato do arquivo facial nao e permitido.")
-    if not content or len(content) > MAX_PLAINTEXT_BYTES:
-        raise SignaturePhotoIntegrityError("Arquivo facial legado fora do limite.")
     digest = _validate_digest(foto_hash)
     if not hmac.compare_digest(hashlib.sha256(content).hexdigest(), digest):
         raise SignaturePhotoIntegrityError("Integridade da foto facial legada falhou.")

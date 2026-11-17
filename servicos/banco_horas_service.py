@@ -457,8 +457,6 @@ def calcular_banco_horas(
                     break
                 if c["restante"] <= 0:
                     continue
-                if c["expira_em"] < month_end:
-                    continue
                 take = min(restante, c["restante"])
                 c["restante"] -= take
                 restante -= take
@@ -509,9 +507,6 @@ def calcular_banco_horas(
     limite_30 = as_of + timedelta(days=30)
     for c in credits:
         if c["restante"] <= 0:
-            continue
-        # Valido enquanto as_of <= expira_em
-        if c["expira_em"] < as_of:
             continue
         saldo_credito += c["restante"]
         item: dict[str, int | str] = {

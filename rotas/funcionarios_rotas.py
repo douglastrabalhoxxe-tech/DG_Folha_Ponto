@@ -1916,17 +1916,6 @@ def init_funcionarios_routes(app: Flask) -> None:
         fid, _username, identity_error = _portal_api_identity()
         if identity_error:
             return None, None, None, identity_error
-        if fid is None:
-            return (
-                None,
-                None,
-                None,
-                api_error(
-                    "sessao_invalida",
-                    "Nao foi possivel determinar o funcionario do portal.",
-                    status=401,
-                ),
-            )
         hoje = date.today()
         mes = request.args.get("mes", default=hoje.month, type=int)
         ano = request.args.get("ano", default=hoje.year, type=int)
@@ -1978,10 +1967,6 @@ def init_funcionarios_routes(app: Flask) -> None:
         fid, mes, ano, err = _portal_api_fid_and_period()
         if err:
             return err
-        if fid is None or mes is None or ano is None:
-            return api_error(
-                "periodo_invalido", "Funcionario ou periodo invalido.", status=400
-            )
         context = _build_funcionario_app_context(fid, mes, ano)
         if not context:
             return api_error(
@@ -2013,10 +1998,6 @@ def init_funcionarios_routes(app: Flask) -> None:
         fid, mes, ano, err = _portal_api_fid_and_period()
         if err:
             return err
-        if fid is None or mes is None or ano is None:
-            return api_error(
-                "periodo_invalido", "Funcionario ou periodo invalido.", status=400
-            )
         context = _build_funcionario_app_context(fid, mes, ano)
         if not context:
             return api_error(
@@ -2063,10 +2044,6 @@ def init_funcionarios_routes(app: Flask) -> None:
         fid, mes, ano, err = _portal_api_fid_and_period()
         if err:
             return err
-        if fid is None or mes is None or ano is None:
-            return api_error(
-                "periodo_invalido", "Funcionario ou periodo invalido.", status=400
-            )
         context = _build_funcionario_app_context(fid, mes, ano)
         if not context:
             return api_error(
@@ -2416,18 +2393,12 @@ def init_funcionarios_routes(app: Flask) -> None:
           200:
             description: Extrato e saldo do banco de horas
         """
-        from nucleo.api_response import api_error, api_ok
+        from nucleo.api_response import api_ok
         from servicos.banco_horas_service import calcular_banco_horas
 
         fid, mes, ano, err = _portal_api_fid_and_period()
         if err:
             return err
-        if fid is None or mes is None or ano is None:
-            return api_error(
-                "sessao_invalida",
-                "Nao foi possivel determinar funcionario e periodo.",
-                status=401,
-            )
         data = calcular_banco_horas(fid, mes, ano)
         if not data.get("ativo"):
             return api_ok(
@@ -2456,10 +2427,6 @@ def init_funcionarios_routes(app: Flask) -> None:
         fid, mes, ano, err = _portal_api_fid_and_period()
         if err:
             return err
-        if fid is None:
-            return api_error(
-                "sessao_invalida", "Funcionario do portal invalido.", status=401
-            )
         profile = _build_profile_readonly_context(fid)
         if not profile:
             return api_error(
@@ -2513,12 +2480,6 @@ def init_funcionarios_routes(app: Flask) -> None:
         fid, username, identity_error = _portal_api_identity()
         if identity_error:
             return identity_error
-        if fid is None or username is None:
-            return api_error(
-                "sessao_invalida",
-                "Nao foi possivel determinar a identidade do portal.",
-                status=401,
-            )
 
         if request.method == "GET":
             return api_ok({"onboarding": obter_estado_onboarding(username, fid)})

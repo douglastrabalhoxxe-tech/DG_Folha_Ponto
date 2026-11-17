@@ -69,8 +69,6 @@ def criar_contestacao(
             """,
             (fid, mes, ano, motivo, STATUS_ABERTA, criado_por or "", _now(), _now()),
         )
-        if cur.lastrowid is None:
-            raise RuntimeError("A contestacao foi inserida sem identificador.")
         cid = int(cur.lastrowid)
         from servicos.portal_solicitacoes_service import create_receipt
 
@@ -247,11 +245,8 @@ def tratar_contestacao(
             raise_on_error=True,
         )
         conn.commit()
-    item = dict(updated) if updated else None
-    if item:
-        item["funcionario_nome"] = _decrypt_nome(updated)
-    if not item:
-        raise ValueError("Contestacao nao encontrada apos atualizacao.")
+    item = dict(updated)
+    item["funcionario_nome"] = _decrypt_nome(updated)
     return item
 
 

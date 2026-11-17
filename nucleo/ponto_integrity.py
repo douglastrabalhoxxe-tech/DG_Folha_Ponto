@@ -87,8 +87,6 @@ def canonical_ponto_payload(row: RowData | None) -> dict[str, str]:
             payload[field] = decrypt_text(value)
         elif field in _TEXT_FIELDS:
             payload[field] = "" if value is None else str(value)
-        else:
-            payload[field] = "" if value is None else str(value)
     return payload
 
 

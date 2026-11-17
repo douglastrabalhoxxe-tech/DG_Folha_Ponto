@@ -1023,8 +1023,6 @@ def init_tablet_routes(app: Any):
                     yield f": heartbeat {int(agora)}\n\n"
                     ultimo_heartbeat = agora
                 restante = duracao - (agora - inicio)
-                if restante <= 0:
-                    break
                 time.sleep(min(intervalo, restante))
             yield "event: reconectar\ndata: {}\n\n"
 

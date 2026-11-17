@@ -1237,10 +1237,7 @@ def _migrate(conn: sqlite3.Connection) -> None:
         for _sql in (
             "CREATE INDEX IF NOT EXISTS idx_bh_ajustes_func ON banco_horas_ajustes(funcionario_id, ano, mes)",
         ):
-            try:
-                conn.execute(_sql)
-            except Exception:
-                pass
+            conn.execute(_sql)
 
         conn.execute("""
             CREATE TABLE IF NOT EXISTS contestacoes_espelho (

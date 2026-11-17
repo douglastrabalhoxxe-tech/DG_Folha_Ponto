@@ -197,8 +197,6 @@ def build_ponto_pendencias(mes: Any, ano: Any) -> dict[str, Any]:
 
     for raw_row in rows_mes:
         row = decrypt_ponto_row(raw_row)
-        if row is None:
-            continue
         fid = int(str(row["funcionario_id"]))
         if fid not in ativos:
             continue

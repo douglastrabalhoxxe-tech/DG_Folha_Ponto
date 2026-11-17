@@ -103,8 +103,6 @@ def init_analytics_routes(app: Any):
         funcionario, erro = _funcionario_clt_para_documento(funcionario_id)
         if erro:
             raise ValueError(erro)
-        if funcionario is None:
-            raise ValueError("Funcionario nao encontrado para anexar a justificativa.")
 
         nome = decrypt_text(funcionario["nome"])
         pasta_funcionario = _documentacao_root() / _slug_folder(nome, funcionario_id)
@@ -1195,13 +1193,10 @@ def init_analytics_routes(app: Any):
     def api_v1_analytics_onboarding_put(chave: Any):
         payload = cast(dict[str, Any], request.get_json(silent=True) or {})
         payload["chave"] = chave
-        try:
-            data = analytics_service.salvar_onboarding_item(
-                payload,
-                usuario=session.get("username", "admin"),
-            )
-        except (TypeError, ValueError) as exc:
-            return api_v1_error("onboarding_invalido", str(exc), status=400)
+        data = analytics_service.salvar_onboarding_item(
+            payload,
+            usuario=session.get("username", "admin"),
+        )
         return api_v1_ok(data, message="Etapa de onboarding atualizada.")
 
     @app.route("/api/analytics/estrategico", methods=["GET"])

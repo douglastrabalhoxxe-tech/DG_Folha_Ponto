@@ -79,8 +79,6 @@ def criar_aviso(
                 dest,
             ),
         )
-        if cur.lastrowid is None:
-            raise RuntimeError("O aviso foi inserido sem identificador.")
         aid = int(cur.lastrowid)
         conn.commit()
     item = get_aviso(aid)

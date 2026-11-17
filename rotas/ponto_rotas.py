@@ -116,8 +116,6 @@ def init_ponto_routes(app: Any):
             if campo not in {"status", "observacao"}:
                 if re.fullmatch(r"\d{2}:\d{2}", before_value):
                     before_value += ":00"
-                if re.fullmatch(r"\d{2}:\d{2}", after_value):
-                    after_value += ":00"
             if before_value != after_value:
                 alteracoes.append(
                     {
@@ -505,20 +503,6 @@ def init_ponto_routes(app: Any):
             except (ValueError, TypeError):
                 return jsonify({"error": "Data inválida ou ausente."}), 400
             data_registro = dt.date().isoformat()
-            if not can_edit_all and dt.date() != date.today():
-                return (
-                    jsonify(
-                        {"error": "Usuário comum só pode registrar ponto do dia atual."}
-                    ),
-                    403,
-                )
-            if not can_edit_all and status_dia != "Trabalho":
-                return (
-                    jsonify(
-                        {"error": "Usuário comum não pode alterar o status do dia."}
-                    ),
-                    403,
-                )
 
             func = row_to_dict(get_funcionario(fid, force_all=can_edit_all))
             if not func:
@@ -589,16 +573,6 @@ def init_ponto_routes(app: Any):
                     if item.get("campo") != "observacao"
                 ]
 
-                if registro_antes and not can_edit_all and alteracoes_auditoria:
-                    return (
-                        jsonify(
-                            {
-                                "error": "Um registro já realizado só pode ser corrigido pelo RH/administrador, com justificativa.",
-                                "code": "edicao_ponto_existente_negada",
-                            }
-                        ),
-                        403,
-                    )
 
                 # Autosave sem mudanca nao gera log nem exige justificativa.
                 if registro_antes and not alteracoes_auditoria:
