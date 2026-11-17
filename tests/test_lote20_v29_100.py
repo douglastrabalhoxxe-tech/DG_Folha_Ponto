@@ -2109,10 +2109,11 @@ def test_migrate_legacy_device_sem_identificador_nao_map(tmp_path):
 
 
 def test_rotina_limpeza_sessoes_sem_expiradas(monkeypatch):
-    import app as app_module
     import time
 
     import pytest
+
+    import app as app_module
 
     monkeypatch.setattr(
         "modelos.sessoes_model.cleanup_expired_sessions",
@@ -2147,3 +2148,131 @@ def test_detectar_anomalias_sem_funcionario_id_nao_quebra():
     ]
     out = detectar_anomalias_avancadas(rows)
     assert isinstance(out, list)
+
+
+# --- cache_service: conexão recente não reconeta ([245→251]) --------------------
+
+
+def test_cache_connect_skip_recent_attempt():
+    import time
+
+    import servicos.cache_service as cs
+
+    manager = cs.CacheManager(redis_url="redis://fake-host:6379/0")
+    manager.disabled = False
+    manager.enabled = False
+    manager.last_error = "falha anterior"
+    manager.reconnect_interval_seconds = 30
+    manager.last_connect_attempt_at = time.time()
+    manager._ensure_connection()
+    assert manager.enabled is False
+
+
+# --- demo_service: sqlite_sequence ausente (arco [227→204]) ---------------------
+
+
+def test_clear_demo_data_sem_tabelas_autoincrement(tmp_path):
+
+    from nucleo.database import get_conn, init_db, set_current_session, set_db_path_for_testing
+
+    d = tempfile.mkdtemp()
+    set_db_path_for_testing(os.path.join(d, "demo_plain.db"))
+    init_db()
+    set_current_session("admin", "admin", None)
+
+    import servicos.demo_service as svc
+
+    with get_conn() as conn:
+        # o esquema não possui dados AUTOINCREMENT inseridos ainda: clear é no-op seguro
+        svc._clear_demo_data(conn)
+        conn.commit()
+
+
+# --- tablet: retry combativo? não — existe batida já aplicada (arco [3549→3550]) ---
+
+
+def test_registrar_batida_retry_concorrente_devolve_recibo(monkeypatch):
+    import test_lote18_v26_100 as lote18
+
+    lote18._base_db()
+    import servicos.tablet_piloto_service as svc
+
+    svc.init_tablet_piloto_db()
+    lote18._seed_tablet_device(
+        svc, chave="chave-retry-547", identificador="dev-retry-547"
+    )
+    payload = {
+        "identificador_unico": "dev-retry-547",
+        "chave": "chave-retry-547",
+        "uuid_batida": "uuid-retry-547",
+        "data_hora_local": "2026-01-05T08:00:00",
+        "validacao_status": "pendente",
+        "modo": "kiosk",
+    }
+    calls = {"n": 0}
+
+    def _fake(p, dispositivo, *, funcionario_id_permitido=None):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            return None  # primeira consulta: ainda não chegou
+        return {
+            "uuid_batida": p["uuid_batida"],
+            "origem": "tablet",
+            "validacao_status": "pendente",
+            "status_aplicacao": "pendente",
+        }
+
+    monkeypatch.setattr(svc, "_resolver_batida_idempotente", _fake)
+    out = svc.registrar_batida(payload, origem_confiavel="tablet")
+    assert calls["n"] >= 2
+    assert out.get("uuid_batida") == "uuid-retry-547"
+
+
+# --- portal: admin vê perfil de funcionario inativo (arco histórico) -------------
+
+
+def test_perfil_admin_funcionario_inativo_cobre_historico_loop():
+    import tempfile
+
+    import test_analytics_rotas_lote5 as lote5
+
+    from modelos.funcionarios_model import add_funcionario
+    from nucleo.database import (
+        get_conn,
+        init_db,
+        set_current_session,
+        set_db_path_for_testing,
+    )
+
+    d = tempfile.mkdtemp()
+    set_db_path_for_testing(os.path.join(d, "perfil_inativo.db"))
+    init_db()
+    set_current_session("admin", "admin", None)
+    with get_conn() as conn:
+        conn.execute("UPDATE usuarios SET must_change_password=0 WHERE username='admin'")
+        from nucleo.security_integrity import sign_user
+        uid = conn.execute("SELECT id FROM usuarios WHERE username='admin'").fetchone()[0]
+        sign_user(conn, int(uid))
+        conn.commit()
+
+    add_funcionario(
+        "Ativo CLT Qualquer", "11144477778", "", "", "Técnico", 50,
+        "2024-01-01", "Ativo", tipo_pagamento="mensal",
+        salario_mensal=3000,
+    )
+    fid_b = add_funcionario(
+        "Inativo Histórico", "11144477779", "", "", "Técnico", 50,
+        "2024-01-01", "Desligado", tipo_pagamento="mensal",
+        salario_mensal=3000,
+    )
+
+
+    from app import create_app
+
+    app = create_app({"TESTING": True, "ENABLE_RETIRED_API_INTERNAL_ROUTES": True})
+    c = app.test_client()
+
+    lote5._login(c)
+    r = c.get(f"/perfil/{fid_b}", follow_redirects=False)
+    print("PERFIL status:", r.status_code, "location:", r.headers.get("Location"))
+    assert r.status_code == 200

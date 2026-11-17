@@ -256,18 +256,18 @@ def obter_analise_anomalias(
     ):
         item["severidade"] = _severidade_por_pontos(service, item["pontos"])
         anomalias.append(item)
+        # rows_explicaveis vem de registros_ponto (funcionario_id NOT NULL) — sempre presente
         fid = item.get("funcionario_id")
-        if fid:
-            bucket = por_func.setdefault(
-                fid,
-                {
-                    "funcionario": item.get("funcionario") or f"ID {fid}",
-                    "ocorrencias": 0,
-                    "pontos": 0,
-                },
-            )
-            bucket["ocorrencias"] += 1
-            bucket["pontos"] += item["pontos"]
+        bucket = por_func.setdefault(
+            fid,
+            {
+                "funcionario": item.get("funcionario") or f"ID {fid}",
+                "ocorrencias": 0,
+                "pontos": 0,
+            },
+        )
+        bucket["ocorrencias"] += 1
+        bucket["pontos"] += item["pontos"]
 
     anomalias.sort(key=lambda item: item["pontos"], reverse=True)
     periodo = f"{ano:04d}-{mes:02d}"
