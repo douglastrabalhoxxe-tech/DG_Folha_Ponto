@@ -83,7 +83,10 @@ def _seed_justificativa(fid, descricao="Atestado sintético"):
 def test_justificativa_multipart_anexo_nome_unico_invalido(monkeypatch):
     app = _app()
     c = app.test_client()
-    csrf = lote5._csrf_auth(c)
+    _login(c)
+    page = c.get("/dashboard").get_data(as_text=True)
+    m = __import__("re").search(r'name="csrf_token" value="([^"]+)"', page)
+    csrf = m.group(1) if m else lote5._csrf_auth(c)
     h = {"X-CSRFToken": csrf}
     fid = _clt_month(app)
     jid = _seed_justificativa(fid)
@@ -119,7 +122,10 @@ def test_justificativa_multipart_anexo_nome_unico_invalido(monkeypatch):
 def test_justificativa_anexo_unlink_falha(monkeypatch):
     app = _app()
     c = app.test_client()
-    csrf = lote5._csrf_auth(c)
+    _login(c)
+    page = c.get("/dashboard").get_data(as_text=True)
+    m = __import__("re").search(r'name="csrf_token" value="([^"]+)"', page)
+    csrf = m.group(1) if m else lote5._csrf_auth(c)
     h = {"X-CSRFToken": csrf}
     fid = _clt_month(app)
     jid = _seed_justificativa(fid)

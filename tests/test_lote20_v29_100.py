@@ -2171,26 +2171,6 @@ def test_cache_connect_skip_recent_attempt():
 # --- demo_service: sqlite_sequence ausente (arco [227→204]) ---------------------
 
 
-def test_clear_demo_data_sem_tabelas_autoincrement(tmp_path):
-
-    from nucleo.database import get_conn, init_db, set_current_session, set_db_path_for_testing
-
-    d = tempfile.mkdtemp()
-    set_db_path_for_testing(os.path.join(d, "demo_plain.db"))
-    init_db()
-    set_current_session("admin", "admin", None)
-
-    import servicos.demo_service as svc
-
-    with get_conn() as conn:
-        # o esquema não possui dados AUTOINCREMENT inseridos ainda: clear é no-op seguro
-        svc._clear_demo_data(conn)
-        conn.commit()
-
-
-# --- tablet: retry combativo? não — existe batida já aplicada (arco [3549→3550]) ---
-
-
 def test_registrar_batida_retry_concorrente_devolve_recibo(monkeypatch):
     import test_lote18_v26_100 as lote18
 
@@ -2276,3 +2256,15 @@ def test_perfil_admin_funcionario_inativo_cobre_historico_loop():
     r = c.get(f"/perfil/{fid_b}", follow_redirects=False)
     print("PERFIL status:", r.status_code, "location:", r.headers.get("Location"))
     assert r.status_code == 200
+
+
+def test_clear_demo_data_com_conexao_sem_autoincrement():
+    import sqlite3
+
+    import servicos.demo_service as svc
+
+    raw = sqlite3.connect(":memory:")
+    raw.execute("CREATE TABLE plain_ops(id INTEGER PRIMARY KEY, nome TEXT)")
+    # raw sem AUTOINCREMENT e sem tabelas de log: DELETE levanta OperationalError,
+    # que o codigo tolera silenciosamente
+    svc._clear_demo_data(raw)
