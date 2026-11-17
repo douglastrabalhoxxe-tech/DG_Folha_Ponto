@@ -6274,9 +6274,9 @@ _build_fato_filter_sql(
                 ano,
                 data_admissao=row["data_admissao"],
             )
-            if dias_uteis <= 0:
-                continue
-            assiduidade = round(presentes / dias_uteis * 100, 2)
+            # filtro apenas_mensal/periodo_concluido barra admissao apos o mes;
+            # fallback explicito caso a invariante mude no futuro
+            assiduidade = round(presentes / dias_uteis * 100, 2) if dias_uteis > 0 else 0.0
             pontualidade_aplicavel = not bool(
                 str(row["cnpj_terceirizado_hash"] or "").strip()
             )
