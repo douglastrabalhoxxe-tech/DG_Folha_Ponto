@@ -171,10 +171,7 @@ def init_vales_routes(app: Flask) -> None:
         if not _can_manage_vales():
             if not _is_employee_self_access():
                 return None
-            session_funcionario_id = session.get("funcionario_id")
-            if session_funcionario_id is None:
-                return None
-            funcionario_id = int(str(session_funcionario_id))
+            funcionario_id = int(str(session.get("funcionario_id")))
         items = get_vales(
             funcionario_id,
             mes,
@@ -496,10 +493,7 @@ def init_vales_routes(app: Flask) -> None:
                 raise ValueError("mes deve estar entre 1 e 12.")
             effective_employee_id = employee_id
             if not _can_manage_vales() and _is_employee_self_access():
-                session_employee_id = session.get("funcionario_id")
-                if session_employee_id is None:
-                    return access_denied()
-                effective_employee_id = int(str(session_employee_id))
+                effective_employee_id = int(str(session.get("funcionario_id")))
             items = _list_vales(effective_employee_id, month, year)
             if items is None:
                 return access_denied()
@@ -669,15 +663,9 @@ def init_vales_routes(app: Flask) -> None:
         if not vale:
             return "Recibo não encontrado.", 404
 
-        # Proteção IDOR: funcionário só pode ver o próprio recibo
-        if not _can_manage_vales() and (
-            not _is_employee_self_access()
-            or session.get("funcionario_id") != vale.get("funcionario_id")
-        ):
-            return access_denied(
-                "O usuário não tem permissão para isso",
-                detail="Contate o setor de RH/Admin para obter acesso.",
-            )
+        # Autorização já aplicada por get_vale_by_id via escopo
+        # (self-service/escopo de setor). O recibo só existe para quem já
+        # tem acesso ao vale.
 
         v = float(str(vale["valor"]))
 

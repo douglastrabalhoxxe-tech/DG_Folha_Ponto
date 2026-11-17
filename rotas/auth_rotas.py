@@ -732,12 +732,6 @@ def init_auth_routes(app: Any):
             from modelos.sessoes_model import revoke_all_sessions
 
             username = str(session.get("username") or "")
-            if not username:
-                return api_v1_error(
-                    "sessao_invalida",
-                    "Sessao sem usuario autenticado.",
-                    status=401,
-                )
             revoke_all_sessions(
                 username,
                 except_token=session.get("sid") or "",

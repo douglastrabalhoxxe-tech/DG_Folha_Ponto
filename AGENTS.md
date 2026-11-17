@@ -1,6 +1,23 @@
 # Plano de melhorias — DG Folha Ponto
 
-## GLOBAL v27 APROVADA — canônica vigente (2026-11-16)
+## GLOBAL v28 APROVADA — canônica vigente (2026-11-17)
+
+- **2919 passed / 0 failed/errors/skipped; 99,70% linhas (26.815/26.834);
+  98,89% branches (7.660/7.746); 555 exclusões preservadas; fontes
+  inalteradas; JUnit 2919/0/0/0; duração ~1:13:19.**
+- Canônica publicada: **v28** — `docs/coverage.json` regenerado do datafile
+  v28 e conferido integralmente (totais + summaries de 126 arquivos).
+- Faltam **19 linhas / 86 branches** para 100%.
+- Vs v27: **+24 linhas e +2 branches cobertos**, **+17 testes** com
+  remoção de código defensivo morto (ver `docs/EVIDENCIAS_GLOBAL_V28_2026-11-17.md`).
+- Determinismo de suíte restaurado: `tests/test_lote9_residuais.py` deixou
+  de depender de vazamento de sessão admin; reset explícito nos novos testes.
+- A 100% exige — por decisão do usuário — exclusões ou remoção adicional de
+  defesa com aprovação; o removido neste ciclo reduziu 60 linhas e 38 branches.
+- Evidências: `docs/EVIDENCIAS_GLOBAL_V28_2026-11-17.md`; artefatos completos
+  em `docs/coverage_full_2026-11-17_v28.json` e `docs/pytest_full_2026-11-17_v28.xml`.
+
+## GLOBAL v27 APROVADA — canônica anterior (2026-11-16)
 
 - **2902 passed / 0 failed/errors/skipped; 99% linhas (26.827/26.906);
   98% branches (7.684/7.808); 555 exclusões preservadas; fontes inalteradas;

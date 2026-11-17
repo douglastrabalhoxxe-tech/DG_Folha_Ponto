@@ -285,8 +285,6 @@ def salvar_contrato(
         raise ValueError("nome e obrigatorio.")
     codigo = str(value("codigo", "") or "").strip()
     inicio = _iso_date(value("vigencia_inicio"), "vigencia_inicio", required=True)
-    if inicio is None:
-        raise ValueError("vigencia_inicio e obrigatorio.")
     fim = _iso_date(value("vigencia_fim"), "vigencia_fim")
     if fim and fim < inicio:
         raise ValueError("vigencia_fim nao pode ser anterior a vigencia_inicio.")

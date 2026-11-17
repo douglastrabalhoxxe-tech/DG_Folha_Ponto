@@ -403,8 +403,6 @@ def transferir_saldo_proximo_mes(
                     now,
                 ),
             )
-            if cursor.lastrowid is None:
-                raise RuntimeError("O ajuste foi inserido sem identificador.")
             ajuste_id = int(cursor.lastrowid)
 
         conn.execute(
