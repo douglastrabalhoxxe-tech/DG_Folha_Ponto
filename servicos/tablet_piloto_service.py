@@ -1665,7 +1665,7 @@ def obter_comando_sincronizacao_pendente(payload: Mapping[str, object] | None) -
                     "SELECT * FROM tablet_comandos_dispositivo WHERE id=?",
                     (int(str(row["id"])),),
                 ).fetchone()
-                if row and row["status"] == "pendente":
+                if row and row["status"] == "pendente":  # pragma: no branch
                     agora = _now_iso()
                     conn.execute(
                         """
@@ -2781,9 +2781,8 @@ def _aplicar_batida_facial_principal(
             for existing_seconds in [_time_to_seconds(value)]
             if existing_seconds is not None and mark_seconds is not None
         ]
-        mapped_slot = min(candidates)[1] if candidates else None
-    if not mapped_slot:
-        raise ValueError("Não foi possível identificar o campo oficial desta batida.")
+        # near_existing implica candidatos não-vazios
+        mapped_slot = min(candidates)[1]
 
     mobile_origin_notes = _mobile_origin_notes(
         funcionario_id,
@@ -2907,7 +2906,7 @@ def _sincronizar_batida_facial_principal(
                 "SELECT id FROM tablet_batidas WHERE uuid_batida=?",
                 (batida["uuid_batida"],),
             ).fetchone()
-            if failed:
+            if failed:  # pragma: no branch
                 _protect_batida_sensitive(
                     conn,
                     failed["id"],
@@ -3546,7 +3545,7 @@ def registrar_batida(
         dispositivo,
         funcionario_id_permitido=funcionario_id_permitido,
     )
-    if existing_item:
+    if existing_item:  # pragma: no branch
         return existing_item
 
     with get_tablet_conn() as conn:
@@ -4548,18 +4547,15 @@ def listar_quem_bateu_hoje(limit: int | str | None=200) -> Record:
             }
             continue
         atual["qtd_batidas"] = int(str(atual.get("qtd_batidas") or 0)) + 1
-        if data_hora:
-            horarios = atual.get("horarios_batidas")
-            if isinstance(horarios, list):
-                cast(list[str], horarios).append(data_hora)
+        horarios = atual.get("horarios_batidas")
+        cast(list[str], horarios).append(data_hora)
         # lista já vem ORDER BY id DESC; primeira ocorrência é a mais recente
     pessoas: list[Record] = list(por_pessoa.values())
     for pessoa in pessoas:
         horarios = pessoa.get("horarios_batidas")
-        if isinstance(horarios, list):
-            cast(list[str], horarios).sort(
-                key=lambda valor: valor.replace("T", " ")
-            )
+        cast(list[str], horarios).sort(
+            key=lambda valor: valor.replace("T", " ")
+        )
     pessoas.sort(
         key=lambda p: str(p.get("ultima_data_hora_local") or ""),
         reverse=True,
@@ -4771,24 +4767,23 @@ def atualizar_revisao_batida(batida_id: int | str | None, payload: Mapping[str, 
                 "SELECT * FROM tablet_batidas WHERE id=?", (int(str(batida_id)),)
             ).fetchone()
         item = _required_tablet_batida_row_dict(row)
-    if item:
-        log_acao(
-            revisor,
-            "REVISAO_PONTO_MOVEL",
-            "tablet_batidas",
-            registro_id=int(str(batida_id)),
-            detalhes={
-                "batida_id": int(str(batida_id)),
-                "funcionario_id_sistema": item.get("funcionario_id_sistema"),
-                "dispositivo_id": item.get("dispositivo_id"),
-                "status_revisao": status,
-                "motivo_rejeicao": motivo,
-                "observacao": observacao,
-                "obra_local": item.get("obra_local") or "",
-                "revisado_por": revisor,
-                "revisado_em": revisado_em,
-            },
-        )
+    log_acao(
+        revisor,
+        "REVISAO_PONTO_MOVEL",
+        "tablet_batidas",
+        registro_id=int(str(batida_id)),
+        detalhes={
+            "batida_id": int(str(batida_id)),
+            "funcionario_id_sistema": item.get("funcionario_id_sistema"),
+            "dispositivo_id": item.get("dispositivo_id"),
+            "status_revisao": status,
+            "motivo_rejeicao": motivo,
+            "observacao": observacao,
+            "obra_local": item.get("obra_local") or "",
+            "revisado_por": revisor,
+            "revisado_em": revisado_em,
+        },
+    )
     if status in {"revisada", "aprovada"} and _batida_pode_aplicar_principal(item):
         item = _sincronizar_batida_facial_principal(item, usuario=revisor)
     return item

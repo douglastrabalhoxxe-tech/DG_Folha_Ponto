@@ -25,8 +25,11 @@ import pytest  # noqa: E402
 
 def _db(name="lote20.db"):
     import tempfile
+
     from nucleo.database import (
-        init_db, set_current_session, set_db_path_for_testing,
+        init_db,
+        set_current_session,
+        set_db_path_for_testing,
     )
 
     d = tempfile.mkdtemp()
@@ -49,8 +52,8 @@ def _clt_fid(nome="Colaborador Lote20", cpf="52998224799"):
 
 
 def test_carregar_registros_sem_filtros_retorna_todos():
-    from nucleo.database import get_conn
     import modelos.analytics_model as am
+    from nucleo.database import get_conn
 
     _db()
     fid = _clt_fid()
@@ -69,8 +72,8 @@ def test_carregar_registros_sem_filtros_retorna_todos():
 
 
 def test_criar_alerta_sem_chave_insere_direto():
-    from nucleo.database import get_conn
     import modelos.analytics_model as am
+    from nucleo.database import get_conn
 
     _db()
     fid = _clt_fid()
@@ -241,12 +244,12 @@ def test_workflow_normalizar_decisao_status_tratado_mantem_concluido_em():
 # --- rotas/analytics: caminhos legados (não /api/v1/) -----------------------
 
 
-def _clt_mensal(app):
+def _clt_mensal(app, nome="CLT Lote20 Mes", cpf="11144477760", admissao="2024-01-01"):
     from modelos.funcionarios_model import add_funcionario
 
     return add_funcionario(
-        "CLT Lote20 Mes", "11144477760", "", "", "Técnico", 50,
-        "2024-01-01", "Ativo", tipo_pagamento="mensal",
+        nome, cpf, "", "", "Técnico", 50,
+        admissao, "Ativo", tipo_pagamento="mensal",
         salario_mensal=3000,
     )
 
@@ -279,8 +282,9 @@ def test_justificativa_anexo_tipo_nao_permitido_legacy_400():
 
 def test_justificativa_download_anexo_nao_encontrado_legacy():
     import test_analytics_rotas_lote5 as lote5
-    from nucleo.documentos_vinculo import _slug_documento
+
     from nucleo.database import get_conn
+    from nucleo.documentos_vinculo import _slug_documento
 
     app = lote5._app()
     c = app.test_client()
@@ -308,11 +312,11 @@ def test_justificativa_download_anexo_nao_encontrado_legacy():
 
 
 def test_justificativa_download_legado_sem_api_version_header():
-    import io
 
     import test_analytics_rotas_lote5 as lote5
-    from nucleo.documentos_vinculo import _slug_documento
+
     from nucleo.database import get_conn
+    from nucleo.documentos_vinculo import _slug_documento
 
     app = lote5._app()
     c = app.test_client()
@@ -342,8 +346,7 @@ def test_justificativa_download_legado_sem_api_version_header():
 
     r = c.get(f"/api/analytics/justificativas/{jid}/anexo", headers=h)
     assert r.status_code == 200
-    assert "X-API-Version" not in r.headers
-    assert "x-api-version" not in {k.lower() for k in r.headers.keys()}
+    assert all(k.lower() != "x-api-version" for k, v in r.headers.items())
 
 
 # --- dashboard_rotas arcs -----------------------------------------------------
@@ -353,7 +356,6 @@ def test_dashboard_notificacoes_sem_tabelas_tablet_e_sem_dp_colaborador(monkeypa
     import tempfile
 
     import rotas.dashboard_rotas as dashboard_tbl
-
     from nucleo.database import (
         get_conn,
         init_db,
@@ -423,7 +425,6 @@ def test_dashboard_notificacoes_sem_tabelas_tablet_e_sem_dp_colaborador(monkeypa
 
 
 def test_portal_perfil_portal_futuro_covers_arcs_1622_1625():
-    import test_analytics_rotas_lote5 as lote5
     from modelos.funcionarios_model import add_funcionario
     from modelos.usuarios_model import add_usuario
     from nucleo.database import get_conn, init_db, set_current_session, set_db_path_for_testing
@@ -460,7 +461,6 @@ def test_portal_perfil_portal_futuro_covers_arcs_1622_1625():
 
 
 def test_portal_perfil_resumo_sem_dados():
-    import test_analytics_rotas_lote5 as lote5
     from modelos.funcionarios_model import add_funcionario
     from modelos.usuarios_model import add_usuario
     from nucleo.database import get_conn, init_db, set_current_session, set_db_path_for_testing
@@ -515,16 +515,17 @@ def _seed_tablet_device2(svc, chave, nome, status="ativo", modo_kiosk=0, gps_mod
 
 
 def test_recibo_batida_portal_none_inclui_tablet():
+    import tempfile
+
     import test_analytics_rotas_lote5 as lote5
+
     from app import create_app
     from modelos.ponto_model import upsert_registro
     from nucleo.database import (
-        get_conn,
         init_db,
         set_current_session,
         set_db_path_for_testing,
     )
-    import tempfile
 
     d = tempfile.mkdtemp()
     set_db_path_for_testing(os.path.join(d, "recibo_arc.db"))
@@ -568,7 +569,6 @@ def test_recibo_batida_portal_none_inclui_tablet():
     app = create_app({"TESTING": True, "ENABLE_RETIRED_API_INTERNAL_ROUTES": True})
     c = app.test_client()
     # admin não é funcionário do portal → branch portal_funcionario_id is None
-    import test_analytics_rotas_lote5 as lote5
 
     page = c.get("/login").get_data(as_text=True)
     m = re.search(r'name="csrf_token" value="([^"]+)"', page)
@@ -668,15 +668,14 @@ def test_concentracao_extras_menos_de_60_ignora():
 
 
 def test_localizacoes_tablet_sem_tokens_protegidos():
-    from app import create_app
+    import tempfile
+
     from modelos.funcionarios_model import add_funcionario
     from nucleo.database import (
-        get_conn,
         init_db,
         set_current_session,
         set_db_path_for_testing,
     )
-    import tempfile
 
     d = tempfile.mkdtemp()
     set_db_path_for_testing(os.path.join(d, "anomalia_arcs.db"))
@@ -687,8 +686,8 @@ def test_localizacoes_tablet_sem_tokens_protegidos():
         "2024-01-01", "Ativo", tipo_pagamento="hora",
     )
 
-    import servicos.tablet_piloto_service as svc
     import servicos.analytics_anomalias_service as aas
+    import servicos.tablet_piloto_service as svc
 
     svc.init_tablet_piloto_db()
 
@@ -731,6 +730,7 @@ def test_localizacoes_tablet_sem_tokens_protegidos():
 
 def test_telemetry_captura_alertas_e_arestas_ok(monkeypatch):
     import tempfile
+
     from nucleo.database import init_db, set_db_path_for_testing
 
     d = tempfile.mkdtemp()
@@ -818,9 +818,10 @@ def test_openapi_summary_docstring_vazia_fallback_path():
 
 
 def test_security_integrity_record_login_failure_clear_no_username():
+    import tempfile
+
     import nucleo.security_integrity as si
     from nucleo.database import get_conn, init_db, set_current_session, set_db_path_for_testing
-    import tempfile
 
     d = tempfile.mkdtemp()
     set_db_path_for_testing(os.path.join(d, "sec_integ.db"))
@@ -847,8 +848,8 @@ def test_runtime_monitor_sem_dados_retorna_ok():
 
 
 def test_usuarios_integrity_falha_filtra_silenciosamente():
-    import nucleo.database as dbmod
     import modelos.usuarios_model as um
+    import nucleo.database as dbmod
     from modelos.usuarios_model import add_usuario
 
     _db()
@@ -887,11 +888,12 @@ def test_usuarios_insert_ignora_permission_trigger_e_nao_assina():
 
 
 def test_vale_get_scope_gestor_global_vale_retorna():
-    import modelos.vales_model as vm
-    from nucleo.database import get_conn, init_db, set_current_session, set_db_path_for_testing
     import tempfile
+
+    import modelos.vales_model as vm
     from modelos.funcionarios_model import add_funcionario
     from modelos.usuarios_model import add_usuario, grant_permission
+    from nucleo.database import get_conn, init_db, set_current_session, set_db_path_for_testing
 
     d = tempfile.mkdtemp()
     set_db_path_for_testing(os.path.join(d, "vale_arc.db"))
@@ -999,9 +1001,10 @@ def test_score_funcionarios_pular_dias_uteis_zero_por_admissao():
 
 def test_resolver_batida_idempotente_pacote_compativel_devolve_item():
     """a pacote hash combinada faz a batida retornar item sem excecao."""
+
     import test_lote18_v26_100 as lote18
+
     import servicos.tablet_piloto_service as svc
-    import tempfile
 
     app = lote18._base_db()
     fid = lote18._novo_func(app, "Idem Off OK", "52998224795")
@@ -1063,15 +1066,11 @@ def test_resolver_batida_idempotente_pacote_compativel_devolve_item():
 
 def test_deletar_dispositivo_sem_historico_mas_com_trigger_integrity_raises():
     """Trigger RAISE(FAIL,...) mapeia pa IntegrityError e vira ValueError."""
-    import tempfile
 
     import test_lote18_v26_100 as lote18
-    from app import create_app
-    from nucleo.database import (
-        get_conn, init_db, set_current_session, set_db_path_for_testing,
-    )
 
-    app = lote18._base_db()
+
+    lote18._base_db()
 
     import servicos.tablet_piloto_service as svc
 
@@ -1095,15 +1094,10 @@ def test_deletar_dispositivo_sem_historico_mas_com_trigger_integrity_raises():
 
 
 def test_parear_dispositivo_codigo_invalido_lanca_permissionerror():
-    import tempfile
 
     import test_lote18_v26_100 as lote18
-    from app import create_app
-    from nucleo.database import (
-        get_conn, init_db, set_current_session, set_db_path_for_testing,
-    )
 
-    app = lote18._base_db()
+    lote18._base_db()
 
     import servicos.tablet_piloto_service as svc
 
@@ -1116,3 +1110,1040 @@ def test_parear_dispositivo_codigo_invalido_lanca_permissionerror():
             {"identificador_unico": "dev-este-nao-existe", "codigo": "chave-x"},
             ip_origem="127.0.0.1",
         )
+
+
+def test_justificativa_anexo_tipo_nao_permitido_legacy_patch_400():
+    """PATCH legado (sem /api/v1/) com anexo inválido -> ramo non-v1 -> 400."""
+    import io
+
+    import test_analytics_rotas_lote5 as lote5
+
+    import nucleo.database as dbmod
+
+    app = lote5._app()
+    c = app.test_client()
+    lote5._login(c)
+    fid = _clt_mensal(app, "CLT Patch Legacy", "11144477766")
+    h = {"X-CSRFToken": lote5._csrf_auth(c)}
+
+    with dbmod.get_conn() as conn:
+        conn.execute(
+            """INSERT INTO justificativas_ponto
+                   (funcionario_id, data, tipo, descricao, status)
+               VALUES (?, ?, ?, ?, 'pendente')""",
+            (fid, "2026-01-11", "atestado", "Atestado sintético"),
+        )
+        conn.commit()
+        jid = int(
+            conn.execute(
+                "SELECT MAX(id) FROM justificativas_ponto"
+            ).fetchone()[0]
+        )
+
+    r = c.patch(
+        f"/api/analytics/justificativas/{jid}",
+        data={
+            "funcionario_id": str(fid),
+            "data": "2026-01-11",
+            "descricao": "Atestado sintético",
+            "anexo": (io.BytesIO(b"MZ fake"), "atestado.exe"),
+        },
+        content_type="multipart/form-data",
+        headers=h,
+    )
+    assert r.status_code == 400
+    body = r.get_json() or {}
+    assert body.get("ok") is False
+
+
+def test_alertas_inteligentes_vale_baixo_pct_nao_gera_alerta_vale_alto():
+    """Fato vale muito menor que 30% do salário -> nenhum alerta 'vale_alto'."""
+    import tempfile
+
+    from modelos.funcionarios_model import add_funcionario
+    from nucleo.database import get_conn, init_db, set_current_session, set_db_path_for_testing
+    from nucleo.field_crypto import encrypt_decimal
+
+    d = tempfile.mkdtemp()
+    set_db_path_for_testing(os.path.join(d, "vale_baixo.db"))
+    init_db()
+    set_current_session("admin", "admin", None)
+    fid = add_funcionario(
+        "Vale Baixo", "11144477767", "", "", "Técnico", 50,
+        "2024-01-01", "Ativo", tipo_pagamento="mensal",
+        salario_mensal=3000,
+    )
+    with get_conn() as conn:
+        conn.execute(
+            """INSERT INTO fato_vales
+                (funcionario_id, mes, ano, valor_concedido, valor_utilizado,
+                 saldo_restante, data_concessao, data_utilizacao, status)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'utilizado')""",
+            (fid, 1, 2026, encrypt_decimal(100), encrypt_decimal(100),
+             encrypt_decimal(0), "2026-01-02", "2026-01-02"),
+        )
+        conn.commit()
+
+    import servicos.analytics_service as svc_mod
+
+    svc = svc_mod.AnalyticsService()
+    out = svc.obter_alertas_inteligentes(1, 2026, limite=30)
+    vale_alto = [a for a in out if a.get("tipo") == "vale_alto"]
+    assert vale_alto == []
+
+
+# --- tablet: serviço — batidas sem dispositivo e sem funcionário ---------------
+
+
+def test_aplicar_batida_facial_principal_sem_dispositivo_retorna_registro():
+    """Batida sem dispositivo: dispositivo None é permitido (origem sem tablet)."""
+
+    import test_lote18_v26_100 as lote18
+
+    from modelos.ponto_model import upsert_registro
+    from nucleo.database import (
+        set_current_session,
+    )
+
+    app = lote18._base_db()
+    fid = lote18._novo_func(app, "Sem Dispositivo", "52998224781")
+
+    agora = datetime.now().replace(microsecond=0)
+    set_current_session("admin", "admin", None)
+    upsert_registro(
+        fid,
+        agora.date().isoformat(),
+        "08:00:00",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "Trabalho",
+        usuario="admin",
+    )
+
+    import servicos.tablet_piloto_service as svc
+
+    batida = {
+        "funcionario_id_sistema": fid,
+        "data_hora_local": agora.isoformat(timespec="seconds"),
+        "uuid_batida": "uuid-sem-dispositivo-1",
+        "validacao_status": "aprovado",
+        "modo": "kiosk",
+        "obra_local": "",
+    }
+    out = svc._aplicar_batida_facial_principal(
+        fid,
+        agora.isoformat(timespec="seconds"),
+        batida=batida,
+        usuario="admin",
+    )
+    assert isinstance(out, dict)
+    assert out.get("data") == agora.date().isoformat()
+
+
+def test_registrar_batida_dispositivo_ok_sem_funcionario_id():
+    """Payloads sem funcionario_id_sistema: ramo de autorizacao pulado."""
+    import test_lote18_v26_100 as lote18
+
+    lote18._base_db()
+    import servicos.tablet_piloto_service as svc
+
+    svc.init_tablet_piloto_db()
+    dev_id = lote18._seed_tablet_device(
+        svc, chave="chave-nofid", identificador="dev-nofid-1"
+    )
+    assert dev_id
+
+    payload = {
+        "identificador_unico": "dev-nofid-1",
+        "chave": "chave-nofid",
+        "uuid_batida": "uuid-nofid-1",
+        "data_hora_local": "2026-01-05T08:00:00",
+        "validacao_status": "pendente",
+        "modo": "kiosk",
+    }
+    # sem funcionario_id_sistema: o batida fica sem funcionário e vai para
+    # revisão operacional (fluxo legítimo do dispositivo salva o evento)
+    out = svc.registrar_batida(payload, origem_confiavel="tablet")
+    assert isinstance(out, dict)
+    assert out.get("validacao_status") == "pendente"
+
+
+def test_divergencias_mapeamento_batida_sem_funcionario():
+
+    import test_lote18_v26_100 as lote18
+
+    lote18._base_db()
+    import servicos.tablet_piloto_service as svc
+
+    svc.init_tablet_piloto_db()
+    dev_id = lote18._seed_tablet_device(
+        svc, chave="chave-divergente", identificador="dev-divergente-1"
+    )
+    with svc.get_tablet_conn(None) as tconn:
+        tconn.execute(
+            """INSERT INTO tablet_batidas
+                (uuid_batida, dispositivo_id, funcionario_id_sistema, data_hora_local,
+                 timezone_dispositivo, tipo_sugerido, validacao_status, status_sync,
+                 status_revisao, origem, modo, localizacao_status, mapeamento_status,
+                 criado_em)
+               VALUES ('uuid-divergente-nofid', ?, NULL, '2026-01-05T09:00:00',
+                       'America/Sao_Paulo', 'ponto', 'aprovado', 'pendente',
+                       'pendente', 'tablet', 'kiosk', 'ok', 'divergente',
+                       datetime('now'))""",
+            (dev_id,),
+        )
+        tconn.commit()
+    out = svc.listar_divergencias_mapeamento(10)
+    assert any(item.get("uuid_batida") == "uuid-divergente-nofid" for item in out)
+    for item in out:
+        if item.get("uuid_batida") == "uuid-divergente-nofid":
+            assert all(str(v) == "" for v in item.get("campos_oficiais", {}).values())
+
+
+def test_consumir_regularizacao_update_ignorado_dispara_valueerror():
+    """Trigger que silencia o UPDATE da fila -> consumo falha de forma limpa."""
+    import test_cob_regularizacao_fila_offline as fila
+
+    app = fila._ctx()
+    chave, did = fila._preparar(app)
+    provision, privada = fila._provisionar(app, chave)
+
+    import uuid
+
+    from nucleo.database import get_conn
+    from servicos.tablet_piloto_db import get_tablet_conn
+    from servicos.tablet_piloto_service import registrar_batida
+
+    agora = datetime.now().replace(microsecond=0)
+    agora_iso = agora.isoformat(timespec="seconds")
+    horario = agora.strftime("%H:%M:%S")
+    uuid_batida = str(uuid.uuid4())
+
+    with app.app_context():
+        with get_conn() as conn:
+            row = conn.execute(
+                """INSERT INTO registros_ponto (funcionario_id, data, entrada1, status_dia)
+                    VALUES (?, ?, ?, 'Trabalho')""",
+                (1, date.today().isoformat(), horario),
+            )
+            conn.commit()
+            registro_id = int(row.lastrowid)
+
+        with get_tablet_conn() as conn:
+            conn.execute(
+                """
+                INSERT INTO tablet_batidas (
+                    uuid_batida, funcionario_id_sistema, dispositivo_id,
+                    data_hora_local, timezone_dispositivo, tipo_sugerido,
+                    validacao_status, confianca, modo, status_sync,
+                    status_revisao, revisao_tipo, origem,
+                    campo_ponto, registro_ponto_id, status_aplicacao,
+                    criado_em
+                ) VALUES (?, ?, ?, ?, 'America/Sao_Paulo', 'entrada1',
+                          'aprovado_offline', 0.9, 'offline', 'pendente',
+                          'regularizacao_manual_fila', 'regularizacao_manual_fila',
+                          'sistema:regularizacao_manual', 'entrada1', ?, 'aplicado',
+                          CURRENT_TIMESTAMP)
+                """,
+                (uuid_batida, 1, did, agora_iso, registro_id),
+            )
+            conn.execute(
+                """
+                CREATE TRIGGER test_ignorar_update_batida
+                BEFORE UPDATE ON tablet_batidas
+                BEGIN
+                    SELECT RAISE(IGNORE);
+                END
+                """
+            )
+            conn.commit()
+
+        payload = fila._payload(app, provision, privada, uuid_batida)
+        payload["chave"] = chave
+        with pytest.raises(ValueError, match="regularizacao da fila"):
+            registrar_batida(payload)
+
+
+def test_put_funcionario_sem_alteracoes_nao_registra_update():
+    """PUT idempotente: nada muda -> alterados vazio -> sem log UPDATE."""
+    import json
+
+    import test_analytics_rotas_lote5 as lote5
+
+    from modelos.funcionarios_model import add_funcionario, get_funcionario
+
+    app = lote5._app()
+    c = app.test_client()
+    lote5._login(c)
+    csrf = lote5._csrf_auth(c)
+    fid = add_funcionario(
+        "Put Idempotente", "11144477140", "", "", "Op", 50,
+        "2024-01-01", "Ativo", tipo_pagamento="hora",
+    )
+    emp = get_funcionario(fid)
+    payload = {
+        "id": fid,
+        "nome": emp["nome"],
+        "cpf": emp["cpf"],
+        "cnpj_terceirizado": emp.get("cnpj_terceirizado") or "",
+        "pix": emp.get("pix") or "",
+        "cargo": emp.get("cargo") or "",
+        "valor_hora": emp.get("valor_hora") or 0,
+        "data_admissao": emp["data_admissao"],
+        "status": emp.get("status") or "Ativo",
+        "tipo_pagamento": emp.get("tipo_pagamento") or "hora",
+        "salario_mensal": emp.get("salario_mensal") or 0,
+        "carga_horaria": emp.get("carga_horaria") or 8.0,
+        "carga_horaria_mensal": emp.get("carga_horaria_mensal") or 220.0,
+        "departamento": emp.get("departamento") or "",
+        "relogio_id": emp.get("relogio_id") or "",
+        "assinatura_digital_ativa": emp.get("assinatura_digital_ativa") or 0,
+        "banco_horas_ativo": emp.get("banco_horas_ativo") or 0,
+    }
+    r = c.put(
+        "/api/funcionarios",
+        data=json.dumps(payload, default=str),
+        content_type="application/json",
+        headers={"X-CSRFToken": csrf},
+    )
+    assert r.status_code == 200
+
+
+def _assert_payload_sem_avisos_de_login(resp):
+    body = resp.get_json() or {}
+    assert body.get("ok") is True
+
+
+def test_criar_funcionario_com_login_fraco_e_foto_invalida():
+    """aviso do login fraco preservado quando a foto também falha."""
+    import json
+
+    import test_analytics_rotas_lote5 as lote5
+
+
+    app = lote5._app()
+    c = app.test_client()
+    lote5._login(c)
+    csrf = lote5._csrf_auth(c)
+
+    payload = {
+        "nome": "Criar Com Aviso",
+        "cpf": "11144477220",
+        "cargo": "Op",
+        "valor_hora": 50,
+        "data_admissao": "2024-01-01",
+        "status": "Ativo",
+        "tipo_pagamento": "hora",
+        "login_username": "criar.fraco",
+        "login_password": "fraco",
+        "login_role": "padrao",
+        "foto_data_url": "data:image/png;base64,!!!!",  # conteúdo inválido
+    }
+    r = c.post(
+        "/api/funcionarios",
+        data=json.dumps(payload),
+        content_type="application/json",
+        headers={"X-CSRFToken": csrf},
+    )
+    assert r.status_code == 200, r.get_data(as_text=True)[:400]
+    body = r.get_json() or {}
+    aviso = str(body.get("aviso") or "")
+    assert "login" in aviso.lower() or "login não pôde ser criado" in aviso
+    assert body.get("foto_error")
+
+
+def test_put_funcionario_com_login_fraco_e_foto_invalida():
+    """aviso do login fraco preservado quando a foto também falha (PUT)."""
+    import json
+
+    import test_analytics_rotas_lote5 as lote5
+
+    from modelos.funcionarios_model import add_funcionario
+    from modelos.usuarios_model import add_usuario
+
+    app = lote5._app()
+    c = app.test_client()
+    lote5._login(c)
+    csrf = lote5._csrf_auth(c)
+    fid = add_funcionario(
+        "Put Com Aviso", "11144477301", "", "", "Op", 50,
+        "2024-01-01", "Ativo", tipo_pagamento="hora",
+    )
+    import nucleo.database as dbmod
+    from nucleo.database import set_current_session
+
+    set_current_session("admin", "admin", None)
+    add_usuario("put.fraco", "SenhaForte1", "padrao", None)
+    with dbmod.get_conn() as conn:
+        uid = int(
+            conn.execute(
+                "SELECT id FROM usuarios WHERE username='put.fraco'"
+            ).fetchone()[0]
+        )
+        conn.execute(
+            "UPDATE usuarios SET must_change_password=0 WHERE id=?", (uid,)
+        )
+        from nucleo.security_integrity import sign_user
+        sign_user(conn, uid)
+        conn.commit()
+
+    payload = {
+        "id": fid,
+        "nome": "Put Com Aviso",
+        "cpf": "11144477301",
+        "cargo": "Op",
+        "valor_hora": 50,
+        "data_admissao": "2024-01-01",
+        "status": "Ativo",
+        "tipo_pagamento": "hora",
+        "edit_login_id": uid,
+        "edit_login_username": "put.fraco",
+        "edit_login_password": "fraco",
+        "edit_login_role": "padrao",
+        "foto_data_url": "data:image/png;base64,!!!!",
+    }
+    r = c.put(
+        "/api/funcionarios",
+        data=json.dumps(payload, default=str),
+        content_type="application/json",
+        headers={"X-CSRFToken": csrf},
+    )
+    assert r.status_code == 200, r.get_data(as_text=True)[:400]
+    body = r.get_json() or {}
+    aviso = str(body.get("aviso") or "")
+    assert "login" in aviso.lower()
+    assert body.get("foto_error")
+
+
+# --- backup_service arcs ---------------------------------------------------------
+
+
+def test_clean_old_backups_remove_arquivo_expirado_sem_manifest(tmp_path, monkeypatch):
+    import os
+    import time
+
+    import servicos.backup_service as svc
+
+    monkeypatch.setattr(
+        svc, "get_current_backup_dir", lambda: str(tmp_path)
+    )
+    old_file = tmp_path / "backup_expirado.db"
+    old_file.write_bytes(b"nao-importa")
+    velho = time.time() - (40 * 24 * 3600)
+    os.utime(old_file, (velho, velho))
+    assert not _has_backup_manifest(tmp_path, old_file.name)
+    svc.clean_old_backups(days=30)
+    assert not old_file.exists()
+
+
+def _has_backup_manifest(backup_dir, db_name):
+    import os
+
+    from servicos.backup_service import _manifest_path
+
+    return os.path.exists(_manifest_path(str(backup_dir / db_name)))
+
+
+def test_restore_db_rollback_plaintext_sem_temp(monkeypatch, tmp_path):
+    """Falha na migração com backup simples: rollback sem temp -> arc [483, 485]."""
+    import sqlite3
+
+    import servicos.backup_service as svc
+
+    monkeypatch.delenv("FOLHA_PONTO_BACKUP_KEY", raising=False)
+    monkeypatch.setenv("FOLHA_PONTO_ALLOW_PLAINTEXT_BACKUP", "1")
+    monkeypatch.setattr(svc, "_config_secret", lambda: "")
+    monkeypatch.setattr(svc, "get_current_backup_dir", lambda: str(tmp_path))
+
+    db = str(tmp_path / "origem.db")
+    conn = sqlite3.connect(db)
+    try:
+        for t in ("usuarios", "funcionarios", "registros_ponto", "auditoria_log"):
+            if t == "usuarios":
+                conn.execute("CREATE TABLE usuarios(id INTEGER PRIMARY KEY, username TEXT)")
+            elif t == "funcionarios":
+                conn.execute("CREATE TABLE funcionarios(id INTEGER PRIMARY KEY, nome TEXT)")
+            elif t == "registros_ponto":
+                conn.execute("CREATE TABLE registros_ponto(id INTEGER PRIMARY KEY, data TEXT)")
+            elif t == "auditoria_log":
+                conn.execute("CREATE TABLE auditoria_log(id INTEGER PRIMARY KEY)")
+        conn.commit()
+    finally:
+        conn.close()
+    monkeypatch.setattr(svc, "get_current_db_path", lambda: db)
+
+    backup = svc.backup_db(str(tmp_path / "backup_plain.db"))
+
+    def _migracao(_conn):
+        raise RuntimeError("migracao sintetica falhou")
+
+    monkeypatch.setattr("nucleo.migrations.run_migrations", _migracao)
+    with pytest.raises(RuntimeError, match="migracao sintetica falhou"):
+        svc.restore_db(backup, actor="tester")
+
+
+# --- cache_service arcs ---------------------------------------------------------
+
+
+def test_cache_recuperado_loga_reconexao(monkeypatch):
+    import servicos.cache_service as cs
+
+    class _FakeRedisClient:
+        @staticmethod
+        def from_url(url, **kwargs):
+            return _FakeRedisClient()
+
+        def ping(self):
+            return True
+
+    monkeypatch.setattr(cs.redis, "Redis", _FakeRedisClient)
+    manager = cs.CacheManager(redis_url="redis://fake-host:6379/0")
+    manager.disabled = False
+    manager.enabled = False
+    manager.last_error = "conexao anterior falhou"
+    manager.reconnect_interval_seconds = 0
+    manager.last_connect_attempt_at = None
+    manager._connect()
+    assert manager.enabled is True
+    assert manager.last_error is None
+
+
+# --- central_trabalho arcs -----------------------------------------------------
+
+
+def test_work_center_start_date_sem_env_usa_default(monkeypatch):
+
+    import servicos.central_trabalho_service as svc
+
+    monkeypatch.delenv("FOLHA_PONTO_CENTRAL_START_DATE", raising=False)
+    assert svc.work_center_start_date() == svc.DEFAULT_WORK_CENTER_START_DATE
+
+
+# --- demo_service arcs ----------------------------------------------------------
+
+
+def test_clear_demo_data_deletes_sqlite_sequence(tmp_path):
+
+    import servicos.demo_service as svc
+    from nucleo.database import get_conn, init_db, set_db_path_for_testing
+
+    dst = str(tmp_path / "demo_clear.db")
+    set_db_path_for_testing(dst)
+    init_db()
+    with get_conn() as conn:
+        tables_with_seq = conn.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name='sqlite_sequence'"
+        ).fetchone()
+        assert tables_with_seq is not None
+        svc._clear_demo_data(conn)
+        remaining = conn.execute(
+            "SELECT 1 FROM sqlite_sequence"
+        ).fetchall()
+        assert remaining == []
+
+
+# --- assinatura_model: payloads string mantidos ---------------------------------
+
+
+def test_registrar_log_aceite_espelho_com_strings():
+    _db()
+    from modelos.assinatura_model import registrar_log_aceite_espelho
+    from nucleo.database import get_conn
+
+    fid = _clt_fid("Assinatura Str", "52998224480")
+    registrar_log_aceite_espelho(
+        funcionario_id=fid, mes=11, ano=2026,
+        evento="ACEITE", status="ok",
+        assinado_por="admin", ip_address="10.0.0.1",
+        user_agent="ua", autenticacao_metodo="senha",
+        dispositivo_info="tablet-kiosque", detalhes="manual",
+    )
+    with get_conn() as conn:
+        row = conn.execute(
+            "SELECT dispositivo_info, detalhes FROM assinaturas_espelho_log ORDER BY id DESC LIMIT 1"
+        ).fetchone()
+    assert row is not None
+    assert row["dispositivo_info"] == "tablet-kiosque"
+    assert row["detalhes"] == "manual"
+
+
+# --- field_crypto arcs ----------------------------------------------------------
+
+
+def test_decrypt_empresa_vazio_e_vale_sem_descricao():
+    import nucleo.field_crypto as fc
+
+    out = fc.decrypt_empresa({})
+    assert out == {}
+    out = fc.decrypt_vale({"valor": fc.encrypt_decimal(42)})
+    assert out is not None
+    assert "descricao" not in out
+
+
+# --- usuarios_model: replace_permissions com trigger RAISE(IGNORE) --------------
+
+
+def test_replace_permissions_trigger_ignore_row_missing():
+    import nucleo.database as dbmod
+    from modelos.usuarios_model import add_usuario, replace_permissions
+
+    _db()
+    add_usuario("trigger.rp", "SenhaForte1", "padrao", None)
+    with dbmod.get_conn() as conn:
+        conn.execute(
+            """CREATE TRIGGER test_skip_rp_insert
+               BEFORE INSERT ON usuario_permissoes
+               BEGIN
+                   SELECT RAISE(IGNORE);
+               END"""
+        )
+        conn.commit()
+    # não invade: trigger ignora o INSERT, nenhum erro é propagado e nada é assinado
+    replace_permissions("trigger.rp", ["log.view"])
+
+
+# --- auditoria_model: gestor sem employee ids -----------------------------------
+
+
+def test_get_logs_paginated_gestor_setor_sem_employee_ids():
+    import nucleo.security_integrity as si
+    from modelos.auditoria_model import get_logs_paginated, log_acao
+    from modelos.usuarios_model import add_usuario, grant_permission
+    from nucleo.database import get_conn, set_current_session
+
+    _db()
+    add_usuario("gestor.logs", "SenhaForte1", "padrao", None)
+    with get_conn() as conn:
+        uid = int(conn.execute(
+            "SELECT id FROM usuarios WHERE username='gestor.logs'"
+        ).fetchone()[0])
+        conn.execute(
+            "UPDATE usuarios SET profile_key='gestor_setor' WHERE id=?", (uid,),
+        )
+        conn.execute(
+            """INSERT OR IGNORE INTO usuario_escopos (username, escopo_tipo, escopo_valor)
+                VALUES ('gestor.logs', 'setor', 'Operacao')""",
+        )
+        conn.commit()
+        si.sign_user(conn, uid)
+
+    grant_permission("gestor.logs", "log.view")
+    set_current_session("gestor.logs", "gestor_setor", None)
+    log_acao("gestor.logs", "TESTE", "sistema")
+    logs, total = get_logs_paginated()
+    assert isinstance(logs, list)
+    assert any(str(item.get("acao")) == "TESTE" for item in logs)
+
+
+# --- dashboard: alertas dispensados ----------------------------------------------
+
+
+def test_dashboard_notificacoes_tablet_pendencia_dispensada():
+    """Batida pendente no tablet gera alerta; chave dispensada não aparece."""
+    import re as _re
+    import tempfile
+
+    import servicos.tablet_piloto_service as svc
+    from nucleo.database import (
+        get_conn,
+        init_db,
+        set_current_session,
+        set_db_path_for_testing,
+    )
+
+    d = tempfile.mkdtemp()
+    set_db_path_for_testing(os.path.join(d, "dash_dismissed.db"))
+    init_db()
+    set_current_session("admin", "admin", None)
+    with get_conn() as conn:
+        conn.execute(
+            """INSERT INTO funcionarios (nome, cpf, cargo, valor_hora, data_admissao,
+                status, tipo_pagamento) VALUES ('DashDisp', '52998224761', 'Op', 50,
+                '2024-01-01', 'Ativo', 'hora')"""
+        )
+
+        fid = int(
+            conn.execute(
+                "SELECT id FROM funcionarios WHERE cpf_hash IS NOT NULL OR id > 0 ORDER BY id LIMIT 1"
+            ).fetchone()[0]
+        )
+        conn.execute(
+            "UPDATE usuarios SET must_change_password=0 WHERE username='admin'"
+        )
+        from nucleo.security_integrity import sign_user
+        uid = conn.execute(
+            "SELECT id FROM usuarios WHERE username='admin'"
+        ).fetchone()[0]
+        sign_user(conn, int(uid))
+        conn.commit()
+
+    svc.init_tablet_piloto_db()
+    dev_id = _seed_tablet_device2(svc, "chave-dismissed", "Tablet Dismissed")
+    with svc.get_tablet_conn(None) as tconn:
+        tconn.execute(
+            """INSERT OR IGNORE INTO tablet_funcionarios
+                (funcionario_id_sistema, nome, status, autorizado_piloto,
+                 criado_em, atualizado_em)
+               VALUES (?, 'DashDisp', 'Ativo', 1, datetime('now'), datetime('now'))""",
+            (fid,),
+        )
+        tconn.execute(
+            """INSERT INTO tablet_batidas
+                (uuid_batida, dispositivo_id, funcionario_id_sistema, data_hora_local,
+                 timezone_dispositivo, tipo_sugerido, validacao_status, status_sync,
+                 status_revisao, origem, modo, horario_suspeito, localizacao_status,
+                 status_aplicacao, mapeamento_status, criado_em)
+               VALUES ('uuid-dismissed-1', ?, ?, ?, 'America/Sao_Paulo',
+                       'ponto', 'aprovado', 'pendente', 'pendente', 'tablet', 'kiosk',
+                       0, 'ok', 'pendente_aprovacao', 'pendente', datetime('now'))""",
+            (dev_id, fid, date.today().isoformat() + "T08:00:00"),
+        )
+
+    with get_conn() as conn:
+        conn.execute(
+            "INSERT OR IGNORE INTO notificacao_dispensada (username, chave) VALUES ('admin', 'tablet_pendencias:1')"
+        )
+        conn.commit()
+
+    from app import create_app
+
+    app = create_app({"TESTING": True, "ENABLE_RETIRED_API_INTERNAL_ROUTES": True})
+    c = app.test_client()
+    page = c.get("/login").get_data(as_text=True)
+    m = _re.search(r'name="csrf_token" value="([^"]+)"', page)
+    r = c.post(
+        "/login",
+        data={"username": "admin", "password": "TempTest-2026-A9!",
+              "csrf_token": m.group(1)},
+        follow_redirects=False,
+    )
+    assert r.status_code in (200, 302)
+    r = c.get("/api/notificacoes")
+    assert r.status_code == 200
+    keys = [n.get("key") for n in (r.get_json() or [])]
+    assert "tablet_pendencias:1" not in keys
+
+
+# --- dashboard: usuário sem ponto de acesso admin (fid falsy) -------------------
+
+
+def test_dashboard_notificacoes_usuario_sem_funcionario_id():
+    import tempfile
+
+    from modelos.usuarios_model import add_usuario, grant_permission
+    from nucleo.database import (
+        get_conn,
+        init_db,
+        set_current_session,
+        set_db_path_for_testing,
+    )
+
+    d = tempfile.mkdtemp()
+    set_db_path_for_testing(os.path.join(d, "dash_fidless.db"))
+    init_db()
+    add_usuario("plain.fidless", "SenhaForte1", "padrao", None)
+    with get_conn() as conn:
+        uid = int(conn.execute(
+            "SELECT id FROM usuarios WHERE username='plain.fidless'"
+        ).fetchone()[0])
+        conn.execute(
+            "UPDATE usuarios SET must_change_password=0 WHERE id=?", (uid,)
+        )
+        conn.commit()
+        from nucleo.security_integrity import sign_user
+        sign_user(conn, uid)
+    grant_permission("plain.fidless", "ponto.view")
+    set_current_session("plain.fidless", "padrao", None)
+
+    from app import create_app
+
+    app = create_app({"TESTING": True, "ENABLE_RETIRED_API_INTERNAL_ROUTES": True})
+    c = app.test_client()
+
+    import re
+
+    page = c.get("/login").get_data(as_text=True)
+    m = re.search(r'name="csrf_token" value="([^"]+)"', page)
+    r = c.post(
+        "/login",
+        data={"username": "plain.fidless", "password": "SenhaForte1",
+              "csrf_token": m.group(1)},
+        follow_redirects=False,
+    )
+    assert r.status_code in (200, 302)
+    r = c.get("/api/notificacoes")
+    assert r.status_code == 200
+
+
+# --- portal: historico com resumo nao coincidente ------------------------------
+
+
+def test_portal_perfil_historico_com_outra_pessoa_no_resumo():
+
+    from modelos.funcionarios_model import add_funcionario
+    from modelos.ponto_model import upsert_registro
+    from modelos.usuarios_model import add_usuario
+    from nucleo.database import (
+        get_conn,
+        init_db,
+        set_current_session,
+        set_db_path_for_testing,
+    )
+
+    d = tempfile.mkdtemp()
+    set_db_path_for_testing(os.path.join(d, "portal_resumo.db"))
+    init_db()
+    set_current_session("admin", "admin", None)
+    fid_a = add_funcionario(
+        "CLT Resumo Um", "11144477769", "", "", "Técnico", 50,
+        "2024-01-01", "Ativo", tipo_pagamento="mensal", salario_mensal=3000,
+    )
+    fid_b = add_funcionario(
+        "CLT Resumo Dois", "11144477770", "", "", "Técnico", 50,
+        "2024-01-01", "Ativo", tipo_pagamento="mensal", salario_mensal=3000,
+    )
+    hoje = datetime.now().date().isoformat()
+    upsert_registro(fid_a, hoje, "08:00", "12:00", "13:00", "17:00", "", "", "Trabalho")
+
+    add_usuario("portal.resumo", "SenhaForte1", "padrao", fid_b)
+    with get_conn() as conn:
+        uid = int(conn.execute(
+            "SELECT id FROM usuarios WHERE username='portal.resumo'"
+        ).fetchone()[0])
+        conn.execute(
+            "UPDATE usuarios SET must_change_password=0 WHERE id=?", (uid,),
+        )
+        conn.commit()
+        from nucleo.security_integrity import sign_user
+        sign_user(conn, uid)
+
+    from app import create_app
+
+    app = create_app({"TESTING": True, "ENABLE_RETIRED_API_INTERNAL_ROUTES": True})
+    c = app.test_client()
+    import re
+
+    page = c.get("/app/funcionario/login").get_data(as_text=True)
+    m = re.search(r'name="csrf_token" value="([^"]+)"', page)
+    r = c.post(
+        "/app/funcionario/login",
+        data={"username": "portal.resumo", "password": "SenhaForte1",
+              "csrf_token": m.group(1)},
+        follow_redirects=False,
+    )
+    assert r.status_code in (200, 302)
+    r = c.get("/api/portal/perfil")
+    assert r.status_code == 200
+    body = r.get_json() or {}
+    assert body.get("ok") is True
+
+
+# --- anomalias_service: localizacoes_sem_coordenadas ---------------------------
+
+
+def test_localizacoes_tablet_sem_latitude_ignorada(monkeypatch):
+    import tempfile
+    from pathlib import Path
+
+    import nucleo.tablet_data_crypto as tdc
+
+    key_path = Path(tempfile.mkdtemp()) / "synthetic.tablet.keys.json"
+    tdc.provision_tablet_data_keyring(key_path)
+    monkeypatch.setenv("FOLHA_PONTO_TABLET_DATA_KEY_FILE", str(key_path))
+
+    from modelos.funcionarios_model import add_funcionario
+    from nucleo.database import (
+        init_db,
+        set_current_session,
+        set_db_path_for_testing,
+    )
+
+    d = tempfile.mkdtemp()
+    set_db_path_for_testing(os.path.join(d, "anomalia_latnull.db"))
+    init_db()
+    set_current_session("admin", "admin", None)
+    fid = add_funcionario(
+        "Anomalia LatNull", "52998224777", "", "", "Op", 40,
+        "2024-01-01", "Ativo", tipo_pagamento="hora",
+    )
+
+    import servicos.analytics_anomalias_service as aas
+    import servicos.tablet_piloto_service as svc
+    from nucleo.database import get_conn as _get_conn
+    from nucleo.tablet_data_crypto import encrypt_tablet_json, provision_tablet_data_keyring
+    from servicos.tablet_data_migration_service import _add_schema
+
+    provision_tablet_data_keyring()
+    svc.init_tablet_piloto_db()
+    uuid_b = "uuid-latnull-1"
+    with _get_conn() as _conn:
+        _add_schema(_conn)
+        _conn.commit()
+    with svc.get_tablet_conn(None) as tconn:
+        dev_id = int(tconn.execute(
+            """INSERT INTO tablet_dispositivos
+                (nome, identificador_unico, chave_hash, status, gps_modo,
+                 modo_kiosk, credencial_forte_hash, criado_em)
+               VALUES ('AnomaliaDevNull', 'dev-latnull-1', ?, 'ativo', 'fixo',
+                       0, '', datetime('now'))""",
+            (svc._sha256("chave-latnull"),),
+        ).lastrowid)
+        tconn.execute(
+            """INSERT OR IGNORE INTO tablet_funcionarios
+                (funcionario_id_sistema, nome, status, autorizado_piloto,
+                 criado_em, atualizado_em)
+               VALUES (?, 'AnomaliaLatNull', 'Ativo', 1, datetime('now'), datetime('now'))""",
+            (int(fid),),
+        )
+        data_hora = "2026-01-05T09:00:00"
+        tconn.execute(
+            """INSERT INTO tablet_batidas
+                (uuid_batida, dispositivo_id, funcionario_id_sistema, data_hora_local,
+                 timezone_dispositivo, tipo_sugerido, validacao_status, status_sync,
+                 status_revisao, origem, modo, localizacao_status,
+                 latitude, longitude, precisao_metros, obra_local,
+                 dados_sensiveis_criptografados, criado_em)
+               VALUES (?, ?, ?, ?, 'America/Sao_Paulo',
+                       'ponto', 'aprovado', 'pendente', 'pendente', 'tablet', 'kiosk',
+                       'ausente', NULL, NULL, NULL, '', ?, datetime('now'))""",
+            (
+                uuid_b, dev_id, int(fid), data_hora,
+                encrypt_tablet_json(
+                    {},
+                    table="tablet_batidas",
+                    record=uuid_b,
+                    field="dados_sensiveis",
+                ),
+            ),
+        )
+        tconn.commit()
+
+    out = aas._localizacoes_tablet(1, 2026, {int(fid)})
+    assert out == []
+
+
+# --- tablet_piloto_db arcs --------------------------------------------------------
+
+
+def test_init_tablet_piloto_db_memory_retorna_sem_cache():
+    import servicos.tablet_piloto_db as td
+
+    td.init_tablet_piloto_db(":memory:")
+
+
+def test_init_uncached_codigo_criptografado_nao_reescreve(tmp_path):
+    from pathlib import Path
+
+    import servicos.tablet_piloto_db as td
+    from nucleo.database import init_db, set_current_session, set_db_path_for_testing
+    from nucleo.field_crypto import encrypt_text, is_encrypted
+
+    main = str(tmp_path / "main.db")
+    set_db_path_for_testing(main)
+    init_db()
+    set_current_session("admin", "admin", None)
+
+    tablet = str(tmp_path / "tablet-enc.db")
+    td.init_tablet_piloto_db(tablet)
+    token = encrypt_text("portal-1234")
+    with td.get_tablet_conn(Path(tablet)) as conn:
+        conn.execute(
+            """INSERT INTO tablet_dispositivos
+                 (nome, identificador_unico, chave_hash, status, codigo_pareamento, criado_em)
+               VALUES ('Enc Test', 'dev-enc-1', 'hash', 'ativo', ?, datetime('now'))""",
+            (token,),
+        )
+        conn.commit()
+
+    # reexecuta o bloco de init sem cache: o codigo já criptografado é preservado
+    td._init_tablet_piloto_db_uncached(tablet)
+    with td.get_tablet_conn(Path(tablet)) as conn:
+        row = conn.execute(
+            "SELECT codigo_pareamento FROM tablet_dispositivos WHERE identificador_unico='dev-enc-1'"
+        ).fetchone()
+    assert row is not None
+    assert is_encrypted(row["codigo_pareamento"])
+
+
+def test_migrate_legacy_device_sem_identificador_nao_map(tmp_path):
+    import sqlite3
+    from pathlib import Path
+
+    _db()
+    legacy = str(tmp_path / "legacy-noident.db")
+    with sqlite3.connect(legacy) as conn:
+        conn.execute(
+            """CREATE TABLE tablet_dispositivos (
+                   id INTEGER PRIMARY KEY, nome TEXT, identificador_unico TEXT,
+                   codigo_pareamento TEXT, chave_hash TEXT, status TEXT,
+                   gps_modo TEXT, modo_kiosk INTEGER, credencial_forte_hash TEXT,
+                   criado_em TEXT)"""
+        )
+        conn.execute(
+            """INSERT INTO tablet_dispositivos
+                   (nome, identificador_unico, chave_hash, status, gps_modo,
+                    modo_kiosk, credencial_forte_hash, criado_em)
+               VALUES ('Device No Id', NULL, 'hash-noident', 'ativo', 'fixo',
+                       0, '', '2025-01-01T00:00:00')"""
+        )
+
+    import servicos.tablet_piloto_db as td
+
+    target = str(tmp_path / "target.db")
+    monkeypatch = pytest.MonkeyPatch()
+    monkeypatch.setattr(td, "tablet_db_path", lambda *a, **k: Path(target))
+    result = td.migrate_legacy_tablet_db(source_path=legacy)
+    monkeypatch.undo()
+
+    assert result["migrated"] is True
+    assert result["copied"].get("tablet_dispositivos", 0) == 0
+
+
+# --- vales_model: remover guarda inalcançável (opção i) ----------------------------
+
+
+# --- app.py: rotina de limpeza com nada a fazer ---------------------------------
+
+
+def test_rotina_limpeza_sessoes_sem_expiradas(monkeypatch):
+    import app as app_module
+    import time
+
+    import pytest
+
+    monkeypatch.setattr(
+        "modelos.sessoes_model.cleanup_expired_sessions",
+        lambda: {"sessoes": 0, "refresh": 0},
+    )
+
+    calls = {"n": 0}
+
+    def _sleep(secs):
+        calls["n"] += 1
+        if calls["n"] >= 2:
+            raise SystemExit(0)
+
+    monkeypatch.setattr(time, "sleep", _sleep)
+    with pytest.raises(SystemExit):
+        app_module._rotina_limpeza_sessoes()
+    assert calls["n"] >= 2
+
+
+def test_detectar_anomalias_sem_funcionario_id_nao_quebra():
+    """Anomalia em linha sem funcionario_id: sem bucket, sem crash."""
+    from servicos.analytics_anomalias import detectar_anomalias_avancadas
+
+    rows = [
+        {
+            "data": "2026-01-05",
+            "entrada1": "08:00", "saida1": "17:00",
+            "entrada2": "08:15", "saida2": "12:15",
+            "entrada3": "", "saida3": "",
+            "horas_extras": 0,
+        },
+    ]
+    out = detectar_anomalias_avancadas(rows)
+    assert isinstance(out, list)
