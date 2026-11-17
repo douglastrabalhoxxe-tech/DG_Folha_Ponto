@@ -205,64 +205,68 @@ def test_anexo_com_decrypt_falhando_nome_vazio(monkeypatch):
 
 
 def test_recibo_vale_idor_outro_funcionario_negado():
-    import tempfile
+    from nucleo.database import set_current_session
+    try:
+        import tempfile
 
-    from modelos.funcionarios_model import add_funcionario
-    from modelos.usuarios_model import add_usuario
-    from modelos.vales_model import add_vale
-    from nucleo.database import (
-        get_conn,
-        init_db,
-        set_db_path_for_testing,
-    )
-
-    d = tempfile.mkdtemp()
-    set_db_path_for_testing(os.path.join(d, "vales_idor.db"))
-    init_db()
-
-    hoje = date.today()
-    fid1 = add_funcionario(
-        "Dono do Vale", "11144477735", "", "", "Analista", 50,
-        "2024-01-01", "Ativo", tipo_pagamento="hora",
-    )
-    fid2 = add_funcionario(
-        "Porta Other", "52998224726", "", "", "Tecnico", 40,
-        "2025-01-01", "Ativo", tipo_pagamento="hora",
-    )
-    add_vale(fid1, "2026-11-05", 100.0, "Vale sintético",
-             mes_desconto=hoje.month, ano_desconto=hoje.year)
-    add_usuario("vales.idor.portal2", "SenhaForte1", "padrao", fid2)
-    with get_conn() as conn:
-        conn.execute(
-            "UPDATE usuarios SET must_change_password=0 "
-            "WHERE username='vales.idor.portal2'"
+        from modelos.funcionarios_model import add_funcionario
+        from modelos.usuarios_model import add_usuario
+        from modelos.vales_model import add_vale
+        from nucleo.database import (
+            get_conn,
+            init_db,
+            set_db_path_for_testing,
         )
-        row = conn.execute(
-            "SELECT id FROM vales ORDER BY id DESC LIMIT 1"
-        ).fetchone()
-        vid = int(row["id"])
-        conn.commit()
 
-    from app import create_app
+        d = tempfile.mkdtemp()
+        set_db_path_for_testing(os.path.join(d, "vales_idor.db"))
+        init_db()
 
-    app = create_app({"TESTING": True, "ENABLE_RETIRED_API_INTERNAL_ROUTES": True})
-    c = app.test_client()
-    page = c.get("/app/funcionario/login").get_data(as_text=True)
-    token = re.search(r'name="csrf_token" value="([^"]+)"', page).group(1)
-    r = c.post(
-        "/app/funcionario/login",
-        data={"username": "vales.idor.portal2", "password": "SenhaForte1",
-              "csrf_token": token},
-        follow_redirects=False,
-    )
-    assert r.status_code in (200, 302), r.get_data(as_text=True)[:200]
-    r = c.get(f"/recibo/vale/{vid}")
-    # IDOR: vale de outro funcionário não é exposto nem listado
-    assert r.status_code in (403, 404)
-    assert "Dono do Vale" not in r.get_data(as_text=True)
+        hoje = date.today()
+        fid1 = add_funcionario(
+            "Dono do Vale", "11144477735", "", "", "Analista", 50,
+            "2024-01-01", "Ativo", tipo_pagamento="hora",
+        )
+        fid2 = add_funcionario(
+            "Porta Other", "52998224726", "", "", "Tecnico", 40,
+            "2025-01-01", "Ativo", tipo_pagamento="hora",
+        )
+        add_vale(fid1, "2026-11-05", 100.0, "Vale sintético",
+                 mes_desconto=hoje.month, ano_desconto=hoje.year)
+        add_usuario("vales.idor.portal2", "SenhaForte1", "padrao", fid2)
+        with get_conn() as conn:
+            conn.execute(
+                "UPDATE usuarios SET must_change_password=0 "
+                "WHERE username='vales.idor.portal2'"
+            )
+            row = conn.execute(
+                "SELECT id FROM vales ORDER BY id DESC LIMIT 1"
+            ).fetchone()
+            vid = int(row["id"])
+            conn.commit()
+
+        from app import create_app
+
+        app = create_app({"TESTING": True, "ENABLE_RETIRED_API_INTERNAL_ROUTES": True})
+        c = app.test_client()
+        page = c.get("/app/funcionario/login").get_data(as_text=True)
+        token = re.search(r'name="csrf_token" value="([^"]+)"', page).group(1)
+        r = c.post(
+            "/app/funcionario/login",
+            data={"username": "vales.idor.portal2", "password": "SenhaForte1",
+                  "csrf_token": token},
+            follow_redirects=False,
+        )
+        assert r.status_code in (200, 302), r.get_data(as_text=True)[:200]
+        r = c.get(f"/recibo/vale/{vid}")
+        # IDOR: vale de outro funcionário não é exposto nem listado
+        assert r.status_code in (403, 404)
+        assert "Dono do Vale" not in r.get_data(as_text=True)
 
 
-# --- ponto_model: decrypt falho ignora a linha --------------------------------
+    # --- ponto_model: decrypt falho ignora a linha --------------------------------
+    finally:
+        set_current_session(None, None, None)
 
 
 def test_get_registros_ignora_decrypt_none(monkeypatch):
@@ -349,44 +353,52 @@ def _portal_login(c, user, password):
 
 
 def test_analytics_scope_fora_do_escopo_403():
-    app, fid = _seed_gestor_without_scope()
-    c = app.test_client()
-    r = _portal_login(c, "gestor.v28", "SenhaForte1")
-    assert r.status_code in (200, 302)
-    r = c.get(f"/api/analytics/executivo?funcionario_id={fid}")
-    assert r.status_code == 403
+    from nucleo.database import set_current_session
+    try:
+        app, fid = _seed_gestor_without_scope()
+        c = app.test_client()
+        r = _portal_login(c, "gestor.v28", "SenhaForte1")
+        assert r.status_code in (200, 302)
+        r = c.get(f"/api/analytics/executivo?funcionario_id={fid}")
+        assert r.status_code == 403
+    finally:
+        set_current_session(None, None, None)
 
 
 def test_resolver_alerta_fora_do_escopo_403():
-    app, fid = _seed_gestor_without_scope()
-    c = app.test_client()
-    assert _portal_login(c, "gestor.v28", "SenhaForte1").status_code in (200, 302)
+    from nucleo.database import set_current_session
+    try:
+        app, fid = _seed_gestor_without_scope()
+        c = app.test_client()
+        assert _portal_login(c, "gestor.v28", "SenhaForte1").status_code in (200, 302)
 
-    import nucleo.database as dbmod
+        import nucleo.database as dbmod
 
-    with dbmod.get_conn() as conn:
-        conn.execute(
-            """INSERT INTO alertas_analytics
-                (tipo_alerta, severidade, titulo, descricao, funcionario_id,
-                 departamento, resolvido, data_criacao)
-               VALUES ('ponto_incompleto', 'warning', 'Alerta sintético',
-                       'desc sintética', ?, 'Geral', 0, '2026-01-05T00:00:00')""",
-            (int(fid),),
-        )
-        conn.commit()
-        row = conn.execute(
-            "SELECT MAX(id) AS mid FROM alertas_analytics"
-        ).fetchone()
-        aid = int(row["mid"])
+        with dbmod.get_conn() as conn:
+            conn.execute(
+                """INSERT INTO alertas_analytics
+                    (tipo_alerta, severidade, titulo, descricao, funcionario_id,
+                     departamento, resolvido, data_criacao)
+                   VALUES ('ponto_incompleto', 'warning', 'Alerta sintético',
+                           'desc sintética', ?, 'Geral', 0, '2026-01-05T00:00:00')""",
+                (int(fid),),
+            )
+            conn.commit()
+            row = conn.execute(
+                "SELECT MAX(id) AS mid FROM alertas_analytics"
+            ).fetchone()
+            aid = int(row["mid"])
 
-    h = {"X-CSRFToken": lote5._csrf_auth(c)}
-    r = c.post(f"/api/analytics/alertas/{aid}/resolver", json={}, headers=h)
-    assert r.status_code == 403
-    r = c.patch(f"/api/v1/analytics/alerts/{aid}", json={"status": "visto"}, headers=h)
-    assert r.status_code == 403
+        h = {"X-CSRFToken": lote5._csrf_auth(c)}
+        r = c.post(f"/api/analytics/alertas/{aid}/resolver", json={}, headers=h)
+        assert r.status_code == 403
+        r = c.patch(f"/api/v1/analytics/alerts/{aid}", json={"status": "visto"}, headers=h)
+        assert r.status_code == 403
 
 
-# --- monitoring_service: get_latency_assessment ------------------------------
+    # --- monitoring_service: get_latency_assessment ------------------------------
+    finally:
+        set_current_session(None, None, None)
 
 
 def test_get_latency_assessment_confirmed_breach_and_insufficient():
