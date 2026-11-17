@@ -2362,9 +2362,6 @@ def parear_dispositivo(payload: Mapping[str, object] | None, ip_origem: object="
             (identificador, chave_hash),
         ).fetchone()
     dispositivo = _required_dispositivo_row_dict(row)
-    if not dispositivo:
-        _pairing_rate_failure(identificador, ip_origem)
-        raise PermissionError("Codigo de pareamento invalido ou dispositivo revogado.")
     _pairing_rate_success(identificador, ip_origem)
 
     credencial_dispositivo = ""
@@ -2596,17 +2593,16 @@ def _delete_registro_ponto_for_batida(
 
     if not removed:
         mark_seconds = _time_to_seconds(mark)
-        if mark_seconds is not None:
-            for index, value in enumerate(slots):
-                if value:
-                    existing_seconds = _time_to_seconds(value)
-                    if (
-                        existing_seconds is not None
-                        and abs(existing_seconds - mark_seconds) <= 3 * 60
-                    ):
-                        slots[index] = ""
-                        removed = True
-                        break
+        for index, value in enumerate(slots):
+            if value:
+                existing_seconds = _time_to_seconds(value)
+                if (
+                    existing_seconds is not None
+                    and abs(existing_seconds - mark_seconds) <= 3 * 60
+                ):
+                    slots[index] = ""
+                    removed = True
+                    break
 
     if not removed:
         return False
