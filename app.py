@@ -1080,7 +1080,7 @@ def _start_background_services(app: Flask) -> None:
 app = get_app() if _should_eager_load_app() else None
 
 
-if __name__ == "__main__":
+def main() -> None:
     cfg = _load_runtime_config()
     port = int(
         os.getenv("FOLHA_PONTO_PORT") or cfg.get("server", "port", fallback="5000")
@@ -1121,3 +1121,7 @@ if __name__ == "__main__":
             debug=dev_debug,
             use_reloader=dev_debug,
         )
+
+
+if __name__ == "__main__":
+    main()
