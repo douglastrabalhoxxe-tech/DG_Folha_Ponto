@@ -121,10 +121,10 @@ def get_vales(
             q += " AND CAST(COALESCE(NULLIF(v.ano_desconto, ''), strftime('%Y', v.data)) AS INTEGER) = ?"
             p += [int(mes), int(ano)]
         result: list[dict[str, Any]] = []
+        # decrypt_vale só retorna None para linha None; rows de fetchall são dicts
         for row in conn.execute(q + " ORDER BY v.data", p).fetchall():
             vale = decrypt_vale(row)
-            if vale is not None:
-                result.append(vale)
+            result.append(vale)
         return result
 
 

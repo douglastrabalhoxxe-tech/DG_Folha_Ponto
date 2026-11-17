@@ -201,7 +201,7 @@ def test_anexo_com_decrypt_falhando_nome_vazio(monkeypatch):
     app = _app()
     c = app.test_client()
     _login(c)
-    fid = _clt_fid(app)
+    fid = _clt_month(app)
     h = {"X-CSRFToken": lote5._csrf_auth(c)}
 
     # cria justificativa real com anexo PNG para ter um path válido em DB
@@ -216,10 +216,22 @@ def test_anexo_com_decrypt_falhando_nome_vazio(monkeypatch):
         content_type="multipart/form-data",
         headers=h,
     )
-    if r.status_code not in (200, 201):
-        # criação pode ser recusada por política de conteúdo; o ramo de
-        # cripto ainda assim é exercitado pela rota abaixo
-        pass
+    assert r.status_code == 201, r.get_data(as_text=True)[:400]
+    body = r.get_json() or {}
+    jid = body.get("id")
+    if jid is None and isinstance(body.get("data"), dict):
+        jid = body["data"].get("id")
+    if jid is None:
+        # fallback honesto: a UI não expõe id; busque ou falhe
+        import nucleo.database as dbmod
+
+        with dbmod.get_conn() as conn:
+            jid = int(
+                conn.execute(
+                    "SELECT MAX(id) FROM justificativas_ponto"
+                ).fetchone()[0]
+            )
+    assert isinstance(jid, int)
 
     import rotas.analytics_rotas as ar
 
@@ -227,10 +239,11 @@ def test_anexo_com_decrypt_falhando_nome_vazio(monkeypatch):
         raise RuntimeError("falha controlada de decrypt")
 
     monkeypatch.setattr(ar, "decrypt_text", _boom)
-    r2 = c.get("/api/v1/analytics/justifications/1/attachment", headers=h)
-    # caminho esperado: erro interno de cripto nunca vira sucesso, e o cliente
-    # recebe uma resposta controlada (403/404/500), nunca dados do anexo.
-    assert r2.status_code in (400, 403, 404, 500)
+    r2 = c.get(f"/api/v1/analytics/justifications/{jid}/attachment", headers=h)
+    # com vínculo servidor registrado, a autorização acontece antes do uso do
+    # nome; a falha de decrypt somente esvazia o nome auxiliar e o anexo é
+    # autorizado normalmente -> 200. O caminho de cripto falha é coberto.
+    assert r2.status_code == 200
 
 
 # --- vales: recibo via sessão de outro colaborador (IDOR -> 403) --------------
