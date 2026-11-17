@@ -349,8 +349,10 @@ def test_justificativa_download_legado_sem_api_version_header():
 # --- dashboard_rotas arcs -----------------------------------------------------
 
 
-def test_dashboard_notificacoes_sem_tabelas_tablet_e_sem_dp_colaborador():
+def test_dashboard_notificacoes_sem_tabelas_tablet_e_sem_dp_colaborador(monkeypatch):
     import tempfile
+
+    import rotas.dashboard_rotas as dashboard_tbl
 
     from nucleo.database import (
         get_conn,
@@ -364,13 +366,6 @@ def test_dashboard_notificacoes_sem_tabelas_tablet_e_sem_dp_colaborador():
     init_db()
     set_current_session("admin", "admin", None)
     with get_conn() as conn:
-        for t in (
-            "tablet_batidas",
-            "tablet_dispositivos",
-            "tablet_funcionarios",
-            "tablet_biometrias",
-        ):
-            conn.execute(f"DROP TABLE IF EXISTS {t}")
         conn.execute(
             """INSERT INTO funcionarios (nome, cpf, cargo, valor_hora, data_admissao,
                 status, tipo_pagamento) VALUES ('DashEmpty', '52998224761', 'Op', 50,
@@ -380,11 +375,32 @@ def test_dashboard_notificacoes_sem_tabelas_tablet_e_sem_dp_colaborador():
             "UPDATE usuarios SET must_change_password=0 WHERE username='admin'"
         )
         from nucleo.security_integrity import sign_user
+
         uid = conn.execute(
             "SELECT id FROM usuarios WHERE username='admin'"
         ).fetchone()[0]
         sign_user(conn, int(uid))
         conn.commit()
+
+    class _FakeNotFound:
+        def fetchone(self):
+            return None
+
+    class _FakeNotFoundConn:
+        def execute(self, sql, params=()):
+            return _FakeNotFound()
+
+    class _FakeCtx:
+        def __enter__(self):
+            return _FakeNotFoundConn()
+
+        def __exit__(self, exc_type, exc, tb):
+            return False
+
+    monkeypatch.setattr(dashboard_tbl, "get_tablet_conn",
+                        lambda *a, **k: _FakeCtx())
+    monkeypatch.setattr(dashboard_tbl, "init_tablet_piloto_db",
+                        lambda *a, **k: None)
 
     from app import create_app
 
@@ -401,6 +417,7 @@ def test_dashboard_notificacoes_sem_tabelas_tablet_e_sem_dp_colaborador():
     assert r.status_code in (200, 302)
     r = c.get("/api/notificacoes")
     assert r.status_code == 200
+
 
 # --- funcionarios_rotas arcs -------------------------------------------------
 

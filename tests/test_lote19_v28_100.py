@@ -52,12 +52,41 @@ def test_atualizar_justificativa_json_ramo_else():
     assert r2.get_json() is not None
 
 
+def _clt_month(app):
+    from modelos.funcionarios_model import add_funcionario
+
+    return add_funcionario(
+        "Mes Principal Lote19", "11144477765", "", "", "Técnico", 50,
+        "2024-01-01", "Ativo", tipo_pagamento="mensal",
+        salario_mensal=3000,
+    )
+
+
+def _seed_justificativa(fid, descricao="Atestado sintético"):
+    import nucleo.database as dbmod
+
+    with dbmod.get_conn() as conn:
+        conn.execute(
+            """INSERT INTO justificativas_ponto
+                   (funcionario_id, data, tipo, descricao, status)
+               VALUES (?, ?, ?, ?, 'pendente')""",
+            (fid, "2026-01-11", "atestado", descricao),
+        )
+        conn.commit()
+        return int(
+            conn.execute(
+                "SELECT MAX(id) AS m FROM justificativas_ponto"
+            ).fetchone()["m"]
+        )
+
+
 def test_justificativa_multipart_anexo_nome_unico_invalido(monkeypatch):
     app = _app()
     c = app.test_client()
-    _login(c)
-    fid = _clt_fid(app)
-    h = {"X-CSRFToken": lote5._csrf_auth(c)}
+    csrf = _login(c)
+    h = {"X-CSRFToken": csrf}
+    fid = _clt_month(app)
+    jid = _seed_justificativa(fid)
 
     import nucleo.anexos_seguranca as anexos
 
@@ -73,7 +102,7 @@ def test_justificativa_multipart_anexo_nome_unico_invalido(monkeypatch):
         ),
     )
     r = c.patch(
-        "/api/v1/analytics/justifications/1",
+        f"/api/v1/analytics/justifications/{jid}",
         data={
             "funcionario_id": str(fid),
             "data": "2026-01-11",
@@ -83,15 +112,17 @@ def test_justificativa_multipart_anexo_nome_unico_invalido(monkeypatch):
         content_type="multipart/form-data",
         headers=h,
     )
-    assert r.status_code in (400, 403, 404)
+    assert r.status_code == 400
+    assert r.get_json() is not None
 
 
 def test_justificativa_anexo_unlink_falha(monkeypatch):
     app = _app()
     c = app.test_client()
-    _login(c)
-    fid = _clt_fid(app)
-    h = {"X-CSRFToken": lote5._csrf_auth(c)}
+    csrf = _login(c)
+    h = {"X-CSRFToken": csrf}
+    fid = _clt_month(app)
+    jid = _seed_justificativa(fid)
 
     import nucleo.anexos_seguranca as anexos
 
@@ -113,7 +144,7 @@ def test_justificativa_anexo_unlink_falha(monkeypatch):
     monkeypatch.setattr(pathlib.Path, "unlink", _unlink_falho)
 
     r = c.patch(
-        "/api/v1/analytics/justifications/1",
+        f"/api/v1/analytics/justifications/{jid}",
         data={
             "funcionario_id": str(fid),
             "data": "2026-01-11",
@@ -123,7 +154,8 @@ def test_justificativa_anexo_unlink_falha(monkeypatch):
         content_type="multipart/form-data",
         headers=h,
     )
-    assert r.status_code in (400, 403, 404, 500)
+    assert r.status_code == 400
+    assert r.get_json() is not None
 
 
 # --- analytics: resolver alerta -----------------------------------------------
@@ -189,12 +221,12 @@ def test_anexo_com_decrypt_falhando_nome_vazio(monkeypatch):
         # cripto ainda assim é exercitado pela rota abaixo
         pass
 
-    import nucleo.field_crypto as fc
+    import rotas.analytics_rotas as ar
 
     def _boom(v, *a, **k):
         raise RuntimeError("falha controlada de decrypt")
 
-    monkeypatch.setattr(fc, "decrypt_text", _boom)
+    monkeypatch.setattr(ar, "decrypt_text", _boom)
     r2 = c.get("/api/v1/analytics/justifications/1/attachment", headers=h)
     # caminho esperado: erro interno de cripto nunca vira sucesso, e o cliente
     # recebe uma resposta controlada (403/404/500), nunca dados do anexo.
