@@ -66,8 +66,8 @@ def init_tablet_piloto_db(db_path: str | PathLike[str] | None = None) -> None:
         return
 
     with _INIT_LOCK:
-        if cache_key and cache_key in _INITIALIZED_DB_PATHS and Path(cache_key).exists():
-            return
+        # _INIT_LOCK serializa inicializacoes concorrentes; CREATE IF NOT EXISTS
+        # e idempotente
         _init_tablet_piloto_db_uncached(db_path)
         if cache_key:
             _INITIALIZED_DB_PATHS.add(cache_key)

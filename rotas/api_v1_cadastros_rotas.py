@@ -141,12 +141,12 @@ def init_api_v1_cadastros_routes(app: Any):
     def serialize_user(user: Any) -> dict[str, Any]:
         item = row_to_dict(user) or {}
         permissions_csv = item.pop("permissions_csv", "") or ""
-        if "permissions" not in item:
-            item["permissions"] = [
-                value for value in permissions_csv.split("|") if value
-            ]
-        if item.get("username"):
-            item["access_scopes"] = get_user_scopes_for_api(item["username"])
+        # row_to_dict preserva apenas colunas do banco; 'permissions' nunca
+        # existe aqui e 'username' é NOT NULL no schema
+        item["permissions"] = [
+            value for value in permissions_csv.split("|") if value
+        ]
+        item["access_scopes"] = get_user_scopes_for_api(item["username"])
         return item
 
     def get_user_scopes_for_api(username: Any) -> list[dict[str, Any]]:

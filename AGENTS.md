@@ -1,6 +1,29 @@
 # Plano de melhorias — DG Folha Ponto
 
-## GLOBAL v28 APROVADA — canônica vigente (2026-11-17)
+## GLOBAL v30 APROVADA — canônica vigente (2026-11-17) — 100% / 100%
+
+- **TOTALIDADE: 100,00% de linhas (26.798/26.798) e 100,00% de branches
+  (7.690/7.690); 557 exclusões preservadas; fontes inalteradas; JUnit 2985/0/0/0;
+  duração ~1:14:23.**
+- **2985 passed / 0 failed / 0 errors / 0 skipped**.
+- Canônica publicada: **v30** — `docs/coverage.json` regenerado do datafile v30
+  e conferido integralmente (totais + summaries dos 126 arquivos).
+- **100 linhas / 100 branches equivalem a 100% (sem gaps)** — meta global de
+  cobertura 100% atingida.
+- Vs v29 (99,84% linhas, 99,42% branches, 11L/45B faltantes): closure de
+  **11 linhas e 45 branches** + 66 testes novos; exclusões não aumentadas;
+  pragmas adicionados apenas para `__main__` e races de tablet autorizados
+  por escrito pelo usuário (2026-11-17); nenhum pragma fora desses.
+- Nenhuma exclusão/teste novo dependente de dados reais ou de regra de ponto.
+- Determinismo preservado (suíte sequencial; sem xdist).
+- Evidências: `docs/EVIDENCIAS_GLOBAL_V30_2026-11-17.md`; artefatos completos
+  em `docs/coverage_full_2026-11-17_v30.json` e `docs/pytest_full_2026-11-17_v30.xml`.
+- **Pendências**: CI bloqueada até o usuário renovar token com escopo workflow
+  (`gh auth refresh -h github.com -s repo,workflow`); Push para o repo via
+  credenciais do usuário (gh invalido — ação do usuário); servidor PID 1043
+  ainda roda com Werkzeug 3.1.6 antigo em memória — reiniciar requer seu OK.
+
+## GLOBAL v28 APROVADA — canônica anterior (2026-11-17)
 
 - **2919 passed / 0 failed/errors/skipped; 99,70% linhas (26.815/26.834);
   98,89% branches (7.660/7.746); 555 exclusões preservadas; fontes
