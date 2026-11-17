@@ -44,8 +44,7 @@ def _ensure_parent_dir(path: str | None) -> None:
         return
 
     parent = os.path.dirname(os.path.abspath(path))
-    if parent:
-        os.makedirs(parent, exist_ok=True)
+    os.makedirs(parent, exist_ok=True)
 
 
 def _approved_path_roots() -> tuple[Path, ...]:
@@ -199,8 +198,7 @@ def _sync_paths(path: str | None, *, validate: bool = True) -> None:
     _db_path = resolved
     _backup_dir = _resolve_backup_dir(resolved, validate=validate)
     _ensure_parent_dir(resolved)
-    if _backup_dir:
-        os.makedirs(_backup_dir, exist_ok=True)
+    os.makedirs(_backup_dir, exist_ok=True)
 
 
 def _load_db_path() -> str:

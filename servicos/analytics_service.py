@@ -750,9 +750,9 @@ _build_fato_filter_sql(
             where_params.append(_kpi_hoje().isoformat())
         else:
             where_clause.append("1 = 0")
-        if clauses:
-            where_clause.extend(clauses)
-            where_params.extend(params)
+        # clauses parte de ["f.ativo = 1"] — sempre não-vazio
+        where_clause.extend(clauses)
+        where_params.extend(params)
 
         cursor.execute(
             f"""
@@ -1077,10 +1077,10 @@ _build_fato_filter_sql(
         base["forecast_custo_total"] = round(
             max(0.0, base["forecast_custo_total"] * fator_custo), 2
         )
-        if "forecast_custo_total_ampliado" in base:
-            base["forecast_custo_total_ampliado"] = round(
-                max(0.0, base["forecast_custo_total_ampliado"] * fator_custo), 2
-            )
+        # prever_absenteismo_e_custos sempre define forecast_custo_total_ampliado
+        base["forecast_custo_total_ampliado"] = round(
+            max(0.0, base["forecast_custo_total_ampliado"] * fator_custo), 2
+        )
         base["metodo"] = "media_ponderada_com_sazonalidade"
         base["sazonalidade"] = {
             "aplicada": len(historico) >= 6,
@@ -6274,9 +6274,9 @@ _build_fato_filter_sql(
                 ano,
                 data_admissao=row["data_admissao"],
             )
-            if dias_uteis <= 0:
-                continue
-            assiduidade = round(presentes / dias_uteis * 100, 2)
+            # filtro apenas_mensal/periodo_concluido barra admissao apos o mes;
+            # fallback explicito caso a invariante mude no futuro
+            assiduidade = round(presentes / dias_uteis * 100, 2) if dias_uteis > 0 else 0.0
             pontualidade_aplicavel = not bool(
                 str(row["cnpj_terceirizado_hash"] or "").strip()
             )

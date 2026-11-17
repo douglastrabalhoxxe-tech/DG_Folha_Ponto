@@ -231,13 +231,6 @@ def _validate_push_endpoint(endpoint: str) -> str:
     ):
         raise ValueError("Provedor de push nao autorizado.")
     try:
-        literal = ipaddress.ip_address(normalized_host)
-    except ValueError:
-        literal = None
-    if literal is not None and not literal.is_global:
-        raise ValueError("Endpoint de push aponta para endereco nao publico.")
-
-    try:
         infos = socket.getaddrinfo(
             normalized_host,
             443,

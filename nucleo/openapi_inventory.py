@@ -94,7 +94,8 @@ def _summary(app: Flask, endpoint: str, method: str, path: str) -> str:
     view = app.view_functions.get(endpoint)
     raw = str(getattr(view, "__doc__", "") or "").strip()
     if raw:
-        first_line = raw.split("---", 1)[0].strip().splitlines()[0].strip()
+        first = raw.split("---", 1)[0].strip().splitlines()
+        first_line = first[0].strip() if first else ""
         if first_line:
             return first_line[:120]
     return f"{method.title()} {path.removeprefix('/api/v1/')}"

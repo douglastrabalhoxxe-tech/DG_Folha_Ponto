@@ -134,11 +134,8 @@ def obter_projecao_pagamento_proximo_mes(
     else:
         cache_mapping = {}
     if cache_mapping and all(isinstance(key, str) for key in cache_mapping):
-        resultado_tipado: dict[str, object] = {}
-        for raw_key, value in cache_mapping.items():
-            if isinstance(raw_key, str):
-                resultado_tipado[raw_key] = value
-        return resultado_tipado
+        # já garantido pelo all() acima
+        return cast(dict[str, object], cache_mapping)
 
     funcionarios = listar_funcionarios_para_projecao(referencia_mes, referencia_ano, filtros)
     historico = carregar_historico_pagamento(list(funcionarios.keys()), alvo_mes, alvo_ano)

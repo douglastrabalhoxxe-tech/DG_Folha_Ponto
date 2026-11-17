@@ -224,10 +224,12 @@ def _clear_demo_data(conn: Any):
             conn.execute(f"DELETE FROM {table}")
         except Exception:
             pass
-    if conn.execute(
-        "SELECT name FROM sqlite_master WHERE type='table' AND name='sqlite_sequence'"
-    ).fetchone():
+    import sqlite3 as _sqlite3
+
+    try:
         conn.execute("DELETE FROM sqlite_sequence")
+    except _sqlite3.OperationalError:
+        pass  # base sem tabelas AUTOINCREMENT: nada a limpar
 
 
 def _seed_empresa():
