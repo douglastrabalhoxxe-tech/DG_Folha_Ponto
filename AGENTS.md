@@ -1,6 +1,20 @@
 # Plano de melhorias — DG Folha Ponto
 
-## GLOBAL v26 APROVADA — canônica vigente (2026-11-16)
+## GLOBAL v27 APROVADA — canônica vigente (2026-11-16)
+
+- **2902 passed / 0 failed/errors/skipped; 99% linhas (26.827/26.906);
+  98% branches (7.684/7.808); 555 exclusões preservadas; fontes inalteradas;
+  JUnit 2902/0/0/0; duração ~1:17.**
+- Canônica publicada: **v27** — `docs/coverage.json` regenerado do datafile
+  v27 e confere integralmente (totais + summaries por arquivo idênticos).
+  Canônica segue **v27**.
+- Faltam **79 linhas / 124 branches** para 100%.
+- Vs v26: **+41 linhas, +34 branches, +39 testes** (lotes 17+18). PRs #29–#35
+  integrados neste ciclo (incl. Werkzeug 3.1.9 e correções de flake `job_queue`).
+- Evidências: `docs/EVIDENCIAS_GLOBAL_V27_2026-11-16.md`; artefatos completos
+  em `docs/coverage_full_2026-11-16_v27.json` e `pytest_full_2026-11-16_v27.xml`.
+
+## GLOBAL v26 APROVADA — canônica anterior (2026-11-16)
 
 - **2863 passed / 0 failed/errors/skipped; 99% linhas (26.786/26.906);
   98% branches (7.650/7.808); 555 exclusões preservadas; fontes inalteradas;
