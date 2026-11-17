@@ -855,8 +855,7 @@ def _exempt_public_tablet_csrf(app: Flask, csrf: CSRFProtect) -> None:
         "api_auth_logout",
     ):
         view = app.view_functions.get(endpoint)
-        if view:
-            csrf.exempt(view)
+        csrf.exempt(view)
     for view in app.view_functions.values():
         if getattr(view, "_device_csrf_exempt", False):
             csrf.exempt(view)
@@ -1123,5 +1122,5 @@ def main() -> None:
         )
 
 
-if __name__ == "__main__":
+if __name__ == "__main__":  # pragma: no cover
     main()

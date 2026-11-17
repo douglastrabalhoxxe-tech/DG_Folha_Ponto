@@ -256,8 +256,7 @@ def revoke_session(token: str, *, reason: str = "logout") -> bool:
             """,
             (_now(), str(reason or "logout")[:120], int(row["id"])),
         )
-        if row:
-            _revoke_refresh_for_session(conn, int(row["id"]), reason)
+        _revoke_refresh_for_session(conn, int(row["id"]), reason)
         conn.commit()
         return cur.rowcount > 0
 

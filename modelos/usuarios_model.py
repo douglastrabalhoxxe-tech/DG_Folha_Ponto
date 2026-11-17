@@ -481,8 +481,7 @@ def update_usuario(
                     "INSERT INTO usuario_permissoes (username, permissao) VALUES (?, ?)",
                     (username, permission),
                 )
-                if cur.lastrowid is not None:
-                    sign_permission(conn, cur.lastrowid)
+                sign_permission(conn, cur.lastrowid)
             replace_user_scopes(
                 conn, username, scopes, actor=actor or previous_username
             )
@@ -795,8 +794,7 @@ def replace_access_policy(
                 "INSERT INTO usuario_permissoes (username, permissao) VALUES (?, ?)",
                 (username, permission),
             )
-            if cur.lastrowid is not None:
-                sign_permission(conn, cur.lastrowid)
+            sign_permission(conn, cur.lastrowid)
 
         clean_profile = str(profile_key or "").strip().lower()
         conn.execute(

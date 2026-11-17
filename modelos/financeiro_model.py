@@ -64,8 +64,7 @@ def get_ajustes_lote(
         ).fetchall()
         for row in rows:
             item = _decorate_money(row, "valor_centavos", "valor")
-            if item:
-                ajustes.setdefault(int(item["funcionario_id"]), []).append(item)
+            ajustes.setdefault(int(item["funcionario_id"]), []).append(item)
     return ajustes
 
 
