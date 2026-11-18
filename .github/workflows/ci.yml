@@ -63,7 +63,18 @@ jobs:
       # Modelos públicos do OpenCV Zoo (não versionados: dados/ é ignorado).
       # Downloads fixados por commit e conferidos pelo SHA-256 que o próprio
       # serviço facial exige (EXPECTED_MODELS). Sem segredos; sem dados reais.
+      # Cache key inclui os commits fixados para invalidação automática em upgrade.
+      - name: Cache facial models (ONNX)
+        id: cache-facial-models
+        uses: actions/cache@v4
+        with:
+          path: dados/modelos_face
+          key: facial-models-${{ hashFiles('.github/workflows/ci.yml') }}-${{ runner.os }}
+          restore-keys: |
+            facial-models-
+
       - name: Fetch pinned facial models (SHA-256 verified)
+        if: steps.cache-facial-models.outputs.cache-hit != 'true'
         run: |
           set -euo pipefail
           mkdir -p dados/modelos_face
