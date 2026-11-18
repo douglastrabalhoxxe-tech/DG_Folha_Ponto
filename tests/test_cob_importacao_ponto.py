@@ -104,6 +104,7 @@ def test_find_empty_entrada_saida_slots():
     from servicos.ponto_import_service import (
         _find_empty_entrada_slot,
         _find_empty_saida_slot,
+        _find_import_slot,
         _schedule_boundaries_seconds,
         _time_to_seconds,
     )
@@ -164,6 +165,18 @@ def test_find_empty_entrada_saida_slots():
     slots7 = ["", "11:45:00", "", "18:00:00", "", "19:00:00"]
     assert _find_empty_saida_slot(slots7, _time_to_seconds("20:00"), lunch, afternoon) is None
 
+    # Nenhum slot entrada disponivel -> None (cobre linha 662 - return None em _find_empty_entrada_slot)
+    slots8 = ["08:00:00", "", "13:30:00", "", "19:00:00", ""]
+    assert _find_empty_entrada_slot(slots8, _time_to_seconds("14:00"), lunch, afternoon) is None
+
+    # Nenhum slot saida disponivel -> None (cobre linha 697 - return None em _find_empty_saida_slot)
+    slots9 = ["", "11:45:00", "", "18:00:00", "", "19:00:00"]
+    assert _find_empty_saida_slot(slots9, _time_to_seconds("20:00"), lunch, afternoon) is None
+
+    # _find_import_slot retorna None quando nenhum slot disponivel
+    slots10 = ["08:00:00", "11:45:00", "13:30:00", "18:00:00", "19:00:00", "20:00:00"]
+    assert _find_import_slot(slots10, _time_to_seconds("14:00"), lunch, afternoon) is None
+
 
 def test_merge_import_slots_com_tipo():
     """Testa _merge_import_slots com informacao de tipo (E/S)."""
@@ -208,6 +221,20 @@ def test_merge_import_slots_com_tipo():
     result6 = _merge_import_slots(None, times6, tipos6)
     assert result6 == ["", "", "13:30:00", "18:00:00", "", ""]
 
+    # _merge_import_slots com todos slots preenchidos -> return merged (nao ha break pois exatamente 6)
+    times7 = ["07:30:00", "11:45:00", "13:30:00", "18:00:00", "19:00:00", "20:00:00"]
+    result7 = _merge_import_slots(None, times7)
+    assert result7 == ["07:30:00", "11:45:00", "13:30:00", "18:00:00", "19:00:00", "20:00:00"]
+
+    # _merge_import_slots com 7 marcas -> break na 7a (cobre linha 642: break quando empty_index is None)
+    times8 = ["07:30:00", "11:45:00", "13:30:00", "18:00:00", "19:00:00", "20:00:00", "21:00:00"]
+    result8 = _merge_import_slots(None, times8)
+    assert result8 == ["07:30:00", "11:45:00", "13:30:00", "18:00:00", "19:00:00", "20:00:00"]
+
+    # _merge_import_slots com empty_index None apos alguns slots preenchidos (break)
+    times9 = ["07:30:00", "11:45:00", "13:30:00", "18:00:00", "19:00:00"]
+    result9 = _merge_import_slots(None, times9)
+    assert result9 == ["07:30:00", "11:45:00", "13:30:00", "18:00:00", "19:00:00", ""]
 
 def test_parse_import_text_com_tipo():
     """Testa parsing de texto com coluna de tipo E/S."""
