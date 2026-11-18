@@ -19,26 +19,24 @@
 - Evidências: `docs/EVIDENCIAS_GLOBAL_V30_2026-11-17.md`; artefatos completos
   em `docs/coverage_full_2026-11-17_v30.json` e `docs/pytest_full_2026-11-17_v30.xml`.
 - **Pendências**: nenhuma bloqueante. CI ativa e verde **em `main`** no merge
-  `d459fbb` (run 44232528154: Ruff + **2995 passed em 963,25 s**; portão
+  `70ebc9b` (run 44312040869: Ruff + **2995 passed em 1475 s**; portão
   `linhas 26798/26798 (faltam 0); branches 7690/7690 (faltam 0)`; summary
   `TOTAL 26798 0 7690 0 100%`), com modelos faciais fixados por SHA-256.
-  PRs/merges seguem via API com o token do `git credential`, porque o `gh` local
-  está com autenticação inválida (ação do usuário se quiser o CLI). Servidor
-  local opera em PID 3138457 com Werkzeug 3.1.9 (on-disk); reiniciar continua
-  exigindo seu OK.
+  `gh` CLI válido (`gho_*`, scopes `gist, read:org, repo, workflow`). Servidor
+  local opera em PID 1264460 com Werkzeug 3.1.9 (on-disk); `/health` → 200 `{"status":"ok"}`.
 
 ## CI — workflow, pins e portão de cobertura (2026-11-18)
 
-- `.github/workflows/ci.yml`: job `Ruff` (`--select=E9,F821`) e job
-  `pytest (suíte sintética)` com timeout 300 min, venv `.ci-venv`,
-  `requirements.txt` + `requirements-dev.txt`, `compileall`, download dos dois
-  ONNX do OpenCV Zoo **fixados por commit e SHA-256** e suíte completa.
+- `.github/workflows/ci.yml`: job `Ruff` (**configuração completa do projeto**,
+  zero diagnósticos) e job `pytest (suíte sintética)` com timeout 300 min,
+  venv `.ci-venv`, `requirements.txt` + `requirements-dev.txt`, `compileall`,
+  download dos dois ONNX do OpenCV Zoo **fixados por commit e SHA-256** e suíte
+  completa.
 - `requirements-dev.txt` (novo, pinado): pytest 9.2.0, pytest-cov 7.1.0,
   coverage 7.17.2, ruff 0.17.4. `requirements.txt` continua só runtime.
-- **Portão novo**: `--cov-fail-under` cobre apenas linhas; o job gera
-  `coverage.json` e um step dedicado exige `missing_lines == 0` **e**
-  `missing_branches == 0` (além de `covered == num`). Queda de cobertura passa a
-  derrubar a CI em vez de virar rodapé informativo.
+- **Portão de cobertura**: lê `coverage.json` e exige `missing_lines == 0` **e**
+  `missing_branches == 0` (além de `covered == num`). Na falha, lista por
+  arquivo as linhas/arcos descobertos (ordenados pela maior lacuna).
 - **Lacuna de CI fechada com teste, não com pragma**: `app.py` 999-1002/1058/
   1065-1074, `ponto_import_service.py` 644 e `telemetry_service.py` 179→181 só
   apareciam cobertos localmente por estado herdado (`config.ini`,
@@ -50,22 +48,23 @@
   falhou o portão; 1346 s e 4667 s passavam). `tests/test_monitoring_window_deterministic.py`
   fixa um relógio manual **somente** em `servicos.monitoring_service` e verifica
   evicção física das amostras, métricas da janela, resumo vitalício, ausência de
-  alarme falso, filtro por prefixo e expiração total.
-- O portão, na falha, agora lista **por arquivo** as linhas e os arcos descobertos
-  (ordenados pela maior lacuna) e o step `Coverage summary` recebe
-  `COVERAGE_FILE=/tmp/ci-cov/coverage.data` (antes imprimia `No data to report.`).
+  alarme falso, filtro por prefixo e expiração total. **Regressão parametrizada
+  `test_eviccao_independe_do_valor_da_janela` (janela ∈ 60/900/86400) adicionada
+  em 2026-11-18.**
+- O step `Coverage summary` recebe `COVERAGE_FILE=/tmp/ci-cov/coverage.data`.
 - Evidência em worktree limpo (sem `dados/`, `runtime/`, `tools/`):
   **2994 passed / 0 failed / 0 errors / 0 skipped, 4667,47 s;
   26.798/26.798 linhas e 7.690/7.690 branches; 0 arquivos com lacuna de 126**.
-  Denominadores idênticos aos da v30 — nenhuma exclusão ou linha nova. Com o
-  arquivo novo a coleta vai a 2995 casos; denominadores inalterados.
-- **CI verde em `main`**: run 44232528154 (merge `d459fbb`), jobs `Ruff` e
-  `pytest (suíte sintética)` ambos `success`; **2995 passed em 963,25 s** no
-  runner, portão com `faltam 0` nas duas métricas e `Coverage summary`
-  imprimindo `TOTAL 26798 0 7690 0 100%` (o `No data to report.` não aparece
-  mais). A árvore de `d78e0b4` já havia passado com os mesmos 2995 casos; os
-  2985 eram da run anterior (`a72316a`), antes dos dois arquivos de teste novos.
-- Detalhes: `docs/CI_2026-11-17.md` (§5.1, §6.7).
+  Denominadores idênticos aos da v30 — nenhuma exclusão ou linha nova.
+- **CI verde em `main`**: run 44312040869 (merge `70ebc9b` — PR #41), jobs
+  `Ruff` e `pytest (suíte sintética)` ambos `success`; **2995 passed em 1475 s**
+  no runner, portão com `faltam 0` nas duas métricas e `Coverage summary`
+  imprimindo `TOTAL 26798 0 7690 0 100%`.
+- **Dívida Ruff histórica (770 diagnósticos) resolvida**: SIM108×9, SIM102×6,
+  SIM117×1, UP040×28 via autofix + PEP 695, F401×8. `E402` em `app.py`
+  documentado per-file-ignore. `SIM118` falso-positivo em `sqlite3.Row` contornado
+  com `row_has_key()`. `B905` corrigido com `strict=False`.
+- Detalhes: `docs/CI_2026-11-17.md` (§5.1, §6.7, §9).
 
 
 ## GLOBAL v28 APROVADA — canônica anterior (2026-11-17)
