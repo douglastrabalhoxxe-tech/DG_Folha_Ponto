@@ -18,12 +18,14 @@
 - Determinismo preservado (suíte sequencial; sem xdist).
 - Evidências: `docs/EVIDENCIAS_GLOBAL_V30_2026-11-17.md`; artefatos completos
   em `docs/coverage_full_2026-11-17_v30.json` e `docs/pytest_full_2026-11-17_v30.xml`.
-- **Pendências**: nenhuma bloqueante. CI ativa e verde (run 44210006801 em
-  `a72316a`: Ruff + 2985 passed em 22:47, com modelos faciais fixados por
-  SHA-256); PRs/merges seguem via API com o token do `git credential`, porque o
-  `gh` local está com autenticação inválida (ação do usuário se quiser o CLI).
-  Servidor local opera em PID 3138457 com Werkzeug 3.1.9 (on-disk); reiniciar
-  continua exigindo seu OK.
+- **Pendências**: nenhuma bloqueante. CI ativa e verde **em `main`** no merge
+  `d459fbb` (run 44232528154: Ruff + **2995 passed em 963,25 s**; portão
+  `linhas 26798/26798 (faltam 0); branches 7690/7690 (faltam 0)`; summary
+  `TOTAL 26798 0 7690 0 100%`), com modelos faciais fixados por SHA-256.
+  PRs/merges seguem via API com o token do `git credential`, porque o `gh` local
+  está com autenticação inválida (ação do usuário se quiser o CLI). Servidor
+  local opera em PID 3138457 com Werkzeug 3.1.9 (on-disk); reiniciar continua
+  exigindo seu OK.
 
 ## CI — workflow, pins e portão de cobertura (2026-11-18)
 
@@ -57,6 +59,12 @@
   26.798/26.798 linhas e 7.690/7.690 branches; 0 arquivos com lacuna de 126**.
   Denominadores idênticos aos da v30 — nenhuma exclusão ou linha nova. Com o
   arquivo novo a coleta vai a 2995 casos; denominadores inalterados.
+- **CI verde em `main`**: run 44232528154 (merge `d459fbb`), jobs `Ruff` e
+  `pytest (suíte sintética)` ambos `success`; **2995 passed em 963,25 s** no
+  runner, portão com `faltam 0` nas duas métricas e `Coverage summary`
+  imprimindo `TOTAL 26798 0 7690 0 100%` (o `No data to report.` não aparece
+  mais). A árvore de `d78e0b4` já havia passado com os mesmos 2995 casos; os
+  2985 eram da run anterior (`a72316a`), antes dos dois arquivos de teste novos.
 - Detalhes: `docs/CI_2026-11-17.md` (§5.1, §6.7).
 
 
