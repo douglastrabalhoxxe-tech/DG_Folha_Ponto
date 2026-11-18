@@ -8,6 +8,7 @@ import secrets
 import sqlite3
 import threading
 import time
+import traceback
 from pathlib import Path
 from types import TracebackType
 from typing import Literal, cast
@@ -282,10 +283,6 @@ def get_current_func_id() -> SessionEmployeeId:
     return cast(SessionEmployeeId, getattr(_thread_locals, "func_id", None))
 
 
-import time
-import traceback
-import os
-
 def _get_slow_query_threshold() -> float:
     """Obtém o threshold de query lenta em segundos."""
     env_val = os.getenv("FOLHA_PONTO_SLOW_QUERY_MS", "500")
@@ -442,10 +439,8 @@ def _return_connection(conn: _ClosingConnection) -> None:
         pool = _connection_pools.get(thread_id)
         if pool is None:
             # Pool was cleaned up, just close
-            try:
+            with contextlib.suppress(Exception):
                 conn.close()
-            except Exception:
-                pass
             return
     
     if not conn.closed:
@@ -456,15 +451,11 @@ def _return_connection(conn: _ClosingConnection) -> None:
             pool.put_nowait(conn)
         except (queue.Full, sqlite3.Error):
             # Pool full or connection error, just close
-            try:
+            with contextlib.suppress(Exception):
                 conn.close()
-            except Exception:
-                pass
     else:
-        try:
+        with contextlib.suppress(Exception):
             conn.close()
-        except Exception:
-            pass
 
 
 def get_conn() -> _ClosingConnection:
@@ -488,10 +479,8 @@ def close_all_pools() -> None:
             while not pool.empty():
                 try:
                     conn = pool.get_nowait()
-                    try:
+                    with contextlib.suppress(Exception):
                         conn.close()
-                    except Exception:
-                        pass
                 except queue.Empty:
                     break
             _connection_pools.pop(thread_id, None)

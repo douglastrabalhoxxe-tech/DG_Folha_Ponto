@@ -1,10 +1,10 @@
 """Testes para o pool de conexões SQLite."""
 
-import sys
 import os
+import sqlite3
+import sys
 import tempfile
 import threading
-import time
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
@@ -12,11 +12,16 @@ os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
 os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
 
+
 from nucleo.database import (
-    get_conn, init_db, set_db_path_for_testing, close_all_pools,
-    _get_pooled_connection, _return_connection, _POOL_MAX_SIZE
+    _POOL_MAX_SIZE,
+    _connection_pools,
+    _pool_lock,
+    close_all_pools,
+    get_conn,
+    init_db,
+    set_db_path_for_testing,
 )
-from nucleo.database import _connection_pools, _pool_lock
 
 
 def _setup_test_db():
@@ -32,14 +37,13 @@ def test_pool_reuse_same_thread():
     """Conexões devem ser reutilizadas na mesma thread."""
     d = _setup_test_db()
     
-    from nucleo.database import get_conn, close_all_pools, _connection_pools
     
-    with get_conn() as conn1:
+    with get_conn():
         thread_id = threading.get_ident()
-        pool_size_before = _connection_pools.get(thread_id, None)
+        _connection_pools.get(thread_id, None)
     
     # Após fechar, a conexão deve voltar ao pool
-    with get_conn() as conn2:
+    with get_conn():
         thread_id = threading.get_ident()
         pool = _connection_pools.get(thread_id)
         assert pool is not None
@@ -54,9 +58,8 @@ def test_pool_max_size():
     """Pool não deve exceder tamanho máximo."""
     d = _setup_test_db()
     
-    from nucleo.database import get_conn, close_all_pools, _connection_pools, _POOL_MAX_SIZE
     
-    thread_id = threading.get_ident()
+    threading.get_ident()
     
     # Criar mais conexões que o tamanho do pool
     connections = []
@@ -83,11 +86,10 @@ def test_pool_isolation_between_threads():
     """Pools devem ser isolados entre threads."""
     d = _setup_test_db()
     
-    from nucleo.database import get_conn, close_all_pools, _connection_pools
     results = {}
     
     def worker():
-        with get_conn() as conn:
+        with get_conn():
             thread_id = threading.get_ident()
             with _pool_lock:
                 pool = _connection_pools.get(thread_id)
@@ -113,7 +115,6 @@ def test_pool_return_connection():
     """Conexão deve voltar ao pool após uso (sem context manager)."""
     d = _setup_test_db()
     
-    from nucleo.database import get_conn, close_all_pools, _connection_pools, _pool_lock
     
     # Obter conexão SEM context manager
     conn = get_conn()
@@ -135,9 +136,8 @@ def test_pool_close_all():
     """close_all_pools deve fechar todas as conexões."""
     d = _setup_test_db()
     
-    from nucleo.database import get_conn, close_all_pools, _connection_pools
     
-    with get_conn() as conn:
+    with get_conn():
         pass
     
     close_all_pools()
@@ -155,11 +155,9 @@ def test_pool_check_same_thread_false():
     """Conexões do pool devem ter check_same_thread=False."""
     d = _setup_test_db()
     
-    from nucleo.database import get_conn, close_all_pools
     
     conn = get_conn()
     # A conexão deve permitir uso em outras threads (check_same_thread=False)
-    # Verifica se a conexão foi criada com check_same_thread=False
     # Verifica indiretamente tentando usar em outra thread
     def worker(c):
         try:
