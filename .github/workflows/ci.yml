@@ -83,7 +83,40 @@ jobs:
             -o cache_dir="$D/pytest-cache" \
             --cov=app --cov=nucleo --cov=servicos --cov=modelos --cov=rotas \
             --cov-branch \
-            --cov-report=term-missing:skip-covered
+            --cov-report=term-missing:skip-covered \
+            --cov-report=json:"$D/coverage.json"
+      # --cov-fail-under só olha linhas, por isso o portão lê os totais do JSON
+      # e exige zero linhas E zero branches descobertas.
+      - name: Coverage gate (100% lines and branches)
+        run: |
+          D=/tmp/ci-cov
+          .ci-venv/bin/python - "$D/coverage.json" <<'PY'
+          import json
+          import sys
+
+          caminho = sys.argv[1]
+          with open(caminho, encoding="utf-8") as handle:
+              totais = json.load(handle)["totals"]
+
+          linhas = totais["num_statements"]
+          cobertas_linhas = totais["covered_lines"]
+          branches = totais["num_branches"]
+          cobertas_branches = totais["covered_branches"]
+          faltam_linhas = totais["missing_lines"]
+          faltam_branches = totais["missing_branches"]
+
+          print(
+              f"linhas {cobertas_linhas}/{linhas} (faltam {faltam_linhas}); "
+              f"branches {cobertas_branches}/{branches} (faltam {faltam_branches})"
+          )
+          if faltam_linhas or faltam_branches:
+              print("FALHA: cobertura incompleta na CI")
+              sys.exit(1)
+          if cobertas_linhas != linhas or cobertas_branches != branches:
+              print("FALHA: totais incoerentes no coverage.json")
+              sys.exit(1)
+          print("OK: 100% de linhas e 100% de branches")
+          PY
       - name: Coverage summary
         if: always()
         run: |
