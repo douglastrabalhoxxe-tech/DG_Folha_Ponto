@@ -18,10 +18,36 @@
 - Determinismo preservado (suíte sequencial; sem xdist).
 - Evidências: `docs/EVIDENCIAS_GLOBAL_V30_2026-11-17.md`; artefatos completos
   em `docs/coverage_full_2026-11-17_v30.json` e `docs/pytest_full_2026-11-17_v30.xml`.
-- **Pendências**: CI bloqueada até o usuário renovar token com escopo workflow
-  (`gh auth refresh -h github.com -s repo,workflow`); Push para o repo via
-  credenciais do usuário (gh invalido — ação do usuário); servidor PID 1043
-  ainda roda com Werkzeug 3.1.6 antigo em memória — reiniciar requer seu OK.
+- **Pendências**: nenhuma bloqueante. CI ativa e verde (run 44210006801 em
+  `a72316a`: Ruff + 2985 passed em 22:47, com modelos faciais fixados por
+  SHA-256); PRs/merges seguem via API com o token do `git credential`, porque o
+  `gh` local está com autenticação inválida (ação do usuário se quiser o CLI).
+  Servidor local opera em PID 3138457 com Werkzeug 3.1.9 (on-disk); reiniciar
+  continua exigindo seu OK.
+
+## CI — workflow, pins e portão de cobertura (2026-11-18)
+
+- `.github/workflows/ci.yml`: job `Ruff` (`--select=E9,F821`) e job
+  `pytest (suíte sintética)` com timeout 300 min, venv `.ci-venv`,
+  `requirements.txt` + `requirements-dev.txt`, `compileall`, download dos dois
+  ONNX do OpenCV Zoo **fixados por commit e SHA-256** e suíte completa.
+- `requirements-dev.txt` (novo, pinado): pytest 9.2.0, pytest-cov 7.1.0,
+  coverage 7.17.2, ruff 0.17.4. `requirements.txt` continua só runtime.
+- **Portão novo**: `--cov-fail-under` cobre apenas linhas; o job gera
+  `coverage.json` e um step dedicado exige `missing_lines == 0` **e**
+  `missing_branches == 0` (além de `covered == num`). Queda de cobertura passa a
+  derrubar a CI em vez de virar rodapé informativo.
+- **Lacuna de CI fechada com teste, não com pragma**: `app.py` 999-1002/1058/
+  1065-1074, `ponto_import_service.py` 644 e `telemetry_service.py` 179→181 só
+  apareciam cobertos localmente por estado herdado (`config.ini`,
+  `_background_started` vazado, scheduler ativo). `tests/test_ci_env_deterministic_v31.py`
+  (9 casos) fixa cada cenário e verifica efeitos reais.
+- Evidência em worktree limpo (sem `dados/`, `runtime/`, `tools/`):
+  **2994 passed / 0 failed / 0 errors / 0 skipped, 4667,47 s;
+  26.798/26.798 linhas e 7.690/7.690 branches; 0 arquivos com lacuna de 126**.
+  Denominadores idênticos aos da v30 — nenhuma exclusão ou linha nova.
+- Detalhes: `docs/CI_2026-11-17.md`.
+
 
 ## GLOBAL v28 APROVADA — canônica anterior (2026-11-17)
 

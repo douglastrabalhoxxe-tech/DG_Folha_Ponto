@@ -151,5 +151,7 @@ Global v30 (frozen, us-before 1b8e9a0):
   reais, comportamento sob Redis/queues reais;
 - Os testes paralelizados não foram medidos sob `pytest-xdist` (mesma bateria
   sequencial da suíte global; nenhum teste falhou);
-- CI permanece bloqueada pelo token GitHub do usuário (workflow scope,
-  ver Prioridade urgente).
+- A CI **deixou de estar bloqueada**: workflow ativo e verde (Ruff + 2985 testes
+  em 22:47 no run 44210006801), com modelos faciais públicos fixados por
+  SHA-256 e portão de 100% de linhas **e** branches — ver
+  `docs/CI_2026-11-17.md`.
