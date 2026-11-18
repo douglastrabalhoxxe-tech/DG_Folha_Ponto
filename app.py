@@ -384,7 +384,7 @@ def create_app(config_overrides: ConfigOverrides = None) -> Flask:
     # Observabilidade: métricas Prometheus
     if not app.config.get("TESTING", False):
         try:
-            from prometheus_client import Counter, Histogram, generate_latest, CONTENT_TYPE_LATEST
+            from prometheus_client import CONTENT_TYPE_LATEST, Counter, Gauge, Histogram, generate_latest
             from prometheus_client.core import CollectorRegistry
 
             _PROM_REGISTRY = CollectorRegistry(auto_describe=True)
