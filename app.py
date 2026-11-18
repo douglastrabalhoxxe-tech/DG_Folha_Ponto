@@ -322,7 +322,15 @@ def create_app(config_overrides: ConfigOverrides = None) -> Flask:
     )
     funcionario_app_timeout_minutes = max(1, funcionario_app_timeout_days) * 24 * 60
 
+    # Controle de funcionalidades online (CNPJ, CEP, importação feriados, etc.)
+    # True = funcionalidades online habilitadas; False = modo local/offline
+    enable_online_features = _env_bool(
+        "FOLHA_PONTO_ENABLE_ONLINE_FEATURES",
+        _cfg_bool(cfg, "server", "enable_online_features", True),
+    )
+
     runtime_settings: dict[str, object] = {
+        "ENABLE_ONLINE_FEATURES": enable_online_features,
         "SECRET_KEY": secret,
         "SESSION_COOKIE_HTTPONLY": True,
         "SESSION_COOKIE_SAMESITE": "Lax",
@@ -372,6 +380,66 @@ def create_app(config_overrides: ConfigOverrides = None) -> Flask:
         app.add_url_rule("/__test__/raise-error", view_func=_test_error_route)
 
     csrf = CSRFProtect(app)
+
+    # Observabilidade: métricas Prometheus
+    if not app.config.get("TESTING", False):
+        try:
+            from prometheus_client import CONTENT_TYPE_LATEST, Counter, Gauge, Histogram, generate_latest
+            from prometheus_client.core import CollectorRegistry
+
+            _PROM_REGISTRY = CollectorRegistry(auto_describe=True)
+
+            _HTTP_REQUESTS_TOTAL = Counter(
+                "http_requests_total",
+                "Total de requisições HTTP",
+                ["method", "endpoint", "status"],
+                registry=_PROM_REGISTRY,
+            )
+            _HTTP_REQUEST_DURATION_SECONDS = Histogram(
+                "http_request_duration_seconds",
+                "Duração das requisições HTTP em segundos",
+                ["method", "endpoint"],
+                buckets=(0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0),
+                registry=_PROM_REGISTRY,
+            )
+            _ACTIVE_REQUESTS = Gauge(
+                "http_active_requests",
+                "Requisições ativas",
+                ["method", "endpoint"],
+                registry=_PROM_REGISTRY,
+            )
+
+            @app.before_request
+            def _prometheus_before_request():
+                if request.path == "/metrics":
+                    return None
+                endpoint = request.endpoint or request.path
+                _ACTIVE_REQUESTS.labels(method=request.method, endpoint=endpoint).inc()
+                g._prom_start = time.perf_counter()
+
+            @app.after_request
+            def _prometheus_after_request(response):
+                if request.path == "/metrics":
+                    return response
+                endpoint = request.endpoint or request.path
+                if hasattr(g, "_prom_start"):
+                    duration = time.perf_counter() - g._prom_start
+                    _HTTP_REQUEST_DURATION_SECONDS.labels(
+                        method=request.method, endpoint=endpoint
+                    ).observe(duration)
+                _HTTP_REQUESTS_TOTAL.labels(
+                    method=request.method, endpoint=endpoint, status=response.status_code
+                ).inc()
+                _ACTIVE_REQUESTS.labels(method=request.method, endpoint=endpoint).dec()
+                return response
+
+            @app.route("/metrics")
+            def _prometheus_metrics():
+                return Response(generate_latest(_PROM_REGISTRY), mimetype=CONTENT_TYPE_LATEST)
+
+            logger.info("Métricas Prometheus habilitadas em /metrics")
+        except Exception as exc:
+            logger.warning("Prometheus client não disponível ou erro ao inicializar: %s", exc)
 
     def inject_asset_version() -> ContextValues:
         static_root = os.path.abspath(

@@ -53,7 +53,7 @@ def build_import_preview(text: Any, source_label: Any) -> dict[str, Any]:
     records, parse_meta = _parse_import_text(text)
     funcionarios = funcionario_options()
     proposal: list[dict[str, Any]] = []
-    for (relogio_id, nome_relogio, iso_date), times in records.items():
+    for (relogio_id, nome_relogio, iso_date), times_tipo in records.items():
         matched, match_status, match_message = _match_funcionario(
             relogio_id,
             nome_relogio,
@@ -64,12 +64,16 @@ def build_import_preview(text: Any, source_label: Any) -> dict[str, Any]:
         if matched and not matched_is_active:
             match_status = "inactive"
             match_message = "Funcionário inativo no sistema; será ignorado se não for ajustado."
+        # times_tipo is list of (time, tipo) - preserve order, don't sort!
+        times_only = [t for t, _ in times_tipo]
+        tipos_only = [tp for _, tp in times_tipo]
         proposal.append(
             {
                 "relogio_id": relogio_id,
                 "nome_relogio": nome_relogio,
                 "data": iso_date,
-                "times": sorted(times),
+                "times": times_only,
+                "tipos": tipos_only,
                 "funcionario_id": funcionario_id,
                 "funcionario_nome": matched["nome"] if matched else "",
                 "funcionario_status": matched.get("status", "") if matched else "",
@@ -301,11 +305,18 @@ def _apply_import_item(
     iso_date = str(item.get("data") or "")
     datetime.strptime(iso_date, "%Y-%m-%d")
     raw_times = cast(list[Any], item.get("times") or [])
-    times = sorted({
-        str(time_value).strip()[:8]
-        for time_value in raw_times
-        if str(time_value or "").strip()
-    })
+    raw_tipos = cast(list[Any], item.get("tipos") or [])
+    # Preserve order and pair times with tipos - don't sort!
+    seen_times = set()
+    times = []
+    tipos = []
+    for time_value, tipo in zip(raw_times, raw_tipos, strict=False):
+        t = str(time_value).strip()[:8]
+        tp = str(tipo).strip().upper()
+        if t and t not in seen_times:
+            seen_times.add(t)
+            times.append(t)
+            tipos.append(tp if tp in ("E", "S") else "")
     for time_value in times:
         if not TIME_RE.match(time_value):
             raise ValueError(f"Horário inválido: {time_value}")
@@ -343,7 +354,7 @@ def _apply_import_item(
         })
         return
 
-    slots = _merge_import_slots(existing_row, times)
+    slots = _merge_import_slots(existing_row, times, tipos)
     incompletos = _turnos_incompletos_from_slots(
         fid,
         item.get("funcionario_nome", ""),
@@ -454,12 +465,18 @@ def _match_funcionario(
 
 def _parse_import_text(
     text: Any,
-) -> tuple[dict[tuple[int, str, str], set[str]], dict[str, int]]:
+) -> tuple[dict[tuple[int, str, str], list[tuple[str, str]]], dict[str, int]]:
+    """Parse import text preserving entry/exit order and type.
+
+    Returns records with list of (time, tipo) tuples where tipo is 'E' (entrada)
+    or 'S' (saida) when detectable, or '' when unknown.
+    """
     dt_re = re.compile(r"(\d{2}/\d{2}/\d{4})\s+(\d{2}:\d{2}:\d{2})")
     lines = [line.strip() for line in text.splitlines() if line.strip()]
     if lines and lines[0].startswith("ID"):
         lines = lines[1:]
-    records: dict[tuple[int, str, str], set[str]] = {}
+    # Use list of (time, tipo) to preserve order and entry/exit info
+    records: dict[tuple[int, str, str], list[tuple[str, str]]] = {}
     ignored = 0
     total_marks = 0
     for line in lines:
@@ -469,6 +486,8 @@ def _parse_import_text(
             continue
         fid_raw = parts[0].strip()
         nome_relogio = parts[1].strip()
+        # parts[2] may contain entry/exit type (E/S, Entrada/Saida, etc.)
+        tipo_raw = parts[2].strip().upper() if len(parts) > 2 else ""
         tempo_field = parts[3]
         try:
             relogio_id = int(fid_raw)
@@ -494,8 +513,15 @@ def _parse_import_text(
             ignored += 1
             continue
         hhmmss = time_part[:8]
+        # Normalize tipo: 'E'/'ENTRADA'/'I'/'IN' -> 'E'; 'S'/'SAIDA'/'O'/'OUT' -> 'S'
+        tipo = ""
+        if tipo_raw:
+            if tipo_raw.startswith(("E", "I", "IN", "ENTRADA")):
+                tipo = "E"
+            elif tipo_raw.startswith(("S", "O", "OUT", "SAIDA")):
+                tipo = "S"
         key = (relogio_id, nome_relogio, iso_date)
-        records.setdefault(key, set()).add(hhmmss)
+        records.setdefault(key, []).append((hhmmss, tipo))
         total_marks += 1
     return records, {"ignored_lines": ignored, "total_marks": total_marks}
 
@@ -574,14 +600,23 @@ def _schedule_boundaries_seconds() -> tuple[int, int]:
     return lunch_boundary, afternoon_exit_boundary
 
 
-def _merge_import_slots(existing_row: Any, imported_times: Any) -> list[str]:
+def _merge_import_slots(
+    existing_row: Any, imported_times: Any, imported_tipos: Any = None
+) -> list[str]:
+    """Merge imported times into slots using entry/exit type when available.
+
+    Args:
+        existing_row: Existing ponto record or None
+        imported_times: List of time strings (HH:MM:SS)
+        imported_tipos: Optional list of 'E' (entrada) or 'S' (saida) for each time
+    """
     existing_slots = _existing_slots(existing_row)
     existing_seconds_by_slot = [_time_to_seconds(value) for value in existing_slots]
     seen = {seconds for seconds in existing_seconds_by_slot if seconds is not None}
     merged = existing_slots[:]
     lunch_boundary, afternoon_exit_boundary = _schedule_boundaries_seconds()
 
-    for mark in imported_times:
+    for idx, mark in enumerate(imported_times):
         mark_seconds = _time_to_seconds(mark)
         if mark_seconds is None or any(
             abs(mark_seconds - existing_seconds) <= PONTO_DUPLICATE_TOLERANCE_SECONDS
@@ -589,12 +624,20 @@ def _merge_import_slots(existing_row: Any, imported_times: Any) -> list[str]:
         ):
             continue
 
-        empty_index = _find_import_slot(
-            merged,
-            mark_seconds,
-            lunch_boundary,
-            afternoon_exit_boundary,
-        )
+        # If we have tipo info, use it to find the correct slot
+        if imported_tipos and idx < len(imported_tipos):
+            tipo = imported_tipos[idx]
+            if tipo == "E":
+                # Entrada: find first empty entrada slot (even indices: 0, 2, 4)
+                empty_index = _find_empty_entrada_slot(merged, mark_seconds, lunch_boundary, afternoon_exit_boundary)
+            elif tipo == "S":
+                # Saida: find first empty saida slot (odd indices: 1, 3, 5)
+                empty_index = _find_empty_saida_slot(merged, mark_seconds, lunch_boundary, afternoon_exit_boundary)
+            else:
+                empty_index = _find_import_slot(merged, mark_seconds, lunch_boundary, afternoon_exit_boundary)
+        else:
+            empty_index = _find_import_slot(merged, mark_seconds, lunch_boundary, afternoon_exit_boundary)
+
         if empty_index is None:
             break
 
@@ -602,6 +645,36 @@ def _merge_import_slots(existing_row: Any, imported_times: Any) -> list[str]:
         seen.add(mark_seconds)
 
     return merged
+
+
+def _find_empty_entrada_slot(
+    slots: list[str],
+    mark_seconds: int,
+    lunch_boundary: int,
+    afternoon_exit_boundary: int,
+) -> int | None:
+    """Find first empty entrada slot (indices 0, 2, 4) that accepts the mark."""
+    for index in (0, 2, 4):
+        if slots[index]:
+            continue
+        if _slot_accepts_mark(slots, index, mark_seconds, lunch_boundary, afternoon_exit_boundary):
+            return index
+    return None
+
+
+def _find_empty_saida_slot(
+    slots: list[str],
+    mark_seconds: int,
+    lunch_boundary: int,
+    afternoon_exit_boundary: int,
+) -> int | None:
+    """Find first empty saida slot (indices 1, 3, 5) that accepts the mark."""
+    for index in (1, 3, 5):
+        if slots[index]:
+            continue
+        if _slot_accepts_mark(slots, index, mark_seconds, lunch_boundary, afternoon_exit_boundary):
+            return index
+    return None
 
 
 def _find_import_slot(

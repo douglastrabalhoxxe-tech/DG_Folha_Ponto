@@ -97,3 +97,210 @@ def test_import_bytes_e_fallback():
 
     assert decode_import_bytes(b"texto") == "texto"
     assert decode_import_bytes("texto".encode("latin-1")) == "texto"
+
+
+def test_find_empty_entrada_saida_slots():
+    """Testa as funcoes de busca de slot vazio para entrada/saida com tipo."""
+    from servicos.ponto_import_service import (
+        _find_empty_entrada_slot,
+        _find_empty_saida_slot,
+        _find_import_slot,
+        _schedule_boundaries_seconds,
+        _time_to_seconds,
+    )
+
+    lunch, afternoon = _schedule_boundaries_seconds()
+    # Configuracao padrao: entrada1=07:30, saida1=11:45, entrada2=13:30, saida2=18:00
+    # lunch ~ 12:37, afternoon ~ 15:45
+
+    # Teste _find_empty_entrada_slot - indices 0,2,4
+    slots = ["", "", "", "", "", ""]  # todos vazios
+    assert _find_empty_entrada_slot(slots, _time_to_seconds("07:30"), lunch, afternoon) == 0
+    assert _find_empty_entrada_slot(slots, _time_to_seconds("13:30"), lunch, afternoon) == 2
+    assert _find_empty_entrada_slot(slots, _time_to_seconds("19:00"), lunch, afternoon) == 4
+
+    # Slot 0 ocupado -> deve pular para 2
+    slots2 = ["08:00:00", "", "", "", "", ""]
+    assert _find_empty_entrada_slot(slots2, _time_to_seconds("13:30"), lunch, afternoon) == 2
+
+    # Slots 0 e 2 ocupados -> deve ir para 4
+    slots3 = ["08:00:00", "", "13:30:00", "", "", ""]
+    assert _find_empty_entrada_slot(slots3, _time_to_seconds("19:00"), lunch, afternoon) == 4
+
+    # Entrada 14:00 (apos lunch, antes do afternoon) -> slot 2 (entrada2)
+    assert _find_empty_entrada_slot(slots, _time_to_seconds("14:00"), lunch, afternoon) == 2
+
+    # Entrada antes do lunch mas slot 0 ocupado -> slot 4 (primeiro turno nao completo, so slot 4 aceita)
+    assert _find_empty_entrada_slot(["08:00:00", "", "", "", "", ""], _time_to_seconds("09:00"), lunch, afternoon) == 4
+
+    # Entrada 14:00 (apos lunch, antes do afternoon) -> slot 2 (entrada2)
+    assert _find_empty_entrada_slot(["", "", "", "", "", ""], _time_to_seconds("14:00"), lunch, afternoon) == 2
+
+    # Teste _find_empty_saida_slot - indices 1,3,5
+    slots4 = ["", "", "", "", "", ""]
+    assert _find_empty_saida_slot(slots4, _time_to_seconds("11:45"), lunch, afternoon) == 1
+    assert _find_empty_saida_slot(slots4, _time_to_seconds("18:00"), lunch, afternoon) == 3
+    # 19:00 >= afternoon boundary -> aceita no slot 3 (primeiro saida vazio que aceita)
+    assert _find_empty_saida_slot(slots4, _time_to_seconds("19:00"), lunch, afternoon) == 3
+
+    # Slot 1 ocupado -> deve pular para 3
+    slots5 = ["", "11:45:00", "", "", "", ""]
+    assert _find_empty_saida_slot(slots5, _time_to_seconds("18:00"), lunch, afternoon) == 3
+
+    # Slots 1 e 3 ocupados -> deve ir para 5
+    slots6 = ["", "11:45:00", "", "18:00:00", "", ""]
+    assert _find_empty_saida_slot(slots6, _time_to_seconds("19:00"), lunch, afternoon) == 5
+
+    # Saida antes do lunch so entra no slot 1 se slot 0 esta preenchido
+    # (o _slot_accepts_mark para index 1 exige mark < lunch)
+    assert _find_empty_saida_slot(["", ""], _time_to_seconds("11:00"), lunch, afternoon) == 1
+
+    # Saida antes do lunch com slot 0 vazio -> 1 (index 1 so exige mark < lunch)
+    assert _find_empty_saida_slot(["", ""], _time_to_seconds("11:00"), lunch, afternoon) == 1
+
+    # Saida apos afternoon com slot 1 vazio -> 3 (index 1 nao aceita >= afternoon, index 3 aceita)
+    assert _find_empty_saida_slot(["", "", "", "", "", ""], _time_to_seconds("16:00"), lunch, afternoon) == 3
+
+    # Todos slots saida ocupados -> None
+    slots7 = ["", "11:45:00", "", "18:00:00", "", "19:00:00"]
+    assert _find_empty_saida_slot(slots7, _time_to_seconds("20:00"), lunch, afternoon) is None
+
+    # Nenhum slot entrada disponivel -> None (cobre linha 662 - return None em _find_empty_entrada_slot)
+    slots8 = ["08:00:00", "", "13:30:00", "", "19:00:00", ""]
+    assert _find_empty_entrada_slot(slots8, _time_to_seconds("14:00"), lunch, afternoon) is None
+
+    # Nenhum slot saida disponivel -> None (cobre linha 697 - return None em _find_empty_saida_slot)
+    slots9 = ["", "11:45:00", "", "18:00:00", "", "19:00:00"]
+    assert _find_empty_saida_slot(slots9, _time_to_seconds("20:00"), lunch, afternoon) is None
+
+    # _find_import_slot retorna None quando nenhum slot disponivel
+    slots10 = ["08:00:00", "11:45:00", "13:30:00", "18:00:00", "19:00:00", "20:00:00"]
+    assert _find_import_slot(slots10, _time_to_seconds("14:00"), lunch, afternoon) is None
+
+
+def test_merge_import_slots_com_tipo():
+    """Testa _merge_import_slots com informacao de tipo (E/S)."""
+    from servicos.ponto_import_service import _merge_import_slots
+
+    # Sem tipo (compatibilidade) - processa na ordem dada, sem ordenar
+    # 11:45 -> slot 0 (entrada1, antes do lunch)
+    # 07:30 -> slot 1 (saida1, antes do lunch)
+    # 18:00 -> slot 3 (saida2, apos afternoon)
+    # 13:30 -> slot 2 (entrada2, apos lunch, first_turn completo)
+    times = ["11:45:00", "07:30:00", "18:00:00", "13:30:00"]
+    result = _merge_import_slots(None, times)
+    assert result == ["11:45:00", "07:30:00", "13:30:00", "18:00:00", "", ""]
+
+    # Com tipo E/S - mesmo ordem invertida, resultado correto
+    times2 = ["11:45:00", "07:30:00", "18:00:00", "13:30:00"]
+    tipos2 = ["S", "E", "S", "E"]
+    result2 = _merge_import_slots(None, times2, tipos2)
+    assert result2 == ["07:30:00", "11:45:00", "13:30:00", "18:00:00", "", ""]
+
+    # Apenas entrada (manha)
+    times3 = ["07:30:00"]
+    tipos3 = ["E"]
+    result3 = _merge_import_slots(None, times3, tipos3)
+    assert result3 == ["07:30:00", "", "", "", "", ""]
+
+    # Apenas saida (almoco)
+    times4 = ["11:45:00"]
+    tipos4 = ["S"]
+    result4 = _merge_import_slots(None, times4, tipos4)
+    assert result4 == ["", "11:45:00", "", "", "", ""]
+
+    # Entrada e saida do mesmo turno
+    times5 = ["07:30:00", "11:45:00"]
+    tipos5 = ["E", "S"]
+    result5 = _merge_import_slots(None, times5, tipos5)
+    assert result5 == ["07:30:00", "11:45:00", "", "", "", ""]
+
+    # Segundo turno
+    times6 = ["13:30:00", "18:00:00"]
+    tipos6 = ["E", "S"]
+    result6 = _merge_import_slots(None, times6, tipos6)
+    assert result6 == ["", "", "13:30:00", "18:00:00", "", ""]
+
+    # _merge_import_slots com todos slots preenchidos -> return merged (nao ha break pois exatamente 6)
+    times7 = ["07:30:00", "11:45:00", "13:30:00", "18:00:00", "19:00:00", "20:00:00"]
+    result7 = _merge_import_slots(None, times7)
+    assert result7 == ["07:30:00", "11:45:00", "13:30:00", "18:00:00", "19:00:00", "20:00:00"]
+
+    # _merge_import_slots com 7 marcas -> break na 7a (cobre linha 642: break quando empty_index is None)
+    times8 = ["07:30:00", "11:45:00", "13:30:00", "18:00:00", "19:00:00", "20:00:00", "21:00:00"]
+    result8 = _merge_import_slots(None, times8)
+    assert result8 == ["07:30:00", "11:45:00", "13:30:00", "18:00:00", "19:00:00", "20:00:00"]
+
+    # _merge_import_slots com empty_index None apos alguns slots preenchidos (break)
+    times9 = ["07:30:00", "11:45:00", "13:30:00", "18:00:00", "19:00:00"]
+    result9 = _merge_import_slots(None, times9)
+    assert result9 == ["07:30:00", "11:45:00", "13:30:00", "18:00:00", "19:00:00", ""]
+
+def test_parse_import_text_com_tipo():
+    """Testa parsing de texto com coluna de tipo E/S."""
+    from servicos.ponto_import_service import _parse_import_text
+
+    texto = (
+        "ID\tNome\tTipo\tDataHora\n"
+        "1001\tAna\tE\t05/01/2026 07:30:00\n"
+        "1001\tAna\tS\t05/01/2026 11:45:00\n"
+        "1001\tAna\tE\t05/01/2026 13:30:00\n"
+        "1001\tAna\tS\t05/01/2026 18:00:00\n"
+    )
+    records, meta = _parse_import_text(texto)
+    assert meta["total_marks"] == 4
+    key = list(records.keys())[0]
+    assert len(records[key]) == 4
+    # Ordem preservada
+    assert records[key][0] == ("07:30:00", "E")
+    assert records[key][1] == ("11:45:00", "S")
+    assert records[key][2] == ("13:30:00", "E")
+    assert records[key][3] == ("18:00:00", "S")
+
+    # Testa normalizacao de tipo
+    texto2 = (
+        "ID\tNome\tTipo\tDataHora\n"
+        "1001\tAna\tEntrada\t05/01/2026 07:30:00\n"
+        "1001\tAna\tSaida\t05/01/2026 11:45:00\n"
+        "1001\tAna\tIN\t05/01/2026 13:30:00\n"
+        "1001\tAna\tOUT\t05/01/2026 18:00:00\n"
+    )
+    records2, _ = _parse_import_text(texto2)
+    key2 = list(records2.keys())[0]
+    assert records2[key2][0][1] == "E"
+    assert records2[key2][1][1] == "S"
+    assert records2[key2][2][1] == "E"
+    assert records2[key2][3][1] == "S"
+
+    # Testa normalizacao case-insensitive e variacoes
+    texto3 = (
+        "ID\tNome\tTipo\tDataHora\n"
+        "1001\tAna\tentrada\t05/01/2026 07:30:00\n"
+        "1001\tAna\tsaida\t05/01/2026 11:45:00\n"
+        "1001\tAna\tin\t05/01/2026 13:30:00\n"
+        "1001\tAna\tout\t05/01/2026 18:00:00\n"
+    )
+    records3, _ = _parse_import_text(texto3)
+    key3 = list(records3.keys())[0]
+    assert records3[key3][0][1] == "E"
+    assert records3[key3][1][1] == "S"
+    assert records3[key3][2][1] == "E"
+    assert records3[key3][3][1] == "S"
+
+    # Testa tipos invalidos viram string vazia
+    texto4 = "1001\tAna\tX\t05/01/2026 07:30:00\n"
+    records4, _ = _parse_import_text(texto4)
+    key4 = list(records4.keys())[0]
+    assert records4[key4][0][1] == ""
+
+    # Testa tipo vazio
+    texto5 = "1001\tAna\t\t05/01/2026 07:30:00\n"
+    records5, _ = _parse_import_text(texto5)
+    key5 = list(records5.keys())[0]
+    assert records5[key5][0][1] == ""
+
+    # Testa tipo apenas espacos
+    texto6 = "1001\tAna\t   \t05/01/2026 07:30:00\n"
+    records6, _ = _parse_import_text(texto6)
+    key6 = list(records6.keys())[0]
+    assert records6[key6][0][1] == ""
