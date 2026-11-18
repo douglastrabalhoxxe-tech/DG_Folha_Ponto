@@ -22,3 +22,6 @@ pywin32==311; platform_system == "Windows"
 # Logging e Monitoring (Fase 2)
 python-json-logger==2.0.7
 tzdata==2026.3
+
+# Observabilidade / Prometheus
+prometheus-client==0.21.1

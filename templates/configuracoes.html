@@ -62,11 +62,11 @@
                         <div class="input-group">
                             <input type="text" class="form-control" id="cfg-cnpj"
                                    placeholder="00.000.000/0000-00" maxlength="18" data-app-event="input" data-app-action="formatarCNPJ" data-app-args='["__APP_EVENT_SELF__"]'>
-                        <button class="btn btn-primary" type="button" id="btn-buscar-cnpj" data-app-event="click" data-app-action="buscarCNPJ" title="Busca online desativada no modo local">
+                        <button class="btn btn-primary" type="button" id="btn-buscar-cnpj" data-app-event="click" data-app-action="buscarCNPJ">
                                 <i class="bi bi-search"></i>
                             </button>
                         </div>
-                        <div class="form-text text-muted text-size-11"><i class="bi bi-pencil-square me-1"></i>Preenchimento manual no modo local</div>
+                        <div class="form-text text-muted text-size-11"><i class="bi bi-pencil-square me-1"></i>Preenchimento manual se modo local/offline</div>
                     </div>
                     
                     <div class="col-md-4">
@@ -74,7 +74,7 @@
                         <div class="input-group">
                             <input type="text" class="form-control" id="cfg-cep"
                                    placeholder="00000-000" maxlength="9" data-app-event="input" data-app-action="formatarCEP" data-app-args='["__APP_EVENT_SELF__"]'>
-                            <button class="btn btn-outline-secondary" type="button" id="btn-buscar-cep" data-app-event="click" data-app-action="buscarCEP" title="Busca online desativada no modo local">
+                            <button class="btn btn-outline-secondary" type="button" id="btn-buscar-cep" data-app-event="click" data-app-action="buscarCEP">
                                 <i class="bi bi-geo-alt-fill"></i>
                             </button>
                         </div>
@@ -185,7 +185,7 @@
                 <div class="d-flex justify-content-between align-items-center mb-2">
                     <h6 class="fw-semibold m-0">Feriados Cadastrados:</h6>
                     <div class="d-flex gap-2">
-                        <button class="btn btn-sm btn-outline-primary fw-bold" id="btn-importar-feriados" data-app-event="click" data-app-action="importarFeriadosNacionais" title="Importação online desativada no modo local">
+                        <button class="btn btn-sm btn-outline-primary fw-bold" id="btn-importar-feriados" data-app-event="click" data-app-action="importarFeriadosNacionais">
                             <i class="bi bi-magic me-1"></i>Importar Nacionais
                         </button>
                         <select class="form-select form-select-sm w-auto fw-bold" id="feriado-ano" data-app-event="change" data-app-action="loadFeriados">
@@ -528,5 +528,9 @@
 {% endblock %}
 
 {% block page_scripts %}
+<script>
+    // Configuração global para funcionalidades online
+    window.FOLHA_PONTO_ENABLE_ONLINE_FEATURES = {{ 'true' if config.ENABLE_ONLINE_FEATURES else 'false' }};
+</script>
 <script src="{{ url_for('static', filename='js/pages/configuracoes.js') }}?v={{ static_asset_version('js/pages/configuracoes.js') }}"></script>
 {% endblock %}

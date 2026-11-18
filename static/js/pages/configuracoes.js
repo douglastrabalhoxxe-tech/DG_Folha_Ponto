@@ -1,4 +1,12 @@
-/* ── Modo local: sem chamadas para serviços externos ─────────────────────── */
+/* ── Controle de funcionalidades online ─────────────────────────────────
+   Se FOLHA_PONTO_ENABLE_ONLINE_FEATURES=false, as funções abaixo apenas
+   mostram aviso e não fazem chamadas de rede. Em true (padrão), fazem as
+   chamadas reais quando implementadas.
+*/
+
+function isOnlineFeaturesEnabled() {
+    return window.FOLHA_PONTO_ENABLE_ONLINE_FEATURES === true;
+}
 
 async function buscarCNPJ() {
     const input = document.getElementById('cfg-cnpj');
@@ -10,7 +18,13 @@ async function buscarCNPJ() {
         return;
     }
 
-    showToast('Busca automática desativada: este sistema está configurado para uso local/offline. Preencha os dados manualmente.', 'info', 7000);
+    if (!isOnlineFeaturesEnabled()) {
+        showToast('Busca de CNPJ desativada (modo local/offline). Preencha os dados manualmente.', 'info', 7000);
+        return;
+    }
+
+    // TODO: Implementar busca real de CNPJ quando habilitado
+    showToast('Busca de CNPJ será implementada em versão futura.', 'info', 7000);
 }
 
 async function buscarCEP() {
@@ -19,11 +33,23 @@ async function buscarCEP() {
 
     if (cep.length !== 8) return;
 
-    showToast('Busca de CEP desativada no modo local/offline. Preencha endereço, cidade e estado manualmente.', 'info', 7000);
+    if (!isOnlineFeaturesEnabled()) {
+        showToast('Busca de CEP desativada (modo local/offline). Preencha endereço, cidade e estado manualmente.', 'info', 7000);
+        return;
+    }
+
+    // TODO: Implementar busca real de CEP quando habilitado
+    showToast('Busca de CEP será implementada em versão futura.', 'info', 7000);
 }
 
 async function importarFeriadosNacionais() {
-    showToast('Importação online desativada no modo local/offline. Cadastre os feriados manualmente abaixo.', 'info', 8000);
+    if (!isOnlineFeaturesEnabled()) {
+        showToast('Importação online desativada (modo local/offline). Cadastre os feriados manualmente abaixo.', 'info', 8000);
+        return;
+    }
+
+    // TODO: Implementar importação real de feriados quando habilitado
+    showToast('Importação de feriados será implementada em versão futura.', 'info', 8000);
 }
 
 async function loadCfg() {
