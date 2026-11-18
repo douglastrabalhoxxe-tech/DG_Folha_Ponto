@@ -1,6 +1,5 @@
 import os
 import sys
-import tempfile
 from decimal import Decimal
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
@@ -25,13 +24,13 @@ def test_money_as_decimal_invalido():
 
     try:
         as_decimal("abc")
-        assert False
+        raise AssertionError("deveria recusar valor invalido")
     except ValueError:
         pass
 
 
 def test_money_to_from_cents():
-    from nucleo.money import to_cents, from_cents, legacy_real
+    from nucleo.money import from_cents, legacy_real, to_cents
 
     assert to_cents("10,50") == 1050
     assert to_cents(None) == 0
@@ -40,7 +39,7 @@ def test_money_to_from_cents():
 
 
 def test_jornada_flags():
-    from nucleo.jornada import eh_mensalista, tem_cnpj_terceirizado, aplica_horario_fixo
+    from nucleo.jornada import aplica_horario_fixo, eh_mensalista, tem_cnpj_terceirizado
 
     assert eh_mensalista({"tipo_pagamento": "mensal"}) is True
     assert eh_mensalista({"tipo_pagamento": "hora"}) is False
@@ -55,7 +54,7 @@ def test_jornada_flags():
 def test_api_response_ok_error():
     from flask import Flask
 
-    from nucleo.api_response import api_ok, api_error
+    from nucleo.api_response import api_error, api_ok
 
     app = Flask(__name__)
     with app.test_request_context("/"):
@@ -66,7 +65,7 @@ def test_api_response_ok_error():
 
 
 def test_time_utils():
-    from nucleo.time_utils import utc_now_iso, local_now
+    from nucleo.time_utils import local_now, utc_now_iso
 
     assert isinstance(utc_now_iso(), str)
     assert local_now() is not None

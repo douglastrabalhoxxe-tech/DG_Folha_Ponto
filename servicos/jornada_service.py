@@ -45,7 +45,7 @@ _employee_scope_clause = cast(
     ScopeClauseBuilder, access_scope.employee_scope_clause
 )
 _decrypt_text = cast(
-    Callable[[object], str], getattr(field_crypto, "decrypt_text")
+    Callable[[object], str], field_crypto.decrypt_text
 )
 _build_ponto_days = cast(PontoDaysBuilder, ponto_service.build_ponto_days)
 

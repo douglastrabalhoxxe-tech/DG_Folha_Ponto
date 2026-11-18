@@ -19,7 +19,7 @@ def _app_ctx():
 def _db():
     import time
 
-    from nucleo.database import set_db_path_for_testing, init_db
+    from nucleo.database import init_db, set_db_path_for_testing
 
     d = tempfile.mkdtemp()
     db = os.path.join(d, "t.db")

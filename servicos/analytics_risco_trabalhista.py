@@ -7,8 +7,8 @@ from typing import Protocol, Required, TypedDict, cast
 
 import nucleo.database as database
 import nucleo.field_crypto as field_crypto
+from nucleo.utils import row_has_key
 from servicos.kpi_service import KPIService
-
 
 SqlParam = str | int | float | bytes | None
 RowLike = sqlite3.Row | Mapping[str, object]
@@ -62,8 +62,8 @@ class KPIServiceProtocol(Protocol):
     def data_limite_referencia(mes: int, ano: int) -> date | None: ...
 
 
-_GET_DB = cast(Callable[[], sqlite3.Connection], getattr(database, "get_db"))
-_DECRYPT_TEXT = cast(Callable[[object], str], getattr(field_crypto, "decrypt_text"))
+_GET_DB = cast(Callable[[], sqlite3.Connection], database.get_db)
+_DECRYPT_TEXT = cast(Callable[[object], str], field_crypto.decrypt_text)
 _KPI_SERVICE = cast(type[KPIServiceProtocol], KPIService)
 
 
@@ -84,7 +84,7 @@ def _to_int(value: object, default: int = 0) -> int:
 
 
 def valor_hora_funcionario(row: RowLike) -> float:
-    tipo = row["tipo_pagamento"] if "tipo_pagamento" in row.keys() else None
+    tipo = row["tipo_pagamento"] if row_has_key(row, "tipo_pagamento") else None
     if tipo == "mensal":
         salario = _to_float(row["salario_mensal"])
         carga_mensal = _to_float(row["carga_horaria_mensal"], 220.0)
@@ -93,8 +93,10 @@ def valor_hora_funcionario(row: RowLike) -> float:
 
 
 def is_pj_row(row: RowLike) -> bool:
-    tipo = str(row["tipo_pagamento"] if "tipo_pagamento" in row.keys() else "").strip().lower()
-    has_cnpj = bool(str(row["cnpj_terceirizado_hash"] if "cnpj_terceirizado_hash" in row.keys() else "").strip())
+    tipo = str(row["tipo_pagamento"] if row_has_key(row, "tipo_pagamento") else "").strip().lower()
+    has_cnpj = bool(
+        str(row["cnpj_terceirizado_hash"] if row_has_key(row, "cnpj_terceirizado_hash") else "").strip()
+    )
     return has_cnpj or tipo == "hora"
 
 

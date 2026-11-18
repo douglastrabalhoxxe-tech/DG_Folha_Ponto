@@ -15,8 +15,9 @@ os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
 
 def _ctx():
     from flask import Flask
-    from nucleo.database import init_db, set_db_path_for_testing
+
     from modelos.funcionarios_model import add_funcionario
+    from nucleo.database import init_db, set_db_path_for_testing
 
     d = tempfile.mkdtemp()
     set_db_path_for_testing(os.path.join(d, "t.db"))
@@ -108,14 +109,13 @@ def _batida_regularizacao(app, dispositivo_id, **extra):
         "revisao_tipo": "regularizacao_manual_fila",
     }
     dados.update(extra)
-    with app.app_context():
-        with get_conn() as conn:
-            cur = conn.execute(
-                f"INSERT INTO tablet_batidas ({', '.join(dados)}) "
-                f"VALUES ({', '.join('?' for _ in dados)})",
-                tuple(dados.values()),
-            )
-            return uid, int(cur.lastrowid)
+    with app.app_context(), get_conn() as conn:
+        cur = conn.execute(
+            f"INSERT INTO tablet_batidas ({', '.join(dados)}) "
+            f"VALUES ({', '.join('?' for _ in dados)})",
+            tuple(dados.values()),
+        )
+        return uid, int(cur.lastrowid)
 
 
 def _payload_regularizacao(uid, hora, **extra):

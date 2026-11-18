@@ -1,5 +1,6 @@
 """Cobertura dos ramos de validacao da batida do Kiosque e do Portal."""
 
+import contextlib
 import os
 import sys
 import tempfile
@@ -14,8 +15,9 @@ os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!
 
 def _ctx():
     from flask import Flask
-    from nucleo.database import set_db_path_for_testing, init_db
+
     from modelos.funcionarios_model import add_funcionario
+    from nucleo.database import init_db, set_db_path_for_testing
 
     d = tempfile.mkdtemp()
     db = os.path.join(d, "t.db")
@@ -28,9 +30,7 @@ def _ctx():
 
 
 def _preparar(app, identificador="dev-br-001", chave="5555", modo="sempre"):
-    from servicos.tablet_piloto_service import criar_dispositivo, parear_dispositivo
-
-    from servicos.tablet_piloto_service import autorizar_funcionario
+    from servicos.tablet_piloto_service import autorizar_funcionario, criar_dispositivo, parear_dispositivo
 
     with app.app_context():
         autorizar_funcionario(1)
@@ -84,7 +84,7 @@ def test_facial_sem_gps_recusada():
 
 def test_facial_com_gps_registrada():
     app = _ctx()
-    from servicos.tablet_piloto_service import registrar_batida, _emitir_token_reconhecimento
+    from servicos.tablet_piloto_service import _emitir_token_reconhecimento, registrar_batida
 
     chave = _preparar(app)
     with app.app_context():
@@ -189,18 +189,15 @@ def test_obra_local_obrigatoria_fora_do_quiosque():
     from servicos.tablet_piloto_service import registrar_batida
 
     chave = _preparar(app)
-    with app.app_context():
-        try:
-            registrar_batida(
-                _base(
-                    chave,
-                    latitude=-23.5,
-                    longitude=-46.6,
-                    precisao_metros=10,
-                )
+    with app.app_context(), contextlib.suppress(ValueError):
+        registrar_batida(
+            _base(
+                chave,
+                latitude=-23.5,
+                longitude=-46.6,
+                precisao_metros=10,
             )
-        except ValueError:
-            pass
+        )
 
 
 def test_lote_com_itens_invalidos_isola_resultados():

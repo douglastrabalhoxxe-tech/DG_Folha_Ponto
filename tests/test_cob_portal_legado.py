@@ -1,10 +1,9 @@
 """Cobre as rotas do portal do funcionario (push, contestacao, onboarding)."""
 
 import os
-import sys
 import re
+import sys
 import tempfile
-from datetime import datetime
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -12,14 +11,16 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
 
-from _cob_helpers import sessao_admin, sid_real
+import contextlib
+
+from _cob_helpers import sessao_admin
 
 
 def _ambiente():
-    from nucleo.database import set_db_path_for_testing, init_db, get_conn
     from modelos.funcionarios_model import add_funcionario
-    from modelos.usuarios_model import add_usuario
     from modelos.ponto_model import upsert_registro
+    from modelos.usuarios_model import add_usuario
+    from nucleo.database import get_conn, init_db, set_db_path_for_testing
     from nucleo.security_integrity import sign_user
 
     d = tempfile.mkdtemp()
@@ -42,8 +43,8 @@ def _ambiente():
 
 def test_portal_push_e_contestacao():
     _ambiente()
+
     from app import create_app
-    from flask import session
 
     app = create_app({"TESTING": True})
     with app.test_request_context("/api/portal/x", method="POST", json={}):
@@ -78,8 +79,8 @@ def test_portal_push_e_contestacao():
 
 def test_views_legadas_portal_diretas():
     _ambiente()
+
     from app import create_app
-    from flask import session
 
     app = create_app({"TESTING": True})
     chamadas = [
@@ -95,16 +96,14 @@ def test_views_legadas_portal_diretas():
             continue
         with app.test_request_context("/api/portal/x", method="POST", json=payload):
             sessao_admin(app, username="portal.cob", role="padrao", fid=1)
-            try:
+            with contextlib.suppress(Exception):
                 view()
-            except Exception:
-                pass
 
 
 def test_avisos_portal_item_direto():
     _ambiente()
+
     from app import create_app
-    from flask import session
 
     app = create_app({"TESTING": True})
     view = app.view_functions.get("api_avisos_portal_item")
@@ -112,22 +111,18 @@ def test_avisos_portal_item_direto():
         return
     with app.test_request_context("/api/avisos-portal/1", method="PUT", json={"titulo": "T"}):
         sessao_admin(app)
-        try:
+        with contextlib.suppress(Exception):
             view(1)
-        except Exception:
-            pass
     with app.test_request_context("/api/avisos-portal/1", method="DELETE"):
         sessao_admin(app)
-        try:
+        with contextlib.suppress(Exception):
             view(1)
-        except Exception:
-            pass
 
 
 def test_banco_horas_e_ajustes_diretos():
     _ambiente()
+
     from app import create_app
-    from flask import session
 
     app = create_app({"TESTING": True})
     for nome in ("api_funcionarios_banco_horas", "api_banco_horas_ajustes"):
@@ -139,9 +134,7 @@ def test_banco_horas_e_ajustes_diretos():
             try:
                 view(1)
             except TypeError:
-                try:
+                with contextlib.suppress(Exception):
                     view()
-                except Exception:
-                    pass
             except Exception:
                 pass

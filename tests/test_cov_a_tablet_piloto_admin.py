@@ -21,8 +21,9 @@ PNG_1x1 = (
 
 def _ctx():
     from flask import Flask
-    from nucleo.database import init_db, set_db_path_for_testing
+
     from modelos.funcionarios_model import add_funcionario
+    from nucleo.database import init_db, set_db_path_for_testing
 
     d = tempfile.mkdtemp()
     set_db_path_for_testing(os.path.join(d, "t.db"))
@@ -63,11 +64,10 @@ def _preparar(app, modo_kiosk=False):
 def _dispositivo_id(app):
     from nucleo.database import get_conn
 
-    with app.app_context():
-        with get_conn() as conn:
-            return int(
-                conn.execute("SELECT id FROM tablet_dispositivos LIMIT 1").fetchone()[0]
-            )
+    with app.app_context(), get_conn() as conn:
+        return int(
+            conn.execute("SELECT id FROM tablet_dispositivos LIMIT 1").fetchone()[0]
+        )
 
 
 def _batida(app, **extra):
@@ -84,13 +84,12 @@ def _batida(app, **extra):
     dados.update(extra)
     colunas = ", ".join(dados)
     marcadores = ", ".join("?" for _ in dados)
-    with app.app_context():
-        with get_conn() as conn:
-            cur = conn.execute(
-                f"INSERT INTO tablet_batidas ({colunas}) VALUES ({marcadores})",
-                tuple(dados.values()),
-            )
-            return int(cur.lastrowid)
+    with app.app_context(), get_conn() as conn:
+        cur = conn.execute(
+            f"INSERT INTO tablet_batidas ({colunas}) VALUES ({marcadores})",
+            tuple(dados.values()),
+        )
+        return int(cur.lastrowid)
 
 
 # ---------------------------------------------------------------- diagnostico
@@ -356,7 +355,6 @@ def test_divergencias_listar_confirmar_e_resolver():
     import pytest
 
     from servicos.tablet_piloto_service import (
-        confirmar_divergencias_historicas,
         listar_batidas,
         listar_divergencias_mapeamento,
         resolver_divergencia_mapeamento,
@@ -459,7 +457,7 @@ def test_revisao_rejeitada_remove_ponto_oficial():
     from servicos.tablet_piloto_service import atualizar_revisao_batida
 
     app = _ctx()
-    chave = _preparar(app)
+    _chave = _preparar(app)
     dia = datetime.now().date().isoformat()
     _registro_oficial(app, dia, entrada1="08:00:00")
     with app.app_context():

@@ -2,19 +2,28 @@
 Monitoramento de runtime, dependencias externas e latencia por rota.
 """
 
-from collections import deque
-from collections.abc import Mapping
 import configparser
 import copy
-from datetime import datetime
 import os
-from pathlib import Path
 import sqlite3
 import threading
 import time
 import urllib.error
 import urllib.request
+from collections import deque
+from collections.abc import Mapping
+from datetime import datetime
+from pathlib import Path
 from typing import Any, TypedDict, cast
+
+from modelos.backup_model import ultimo_backup_evento
+from nucleo.database import get_conn, get_current_backup_dir, get_current_db_path
+from nucleo.structured_logger import get_logs_recent
+from servicos.android_apk_service import android_apk_info
+from servicos.backup_service import backup_encryption_configured, list_backups
+from servicos.cache_service import cache
+from servicos.jobs_service import jobs_service
+from servicos.tablet_piloto_db import tablet_db_path
 
 
 class DatabaseReadinessSnapshot(TypedDict):
@@ -109,15 +118,6 @@ def _object_mapping(value: object) -> dict[str, object]:
         return {}
     mapping = cast(Mapping[object, object], value)
     return {str(key): item for key, item in mapping.items()}
-
-from nucleo.database import get_conn, get_current_backup_dir, get_current_db_path
-from nucleo.structured_logger import get_logs_recent
-from modelos.backup_model import ultimo_backup_evento
-from servicos.backup_service import backup_encryption_configured, list_backups
-from servicos.cache_service import cache
-from servicos.jobs_service import jobs_service
-from servicos.android_apk_service import android_apk_info
-from servicos.tablet_piloto_db import tablet_db_path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 ANDROID_KEY_PATH = (

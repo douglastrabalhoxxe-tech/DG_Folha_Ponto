@@ -6,12 +6,12 @@ Chamar as views direto cobre esses corpos.
 
 import os
 import sys
-import re
 import tempfile
-import json
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import contextlib
 
 from _cob_helpers import sessao_admin
 
@@ -21,9 +21,9 @@ os.environ.setdefault("FOLHA_PONTO_ALLOW_PLAINTEXT_BACKUP", "1")
 
 
 def _ambiente():
-    from nucleo.database import set_db_path_for_testing, init_db, get_conn
     from modelos.funcionarios_model import add_funcionario
     from modelos.ponto_model import upsert_registro
+    from nucleo.database import get_conn, init_db, set_db_path_for_testing
     from nucleo.security_integrity import sign_user
 
     d = tempfile.mkdtemp()
@@ -65,7 +65,6 @@ def test_views_legadas_funcionarios():
     from app import create_app
 
     app = create_app({"TESTING": True})
-    from flask import request
 
     payloads = {
         "api_funcionarios_post": {
@@ -99,10 +98,8 @@ def test_views_legadas_funcionarios():
             json=payload,
         ):
             _session(app)
-            try:
+            with contextlib.suppress(Exception):
                 view()
-            except Exception:
-                pass
 
 
 def test_views_legadas_ponto_e_analytics():
@@ -135,10 +132,8 @@ def test_views_legadas_ponto_e_analytics():
             continue
         with app.test_request_context(path, method=metodo, json=payload):
             _session(app)
-            try:
+            with contextlib.suppress(Exception):
                 view()
-            except Exception:
-                pass
 
 
 def test_views_com_argumentos():
@@ -161,9 +156,7 @@ def test_views_com_argumentos():
             try:
                 view(arg)
             except TypeError:
-                try:
+                with contextlib.suppress(Exception):
                     view()
-                except Exception:
-                    pass
             except Exception:
                 pass

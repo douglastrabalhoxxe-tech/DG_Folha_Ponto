@@ -1,6 +1,7 @@
 """Contratos v1 para relatorios, assinaturas e fechamento mensal."""
 
 from __future__ import annotations
+
 from typing import Any, cast
 
 from nucleo.api_contract import publish_handler_result

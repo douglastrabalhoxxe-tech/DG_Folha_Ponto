@@ -13,10 +13,10 @@ import os
 import threading
 import time
 from collections import OrderedDict
-from urllib.parse import urlsplit, urlunsplit
 from datetime import datetime
 from functools import wraps
-from typing import Any, Optional, cast
+from typing import Any, cast
+from urllib.parse import urlsplit, urlunsplit
 
 import redis
 
@@ -83,7 +83,7 @@ class CacheManager:
         except Exception:
             return value
 
-    def _local_get(self, key: str) -> Optional[Any]:
+    def _local_get(self, key: str) -> Any | None:
         if not getattr(self, 'local_cache_enabled', True):
             self._increment('cache_misses')
             return None
@@ -250,7 +250,7 @@ class CacheManager:
 
         return self.enabled
 
-    def get(self, key: str) -> Optional[Any]:
+    def get(self, key: str) -> Any | None:
         """
         Recuperar valor do cache.
         
@@ -542,7 +542,7 @@ def cached(ttl: int = 3600, key_prefix: str = ''):
             cache_key = f"{prefix}:{args}:{kwargs}"
             cache.delete(cache_key)
 
-        setattr(wrapper, "invalidate", invalidate)
+        wrapper.invalidate = invalidate
         return wrapper
 
     return decorator

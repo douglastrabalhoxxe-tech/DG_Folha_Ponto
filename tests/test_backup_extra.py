@@ -10,7 +10,7 @@ os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!
 
 
 def test_backup_restore_roundtrip():
-    from nucleo.database import set_db_path_for_testing, init_db
+    from nucleo.database import init_db, set_db_path_for_testing
     from servicos.backup_service import backup_db, restore_db, validate_backup
 
     d = tempfile.mkdtemp()

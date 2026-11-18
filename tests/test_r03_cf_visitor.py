@@ -15,9 +15,9 @@ os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!
 
 
 def _app(**extra):
-    from nucleo.database import set_db_path_for_testing, init_db, get_conn
-    from nucleo.security_integrity import sign_user
     from app import create_app
+    from nucleo.database import get_conn, init_db, set_db_path_for_testing
+    from nucleo.security_integrity import sign_user
 
     d = tempfile.mkdtemp()
     db = os.path.join(d, "t.db")
@@ -71,7 +71,6 @@ def test_cf_visitor_com_origem_validada_e_confiavel():
 
 def test_cf_visitor_dispara_verificacao_de_origem():
     """R-03: CF-Visitor isolado aciona a verificacao de proxy."""
-    from app import _request_has_forwarded_headers
 
     class _Req:
         def __init__(self, headers):

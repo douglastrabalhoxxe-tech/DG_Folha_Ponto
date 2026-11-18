@@ -3,20 +3,18 @@ KPI Service - Cálculo de Indicadores de Desempenho
 Calcula métricas: assiduidade, atrasos, horas extras, absenteísmo
 """
 
-from datetime import date, datetime, timedelta
 from collections.abc import Mapping
-from typing import TypeAlias
+from datetime import date, datetime, timedelta
 
 from nucleo.database import get_db
 from nucleo.field_crypto import decrypt_text
 from nucleo.jornada import aplica_horario_fixo, eh_mensalista
 
-
-FilterScalar: TypeAlias = int | str
-NormalizedFilters: TypeAlias = dict[str, FilterScalar]
-FiltersInput: TypeAlias = Mapping[str, object] | None
-AsOfDate: TypeAlias = date | datetime | None
-KPIResult: TypeAlias = dict[str, object]
+type FilterScalar = int | str
+type NormalizedFilters = dict[str, FilterScalar]
+type FiltersInput = Mapping[str, object] | None
+type AsOfDate = date | datetime | None
+type KPIResult = dict[str, object]
 
 
 class KPIService:

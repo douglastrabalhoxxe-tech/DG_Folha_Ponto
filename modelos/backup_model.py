@@ -1,7 +1,7 @@
-from typing import Any
 import json
 import os
 from datetime import datetime
+from typing import Any
 
 from nucleo.database import get_conn
 

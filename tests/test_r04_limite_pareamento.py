@@ -7,8 +7,8 @@ legitimo preservado.
 
 import os
 import sys
-import time
 import tempfile
+import time
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
@@ -187,11 +187,11 @@ def test_falha_do_armazenamento_compartilhado_nao_bloqueia_pareamento():
 
 def test_pareamento_legitimo_preservado_no_servico():
     """R-04: pareamento valido continua funcionando apos as falhas."""
-    from nucleo.database import set_db_path_for_testing, init_db
     from flask import Flask
 
+    from nucleo.database import init_db, set_db_path_for_testing
+
     _reset()
-    from nucleo import limite_pareamento as lp
 
     d = tempfile.mkdtemp()
     db = os.path.join(d, "t.db")

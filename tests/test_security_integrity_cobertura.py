@@ -75,7 +75,7 @@ def test_migrate_security_integrity_pula_tampered(tmp_path):
     conn = sqlite3.connect(str(tmp_path / "z.db"))
     conn.row_factory = sqlite3.Row
     si.ensure_security_integrity_schema(conn)
-    row = _row_user(conn, 1)
+    _row = _row_user(conn, 1)
     si.sign_user(conn, 1)
     # adultera o hash
     conn.execute("UPDATE usuarios SET integridade_hash='adulterado' WHERE id=1")
@@ -168,7 +168,7 @@ def test_register_login_success_limpa():
 def test_migrate_security_integrity_pula_permissao_adulterada(tmp_path):
     import sqlite3
 
-    from nucleo.database import set_db_path_for_testing, init_db
+    from nucleo.database import init_db, set_db_path_for_testing
 
     set_db_path_for_testing(str(tmp_path / "tp.db"))
     init_db()
@@ -189,7 +189,7 @@ def test_migrate_security_integrity_pula_permissao_adulterada(tmp_path):
 def test_register_login_failure_primeiro_at_corrompido(tmp_path):
     import sqlite3
 
-    from nucleo.database import set_db_path_for_testing, init_db
+    from nucleo.database import init_db, set_db_path_for_testing
 
     set_db_path_for_testing(str(tmp_path / "cf.db"))
     init_db()

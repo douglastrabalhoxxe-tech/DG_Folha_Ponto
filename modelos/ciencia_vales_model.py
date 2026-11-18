@@ -10,9 +10,9 @@ Regras de produto:
 """
 from __future__ import annotations
 
-from datetime import datetime
 import hashlib
 import json
+from datetime import datetime
 from typing import Any
 
 from modelos.vales_model import get_vales

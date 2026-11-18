@@ -17,7 +17,6 @@ from itsdangerous import BadSignature, URLSafeSerializer
 from servicos.tablet_piloto_db import get_tablet_conn, init_tablet_piloto_db
 from servicos.tablet_piloto_service import listar_funcionarios_terminal
 
-
 PORTAL_DEVICE_PREFIX = "portal-web-"
 _TOKEN_SALT = "portal-ponto-browser-context-v1"
 

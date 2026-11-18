@@ -5,7 +5,7 @@ import json
 import sqlite3
 from collections import Counter
 from collections.abc import Callable, Mapping
-from contextlib import AbstractContextManager
+from contextlib import AbstractContextManager, suppress
 from datetime import date, datetime, time, timedelta
 from typing import TypedDict, cast
 
@@ -38,20 +38,20 @@ class PeriodInfo(TypedDict):
 JsonObject = dict[str, object]
 can_access_employee = cast(
     Callable[[sqlite3.Connection, int], bool],
-    getattr(access_scope, "can_access_employee"),
+    access_scope.can_access_employee,
 )
 decrypt_decimal = cast(
-    Callable[[object], object], getattr(field_crypto, "decrypt_decimal")
+    Callable[[object], object], field_crypto.decrypt_decimal
 )
 decrypt_funcionario = cast(
     Callable[[sqlite3.Row | None], JsonObject | None],
-    getattr(field_crypto, "decrypt_funcionario"),
+    field_crypto.decrypt_funcionario,
 )
-decrypt_json = cast(Callable[..., object], getattr(field_crypto, "decrypt_json"))
-decrypt_text = cast(Callable[[object], str], getattr(field_crypto, "decrypt_text"))
+decrypt_json = cast(Callable[..., object], field_crypto.decrypt_json)
+decrypt_text = cast(Callable[[object], str], field_crypto.decrypt_text)
 get_tablet_conn = cast(
     Callable[[], AbstractContextManager[sqlite3.Connection]],
-    getattr(tablet_piloto_db, "get_tablet_conn"),
+    tablet_piloto_db.get_tablet_conn,
 )
 
 MESES_PT = [
@@ -971,7 +971,7 @@ class FuncionarioTimelineService:
                 "funcionario",
                 "biometria",
             }
-            try:
+            with suppress(TypeError, ValueError):
                 pertence = (
                     pertence
                     or int(
@@ -983,8 +983,6 @@ class FuncionarioTimelineService:
                     )
                     == fid
                 )
-            except (TypeError, ValueError):
-                pass
             if not pertence:
                 continue
             acao_raw = str(row["acao"] or "alteracao").replace("_", " ").strip().lower()

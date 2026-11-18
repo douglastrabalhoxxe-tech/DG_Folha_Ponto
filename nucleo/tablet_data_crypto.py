@@ -9,19 +9,20 @@ from __future__ import annotations
 
 import base64
 import binascii
+import contextlib
 import hashlib
 import hmac
 import json
 import os
 import secrets
+from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Mapping, cast
+from typing import cast
 
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_KEYRING_PATH = BASE_DIR / "config" / "segredos" / "tablet_dados.keys.json"
@@ -122,7 +123,7 @@ def provision_tablet_data_keyring(path: Path | None = None) -> tuple[Path, str]:
     key = secrets.token_bytes(32)
     key_id = (
         "tablet-"
-        + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        + datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
         + "-"
         + secrets.token_hex(4)
     )
@@ -162,10 +163,8 @@ def provision_tablet_data_keyring(path: Path | None = None) -> tuple[Path, str]:
         if descriptor is not None:
             os.close(descriptor)
         if created:
-            try:
+            with contextlib.suppress(OSError):
                 keyring_path.unlink(missing_ok=True)
-            except OSError:
-                pass
         raise
 
 
@@ -285,7 +284,7 @@ def tablet_data_mac(
         raise TabletDataIntegrityError("Dominio do MAC tablet nao informado.")
     digest = hmac.new(
         keyring.keys[keyring.active_key_id],
-        f"{domain_text}:{value}".encode("utf-8"),
+        f"{domain_text}:{value}".encode(),
         hashlib.sha256,
     ).hexdigest()
     return f"tablet:hmac:v1:{keyring.active_key_id}:{digest}"

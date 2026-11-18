@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import base64
 import binascii
+import contextlib
 import hashlib
 import hmac
 import json
@@ -16,13 +17,12 @@ import os
 import secrets
 import tempfile
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import cast
 
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_KEYRING_PATH = BASE_DIR / "config" / "segredos" / "fotos_faciais.keys.json"
@@ -162,7 +162,7 @@ def provision_signature_photo_keyring(
     key = secrets.token_bytes(32)
     key_id = (
         "foto-"
-        + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        + datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
         + "-"
         + secrets.token_hex(4)
     )
@@ -204,10 +204,8 @@ def provision_signature_photo_keyring(
         if descriptor is not None:
             os.close(descriptor)
         if created_by_this_call:
-            try:
+            with contextlib.suppress(OSError):
                 keyring_path.unlink(missing_ok=True)
-            except OSError:
-                pass
         raise
 
 
@@ -468,10 +466,8 @@ def write_signature_photo_envelope(
         temporary_path = None
     finally:
         if temporary_path is not None:
-            try:
+            with contextlib.suppress(OSError):
                 temporary_path.unlink(missing_ok=True)
-            except OSError:
-                pass
 
 
 def read_signature_photo_file(

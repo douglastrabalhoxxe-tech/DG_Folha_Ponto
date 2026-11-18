@@ -14,7 +14,6 @@ import servicos.android_apk_service as android_apk_service
 import servicos.tablet_piloto_db as tablet_piloto_db
 import servicos.tablet_piloto_service as tablet_piloto_service
 
-
 BASE_DIR = Path(__file__).resolve().parent.parent
 APK_VERSION_RE = re.compile(r"(\d+\.\d+\.\d+-interno\.\d+)", re.IGNORECASE)
 ACEITE_AREAS = ("tecnico", "operacional", "juridico")
@@ -22,27 +21,27 @@ JsonObject = dict[str, object]
 
 android_apk_publicados = cast(
     Callable[[], dict[str, object]],
-    getattr(android_apk_service, "android_apk_publicados"),
+    android_apk_service.android_apk_publicados,
 )
 serializar_android_apk_info = cast(
     Callable[[object], JsonObject],
-    getattr(android_apk_service, "serializar_android_apk_info"),
+    android_apk_service.serializar_android_apk_info,
 )
 get_tablet_conn = cast(
     Callable[[], AbstractContextManager[sqlite3.Connection]],
-    getattr(tablet_piloto_db, "get_tablet_conn"),
+    tablet_piloto_db.get_tablet_conn,
 )
 init_tablet_piloto_db = cast(
     Callable[[], None],
-    getattr(tablet_piloto_db, "init_tablet_piloto_db"),
+    tablet_piloto_db.init_tablet_piloto_db,
 )
 listar_apk_historico = cast(
     Callable[..., list[JsonObject]],
-    getattr(tablet_piloto_service, "listar_apk_historico"),
+    tablet_piloto_service.listar_apk_historico,
 )
 listar_dispositivos = cast(
     Callable[[], list[JsonObject]],
-    getattr(tablet_piloto_service, "listar_dispositivos"),
+    tablet_piloto_service.listar_dispositivos,
 )
 
 
@@ -179,11 +178,9 @@ def _latest_aceites(
         if event.get("acao") != "registrar_aceite":
             continue
         detalhes_value = event.get("detalhes")
-        detalhes: Mapping[str, object]
-        if isinstance(detalhes_value, Mapping):
-            detalhes = cast(Mapping[str, object], detalhes_value)
-        else:
-            detalhes = {}
+        detalhes: Mapping[str, object] = (
+            cast(Mapping[str, object], detalhes_value) if isinstance(detalhes_value, Mapping) else {}
+        )
         area = str(detalhes.get("area") or "").strip().lower()
         if area not in result:
             continue

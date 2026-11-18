@@ -139,15 +139,15 @@ def gerar_pacote_rh_mes(mes: int, ano: int) -> Package:
             _csv(
                 [
                     {
-                        "id": l.get("id"),
-                        "funcionario_id": l.get("funcionario_id"),
-                        "evento": l.get("evento"),
-                        "status": l.get("status"),
-                        "assinado_por": l.get("assinado_por"),
-                        "assinado_em": l.get("assinado_em") or l.get("criado_em"),
-                        "ip_address": l.get("ip_address"),
+                        "id": log.get("id"),
+                        "funcionario_id": log.get("funcionario_id"),
+                        "evento": log.get("evento"),
+                        "status": log.get("status"),
+                        "assinado_por": log.get("assinado_por"),
+                        "assinado_em": log.get("assinado_em") or log.get("criado_em"),
+                        "ip_address": log.get("ip_address"),
                     }
-                    for l in logs
+                    for log in logs
                 ],
                 [
                     "id",

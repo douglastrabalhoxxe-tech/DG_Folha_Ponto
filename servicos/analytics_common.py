@@ -2,7 +2,6 @@ import calendar
 from collections.abc import Sequence
 from datetime import date, datetime
 
-
 MONTH_LABELS = [
     "",
     "jan",
@@ -57,4 +56,4 @@ def media_ponderada(valores: Sequence[int | float]) -> float:
         return 0.0
     pesos = list(range(1, len(valores) + 1))
     total_pesos = sum(pesos)
-    return sum(valor * peso for valor, peso in zip(valores, pesos)) / total_pesos
+    return sum(valor * peso for valor, peso in zip(valores, pesos, strict=False)) / total_pesos

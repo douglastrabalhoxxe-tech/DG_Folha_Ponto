@@ -5,14 +5,16 @@ Fornece endpoints para visualizar, filtrar e exportar logs estruturados.
 Acessível apenas para usuários com role='admin'.
 """
 
-from typing import Any
-import logging
 import csv
+import logging
 from io import StringIO
-from flask import render_template, request, jsonify, Response, session
-from nucleo.auth import permission_required
-from nucleo.structured_logger import get_logs_recent, get_logs_count, structured_logger
+from typing import Any
+
+from flask import Response, jsonify, render_template, request, session
+
 from nucleo.api_response import api_v1_error, api_v1_ok
+from nucleo.auth import permission_required
+from nucleo.structured_logger import get_logs_count, get_logs_recent, structured_logger
 
 logger = logging.getLogger(__name__)
 

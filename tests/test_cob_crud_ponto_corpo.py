@@ -2,12 +2,12 @@
 
 import os
 import sys
-import re
 import tempfile
-from datetime import datetime
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import contextlib
 
 from _cob_helpers import sessao_admin
 
@@ -16,9 +16,9 @@ os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!
 
 
 def _ambiente():
-    from nucleo.database import set_db_path_for_testing, init_db, get_conn
     from modelos.funcionarios_model import add_funcionario
     from modelos.ponto_model import upsert_registro
+    from nucleo.database import get_conn, init_db, set_db_path_for_testing
     from nucleo.security_integrity import sign_user
 
     d = tempfile.mkdtemp()
@@ -72,10 +72,8 @@ def test_api_funcionarios_post_completo():
     }
     with app.test_request_context("/api/funcionarios", method="POST", json=payload):
         _sessao(app)
-        try:
+        with contextlib.suppress(Exception):
             view()
-        except Exception:
-            pass
 
 
 def test_api_funcionarios_put_completo():
@@ -103,16 +101,13 @@ def test_api_funcionarios_put_completo():
     }
     with app.test_request_context("/api/funcionarios", method="PUT", json=payload):
         _sessao(app)
-        try:
+        with contextlib.suppress(Exception):
             view()
-        except Exception:
-            pass
 
 
 def test_build_funcionario_app_context():
     _ambiente()
     from app import create_app
-    import rotas.funcionarios_rotas as fr
 
     app = create_app({"TESTING": True})
     # A funcao e interna do registro de rotas; chamamos via view do portal.
@@ -122,10 +117,8 @@ def test_build_funcionario_app_context():
         session["funcionario_id"] = 1
         view = app.view_functions.get("funcionario_app_mes")
         if view is not None:
-            try:
+            with contextlib.suppress(Exception):
                 view()
-            except Exception:
-                pass
 
 
 def test_ajuste_manual_de_ponto():
@@ -150,10 +143,8 @@ def test_ajuste_manual_de_ponto():
         },
     ):
         _sessao(app)
-        try:
+        with contextlib.suppress(Exception):
             view()
-        except Exception:
-            pass
     with get_conn() as conn:
         row = conn.execute(
             "SELECT entrada1, saida1 FROM registros_ponto WHERE data='2026-01-05'"

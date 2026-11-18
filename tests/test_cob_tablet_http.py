@@ -1,8 +1,8 @@
 """Exercita as rotas do Kiosque (tablet) via HTTP com dispositivo pareado."""
 
 import os
-import sys
 import re
+import sys
 import tempfile
 import uuid
 from datetime import datetime
@@ -14,8 +14,8 @@ os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!
 
 
 def _ambiente():
-    from nucleo.database import set_db_path_for_testing, init_db, get_conn
     from modelos.funcionarios_model import add_funcionario
+    from nucleo.database import get_conn, init_db, set_db_path_for_testing
     from nucleo.security_integrity import sign_user
 
     d = tempfile.mkdtemp()

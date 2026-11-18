@@ -2,7 +2,6 @@
 
 import os
 import sys
-import re
 import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
@@ -12,9 +11,9 @@ os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!
 
 
 def _app():
-    from nucleo.database import set_db_path_for_testing, init_db, get_conn
-    from nucleo.security_integrity import sign_user
     from app import create_app
+    from nucleo.database import get_conn, init_db, set_db_path_for_testing
+    from nucleo.security_integrity import sign_user
 
     d = tempfile.mkdtemp()
     db = os.path.join(d, "t.db")
@@ -47,8 +46,9 @@ def test_app_helpers():
 
 def test_app_compressao_e_limite():
     app = _app()
-    import app as app_module
     from flask import Response
+
+    import app as app_module
 
     with app.test_request_context("/"):
         r = Response("x" * 100)

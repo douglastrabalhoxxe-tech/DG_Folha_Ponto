@@ -2,7 +2,6 @@
 
 import os
 import sys
-import re
 import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
@@ -12,10 +11,10 @@ os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!
 
 
 def _app():
-    from nucleo.database import set_db_path_for_testing, init_db, get_conn
-    from modelos.funcionarios_model import add_funcionario
-    from nucleo.security_integrity import sign_user
     from app import create_app
+    from modelos.funcionarios_model import add_funcionario
+    from nucleo.database import get_conn, init_db, set_db_path_for_testing
+    from nucleo.security_integrity import sign_user
 
     d = tempfile.mkdtemp()
     db = os.path.join(d, "t.db")
@@ -33,12 +32,12 @@ def _app():
 def test_push_vapid_e_deep_link():
     app = _app()
     from servicos.push_notification_service import (
+        _inteiro_meta,
+        _tipo_push_normalizado,
+        _url_interna_segura,
         ensure_vapid_keys,
         get_vapid_public_key,
         resolver_deep_link_push,
-        _tipo_push_normalizado,
-        _inteiro_meta,
-        _url_interna_segura,
     )
 
     with app.app_context():
@@ -56,14 +55,14 @@ def test_push_vapid_e_deep_link():
 def test_push_subscription_e_notificacoes():
     app = _app()
     from servicos.push_notification_service import (
-        save_subscription,
-        remove_subscription,
         criar_notificacao_portal,
+        excluir_notificacoes_aviso_por_titulo,
+        excluir_notificacoes_por_aviso,
         listar_notificacoes_portal,
         marcar_notificacao_lida,
-        excluir_notificacoes_por_aviso,
-        excluir_notificacoes_aviso_por_titulo,
         purgar_notificacoes_aviso_orfaos,
+        remove_subscription,
+        save_subscription,
     )
 
     with app.app_context():
@@ -96,11 +95,11 @@ def test_push_subscription_e_notificacoes():
 def test_push_notify_variacoes():
     app = _app()
     from servicos.push_notification_service import (
-        notify_funcionario,
-        notify_vale_lancado,
-        notify_espelho_disponivel,
         notify_contestacao_atualizada,
+        notify_espelho_disponivel,
+        notify_funcionario,
         notify_pendencia_ponto,
+        notify_vale_lancado,
     )
 
     with app.app_context():
@@ -127,7 +126,7 @@ def test_timeline_funcionario():
 
 def test_cache_service_local():
     app = _app()
-    from servicos.cache_service import CacheManager, cached, cache_invalidator
+    from servicos.cache_service import CacheManager, cached
 
     with app.app_context():
         cache = CacheManager(redis_url="redis://127.0.0.1:6399/15")

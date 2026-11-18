@@ -116,7 +116,7 @@ def test_assert_periodo_editavel_defaults():
 
 def test_obter_fechamento_valido(tmp_path):
     app = _db(tmp_path)
-    fid = _funcionario(app)
+    _fid = _funcionario(app)
 
     from app import create_app  # noqa: F401
     from servicos import fechamento_guiado_service as fgs

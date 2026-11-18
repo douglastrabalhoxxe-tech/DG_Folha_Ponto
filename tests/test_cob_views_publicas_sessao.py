@@ -1,10 +1,9 @@
 """Exercita as views de dashboard, analytics, tablet e vales com sessao real."""
 
 import os
-import sys
 import re
+import sys
 import tempfile
-from datetime import datetime
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -13,13 +12,15 @@ os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
 os.environ.setdefault("FOLHA_PONTO_ALLOW_PLAINTEXT_BACKUP", "1")
 
+import contextlib
+
 from _cob_helpers import sessao_admin
 
 
 def _ambiente():
-    from nucleo.database import set_db_path_for_testing, init_db, get_conn
     from modelos.funcionarios_model import add_funcionario
     from modelos.ponto_model import upsert_registro
+    from nucleo.database import get_conn, init_db, set_db_path_for_testing
     from nucleo.security_integrity import sign_user
 
     d = tempfile.mkdtemp()
@@ -161,10 +162,8 @@ def test_todas_rotas_publicas_com_sessao_real():
                     try:
                         view(*args, **kwargs)
                     except TypeError:
-                        try:
+                        with contextlib.suppress(TypeError):
                             view()
-                        except TypeError:
-                            pass
                 except Exception as exc:  # pragma: no cover - diagnostico
                     from werkzeug.exceptions import HTTPException
 

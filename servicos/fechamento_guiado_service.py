@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import contextlib
 import sqlite3
 from collections.abc import Callable, Mapping
 from datetime import datetime
@@ -61,9 +62,9 @@ class LogAcaoProtocol(Protocol):
     ) -> None: ...
 
 
-_GET_CONN = cast(Callable[[], sqlite3.Connection], getattr(database, "get_conn"))
-_DECRYPT_TEXT = cast(Callable[[object], str], getattr(field_crypto, "decrypt_text"))
-_LOG_ACAO = cast(LogAcaoProtocol, getattr(auditoria_model, "log_acao"))
+_GET_CONN = cast(Callable[[], sqlite3.Connection], database.get_conn)
+_DECRYPT_TEXT = cast(Callable[[object], str], field_crypto.decrypt_text)
+_LOG_ACAO = cast(LogAcaoProtocol, auditoria_model.log_acao)
 
 ETAPAS_FECHAMENTO: list[EtapaDefinicao] = [
     {
@@ -149,7 +150,7 @@ def _to_float(value: object, default: float = 0.0) -> float:
 def _row_dict(row: sqlite3.Row | None) -> dict[str, object]:
     if row is None:
         raise RuntimeError("Registro esperado nao foi encontrado.")
-    return {str(key): row[key] for key in row.keys()}
+    return {str(key): row[key] for key in dict(row)}
 
 
 def _validar_periodo(mes: object, ano: object) -> tuple[int, int]:
@@ -738,14 +739,12 @@ def finalizar_fechamento_guiado(
 
         notify_espelho_disponivel = cast(
             Callable[[int, int, int], object],
-            getattr(push_notification_service, "notify_espelho_disponivel"),
+            push_notification_service.notify_espelho_disponivel,
         )
 
         for row in funcs:
-            try:
+            with contextlib.suppress(Exception):
                 notify_espelho_disponivel(_to_int(row["id"]), mes, ano)
-            except Exception:
-                pass
     except Exception:
         pass
     return obter_fechamento_guiado(mes, ano)

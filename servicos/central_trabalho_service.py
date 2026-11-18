@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import os
 import sqlite3
 from collections.abc import Callable, Mapping, Sequence
@@ -50,24 +51,24 @@ class WorkItem(TypedDict):
 
 
 JsonObject = dict[str, object]
-log_acao = cast(Callable[..., bool], getattr(auditoria_model, "log_acao"))
+log_acao = cast(Callable[..., bool], auditoria_model.log_acao)
 ultimo_backup_evento = cast(
-    Callable[..., JsonObject | None], getattr(backup_model, "ultimo_backup_evento")
+    Callable[..., JsonObject | None], backup_model.ultimo_backup_evento
 )
 can_access_employee = cast(
     Callable[[sqlite3.Connection, int], bool],
-    getattr(access_scope, "can_access_employee"),
+    access_scope.can_access_employee,
 )
 resolve_employee_scope = cast(
     Callable[[sqlite3.Connection], EmployeeScope],
-    getattr(access_scope, "resolve_employee_scope"),
+    access_scope.resolve_employee_scope,
 )
 decrypt_text = cast(
-    Callable[[object], str], getattr(field_crypto, "decrypt_text")
+    Callable[[object], str], field_crypto.decrypt_text
 )
 get_tablet_conn = cast(
     Callable[[], AbstractContextManager[sqlite3.Connection]],
-    getattr(tablet_piloto_db, "get_tablet_conn"),
+    tablet_piloto_db.get_tablet_conn,
 )
 
 PRIORITY_ORDER = {"critica": 0, "alta": 1, "media": 2, "baixa": 3}
@@ -93,10 +94,8 @@ def work_center_start_date() -> date:
     """Primeira data que pode gerar novas pendencias operacionais."""
     raw = os.getenv("FOLHA_PONTO_CENTRAL_START_DATE", "").strip()
     if raw:
-        try:
+        with contextlib.suppress(ValueError):
             return date.fromisoformat(raw)
-        except ValueError:
-            pass
     return DEFAULT_WORK_CENTER_START_DATE
 
 
@@ -446,7 +445,7 @@ def _collect_operational() -> list[WorkItem]:
         )
     latest = ultimo_backup_evento(tipo="geracao", status="ok")
     if latest:
-        try:
+        with contextlib.suppress((TypeError, ValueError)):
             created = parse_stored_datetime(latest["criado_em"])
             if utc_now() - created > timedelta(hours=26):
                 items.append(
@@ -462,8 +461,6 @@ def _collect_operational() -> list[WorkItem]:
                         detectado_em=latest["criado_em"],
                     )
                 )
-        except (TypeError, ValueError):
-            pass
     else:
         items.append(
             _base_item(
@@ -684,10 +681,8 @@ def list_work_items(status: str = "aberta", limit: int = 200) -> list[WorkItem]:
     for item in items:
         item["atrasada"] = False
         if item.get("prazo") and item.get("status") != "resolvida":
-            try:
+            with contextlib.suppress(ValueError):
                 item["atrasada"] = parse_stored_datetime(item["prazo"]) < now
-            except ValueError:
-                pass
     return items
 
 
@@ -771,7 +766,7 @@ def decide_profile_request_scoped(
 
     decide_profile_request = cast(
         Callable[..., JsonObject],
-        getattr(portal_solicitacoes_service, "decide_profile_request"),
+        portal_solicitacoes_service.decide_profile_request,
     )
 
     with get_conn() as conn:
@@ -792,7 +787,7 @@ def get_profile_request_scoped(request_id: int) -> JsonObject | None:
 
     get_profile_request_detail = cast(
         Callable[[int], JsonObject | None],
-        getattr(portal_solicitacoes_service, "get_profile_request_detail"),
+        portal_solicitacoes_service.get_profile_request_detail,
     )
 
     with get_conn() as conn:

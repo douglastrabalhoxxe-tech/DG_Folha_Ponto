@@ -1,21 +1,26 @@
-from typing import Any, cast
 import base64
+import contextlib
 import ipaddress
 import json
 import secrets
 from datetime import datetime
 from io import BytesIO
+from typing import Any, cast
 
-from flask import make_response, render_template, jsonify, request, session, send_file
-from nucleo.auth import (
-    login_required,
-    has_permission,
-    has_current_permission,
-    access_denied,
-    is_super_admin,
+from flask import jsonify, make_response, render_template, request, send_file, session
+
+from modelos.assinatura_model import (
+    assinar_espelho,
+    get_assinatura,
+    get_assinatura_foto_record,
+    ler_foto_assinatura,
+    listar_logs_aceite_espelho,
+    listar_status_aceites_espelho,
 )
-from modelos.funcionarios_model import get_funcionarios, get_funcionario
-from modelos.vales_model import get_vales
+from modelos.contestacao_model import (
+    listar_contestacoes,
+    tratar_contestacao,
+)
 from modelos.empresa_model import get_empresa
 from modelos.financeiro_model import (
     fechamento_aceite_liberado,
@@ -27,16 +32,18 @@ from modelos.financeiro_model import (
     revogar_fechamento_aceite,
     transferir_saldo_proximo_mes,
 )
-from modelos.assinatura_model import (
-    assinar_espelho,
-    get_assinatura,
-    get_assinatura_foto_record,
-    ler_foto_assinatura,
-    listar_logs_aceite_espelho,
-    listar_status_aceites_espelho,
-)
+from modelos.funcionarios_model import get_funcionario, get_funcionarios
 from modelos.usuarios_model import RELATORIOS_ACEITE_FOTO_VIEW_PERMISSION
+from modelos.vales_model import get_vales
+from nucleo.auth import (
+    access_denied,
+    has_current_permission,
+    has_permission,
+    is_super_admin,
+    login_required,
+)
 from nucleo.signature_photo_crypto import SignaturePhotoError
+from nucleo.utils import fmt_brl, row_to_dict, rows_to_list
 from servicos import ponto_service
 from servicos.fechamento_guiado_service import (
     atualizar_etapa_fechamento,
@@ -45,16 +52,11 @@ from servicos.fechamento_guiado_service import (
     reabrir_fechamento_guiado,
 )
 from servicos.fechamento_pacote_service import (
-    gerar_pacote_fechamento_mensal,
     gerar_export_contabil,
+    gerar_pacote_fechamento_mensal,
 )
 from servicos.jornada_service import resumo_jornada_funcionario
-from modelos.contestacao_model import (
-    listar_contestacoes,
-    tratar_contestacao,
-)
 from servicos.push_notification_service import notify_contestacao_atualizada
-from nucleo.utils import rows_to_list, row_to_dict, fmt_brl
 
 _ACEITE_LOG_MOTIVO_MAX_CHARS = 500
 
@@ -592,7 +594,7 @@ def init_relatorios_routes(app: Any):
                 termo_versao=termo_versao,
             )
         except ValueError as exc:
-            try:
+            with contextlib.suppress(Exception):
                 from modelos.assinatura_model import registrar_log_aceite_espelho
 
                 registrar_log_aceite_espelho(
@@ -608,11 +610,9 @@ def init_relatorios_routes(app: Any):
                     dispositivo_info=dispositivo_info,
                     detalhes={"erro": str(exc)},
                 )
-            except Exception:
-                pass
             return jsonify({"error": str(exc)}), 400
         except SignaturePhotoError:
-            try:
+            with contextlib.suppress(Exception):
                 from modelos.assinatura_model import registrar_log_aceite_espelho
 
                 registrar_log_aceite_espelho(
@@ -628,8 +628,6 @@ def init_relatorios_routes(app: Any):
                     dispositivo_info=dispositivo_info,
                     detalhes={"erro": "armazenamento_facial_indisponivel"},
                 )
-            except Exception:
-                pass
             return jsonify(
                 {"error": "Nao foi possivel proteger a foto agora. Tente novamente."}
             ), 503
@@ -666,7 +664,7 @@ def init_relatorios_routes(app: Any):
                 "ok": True,
                 "challenge": challenge,
                 "rp_name": "Folha de Ponto",
-                "user_id": _b64url_encode(f"funcionario:{fid}".encode("utf-8")),
+                "user_id": _b64url_encode(f"funcionario:{fid}".encode()),
                 "user_name": session.get("username") or str(fid),
                 "display_name": func.get("nome") or session.get("username") or str(fid),
                 "timeout": 60000,
@@ -788,10 +786,8 @@ def init_relatorios_routes(app: Any):
         try:
             photo = ler_foto_assinatura(assinatura)
         except SignaturePhotoError:
-            try:
+            with contextlib.suppress(Exception):
                 _audit_assinatura_foto(assinatura, status="integridade_falhou")
-            except Exception:
-                pass
             return jsonify(
                 {"error": "Foto temporariamente indisponivel. Acione o suporte."}
             ), 503
@@ -910,8 +906,10 @@ def init_relatorios_routes(app: Any):
     @login_required
     def api_relatorio_pacote_rh():
         """ZIP: export contabil + ciencia + contestacoes do mes."""
-        from flask import send_file
         from io import BytesIO
+
+        from flask import send_file
+
         from servicos.pacote_rh_service import gerar_pacote_rh_mes
 
         if not (
@@ -1017,7 +1015,7 @@ def init_relatorios_routes(app: Any):
             return access_denied()
         except ValueError as exc:
             return jsonify({"error": str(exc)}), 400
-        try:
+        with contextlib.suppress(Exception):
             notify_contestacao_atualizada(
                 int(item["funcionario_id"]),
                 int(item["mes"]),
@@ -1026,8 +1024,6 @@ def init_relatorios_routes(app: Any):
                 str(item.get("parecer_rh") or ""),
                 contestacao_id=int(item["id"]),
             )
-        except Exception:
-            pass
         return jsonify({"ok": True, "contestacao": item})
 
     @app.route("/api/jornada/<int:fid>/<int:mes>/<int:ano>")

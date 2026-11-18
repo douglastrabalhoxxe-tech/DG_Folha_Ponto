@@ -1,50 +1,52 @@
-from typing import Any, cast
 import logging
 import os
 import traceback
 from datetime import datetime
+from typing import Any, cast
+
 from flask import (
-    render_template,
-    request,
-    redirect,
-    url_for,
-    session,
     jsonify,
     make_response,
+    redirect,
+    render_template,
+    request,
+    session,
+    url_for,
 )
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
+
+from modelos.auditoria_model import log_acao
+from modelos.empresa_model import get_empresa
+from modelos.usuarios_model import (
+    add_usuario,
+    change_own_password,
+    delete_usuario,
+    get_permission_catalog,
+    get_permission_profile,
+    get_permission_profiles,
+    get_user_permissions,
+    get_usuario_by_id,
+    get_usuarios,
+    replace_permissions,
+    update_usuario,
+    verificar_login,
+)
+from nucleo.api_response import api_error, api_ok, api_v1_error, api_v1_ok
 from nucleo.auth import (
     access_denied,
     can_change_privileged_role,
     can_delegate_permissions,
     deny_privilege_change,
-    login_required,
-    is_super_admin,
+    extract_bearer_token,
     has_permission,
     is_portal_employee,
     is_reserved_admin_username,
+    is_super_admin,
+    login_required,
     redirect_after_login,
     redirect_to_portal,
-    extract_bearer_token,
 )
-from nucleo.api_response import api_error, api_ok, api_v1_error, api_v1_ok
-from modelos.empresa_model import get_empresa
-from modelos.usuarios_model import (
-    verificar_login,
-    add_usuario,
-    update_usuario,
-    get_usuarios,
-    delete_usuario,
-    get_permission_catalog,
-    get_permission_profile,
-    get_permission_profiles,
-    get_usuario_by_id,
-    get_user_permissions,
-    replace_permissions,
-    change_own_password,
-)
-from modelos.auditoria_model import log_acao
 from nucleo.security_integrity import (
     LoginBlockedError,
     PasswordPolicyError,
@@ -430,13 +432,14 @@ def init_auth_routes(app: Any):
           200:
             description: Sessão revogada
         """
+        import hashlib
+
         from modelos.sessoes_model import (
             get_session_row_by_token,
             revoke_session,
             revoke_session_by_id,
         )
         from nucleo.database import get_conn
-        import hashlib
 
         username = session.get("username")
         revoked = False

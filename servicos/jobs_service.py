@@ -2,7 +2,6 @@
 Fila leve de jobs em background baseada em SQLite.
 """
 
-from typing import Any, cast
 import json
 import logging
 import os
@@ -10,13 +9,14 @@ import random
 import threading
 import uuid
 from datetime import timedelta
+from typing import Any, cast
 
-from nucleo.database import get_conn
 from modelos.backup_model import registrar_backup_evento
-from servicos.analytics_service import AnalyticsService
-from servicos.backup_service import backup_db, clean_old_backups
+from nucleo.database import get_conn
 from nucleo.maintenance import status as maintenance_status
 from nucleo.time_utils import local_today, utc_now, utc_now_iso
+from servicos.analytics_service import AnalyticsService
+from servicos.backup_service import backup_db, clean_old_backups
 
 logger = logging.getLogger(__name__)
 
@@ -401,10 +401,11 @@ class JobsService:
                     continue
                 awakened = self._wake_event.wait(idle_interval)
                 self._wake_event.clear()
-                if awakened:
-                    idle_interval = self.poll_interval
-                else:
-                    idle_interval = min(self.max_idle_interval, idle_interval * 2)
+                idle_interval = (
+                    self.poll_interval
+                    if awakened
+                    else min(self.max_idle_interval, idle_interval * 2)
+                )
             except Exception:
                 logger.exception("Falha transitoria no loop do worker de jobs")
                 self._stop_event.wait(failure_interval)
@@ -530,8 +531,8 @@ class JobsService:
         """Recupera leases expirados e reivindica exatamente um job."""
         # Garante schema atualizado (claimed_by e colunas de lease).
         try:
-            from nucleo.migrations import run_migrations
             from nucleo.database import get_conn as _gc
+            from nucleo.migrations import run_migrations
 
             with _gc() as _c:
                 run_migrations(_c)

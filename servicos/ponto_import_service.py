@@ -1,18 +1,17 @@
-from typing import Any, cast
+import configparser
 import re
 import unicodedata
-import configparser
 from datetime import date, datetime
 from pathlib import Path
+from typing import Any, cast
 
-from modelos.funcionarios_model import get_funcionarios, get_funcionario
+from modelos.funcionarios_model import get_funcionario, get_funcionarios
 from modelos.ponto_model import upsert_registro
 from nucleo.database import get_conn
 from nucleo.ponto_integrity import decrypt_ponto_row
 from nucleo.utils import row_to_dict, rows_to_list
 from servicos import ponto_service
 from servicos.ponto_origem_service import registrar_origem
-
 
 PONTO_SLOT_FIELDS = ("entrada1", "saida1", "entrada2", "saida2", "entrada3", "saida3")
 PONTO_DUPLICATE_TOLERANCE_SECONDS = 3 * 60
@@ -379,7 +378,7 @@ def _apply_import_item(
         usuario=usuario,
     )
     previous_slots = _existing_slots(existing_row)
-    for campo, previous, current in zip(PONTO_SLOT_FIELDS, previous_slots, slots):
+    for campo, previous, current in zip(PONTO_SLOT_FIELDS, previous_slots, slots, strict=False):
         if not current or current == previous:
             continue
         registrar_origem(

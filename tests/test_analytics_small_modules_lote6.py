@@ -48,6 +48,8 @@ def test_common_normalizar_data_base_datetime_e_mes_fora():
 
 
 def test_comercial_valor_unitario_todos_ramos():
+    import pytest
+
     from servicos.analytics_comercial import (
         fator_complexidade_precificacao,
         implantacao_precificacao,
@@ -55,8 +57,6 @@ def test_comercial_valor_unitario_todos_ramos():
         suporte_precificacao,
         valor_unitario_precificacao,
     )
-
-    import pytest
 
     assert valor_unitario_precificacao(5) == 22.0
     assert valor_unitario_precificacao(20) == 18.0

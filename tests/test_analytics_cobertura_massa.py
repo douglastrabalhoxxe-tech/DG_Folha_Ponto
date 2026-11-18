@@ -17,9 +17,9 @@ def _app_ctx():
 
 
 def _setup():
-    from nucleo.database import set_db_path_for_testing, init_db
     from modelos.funcionarios_model import add_funcionario
     from modelos.ponto_model import upsert_registro
+    from nucleo.database import init_db, set_db_path_for_testing
 
     d = tempfile.mkdtemp()
     db = os.path.join(d, "t.db")

@@ -217,7 +217,7 @@ def test_rotate_refresh_token_refresh_expirado(monkeypatch, tmp_path):
     app = _db(tmp_path)
     import modelos.sessoes_model as sm
 
-    real_get_conn = sm.get_conn
+    _real_get_conn = sm.get_conn
 
     with app.app_context():
         created = sm.create_session(

@@ -1,5 +1,6 @@
 import base64
 import configparser
+import contextlib
 import hashlib
 import hmac
 import json
@@ -10,7 +11,6 @@ from decimal import Decimal, InvalidOperation
 from typing import cast
 
 from cryptography.fernet import Fernet, InvalidToken
-
 
 ENC_PREFIX = "enc:v1:"
 
@@ -154,7 +154,7 @@ def keyed_hmac(value: object, kind: str = "text") -> str:
     text = "" if value is None else str(value)
     digest = hmac.new(
         _key_bytes(),
-        f"{kind}:{text}".encode("utf-8"),
+        f"{kind}:{text}".encode(),
         hashlib.sha256,
     ).hexdigest()
     return f"hmac:v1:{digest}"
@@ -165,10 +165,7 @@ def encrypt_json(value: object) -> str | None:
         return None
     if is_encrypted(value):
         return str(value)
-    if isinstance(value, str):
-        payload = value
-    else:
-        payload = json.dumps(value, ensure_ascii=False, sort_keys=True)
+    payload = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, sort_keys=True)
     return encrypt_text(payload)
 
 
@@ -274,10 +271,8 @@ def migrate_sensitive_fields(conn: sqlite3.Connection) -> None:
         _migrate_fato_vales,
         _migrate_audit_logs,
     ):
-        try:
+        with contextlib.suppress(sqlite3.DatabaseError):
             migrate(conn)
-        except sqlite3.DatabaseError:
-            pass
 
 
 def _migrate_funcionarios(conn: sqlite3.Connection) -> None:

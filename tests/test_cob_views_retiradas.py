@@ -4,9 +4,9 @@ A retirada fisica removeu 196 rotas /api/* do mapa publico; o codigo continua
 no repositorio. Chamar as views diretamente exercita esses corpos.
 """
 
+import contextlib
 import os
 import sys
-import re
 import tempfile
 import uuid
 from datetime import datetime
@@ -19,9 +19,9 @@ os.environ.setdefault("FOLHA_PONTO_ALLOW_PLAINTEXT_BACKUP", "1")
 
 
 def _ambiente():
-    from nucleo.database import set_db_path_for_testing, init_db, get_conn
     from modelos.funcionarios_model import add_funcionario
     from modelos.ponto_model import upsert_registro
+    from nucleo.database import get_conn, init_db, set_db_path_for_testing
     from nucleo.security_integrity import sign_user
 
     d = tempfile.mkdtemp()
@@ -150,8 +150,9 @@ def _views_fora_do_mapa(app):
 
 def test_views_retiradas_sem_erro():
     _ambiente()
-    from app import create_app
     from flask import session
+
+    from app import create_app
 
     app = create_app({"TESTING": True})
     views = _views_fora_do_mapa(app)
@@ -162,10 +163,8 @@ def test_views_retiradas_sem_erro():
     db_path = get_current_db_path()
     erros = []
     for nome in views:
-        try:
+        with contextlib.suppress(Exception):
             set_db_path_for_testing(db_path)
-        except Exception:
-            pass
         sid_real = _sid_real()
         view = app.view_functions[nome]
         with app.test_request_context(
@@ -188,10 +187,8 @@ def test_views_retiradas_sem_erro():
             try:
                 view()
             except TypeError:
-                try:
+                with contextlib.suppress(Exception):
                     view(1)
-                except Exception:
-                    pass
             except Exception:
                 pass
     assert not erros
@@ -199,8 +196,9 @@ def test_views_retiradas_sem_erro():
 
 def test_views_retiradas_com_argumentos_numericos():
     _ambiente()
-    from app import create_app
     from flask import session
+
+    from app import create_app
 
     app = create_app({"TESTING": True})
     views = _views_fora_do_mapa(app)
@@ -208,10 +206,8 @@ def test_views_retiradas_com_argumentos_numericos():
 
     db_path = get_current_db_path()
     for nome in views:
-        try:
+        with contextlib.suppress(Exception):
             set_db_path_for_testing(db_path)
-        except Exception:
-            pass
         sid_real = _sid_real()
         view = app.view_functions[nome]
         with app.test_request_context("/api/legado/1", method="POST", json=_payload()):
@@ -221,7 +217,5 @@ def test_views_retiradas_com_argumentos_numericos():
             session["permissions"] = ["logs.view", "ponto.view", "relatorios.view"]
             session["sid"] = sid_real
             session["last_activity"] = datetime.now().isoformat()
-            try:
+            with contextlib.suppress(Exception):
                 view(1)
-            except Exception:
-                pass

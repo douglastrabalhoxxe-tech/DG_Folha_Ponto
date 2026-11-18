@@ -6,6 +6,7 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from nucleo.database import get_conn
+from nucleo.utils import row_has_key
 
 
 def _classificar_erro(detalhes: str, status: str) -> str:
@@ -44,7 +45,7 @@ def resumo_falhas_ciencia(*, dias: int = 7) -> dict[str, Any]:
         ).fetchall()
     cont: Counter[str] = Counter()
     for r in rows:
-        cont[_classificar_erro(r["detalhes"] if "detalhes" in r.keys() else "", r["status"])] += 1
+        cont[_classificar_erro(r["detalhes"] if row_has_key(r, "detalhes") else "", r["status"])] += 1
     total = sum(cont.values())
     return {
         "ok": True,

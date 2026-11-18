@@ -1,13 +1,12 @@
-from typing import Any, cast
 import json
 import os
 import sqlite3
 import threading
-from os import PathLike
-from datetime import datetime
 from contextlib import contextmanager
+from datetime import datetime
+from os import PathLike
 from pathlib import Path
-
+from typing import Any, cast
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 LEGACY_TABLET_DB_PATH = BASE_DIR / "dados" / "ponto_tablet_piloto.db"

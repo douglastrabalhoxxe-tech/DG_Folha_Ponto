@@ -1,7 +1,7 @@
+import io
 import os
 import sys
 import tempfile
-import io
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
@@ -9,8 +9,8 @@ os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 
 
 def _app():
-    from nucleo.database import set_db_path_for_testing, init_db
     from app import create_app
+    from nucleo.database import init_db, set_db_path_for_testing
 
     d = tempfile.mkdtemp()
     db = os.path.join(d, "t.db")
@@ -76,15 +76,15 @@ def test_login_usuario_inexistente():
 
 
 def test_migracao_idempotente():
-    from nucleo.database import set_db_path_for_testing, init_db, get_conn
-    from nucleo.migrations import run_migrations, migration_status
+    from nucleo.database import get_conn, init_db, set_db_path_for_testing
+    from nucleo.migrations import migration_status, run_migrations
 
     d = tempfile.mkdtemp()
     db = os.path.join(d, "t.db")
     set_db_path_for_testing(db)
     init_db()
     with get_conn() as conn:
-        r1 = run_migrations(conn)
+        _r1 = run_migrations(conn)
         st1 = migration_status(conn)
         r2 = run_migrations(conn)
         st2 = migration_status(conn)
@@ -94,7 +94,7 @@ def test_migracao_idempotente():
 
 
 def test_tabelas_core_existem():
-    from nucleo.database import set_db_path_for_testing, init_db, get_conn
+    from nucleo.database import get_conn, init_db, set_db_path_for_testing
 
     d = tempfile.mkdtemp()
     db = os.path.join(d, "t.db")
@@ -121,7 +121,7 @@ def test_validacao_identificador_sql():
 def test_backup_restore_roundtrip():
     os.environ["FOLHA_PONTO_ALLOW_PLAINTEXT_BACKUP"] = "1"
     os.environ["FOLHA_PONTO_AUDIT_KEY"] = "test-audit-key-32-chars-minimum!!"
-    from nucleo.database import set_db_path_for_testing, init_db
+    from nucleo.database import init_db, set_db_path_for_testing
     from servicos.backup_service import backup_db, restore_db, validate_backup
 
     d = tempfile.mkdtemp()

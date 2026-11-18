@@ -1,12 +1,13 @@
-from typing import Any, cast
+import calendar as _cal
 from collections import defaultdict
 from datetime import datetime
-import calendar as _cal
-from nucleo.database import get_conn, get_current_role, get_current_func_id
-from nucleo.field_crypto import decrypt_funcionario
-from modelos.vales_model import get_vales
+from typing import Any, cast
+
 from modelos.feriados_model import get_feriados
 from modelos.financeiro_model import get_ajustes_lote
+from modelos.vales_model import get_vales
+from nucleo.database import get_conn, get_current_func_id, get_current_role
+from nucleo.field_crypto import decrypt_funcionario
 
 
 def _parse_float(value: Any, default: float = 0.0) -> float:

@@ -1,6 +1,7 @@
 """Home por perfil e Central de Trabalho."""
 
 from typing import Any, cast
+
 from flask import render_template, request, session
 
 from nucleo.api_response import api_v1_error, api_v1_ok

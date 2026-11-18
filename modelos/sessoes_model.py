@@ -7,7 +7,7 @@ import hmac
 import os
 import secrets
 from datetime import datetime, timedelta
-from typing import Any, Optional
+from typing import Any
 
 from nucleo.database import get_conn
 
@@ -39,7 +39,7 @@ def _stored_token_matches(stored: object, token: str) -> bool:
     return hmac.compare_digest(value, _hash_token(token))
 
 
-def _parse_iso(value: str) -> Optional[datetime]:
+def _parse_iso(value: str) -> datetime | None:
     raw = str(value or "").strip()
     if not raw:
         return None
@@ -52,13 +52,13 @@ def _parse_iso(value: str) -> Optional[datetime]:
 def create_session(
     username: str,
     *,
-    funcionario_id: Optional[int] = None,
+    funcionario_id: int | None = None,
     ip: str = "",
     user_agent: str = "",
     channel: str = "web",
     client_name: str = "",
     with_refresh: bool = False,
-    access_ttl_seconds: Optional[int] = None,
+    access_ttl_seconds: int | None = None,
 ) -> Any:
     """
     Cria sessao server-side.
@@ -149,7 +149,7 @@ def create_session(
     }
 
 
-def get_session_row_by_token(token: str) -> Optional[dict[str, Any]]:
+def get_session_row_by_token(token: str) -> dict[str, Any] | None:
     """Retorna linha ativa (nao revogada). Nao checa expiracao de access."""
     if not token:
         return None

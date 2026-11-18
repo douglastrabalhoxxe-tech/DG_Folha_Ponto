@@ -1,32 +1,35 @@
-from flask import (
-    Response,
-    after_this_request,
-    render_template,
-    request,
-    jsonify,
-    redirect,
-    url_for,
-    current_app,
-    session,
-)
+import contextlib
 from collections.abc import Callable
 from datetime import date, datetime, timedelta
 from time import perf_counter
 from typing import Any, cast
+
+from flask import (
+    Response,
+    after_this_request,
+    current_app,
+    jsonify,
+    redirect,
+    render_template,
+    request,
+    session,
+    url_for,
+)
+
+from modelos.assinatura_model import get_assinatura
+from modelos.backup_model import ultimo_backup_evento
+from modelos.vales_model import get_vales
 from nucleo.auth import (
     access_denied,
     is_admin,
     is_portal_employee,
+    login_required,
     redirect_after_login,
     redirect_to_portal,
-    login_required,
 )
-from servicos.dashboard_service import get_resumo_mes, get_horas_por_dia
-from nucleo.database import get_conn, get_current_role, get_current_func_id
+from nucleo.database import get_conn, get_current_func_id, get_current_role
 from nucleo.field_crypto import decrypt_text
-from modelos.assinatura_model import get_assinatura
-from modelos.backup_model import ultimo_backup_evento
-from modelos.vales_model import get_vales
+from servicos.dashboard_service import get_horas_por_dia, get_resumo_mes
 from servicos.monitoring_service import build_operational_readiness_snapshot
 from servicos.tablet_piloto_db import get_tablet_conn, init_tablet_piloto_db
 from servicos.tablet_piloto_service import listar_batidas
@@ -195,12 +198,10 @@ def init_dashboard_routes(app: Any):
                 nome = nome or ""
             data_hora = str(row.get("data_hora_local") or "")
             data_fmt = data_hora
-            try:
+            with contextlib.suppress(ValueError):
                 data_fmt = datetime.fromisoformat(
                     data_hora.replace("Z", "+00:00")
                 ).strftime("%d/%m/%Y %H:%M")
-            except ValueError:
-                pass
             alertas.append(
                 {
                     "id": int(str(row["id"])),

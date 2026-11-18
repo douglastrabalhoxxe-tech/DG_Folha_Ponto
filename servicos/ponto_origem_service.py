@@ -1,9 +1,8 @@
-from typing import Any, cast
 import json
 from contextlib import contextmanager
+from typing import Any, cast
 
 from nucleo.database import get_conn
-
 
 CAMPOS_MARCACAO = (
     "entrada1",

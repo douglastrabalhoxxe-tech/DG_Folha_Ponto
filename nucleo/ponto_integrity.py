@@ -1,3 +1,4 @@
+import contextlib
 import hmac
 import json
 import sqlite3
@@ -7,7 +8,6 @@ from decimal import Decimal, InvalidOperation
 from typing import TypedDict, cast
 
 from nucleo.field_crypto import decrypt_text, encrypt_json, encrypt_text, keyed_hmac
-
 
 PONTO_SIGNED_FIELDS = (
     "funcionario_id",
@@ -134,10 +134,8 @@ def ensure_ponto_integrity_schema(conn: sqlite3.Connection) -> None:
         "ALTER TABLE registros_ponto ADD COLUMN integridade_hash TEXT DEFAULT ''",
         "ALTER TABLE registros_ponto ADD COLUMN integridade_atualizada_em TEXT DEFAULT ''",
     ):
-        try:
+        with contextlib.suppress(sqlite3.DatabaseError):
             conn.execute(sql)
-        except sqlite3.DatabaseError:
-            pass
 
     conn.execute(
         """

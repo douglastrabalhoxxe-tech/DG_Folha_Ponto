@@ -138,7 +138,7 @@ def test_funcionario_aplica_calculo_mensal(tmp_path):
 
 
 def test_calcular_dias_uteis_com_feriados(tmp_path):
-    app = _db(tmp_path)
+    _app = _db(tmp_path)
     from modelos.feriados_model import add_feriado
 
     add_feriado("2026-11-13", "feriado sintético")

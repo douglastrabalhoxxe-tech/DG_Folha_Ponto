@@ -6,8 +6,8 @@ revogam a sessao por cookie sem CSRF.
 """
 
 import os
-import sys
 import re
+import sys
 import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
@@ -17,9 +17,9 @@ os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!
 
 
 def _app():
-    from nucleo.database import set_db_path_for_testing, init_db, get_conn
-    from nucleo.security_integrity import sign_user
     from app import create_app
+    from nucleo.database import get_conn, init_db, set_db_path_for_testing
+    from nucleo.security_integrity import sign_user
 
     d = tempfile.mkdtemp()
     db = os.path.join(d, "t.db")
@@ -61,7 +61,7 @@ def test_logout_por_cookie_sem_csrf_nao_revoga_sessao():
     """R-06: logout por cookie sem protecao CSRF nao encerra a sessao."""
     app = _app()
     c = app.test_client()
-    csrf = _login(c)
+    _csrf = _login(c)
     sid = _sid(c)
     assert sid
 
@@ -107,7 +107,7 @@ def test_logout_bearer_sem_cookie_continua_funcionando():
     """R-06: cliente de API com Bearer nao depende de CSRF nem de cookie."""
     app = _app()
     c = app.test_client()
-    csrf = _login(c)
+    _csrf = _login(c)
     r = c.post(
         "/api/v1/auth/logout",
         headers={"Authorization": "Bearer token-inexistente-para-teste"},
@@ -120,7 +120,7 @@ def test_bearer_e_cookie_simultaneos_nao_revogam_cookie_sem_csrf():
     """R-06: a isencao do Bearer nao pode revogar a sessao por cookie."""
     app = _app()
     c = app.test_client()
-    csrf = _login(c)
+    _csrf = _login(c)
     sid = _sid(c)
     assert sid
 

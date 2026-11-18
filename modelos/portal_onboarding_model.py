@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import sqlite3
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any
 
 from nucleo.database import get_conn
 
@@ -49,7 +49,7 @@ def _usuario_id(
 def obter_onboarding(
     username: str,
     funcionario_id: int,
-) -> Optional[dict[str, Any]]:
+) -> dict[str, Any] | None:
     """Retorna a decisao persistida para a conta e o funcionario vinculados."""
     username_normalized, fid = _identity(username, funcionario_id)
     with get_conn() as conn:

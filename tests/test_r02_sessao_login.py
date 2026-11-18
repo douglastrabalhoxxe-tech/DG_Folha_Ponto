@@ -5,8 +5,8 @@ revogacao e cookie sem ``sid``.
 """
 
 import os
-import sys
 import re
+import sys
 import tempfile
 import unittest.mock as mock
 
@@ -17,9 +17,9 @@ os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!
 
 
 def _app():
-    from nucleo.database import set_db_path_for_testing, init_db, get_conn
-    from nucleo.security_integrity import sign_user
     from app import create_app
+    from nucleo.database import get_conn, init_db, set_db_path_for_testing
+    from nucleo.security_integrity import sign_user
 
     d = tempfile.mkdtemp()
     db = os.path.join(d, "t.db")
@@ -137,11 +137,11 @@ def test_api_sem_sid_responde_401():
 
 def test_login_do_portal_falha_sem_sessao_persistida():
     """R-02: o login do Portal tambem falha de forma segura."""
-    from nucleo.database import set_db_path_for_testing, init_db, get_conn
+    from app import create_app
     from modelos.funcionarios_model import add_funcionario
     from modelos.usuarios_model import add_usuario
+    from nucleo.database import get_conn, init_db, set_db_path_for_testing
     from nucleo.security_integrity import sign_user
-    from app import create_app
 
     d = tempfile.mkdtemp()
     db = os.path.join(d, "t.db")
@@ -178,11 +178,11 @@ def test_login_do_portal_falha_sem_sessao_persistida():
 
 
 def test_login_do_portal_cria_sessao_persistida():
-    from nucleo.database import set_db_path_for_testing, init_db, get_conn
+    from app import create_app
     from modelos.funcionarios_model import add_funcionario
     from modelos.usuarios_model import add_usuario
+    from nucleo.database import get_conn, init_db, set_db_path_for_testing
     from nucleo.security_integrity import sign_user
-    from app import create_app
 
     d = tempfile.mkdtemp()
     db = os.path.join(d, "t.db")

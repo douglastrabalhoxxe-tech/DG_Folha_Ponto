@@ -6,11 +6,11 @@ estado real da sincronizacao entre a operacao e as tabelas analiticas.
 """
 
 from __future__ import annotations
-from typing import Any, cast
 
 import hashlib
 import json
 from datetime import date, datetime
+from typing import Any, cast
 
 from nucleo.database import get_db
 
@@ -113,6 +113,22 @@ def listar_premissas_cenarios() -> list[dict[str, Any]]:
     ]
 
 
+def _scenario_factor(
+    db: Any, name: str, item: dict[str, Any], key: str, shared_factor: Any
+) -> float:
+    raw = item.get(name, shared_factor)
+    if raw is None:
+        current = db.execute(
+            f"SELECT {name} FROM analytics_scenario_assumptions WHERE chave=?",
+            (key,),
+        ).fetchone()
+        return float(current[0])
+    value = float(raw)
+    if not 0.5 <= value <= 2.0:
+        raise ValueError(f"{name} deve estar entre 0.5 e 2.0.")
+    return value
+
+
 def salvar_premissas_cenarios(
     payload: Any, usuario: Any = "system"
 ) -> list[dict[str, Any]]:
@@ -142,19 +158,6 @@ def salvar_premissas_cenarios(
             raise ValueError(f"Cenario desconhecido: {key or 'sem chave'}.")
         shared_factor = item.get("fator")
 
-        def factor(name: str) -> float:
-            raw = item.get(name, shared_factor)
-            if raw is None:
-                current = db.execute(
-                    f"SELECT {name} FROM analytics_scenario_assumptions WHERE chave=?",
-                    (key,),
-                ).fetchone()
-                return float(current[0])
-            value = float(raw)
-            if not 0.5 <= value <= 2.0:
-                raise ValueError(f"{name} deve estar entre 0.5 e 2.0.")
-            return value
-
         db.execute(
             """
             UPDATE analytics_scenario_assumptions
@@ -166,9 +169,9 @@ def salvar_premissas_cenarios(
             """,
             (
                 str(item.get("nome") or "").strip(),
-                factor("fator_absenteismo"),
-                factor("fator_custo"),
-                factor("fator_custo_ampliado"),
+                _scenario_factor(db, "fator_absenteismo", item, key, shared_factor),
+                _scenario_factor(db, "fator_custo", item, key, shared_factor),
+                _scenario_factor(db, "fator_custo_ampliado", item, key, shared_factor),
                 item.get("descricao"),
                 int(bool(item["ativo"])) if "ativo" in item else None,
                 usuario,
