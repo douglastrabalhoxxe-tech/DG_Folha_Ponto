@@ -56,13 +56,29 @@ jobs:
           .ci-venv/bin/pip check
       - name: Compile sanity check
         run: .ci-venv/bin/python -m compileall -q app.py nucleo modelos servicos rotas
+      # Modelos públicos do OpenCV Zoo (não versionados: dados/ é ignorado).
+      # Downloads fixados por commit e conferidos pelo SHA-256 que o próprio
+      # serviço facial exige (EXPECTED_MODELS). Sem segredos; sem dados reais.
+      - name: Fetch pinned facial models (SHA-256 verified)
+        run: |
+          set -euo pipefail
+          mkdir -p dados/modelos_face
+          DET_COMMIT=f12e12798e8314f7c074a6656816c048dcc95b7a
+          REC_COMMIT=ba91a3b91d00d76e86540d4013f944bd6b514e39
+          curl -fsSL -o dados/modelos_face/face_detection_yunet_2023mar.onnx \
+            "https://media.githubusercontent.com/media/opencv/opencv_zoo/${DET_COMMIT}/models/face_detection_yunet/face_detection_yunet_2023mar.onnx"
+          curl -fsSL -o dados/modelos_face/face_recognition_sface_2021dec.onnx \
+            "https://media.githubusercontent.com/media/opencv/opencv_zoo/${REC_COMMIT}/models/face_recognition_sface/face_recognition_sface_2021dec.onnx"
+          cd dados/modelos_face
+          echo "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4  face_detection_yunet_2023mar.onnx" | sha256sum -c -
+          echo "0ba9fbfa01b5270c96627c4ef784da859931e02f04419c829e83484087c34e79  face_recognition_sface_2021dec.onnx" | sha256sum -c -
       - name: Run synthetic test suite (sequential, frozen)
         run: |
           D=/tmp/ci-cov
           mkdir -p "$D"
           TMPDIR="$D" TMP="$D" COVERAGE_FILE="$D/coverage.data" \
           XDG_CACHE_HOME="$D/xdg" \
-          .ci-venv/bin/python -m pytest -q --maxfail=1 \
+          .ci-venv/bin/python -m pytest -q \
             --basetemp "$D/basetemp" \
             -o cache_dir="$D/pytest-cache" \
             --cov=app --cov=nucleo --cov=servicos --cov=modelos --cov=rotas \
