@@ -96,7 +96,8 @@ jobs:
 
           caminho = sys.argv[1]
           with open(caminho, encoding="utf-8") as handle:
-              totais = json.load(handle)["totals"]
+              relatorio = json.load(handle)
+          totais = relatorio["totals"]
 
           linhas = totais["num_statements"]
           cobertas_linhas = totais["covered_lines"]
@@ -109,8 +110,27 @@ jobs:
               f"linhas {cobertas_linhas}/{linhas} (faltam {faltam_linhas}); "
               f"branches {cobertas_branches}/{branches} (faltam {faltam_branches})"
           )
+
           if faltam_linhas or faltam_branches:
-              print("FALHA: cobertura incompleta na CI")
+              # Nomeia arquivo/linha/arco para a falha ser diagnosticável pelo log
+              # (foi assim que a lacuna 271/297 da janela do monitor foi achada).
+              pendencias = [
+                  (arquivo, info)
+                  for arquivo, info in relatorio["files"].items()
+                  if info["missing_lines"] or info["missing_branches"]
+              ]
+              pendencias.sort(
+                  key=lambda par: (
+                      -(len(par[1]["missing_lines"]) + len(par[1]["missing_branches"])),
+                      par[0],
+                  )
+              )
+              print(f"FALHA: cobertura incompleta em {len(pendencias)} arquivo(s)")
+              for arquivo, info in pendencias:
+                  arcos = [list(arco) for arco in info["missing_branches"]]
+                  print(
+                      f"  {arquivo}: linhas {info['missing_lines']}; branches {arcos}"
+                  )
               sys.exit(1)
           if cobertas_linhas != linhas or cobertas_branches != branches:
               print("FALHA: totais incoerentes no coverage.json")
@@ -119,6 +139,7 @@ jobs:
           PY
       - name: Coverage summary
         if: always()
+        env:
+          COVERAGE_FILE: /tmp/ci-cov/coverage.data
         run: |
-          D=/tmp/ci-cov
           .ci-venv/bin/coverage report --skip-empty --show-missing 2>/dev/null || true

@@ -42,11 +42,22 @@
   apareciam cobertos localmente por estado herdado (`config.ini`,
   `_background_started` vazado, scheduler ativo). `tests/test_ci_env_deterministic_v31.py`
   (9 casos) fixa cada cenário e verifica efeitos reais.
+- **Segunda lacuna dependente de ambiente fechada com teste**: `monitoring_service.py`
+  271/297 + arcos `(270,271)`/`(296,297)` só eram executados quando a suíte durava
+  mais que os 900 s de `FOLHA_PONTO_METRICS_WINDOW_SECONDS` (rodada de 901,20 s
+  falhou o portão; 1346 s e 4667 s passavam). `tests/test_monitoring_window_deterministic.py`
+  fixa um relógio manual **somente** em `servicos.monitoring_service` e verifica
+  evicção física das amostras, métricas da janela, resumo vitalício, ausência de
+  alarme falso, filtro por prefixo e expiração total.
+- O portão, na falha, agora lista **por arquivo** as linhas e os arcos descobertos
+  (ordenados pela maior lacuna) e o step `Coverage summary` recebe
+  `COVERAGE_FILE=/tmp/ci-cov/coverage.data` (antes imprimia `No data to report.`).
 - Evidência em worktree limpo (sem `dados/`, `runtime/`, `tools/`):
   **2994 passed / 0 failed / 0 errors / 0 skipped, 4667,47 s;
   26.798/26.798 linhas e 7.690/7.690 branches; 0 arquivos com lacuna de 126**.
-  Denominadores idênticos aos da v30 — nenhuma exclusão ou linha nova.
-- Detalhes: `docs/CI_2026-11-17.md`.
+  Denominadores idênticos aos da v30 — nenhuma exclusão ou linha nova. Com o
+  arquivo novo a coleta vai a 2995 casos; denominadores inalterados.
+- Detalhes: `docs/CI_2026-11-17.md` (§5.1, §6.7).
 
 
 ## GLOBAL v28 APROVADA — canônica anterior (2026-11-17)
