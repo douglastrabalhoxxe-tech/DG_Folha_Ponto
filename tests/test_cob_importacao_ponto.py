@@ -245,8 +245,35 @@ def test_parse_import_text_com_tipo():
     assert records2[key2][2][1] == "E"
     assert records2[key2][3][1] == "S"
 
-    # Testa tipos invalidos viram string vazia
-    texto3 = "1001\tAna\tX\t05/01/2026 07:30:00\n"
+    # Testa normalizacao case-insensitive e variacoes
+    texto3 = (
+        "ID\tNome\tTipo\tDataHora\n"
+        "1001\tAna\tentrada\t05/01/2026 07:30:00\n"
+        "1001\tAna\tsaida\t05/01/2026 11:45:00\n"
+        "1001\tAna\tin\t05/01/2026 13:30:00\n"
+        "1001\tAna\tout\t05/01/2026 18:00:00\n"
+    )
     records3, _ = _parse_import_text(texto3)
     key3 = list(records3.keys())[0]
-    assert records3[key3][0][1] == ""
+    assert records3[key3][0][1] == "E"
+    assert records3[key3][1][1] == "S"
+    assert records3[key3][2][1] == "E"
+    assert records3[key3][3][1] == "S"
+
+    # Testa tipos invalidos viram string vazia
+    texto4 = "1001\tAna\tX\t05/01/2026 07:30:00\n"
+    records4, _ = _parse_import_text(texto4)
+    key4 = list(records4.keys())[0]
+    assert records4[key4][0][1] == ""
+
+    # Testa tipo vazio
+    texto5 = "1001\tAna\t\t05/01/2026 07:30:00\n"
+    records5, _ = _parse_import_text(texto5)
+    key5 = list(records5.keys())[0]
+    assert records5[key5][0][1] == ""
+
+    # Testa tipo apenas espacos
+    texto6 = "1001\tAna\t   \t05/01/2026 07:30:00\n"
+    records6, _ = _parse_import_text(texto6)
+    key6 = list(records6.keys())[0]
+    assert records6[key6][0][1] == ""
