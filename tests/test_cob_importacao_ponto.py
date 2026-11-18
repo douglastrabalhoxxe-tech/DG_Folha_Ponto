@@ -112,7 +112,7 @@ def test_find_empty_entrada_saida_slots():
     # Configuracao padrao: entrada1=07:30, saida1=11:45, entrada2=13:30, saida2=18:00
     # lunch ~ 12:37, afternoon ~ 15:45
 
-    # Teste _find_empty_entrada_slot
+    # Teste _find_empty_entrada_slot - indices 0,2,4
     slots = ["", "", "", "", "", ""]  # todos vazios
     assert _find_empty_entrada_slot(slots, _time_to_seconds("07:30"), lunch, afternoon) == 0
     assert _find_empty_entrada_slot(slots, _time_to_seconds("13:30"), lunch, afternoon) == 2
@@ -129,7 +129,13 @@ def test_find_empty_entrada_saida_slots():
     # Entrada 14:00 (apos lunch, antes do afternoon) -> slot 2 (entrada2)
     assert _find_empty_entrada_slot(slots, _time_to_seconds("14:00"), lunch, afternoon) == 2
 
-    # Teste _find_empty_saida_slot
+    # Entrada antes do lunch mas slot 0 ocupado -> slot 4 (primeiro turno nao completo, so slot 4 aceita)
+    assert _find_empty_entrada_slot(["08:00:00", "", "", "", "", ""], _time_to_seconds("09:00"), lunch, afternoon) == 4
+
+    # Entrada 14:00 (apos lunch, antes do afternoon) -> slot 2 (entrada2)
+    assert _find_empty_entrada_slot(["", "", "", "", "", ""], _time_to_seconds("14:00"), lunch, afternoon) == 2
+
+    # Teste _find_empty_saida_slot - indices 1,3,5
     slots4 = ["", "", "", "", "", ""]
     assert _find_empty_saida_slot(slots4, _time_to_seconds("11:45"), lunch, afternoon) == 1
     assert _find_empty_saida_slot(slots4, _time_to_seconds("18:00"), lunch, afternoon) == 3
@@ -147,6 +153,16 @@ def test_find_empty_entrada_saida_slots():
     # Saida antes do lunch so entra no slot 1 se slot 0 esta preenchido
     # (o _slot_accepts_mark para index 1 exige mark < lunch)
     assert _find_empty_saida_slot(["", ""], _time_to_seconds("11:00"), lunch, afternoon) == 1
+
+    # Saida antes do lunch com slot 0 vazio -> 1 (index 1 so exige mark < lunch)
+    assert _find_empty_saida_slot(["", ""], _time_to_seconds("11:00"), lunch, afternoon) == 1
+
+    # Saida apos afternoon com slot 1 vazio -> 3 (index 1 nao aceita >= afternoon, index 3 aceita)
+    assert _find_empty_saida_slot(["", "", "", "", "", ""], _time_to_seconds("16:00"), lunch, afternoon) == 3
+
+    # Todos slots saida ocupados -> None
+    slots7 = ["", "11:45:00", "", "18:00:00", "", "19:00:00"]
+    assert _find_empty_saida_slot(slots7, _time_to_seconds("20:00"), lunch, afternoon) is None
 
 
 def test_merge_import_slots_com_tipo():
