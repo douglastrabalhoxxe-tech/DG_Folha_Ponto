@@ -56,35 +56,35 @@ class RevisarContingenciaProtocol(Protocol):
 
 _PUBLISH_HANDLER_RESULT = cast(
     PublishHandlerResultProtocol,
-    getattr(api_contract, "publish_handler_result"),
+    api_contract.publish_handler_result,
 )
 _APPLICATION_HANDLER = cast(
     Callable[[Flask, str], ApplicationHandler],
-    getattr(application_handlers, "application_handler"),
+    application_handlers.application_handler,
 )
 _PERMISSION_REQUIRED = cast(
     PermissionRequiredProtocol,
-    getattr(auth, "permission_required"),
+    auth.permission_required,
 )
 _CATALOGO_CONTINGENCIA = cast(
     Callable[[], dict[str, object]],
-    getattr(contingencia_service, "catalogo_contingencia"),
+    contingencia_service.catalogo_contingencia,
 )
 _LISTAR_CONTINGENCIAS = cast(
     ListarContingenciasProtocol,
-    getattr(contingencia_service, "listar_contingencias"),
+    contingencia_service.listar_contingencias,
 )
 _RESUMO_CONTINGENCIAS = cast(
     Callable[[], dict[str, object]],
-    getattr(contingencia_service, "resumo_contingencias"),
+    contingencia_service.resumo_contingencias,
 )
 _CRIAR_CONTINGENCIA = cast(
     CriarContingenciaProtocol,
-    getattr(contingencia_service, "criar_contingencia"),
+    contingencia_service.criar_contingencia,
 )
 _REVISAR_CONTINGENCIA = cast(
     RevisarContingenciaProtocol,
-    getattr(contingencia_service, "revisar_contingencia"),
+    contingencia_service.revisar_contingencia,
 )
 
 

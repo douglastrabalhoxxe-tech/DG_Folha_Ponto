@@ -4,7 +4,6 @@ Nao toca dados reais: todo cenario usa banco sintetico em tmpdir.
 """
 
 import os
-import sqlite3
 import sys
 import tempfile
 from datetime import datetime, timedelta
@@ -18,6 +17,7 @@ os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
 
 def _ctx(chave_secreta="segredo-de-teste"):
     from flask import Flask
+
     from nucleo.database import init_db, set_db_path_for_testing
 
     d = tempfile.mkdtemp()
@@ -58,10 +58,10 @@ def test_float_or_none_e_normalizacoes_basicas():
         _normalizar_apk_tipo,
         _normalizar_obra_local,
         _normalizar_prova_vida_info,
-        _prova_vida_desativada,
-        _slot_label,
-        _sha256,
         _now_iso,
+        _prova_vida_desativada,
+        _sha256,
+        _slot_label,
     )
 
     assert _float_or_none(None) is None
@@ -436,7 +436,6 @@ def test_comando_sincronizacao_row_dict():
 def test_dispositivo_row_dict_sem_token():
     from servicos.tablet_piloto_service import (
         _dispositivo_row_dict,
-        _required_dispositivo_row_dict,
     )
 
     assert _dispositivo_row_dict(None) is None
@@ -748,6 +747,8 @@ def test_normalizar_localizacao_ramos():
 
 
 def test_parse_iso_e_partes_de_data():
+    import pytest
+
     from servicos.tablet_piloto_service import (
         _date_part,
         _parse_iso,
@@ -755,7 +756,6 @@ def test_parse_iso_e_partes_de_data():
         _time_to_min,
         _valid_month_year,
     )
-    import pytest
 
     assert _parse_iso(None) is None
     assert _parse_iso("") is None

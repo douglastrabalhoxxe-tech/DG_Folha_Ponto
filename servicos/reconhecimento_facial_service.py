@@ -1,14 +1,15 @@
-from collections.abc import Callable
-from typing import Any
+import contextlib
+import copy
 import hashlib
 import importlib.metadata
 import importlib.util
 import os
 import threading
 import time
-import copy
+from collections.abc import Callable
 from functools import lru_cache
 from pathlib import Path
+from typing import Any
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 MODELOS_DIR = Path(
@@ -69,11 +70,9 @@ def _acquire_face_slot():
 
 
 def _release_face_slot():
-    try:
+    # release extra nao deve derrubar o processo
+    with contextlib.suppress(ValueError):
         _FACE_SLOTS.release()
-    except ValueError:
-        # release extra nao deve derrubar o processo
-        pass
 
 
 def _opencv_threads():
@@ -90,14 +89,10 @@ def _configure_opencv_runtime(cv2: Any):
     with _ENGINE_LOCK:
         if _opencv_runtime_configured:
             return
-        try:
+        with contextlib.suppress(AttributeError, TypeError, ValueError):
             cv2.setNumThreads(_opencv_threads())
-        except (AttributeError, TypeError, ValueError):
-            pass
-        try:
+        with contextlib.suppress(AttributeError, TypeError):
             cv2.ocl.setUseOpenCL(False)
-        except (AttributeError, TypeError):
-            pass
         _opencv_runtime_configured = True
 
 

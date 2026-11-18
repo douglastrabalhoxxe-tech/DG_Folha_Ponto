@@ -1,8 +1,8 @@
 """Cobertura do CRUD de cadastros (usuarios, permissoes, funcionarios) v1."""
 
 import os
-import sys
 import re
+import sys
 import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
@@ -12,9 +12,9 @@ os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!
 
 
 def _app():
-    from nucleo.database import set_db_path_for_testing, init_db, get_conn
-    from nucleo.security_integrity import sign_user
     from app import create_app
+    from nucleo.database import get_conn, init_db, set_db_path_for_testing
+    from nucleo.security_integrity import sign_user
 
     d = tempfile.mkdtemp()
     db = os.path.join(d, "t.db")

@@ -1,25 +1,26 @@
-from datetime import datetime
-import math
 import logging
+import math
 from collections.abc import Callable, Mapping
-from typing import ParamSpec, Protocol, TypeAlias, TypeVar, cast
+from datetime import datetime
+from typing import ParamSpec, Protocol, TypeVar, cast
 
-from flask import Flask, Response, render_template, request, jsonify, session
+from flask import Flask, Response, jsonify, render_template, request, session
 from flask.typing import ResponseReturnValue
-from nucleo import auth as _auth
-from nucleo.api_response import api_v1_error, api_v1_ok
+
 from modelos import funcionarios_model as _funcionarios_model
 from modelos import vales_model as _vales_model
 from modelos.ciencia_vales_model import enriquecer_vales_com_ciencia
 from modelos.empresa_model import get_empresa
+from nucleo import auth as _auth
+from nucleo.api_response import api_v1_error, api_v1_ok
 from servicos.jobs_service import jobs_service
 
 logger = logging.getLogger(__name__)
 
 P = ParamSpec("P")
 R = TypeVar("R")
-ValeData: TypeAlias = dict[str, object]
-Periodo: TypeAlias = tuple[int, int]
+type ValeData = dict[str, object]
+type Periodo = tuple[int, int]
 
 
 class _LoginRequired(Protocol):
@@ -120,21 +121,21 @@ class _JobsService(Protocol):
     ) -> int: ...
 
 
-login_required = cast(_LoginRequired, getattr(_auth, "login_required"))
-has_permission = cast(Callable[[str], bool], getattr(_auth, "has_permission"))
-is_admin = cast(Callable[[], bool], getattr(_auth, "is_admin"))
-access_denied = cast(_AccessDenied, getattr(_auth, "access_denied"))
+login_required = cast(_LoginRequired, _auth.login_required)
+has_permission = cast(Callable[[str], bool], _auth.has_permission)
+is_admin = cast(Callable[[], bool], _auth.is_admin)
+access_denied = cast(_AccessDenied, _auth.access_denied)
 get_funcionarios = cast(
-    _GetFuncionarios, getattr(_funcionarios_model, "get_funcionarios")
+    _GetFuncionarios, _funcionarios_model.get_funcionarios
 )
 get_funcionario = cast(
-    _GetFuncionario, getattr(_funcionarios_model, "get_funcionario")
+    _GetFuncionario, _funcionarios_model.get_funcionario
 )
-get_vales = cast(_GetVales, getattr(_vales_model, "get_vales"))
-get_vale_by_id = cast(_GetValeById, getattr(_vales_model, "get_vale_by_id"))
-add_vale = cast(_AddVale, getattr(_vales_model, "add_vale"))
-update_vale = cast(_UpdateVale, getattr(_vales_model, "update_vale"))
-delete_vale = cast(_DeleteVale, getattr(_vales_model, "delete_vale"))
+get_vales = cast(_GetVales, _vales_model.get_vales)
+get_vale_by_id = cast(_GetValeById, _vales_model.get_vale_by_id)
+add_vale = cast(_AddVale, _vales_model.add_vale)
+update_vale = cast(_UpdateVale, _vales_model.update_vale)
+delete_vale = cast(_DeleteVale, _vales_model.delete_vale)
 ValeComCienciaError = _vales_model.ValeComCienciaError
 typed_jobs_service = cast(_JobsService, jobs_service)
 
@@ -160,7 +161,7 @@ def init_vales_routes(app: Flask) -> None:
             return int(str(value))
         except (TypeError, ValueError):
             if strict:
-                raise ValueError(f"{field} deve ser um numero inteiro.")
+                raise ValueError(f"{field} deve ser um numero inteiro.") from None
             return None
 
     def _list_vales(
@@ -307,11 +308,12 @@ def init_vales_routes(app: Flask) -> None:
                 raise ValueError(
                     f"PUT exige todos os campos editaveis: {', '.join(missing)}."
                 )
-        if current and "funcionario_id" in payload:
-            if int(str(payload["funcionario_id"])) != int(
-                str(current["funcionario_id"])
-            ):
-                raise ValueError("funcionario_id nao pode ser alterado.")
+        if (
+            current
+            and "funcionario_id" in payload
+            and int(str(payload["funcionario_id"])) != int(str(current["funcionario_id"]))
+        ):
+            raise ValueError("funcionario_id nao pode ser alterado.")
 
         base: ValeData = dict(current or {})
         base.update(payload)

@@ -6,6 +6,7 @@ from collections.abc import Callable
 from typing import Protocol, cast
 
 from flask import Flask, Response
+
 from nucleo import api_contract, application_handlers, auth
 
 View = Callable[[], Response]
@@ -29,15 +30,15 @@ class HandlerPublisher(Protocol):
 
 _application_handler = cast(
     ApplicationHandlerResolver,
-    getattr(application_handlers, "application_handler"),
+    application_handlers.application_handler,
 )
 _publish_handler_result = cast(
     HandlerPublisher,
-    getattr(api_contract, "publish_handler_result"),
+    api_contract.publish_handler_result,
 )
 _login_required = cast(
     Callable[[View], View],
-    getattr(auth, "login_required"),
+    auth.login_required,
 )
 
 

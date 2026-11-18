@@ -33,13 +33,13 @@ from modelos.usuarios_model import (
     replace_access_policy,
     update_usuario,
 )
-from nucleo.api_response import api_v1_error, api_v1_ok
 from nucleo.access_scope import (
     can_access_employee,
     can_manage_department,
     get_user_scopes,
     resolve_employee_scope,
 )
+from nucleo.api_response import api_v1_error, api_v1_ok
 from nucleo.auth import (
     access_denied,
     can_change_privileged_role,
@@ -51,8 +51,8 @@ from nucleo.auth import (
     is_super_admin,
     login_required,
 )
-from nucleo.security_integrity import PasswordPolicyError, SecurityIntegrityError
 from nucleo.database import get_conn
+from nucleo.security_integrity import PasswordPolicyError, SecurityIntegrityError
 from nucleo.utils import row_to_dict, rows_to_list, validar_cnpj, validar_cpf
 from servicos.jobs_service import jobs_service
 

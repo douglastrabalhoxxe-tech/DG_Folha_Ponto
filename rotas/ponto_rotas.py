@@ -1,15 +1,18 @@
-from typing import Any, cast
-import re
 import logging
+import re
 from datetime import date, datetime
+from typing import Any, cast
 
-from flask import render_template, request, jsonify, session, make_response
-from nucleo.auth import login_required, has_permission, access_denied
+from flask import jsonify, make_response, render_template, request, session
+
+from modelos.auditoria_model import log_acao
+from modelos.funcionarios_model import get_funcionario, get_funcionarios
+from modelos.ponto_model import PontoVersionConflict, upsert_registro
+from nucleo.auth import access_denied, has_permission, login_required
 from nucleo.database import get_conn
 from nucleo.ponto_integrity import decrypt_ponto_row
-from modelos.funcionarios_model import get_funcionarios, get_funcionario
-from modelos.ponto_model import PontoVersionConflict, upsert_registro
-from modelos.auditoria_model import log_acao
+from nucleo.utils import row_to_dict, rows_to_list
+from servicos import ponto_service
 from servicos.jobs_service import jobs_service
 from servicos.ponto_import_service import (
     apply_import_items,
@@ -18,9 +21,7 @@ from servicos.ponto_import_service import (
     build_ponto_pendencias,
     decode_import_bytes,
 )
-from servicos import ponto_service
 from servicos.ponto_origem_service import obter_historico, registrar_origem
-from nucleo.utils import rows_to_list, row_to_dict
 
 logger = logging.getLogger(__name__)
 
@@ -113,9 +114,8 @@ def init_ponto_routes(app: Any):
             old_key = "status_dia" if campo == "status" else campo
             before_value = str(antes_map.get(old_key) or antes_map.get(campo) or "")
             after_value = str(depois_map.get(campo) or "")
-            if campo not in {"status", "observacao"}:
-                if re.fullmatch(r"\d{2}:\d{2}", before_value):
-                    before_value += ":00"
+            if campo not in {"status", "observacao"} and re.fullmatch(r"\d{2}:\d{2}", before_value):
+                before_value += ":00"
             if before_value != after_value:
                 alteracoes.append(
                     {

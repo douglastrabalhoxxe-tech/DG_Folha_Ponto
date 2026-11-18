@@ -1,5 +1,7 @@
+import contextlib
 import hmac
 import json
+import os as _os
 import re
 import sqlite3
 from collections.abc import Mapping
@@ -7,9 +9,6 @@ from datetime import datetime, timedelta
 from typing import TypedDict, cast
 
 from nucleo.field_crypto import keyed_hmac
-
-
-import os as _os
 
 # Ajuste via env em producao (padroes mais rígidos).
 LOGIN_FAILURE_WINDOW_MINUTES = int(
@@ -166,10 +165,8 @@ def ensure_security_integrity_schema(conn: sqlite3.Connection) -> None:
         "ALTER TABLE usuario_permissoes ADD COLUMN integridade_atualizada_em TEXT DEFAULT ''",
     ]
     for sql in (*user_columns, *permission_columns):
-        try:
+        with contextlib.suppress(sqlite3.DatabaseError):
             conn.execute(sql)
-        except sqlite3.DatabaseError:
-            pass
     conn.execute(
         """
         CREATE TABLE IF NOT EXISTS login_failure_buckets (

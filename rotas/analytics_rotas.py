@@ -3,6 +3,7 @@ Analytics Routes - Rotas para dashboards de BI
 Todas as rotas requerem autenticação e acesso administrativo
 """
 
+import contextlib
 import os
 import unicodedata
 from collections.abc import Mapping
@@ -125,10 +126,8 @@ def init_analytics_routes(app: Any):
         try:
             validar_conteudo(destino, ext)
         except AnexoInvalido as exc:
-            try:
+            with contextlib.suppress(OSError):
                 destino.unlink()
-            except OSError:
-                pass
             raise ValueError(str(exc)) from exc
         permissao_restrita(destino)
         return (
@@ -142,10 +141,7 @@ def init_analytics_routes(app: Any):
         if not raw:
             return None
         candidate = Path(raw)
-        if not candidate.is_absolute():
-            candidate = (base_dir / raw).resolve()
-        else:
-            candidate = candidate.resolve()
+        candidate = (base_dir / raw).resolve() if not candidate.is_absolute() else candidate.resolve()
         root = _documentacao_root()
         try:
             candidate.relative_to(root)

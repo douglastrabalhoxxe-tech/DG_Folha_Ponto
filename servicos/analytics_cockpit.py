@@ -1,10 +1,10 @@
 """Composição leve do Cockpit Executivo a partir dos contratos existentes."""
 
 from __future__ import annotations
-from typing import Any, cast
 
 from collections import Counter
 from datetime import date
+from typing import Any, cast
 
 from nucleo.database import get_db
 from servicos.analytics_workflow_service import AnalyticsWorkflowService

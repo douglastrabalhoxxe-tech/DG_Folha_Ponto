@@ -13,7 +13,6 @@ from typing import cast
 from flask import Flask
 from flask.typing import ResponseReturnValue
 
-
 ApplicationHandler = Callable[..., ResponseReturnValue]
 
 

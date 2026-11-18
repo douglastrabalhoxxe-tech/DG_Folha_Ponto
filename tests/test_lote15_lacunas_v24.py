@@ -12,7 +12,7 @@ import os
 import sqlite3
 import sys
 import tempfile
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
@@ -21,7 +21,8 @@ os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "synthetic-pytest-audit-key-32-ch
 os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
 os.environ.setdefault("FOLHA_PONTO_ALLOW_PLAINTEXT_BACKUP", "1")
 
-from _cob_helpers import sessao_admin, PERMISSOES_ADMIN  # noqa: E402
+from _cob_helpers import PERMISSOES_ADMIN, sessao_admin  # noqa: E402
+
 from nucleo.database import (  # noqa: E402
     get_conn,
     get_current_func_id,
@@ -38,9 +39,9 @@ from nucleo.database import (  # noqa: E402
 # ---------------------------------------------------------------------------
 def _base_db(*, extra=None):
     """Cria banco sintético novo, assina o admin e devolve app TESTING."""
+
     from app import create_app
     from nucleo.security_integrity import sign_user
-    from flask_wtf.csrf import CSRFProtect
 
     d = tempfile.mkdtemp()
     set_db_path_for_testing(os.path.join(d, "lote15.db"))
@@ -625,13 +626,12 @@ def test_analytics_salvar_anexo_justificativa_limite_12mb(monkeypatch):
         def save(self, _):
             pass
 
-    import rotas.analytics_rotas as ar
     from flask import request as flask_request
     with app.test_request_context("/", method="POST"):
         flask_request.content_length = 13 * 1024 * 1024
         try:
             _salvar_anexo(fid, FakeFile())
-            assert False, "deveria ter levantado ValueError"
+            raise AssertionError("deveria ter levantado ValueError")
         except ValueError as exc:
             assert "12 MB" in str(exc)
 
@@ -658,8 +658,8 @@ def test_analytics_salvar_anexo_justificativa_oserror_unlink():
     helpers = _helpers(app, "api_analytics_atualizar_justificativa")
     _salvar_anexo = helpers["_salvar_anexo_justificativa"]
 
-    import tempfile
     import os
+    import tempfile
     from pathlib import Path
 
     with tempfile.TemporaryDirectory() as td:
@@ -677,10 +677,8 @@ def test_analytics_salvar_anexo_justificativa_oserror_unlink():
             with app.test_request_context("/", method="POST"):
                 from flask import request as flask_request
                 flask_request.content_length = 1024
-                try:
+                with contextlib.suppress(ValueError):
                     _salvar_anexo(fid, FakeFile2())
-                except ValueError:
-                    pass
         finally:
             os.chmod(pasta, 0o755)
 
@@ -694,7 +692,7 @@ def test_analytics_resolve_anexo_justificativa_caminhos(monkeypatch):
     import tempfile
     from pathlib import Path
 
-    with tempfile.TemporaryDirectory() as td:
+    with tempfile.TemporaryDirectory():
         # base_dir is project root; compute it
         analytics_base_dir = Path(__file__).resolve().parent.parent
         doc_root = analytics_base_dir / "documentação"
@@ -829,7 +827,6 @@ def test_analytics_atualizar_justificativa_anexo_invalido_e_valido():
         jid = conn.execute("SELECT MAX(id) FROM justificativas_ponto").fetchone()[0]
         conn.commit()
 
-    from werkzeug.datastructures import FileStorage
     from io import BytesIO
 
     class FakeFileInv:

@@ -1,6 +1,7 @@
 """Contratos v1 para tablets, facial, sincronizacao e artefatos APK."""
 
 from __future__ import annotations
+
 from typing import Any, cast
 
 from nucleo.api_contract import publish_handler_result
@@ -323,11 +324,7 @@ def init_api_v1_dispositivos_routes(app: Any):
 
         view.__name__ = f"api_v1_dispositivos_{index}"
         view.__doc__ = _swagger_doc(methods, suffix)
-        setattr(
-            view,
-            "_device_csrf_exempt",
-            internal_endpoint in _DEVICE_AUTH_ENDPOINTS,
-        )
+        view._device_csrf_exempt = internal_endpoint in _DEVICE_AUTH_ENDPOINTS
         app.add_url_rule(
             path,
             endpoint=view.__name__,

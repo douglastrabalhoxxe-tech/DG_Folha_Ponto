@@ -1,12 +1,13 @@
-from typing import Any, cast
 import calendar
 import io
 import re
-from html import escape
 from datetime import date
-from modelos.ponto_model import get_registros_mes
-from modelos.funcionarios_model import get_funcionario
+from html import escape
+from typing import Any, cast
+
 from modelos.feriados_model import is_feriado
+from modelos.funcionarios_model import get_funcionario
+from modelos.ponto_model import get_registros_mes
 from nucleo.jornada import eh_mensalista
 from nucleo.utils import calc_day_total_min
 from servicos.ponto_origem_service import listar_origens_periodo, resumo_origens

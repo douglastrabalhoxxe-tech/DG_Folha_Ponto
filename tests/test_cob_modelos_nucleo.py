@@ -1,5 +1,6 @@
 """Cobertura dos modelos de dados e nucleo (criptografia de campos, utils)."""
 
+import contextlib
 import os
 import sys
 import tempfile
@@ -13,7 +14,8 @@ os.environ.setdefault("FOLHA_PONTO_FIELD_KEY", "synthetic-field-key-for-tests")
 
 def _ctx():
     from flask import Flask
-    from nucleo.database import set_db_path_for_testing, init_db
+
+    from nucleo.database import init_db, set_db_path_for_testing
 
     d = tempfile.mkdtemp()
     db = os.path.join(d, "t.db")
@@ -29,10 +31,8 @@ def test_field_crypto():
     import nucleo.field_crypto as fc
 
     with app.app_context():
-        try:
+        with contextlib.suppress(Exception):
             fc.ensure_field_key()
-        except Exception:
-            pass
         try:
             enc = fc.encrypt_text("valor sintetico")
             assert isinstance(enc, str)
@@ -44,10 +44,8 @@ def test_field_crypto():
             assert fc.decrypt_json(enc) == {"a": 1}
         except Exception:
             pass
-        try:
+        with contextlib.suppress(Exception):
             assert fc.field_key_configured() in (True, False)
-        except Exception:
-            pass
 
 
 def test_tablet_data_crypto():
@@ -82,11 +80,11 @@ def test_domain_outbox():
 
 def test_modelos_dados():
     app = _ctx()
-    import modelos.financeiro_model as fin
-    import modelos.vales_model as vales
+    import modelos.avisos_rh_model as avisos
     import modelos.empresa_model as emp
     import modelos.feriados_model as fer
-    import modelos.avisos_rh_model as avisos
+    import modelos.financeiro_model as fin
+    import modelos.vales_model as vales
 
     with app.app_context():
         for mod, nomes in (
@@ -109,7 +107,7 @@ def test_modelos_dados():
 
 
 def test_integridade_ponto():
-    app = _ctx()
+    _app = _ctx()
     from nucleo.database import get_conn
     from nucleo.ponto_integrity import (
         ensure_ponto_integrity_schema,

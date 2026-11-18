@@ -46,10 +46,7 @@ def publish_handler_result(
         cast(Mapping[str, object], payload) if isinstance(payload, dict) else None
     )
     meta_value = payload_map.get("meta") if payload_map is not None else None
-    if isinstance(meta_value, dict):
-        meta = cast(Mapping[str, object], meta_value)
-    else:
-        meta = None
+    meta = cast(Mapping[str, object], meta_value) if isinstance(meta_value, dict) else None
     if (
         payload_map is not None
         and meta is not None

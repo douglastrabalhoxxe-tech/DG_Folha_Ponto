@@ -1,9 +1,10 @@
 """Cobertura da criptografia de foto de assinatura e dos modelos de aceite."""
 
+import base64
+import contextlib
 import os
 import sys
 import tempfile
-import base64
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
@@ -19,8 +20,9 @@ PNG_1x1 = (
 
 def _ctx():
     from flask import Flask
-    from nucleo.database import set_db_path_for_testing, init_db
+
     from modelos.funcionarios_model import add_funcionario
+    from nucleo.database import init_db, set_db_path_for_testing
 
     d = tempfile.mkdtemp()
     db = os.path.join(d, "t.db")
@@ -37,16 +39,15 @@ def _ctx():
 def test_keyring_e_envelope():
     app = _ctx()
     from nucleo.signature_photo_crypto import (
-        encrypt_signature_photo,
-        decrypt_signature_photo_envelope,
-        provision_signature_photo_keyring,
-        write_signature_photo_envelope,
-        read_signature_photo_file,
+        _b64decode,
+        _b64encode,
         _canonical_json,
         _detect_image_mimetype,
         _validate_digest,
-        _b64encode,
-        _b64decode,
+        encrypt_signature_photo,
+        provision_signature_photo_keyring,
+        read_signature_photo_file,
+        write_signature_photo_envelope,
     )
 
     raiz = Path(tempfile.mkdtemp())
@@ -107,15 +108,14 @@ def test_keyring_e_envelope():
 def test_modelos_aceite():
     app = _ctx()
     from modelos.assinatura_model import (
+        _canonical_json_hash,
+        _decode_foto_data_url,
+        _sha256_bytes,
         calcular_hash_espelho,
         get_assinatura,
         listar_logs_aceite_espelho,
         listar_status_aceites_espelho,
-        registrar_log_aceite_espelho,
         validar_identidade_facial_aceite,
-        _decode_foto_data_url,
-        _sha256_bytes,
-        _canonical_json_hash,
     )
 
     with app.app_context():
@@ -133,10 +133,8 @@ def test_modelos_aceite():
             raise AssertionError("deveria recusar data url invalida")
         except ValueError:
             pass
-        try:
+        with contextlib.suppress(Exception):
             validar_identidade_facial_aceite(1, f"data:image/png;base64,{PNG_1x1}")
-        except Exception:
-            pass
 
 
 def test_contestacao_model():

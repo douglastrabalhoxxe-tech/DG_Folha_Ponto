@@ -81,7 +81,7 @@ def _coordenada_fixa(item: RowData) -> Coordinate | None:
 
 def _row_na_data(row: RowData, item: RowData) -> dict[str, object]:
     if isinstance(row, sqlite3.Row):
-        base: dict[str, object] = {key: row[key] for key in row.keys()}
+        base: dict[str, object] = dict(row)
     else:
         base = dict(row)
     data_hora = str(_valor(item, "data_hora", "") or "")
@@ -301,7 +301,7 @@ def detectar_anomalias_avancadas(
                             "saída menor ou igual à entrada do mesmo turno",
                         )
                     )
-        for anterior, seguinte in zip(pares, pares[1:]):
+        for anterior, seguinte in zip(pares, pares[1:], strict=False):
             if seguinte[0] < anterior[1]:
                 resultados.append(
                     _item(
@@ -315,7 +315,7 @@ def detectar_anomalias_avancadas(
                     )
                 )
 
-    for fid, itens in por_funcionario.items():
+    for itens in por_funcionario.values():
         ordenados = sorted(itens, key=lambda row: str(_valor(row, "data", "")))
         entradas: list[int] = []
         for row in ordenados:

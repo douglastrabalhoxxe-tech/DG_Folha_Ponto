@@ -3,7 +3,6 @@
 import os
 import sys
 import tempfile
-from datetime import date
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
@@ -13,10 +12,10 @@ os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!
 
 def _ctx():
     from flask import Flask
-    from nucleo.database import set_db_path_for_testing, init_db
+
     from modelos.funcionarios_model import add_funcionario
     from modelos.ponto_model import upsert_registro
-    from nucleo.database import set_current_session
+    from nucleo.database import init_db, set_current_session, set_db_path_for_testing
 
     d = tempfile.mkdtemp()
     db = os.path.join(d, "t.db")

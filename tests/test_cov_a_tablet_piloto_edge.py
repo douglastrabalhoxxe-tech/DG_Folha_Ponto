@@ -15,8 +15,9 @@ os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
 
 def _ctx():
     from flask import Flask
-    from nucleo.database import init_db, set_db_path_for_testing
+
     from modelos.funcionarios_model import add_funcionario
+    from nucleo.database import init_db, set_db_path_for_testing
 
     d = tempfile.mkdtemp()
     set_db_path_for_testing(os.path.join(d, "t.db"))

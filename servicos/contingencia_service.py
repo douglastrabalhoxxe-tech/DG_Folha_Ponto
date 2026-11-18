@@ -1,9 +1,9 @@
-from typing import Any
 from datetime import date, datetime
+from typing import Any
 
-from nucleo.database import get_conn
-from nucleo.access_scope import can_access_employee, employee_scope_clause
 from modelos.auditoria_model import log_acao
+from nucleo.access_scope import can_access_employee, employee_scope_clause
+from nucleo.database import get_conn
 
 CENARIOS_CONTINGENCIA = [
     {

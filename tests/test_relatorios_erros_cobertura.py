@@ -15,8 +15,8 @@ os.environ.setdefault("FOLHA_PONTO_ALLOW_PLAINTEXT_BACKUP", "1")
 
 
 def _novo_app():
-    from nucleo.database import set_db_path_for_testing, init_db
     from app import create_app
+    from nucleo.database import init_db, set_db_path_for_testing
 
     d = tempfile.mkdtemp()
     set_db_path_for_testing(os.path.join(d, "t.db"))
@@ -56,8 +56,8 @@ def _admin_web():
 
 
 def _portal_web(app, fid):
-    from nucleo.database import get_conn
     from modelos.usuarios_model import add_usuario, grant_permission
+    from nucleo.database import get_conn
     from nucleo.security_integrity import sign_user
 
     with app.app_context():
@@ -108,8 +108,8 @@ def _portal_web(app, fid):
 
 
 def _padrao_analytics_web():
-    from nucleo.database import get_conn
     from modelos.usuarios_model import add_usuario, grant_permission
+    from nucleo.database import get_conn
     from nucleo.security_integrity import sign_user
 
     app = _novo_app()
@@ -144,7 +144,6 @@ def _sign_payload(foto="data:image/png;base64,AAAA", challenge="x"):
 # api_relatorio_assinar — 404/erros
 # ------------------------------------------------------------
 def test_assinar_funcionario_inexistente(monkeypatch):
-    import modelos.assinatura_model as assinatura_model
     import rotas.relatorios_rotas as modulo
 
     app = _novo_app()

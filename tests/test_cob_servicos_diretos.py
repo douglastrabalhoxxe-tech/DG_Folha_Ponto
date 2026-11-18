@@ -1,11 +1,9 @@
 """Exercita os metodos publicos dos servicos com sessao real e dados ricos."""
 
+import inspect
 import os
 import sys
-import re
-import inspect
 import tempfile
-from datetime import datetime
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -48,14 +46,15 @@ _VALOR = {
 
 def _ambiente():
     from flask import Flask
-    from nucleo.database import (
-        set_db_path_for_testing,
-        init_db,
-        get_conn,
-        set_current_session,
-    )
+
     from modelos.funcionarios_model import add_funcionario
     from modelos.ponto_model import upsert_registro
+    from nucleo.database import (
+        get_conn,
+        init_db,
+        set_current_session,
+        set_db_path_for_testing,
+    )
 
     d = tempfile.mkdtemp()
     db = os.path.join(d, "t.db")

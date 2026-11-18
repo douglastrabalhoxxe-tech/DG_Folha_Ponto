@@ -1,17 +1,18 @@
 import base64
+import contextlib
 import hashlib
 import re
 from datetime import datetime
 from pathlib import Path
 from typing import Any, cast
 
+from nucleo.access_scope import can_access_employee, employee_scope_clause
 from nucleo.database import (
     get_conn,
     get_current_func_id,
     get_current_role,
     get_current_user,
 )
-from nucleo.access_scope import can_access_employee, employee_scope_clause
 from nucleo.field_crypto import (
     decrypt_funcionario,
     decrypt_json,
@@ -19,6 +20,7 @@ from nucleo.field_crypto import (
     encrypt_json,
 )
 from nucleo.money import MoneyInput
+from nucleo.utils import row_has_key
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 FUNCIONARIO_FOTO_DIR = BASE_DIR / "dados" / "funcionarios_fotos"
@@ -69,10 +71,8 @@ def _safe_foto_path(rel_path: Any):
 def _delete_foto_file(rel_path: Any):
     path = _safe_foto_path(rel_path)
     if path and path.exists():
-        try:
+        with contextlib.suppress(OSError):
             path.unlink()
-        except OSError:
-            pass
 
 
 def _decorate_funcionario(data: Any):
@@ -402,7 +402,7 @@ def salvar_foto_funcionario(fid: Any, foto_data_url: Any) -> dict[str, Any]:
         if not row:
             _delete_foto_file(rel_path)
             raise ValueError("Funcionario nao encontrado.")
-        old_path = row["foto_path"] if "foto_path" in row.keys() else ""
+        old_path = row["foto_path"] if row_has_key(row, "foto_path") else ""
         conn.execute(
             """
             UPDATE funcionarios

@@ -113,3 +113,43 @@ def test_expira_amostras_fora_da_janela_e_omite_rota_sem_amostras(relogio):
     assert monitor.get_request_summary()["total_requests"] == 0
     assert monitor.get_request_summary()["lifetime_requests"] == 4
     assert monitor.get_latency_assessment(threshold_ms=5.0)["route"] is None
+
+
+@pytest.mark.parametrize("janela", [60, 900, 86400])
+def test_eviccao_independe_do_valor_da_janela(relogio, janela):
+    """A evicção e o `continue` valem para qualquer `window_seconds`.
+
+    Cobre explicitamente os valores que a suíte já exercitou (60 por
+    configuração, 900 padrão e 86400 por ambiente) e prova a fronteira: a
+    amostra é descartada somente quando fica *estritamente* mais antiga que a
+    janela, de modo que a cobertura de `_recent_samples`/`continue` não pode
+    voltar a depender da duração real da execução.
+    """
+
+    monitor = RuntimeMonitor(window_seconds=janela, alert_min_samples=1)
+    inicio = relogio[0]
+    monitor.record_request("/api/janela", "GET", 200, 12.5)
+
+    # Dentro da janela: nada é descartado.
+    relogio[0] = inicio + janela - 1
+    linhas = monitor.get_route_metrics(limit=50)
+    assert [linha["route"] for linha in linhas] == ["/api/janela"]
+    assert linhas[0]["count"] == 1
+    assert linhas[0]["window_seconds"] == janela
+    assert len(monitor._routes["/api/janela"]["recent_samples"]) == 1
+
+    # Exatamente no limite: a comparação é estrita, então a amostra permanece.
+    relogio[0] = inicio + janela
+    linhas = monitor.get_route_metrics(limit=50)
+    assert [linha["route"] for linha in linhas] == ["/api/janela"]
+    assert len(monitor._routes["/api/janela"]["recent_samples"]) == 1
+
+    # Um segundo além: a amostra sai fisicamente e a rota é omitida (continue).
+    relogio[0] = inicio + janela + 1
+    assert monitor.get_route_metrics(limit=50) == []
+    assert len(monitor._routes["/api/janela"]["recent_samples"]) == 0
+    # O contador vitalício da rota não é afetado pela evicção.
+    resumo = monitor.get_request_summary()
+    assert resumo["total_requests"] == 0
+    assert resumo["lifetime_requests"] == 1
+    assert resumo["window_seconds"] == janela

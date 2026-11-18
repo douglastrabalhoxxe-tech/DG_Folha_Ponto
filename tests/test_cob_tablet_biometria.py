@@ -1,10 +1,9 @@
 """Cobertura de biometria, recibos e diagnosticos do Kiosque."""
 
+import contextlib
 import os
 import sys
 import tempfile
-import uuid
-from datetime import datetime
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
@@ -19,8 +18,9 @@ PNG_1x1 = (
 
 def _ctx():
     from flask import Flask
-    from nucleo.database import set_db_path_for_testing, init_db
+
     from modelos.funcionarios_model import add_funcionario
+    from nucleo.database import init_db, set_db_path_for_testing
 
     d = tempfile.mkdtemp()
     db = os.path.join(d, "t.db")
@@ -77,10 +77,10 @@ def test_biometria_exige_data_url_valida():
 def test_listar_diagnosticos_e_referencias():
     app = _ctx()
     from servicos.tablet_piloto_service import (
-        listar_diagnosticos_dispositivo,
-        obter_referencias_biometria_funcionario,
-        migrar_fotos_biometricas_para_cadastro_principal,
         listar_biometrias,
+        listar_diagnosticos_dispositivo,
+        migrar_fotos_biometricas_para_cadastro_principal,
+        obter_referencias_biometria_funcionario,
     )
 
     with app.app_context():
@@ -105,18 +105,14 @@ def test_obter_recibo_batida_exige_uuid():
 def test_excluir_biometria_e_revisao():
     app = _ctx()
     from servicos.tablet_piloto_service import (
-        excluir_biometria,
         atualizar_revisao_batida,
+        excluir_biometria,
     )
 
     with app.app_context():
-        try:
+        with contextlib.suppress(Exception):
             excluir_biometria(1, "funcionario")
-        except Exception:
-            pass
-        try:
+        with contextlib.suppress(Exception):
             atualizar_revisao_batida(
                 1, {"status_revisao": "rejeitada", "motivo_rejeicao": "sintetico"}
             )
-        except Exception:
-            pass

@@ -8,7 +8,6 @@ import base64
 import os
 import sys
 import tempfile
-import uuid
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
@@ -24,8 +23,9 @@ PNG_1x1 = (
 
 def _ctx():
     from flask import Flask
-    from nucleo.database import init_db, set_db_path_for_testing
+
     from modelos.funcionarios_model import add_funcionario
+    from nucleo.database import init_db, set_db_path_for_testing
 
     d = tempfile.mkdtemp()
     set_db_path_for_testing(os.path.join(d, "t.db"))
@@ -136,7 +136,7 @@ def test_migrar_fotos_biometricas_ramos(tmp_path, monkeypatch):
     base = _dirs(tmp_path, monkeypatch)
     bio_dir = base / "biometria"
     bio_dir.mkdir(parents=True, exist_ok=True)
-    data = base64.b64decode(PNG_1x1)
+    _data = base64.b64decode(PNG_1x1)
     payload = svc.encrypt_json(
         {"mime": "image/png", "ext": "png", "data_b64": PNG_1x1}
     )
@@ -280,6 +280,5 @@ def test_excluir_biometria_exige_audit_key(monkeypatch):
 
     app = _ctx()
     monkeypatch.setattr("modelos.auditoria_model.audit_key_configured", lambda: False)
-    with app.app_context():
-        with pytest.raises(RuntimeError, match="FOLHA_PONTO_AUDIT_KEY"):
-            svc.excluir_biometria(1)
+    with app.app_context(), pytest.raises(RuntimeError, match="FOLHA_PONTO_AUDIT_KEY"):
+        svc.excluir_biometria(1)

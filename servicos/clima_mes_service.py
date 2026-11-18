@@ -8,8 +8,8 @@ from modelos.assinatura_model import listar_status_aceites_espelho
 from modelos.contestacao_model import contagem_abertas
 from modelos.funcionarios_model import get_funcionarios
 from nucleo.utils import row_to_dict
-from servicos.banco_horas_service import calcular_banco_horas, get_politica_banco_horas
 from servicos import ponto_service
+from servicos.banco_horas_service import calcular_banco_horas, get_politica_banco_horas
 from servicos.ponto_import_service import build_ponto_pendencias
 
 

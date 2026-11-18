@@ -9,7 +9,8 @@ import logging
 import re
 from collections.abc import Mapping
 from datetime import datetime
-from typing import Optional, Dict, Any, cast
+from typing import Any, cast
+
 from nucleo.database import get_conn
 from nucleo.field_crypto import decrypt_json, encrypt_json
 
@@ -75,10 +76,10 @@ def _redact_log_value(value: Any, *, key: str = "") -> Any:
     return value
 
 
-def redact_log_details(details: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+def redact_log_details(details: dict[str, Any] | None) -> dict[str, Any]:
     """Retorna cópia segura, sem alterar o payload recebido pelo chamador."""
     clean = _redact_log_value(details or {})
-    return cast(Dict[str, Any], clean) if isinstance(clean, dict) else {}
+    return cast(dict[str, Any], clean) if isinstance(clean, dict) else {}
 
 
 class StructuredLogger:
@@ -112,10 +113,10 @@ class StructuredLogger:
         event_type: str,
         resource: str,
         action: str,
-        details: Optional[Dict[str, Any]] = None,
+        details: dict[str, Any] | None = None,
         status: str = 'success',
-        error: Optional[str] = None,
-        ip_address: Optional[str] = None,
+        error: str | None = None,
+        ip_address: str | None = None,
     ) -> bool:
         """
         Gravar evento estruturado em banco de dados.
@@ -170,7 +171,7 @@ class StructuredLogger:
             return False
 
     def log_auth(
-        self, username: str, success: bool, ip_address: Optional[str] = None
+        self, username: str, success: bool, ip_address: str | None = None
     ) -> None:
         """Log de autenticação."""
         self.log_event(
@@ -188,9 +189,9 @@ class StructuredLogger:
         username: str,
         funcionario_id: int,
         data: str,
-        details: Optional[Dict[str, Any]] = None,
+        details: dict[str, Any] | None = None,
         status: str = 'success',
-        error: Optional[str] = None,
+        error: str | None = None,
     ) -> None:
         """Log de atualização de ponto."""
         self.log_event(
@@ -210,7 +211,7 @@ class StructuredLogger:
         self,
         username: str,
         funcionario_id: int,
-        details: Optional[Dict[str, Any]] = None,
+        details: dict[str, Any] | None = None,
         status: str = 'success',
     ) -> None:
         """Log de atualização de funcionário."""
@@ -228,7 +229,7 @@ class StructuredLogger:
         username: str,
         tipo_relatorio: str,
         formato: str,
-        filtros: Optional[Dict[str, Any]] = None,
+        filtros: dict[str, Any] | None = None,
     ) -> None:
         """Log de exportação de relatório."""
         self.log_event(
@@ -265,7 +266,7 @@ class StructuredLogger:
         resource: str,
         action: str,
         error: str,
-        details: Optional[Dict[str, Any]] = None,
+        details: dict[str, Any] | None = None,
     ) -> None:
         """Log de erro."""
         self.log_event(
@@ -285,10 +286,10 @@ structured_logger = StructuredLogger()
 
 def get_logs_recent(
     limit: int = 100,
-    username: Optional[str] = None,
-    event_type: Optional[str] = None,
-    resource: Optional[str] = None,
-    status: Optional[str] = None,
+    username: str | None = None,
+    event_type: str | None = None,
+    resource: str | None = None,
+    status: str | None = None,
     offset: int = 0,
 ) -> list[dict[str, object]]:
     """
@@ -347,10 +348,10 @@ def get_logs_recent(
 
 
 def get_logs_count(
-    username: Optional[str] = None,
-    event_type: Optional[str] = None,
-    resource: Optional[str] = None,
-    status: Optional[str] = None,
+    username: str | None = None,
+    event_type: str | None = None,
+    resource: str | None = None,
+    status: str | None = None,
 ) -> int:
     """Contar total de logs com filtros."""
     try:

@@ -19,6 +19,7 @@ os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
 
 def _ctx():
     from flask import Flask
+
     from nucleo.database import init_db, set_db_path_for_testing
 
     d = tempfile.mkdtemp()
@@ -560,8 +561,7 @@ def test_pareamento_codigo_ja_utilizado_em_corrida(monkeypatch):
 
     original_conn = svc.get_tablet_conn
     monkeypatch.setattr(svc, "get_tablet_conn", lambda: _Ctx(original_conn()))
-    with app.app_context():
-        with pytest.raises(PermissionError, match="ja foi utilizado"):
-            svc.parear_dispositivo(
-                {"identificador_unico": "dev-ciclo", "codigo": "1234"}
-            )
+    with app.app_context(), pytest.raises(PermissionError, match="ja foi utilizado"):
+        svc.parear_dispositivo(
+            {"identificador_unico": "dev-ciclo", "codigo": "1234"}
+        )

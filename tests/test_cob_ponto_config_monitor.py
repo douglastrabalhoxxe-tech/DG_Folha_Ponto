@@ -1,10 +1,9 @@
 """Cobertura das rotas de ponto, notificacoes, configuracao/backup e monitoramento."""
 
 import os
-import sys
 import re
+import sys
 import tempfile
-import io
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
@@ -14,9 +13,9 @@ os.environ.setdefault("FOLHA_PONTO_ALLOW_PLAINTEXT_BACKUP", "1")
 
 
 def _ambiente():
-    from nucleo.database import set_db_path_for_testing, init_db, get_conn
     from modelos.funcionarios_model import add_funcionario
     from modelos.ponto_model import upsert_registro
+    from nucleo.database import get_conn, init_db, set_db_path_for_testing
     from nucleo.security_integrity import sign_user
 
     d = tempfile.mkdtemp()

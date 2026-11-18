@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any
 
-from nucleo.database import get_conn
 from nucleo.access_scope import can_access_employee, employee_scope_clause
+from nucleo.database import get_conn
 from nucleo.field_crypto import decrypt_text
 
 STATUS_ABERTA = "aberta"
@@ -104,7 +104,7 @@ def criar_contestacao(
     return item
 
 
-def get_contestacao(contestacao_id: int) -> Optional[dict[str, Any]]:
+def get_contestacao(contestacao_id: int) -> dict[str, Any] | None:
     with get_conn() as conn:
         row = conn.execute(
             """
@@ -126,10 +126,10 @@ def get_contestacao(contestacao_id: int) -> Optional[dict[str, Any]]:
 
 def listar_contestacoes(
     *,
-    funcionario_id: Optional[int] = None,
-    mes: Optional[int] = None,
-    ano: Optional[int] = None,
-    status: Optional[str] = None,
+    funcionario_id: int | None = None,
+    mes: int | None = None,
+    ano: int | None = None,
+    status: str | None = None,
     apenas_abertas: bool = False,
     limit: int = 200,
 ) -> list[dict[str, Any]]:
@@ -250,7 +250,7 @@ def tratar_contestacao(
     return item
 
 
-def contagem_abertas(mes: Optional[int] = None, ano: Optional[int] = None) -> int:
+def contagem_abertas(mes: int | None = None, ano: int | None = None) -> int:
     q = "SELECT COUNT(*) AS total FROM contestacoes_espelho WHERE status IN ('aberta', 'em_analise')"
     params: list[Any] = []
     if mes is not None:

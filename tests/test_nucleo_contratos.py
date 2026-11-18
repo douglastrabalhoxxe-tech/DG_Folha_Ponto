@@ -59,7 +59,7 @@ def test_api_contract_publish():
 def test_application_handlers():
     from flask import Flask
 
-    from nucleo.application_handlers import freeze_application_handlers, application_handler
+    from nucleo.application_handlers import application_handler, freeze_application_handlers
 
     app = Flask(__name__)
     app.add_url_rule("/api/v1/x", "x", lambda: "y")

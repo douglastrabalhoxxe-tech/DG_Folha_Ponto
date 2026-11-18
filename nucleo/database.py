@@ -1,4 +1,5 @@
 import configparser
+import contextlib
 import logging
 import os
 import re
@@ -7,7 +8,7 @@ import sqlite3
 import threading
 from pathlib import Path
 from types import TracebackType
-from typing import Literal, TypeAlias, cast
+from typing import Literal, cast
 
 from flask import Flask, g, has_app_context
 from werkzeug.security import generate_password_hash
@@ -24,7 +25,7 @@ _thread_locals = threading.local()
 
 _FLASK_DB_KEY = "_folha_ponto_db"
 
-SessionEmployeeId: TypeAlias = int | str | None
+type SessionEmployeeId = int | str | None
 
 _active_db_path: str | None = None
 _db_path: str | None = None
@@ -314,10 +315,8 @@ def get_conn() -> _ClosingConnection:
     conn.execute("PRAGMA synchronous = NORMAL")
 
     # WAL melhora concorrência em arquivo; em memória o SQLite só ignora.
-    try:
+    with contextlib.suppress(sqlite3.DatabaseError):
         conn.execute("PRAGMA journal_mode = WAL")
-    except sqlite3.DatabaseError:
-        pass
 
     return conn
 
@@ -1189,10 +1188,8 @@ def _migrate(conn: sqlite3.Connection) -> None:
             "CREATE INDEX IF NOT EXISTS idx_sessoes_refresh_hash ON sessoes_refresh(token_hash)",
             "CREATE INDEX IF NOT EXISTS idx_sessoes_refresh_sess ON sessoes_refresh(session_id)",
         ):
-            try:
+            with contextlib.suppress(Exception):
                 conn.execute(_sql)
-            except Exception:
-                pass
 
         # Banco de horas (CLT art. 59): politica empresa + ajustes manuais do RH
         conn.execute("""
@@ -1409,10 +1406,8 @@ def _migrate(conn: sqlite3.Connection) -> None:
             "CREATE INDEX IF NOT EXISTS idx_api_legacy_usage_route ON api_legacy_usage(route_pattern, method)",
             "CREATE INDEX IF NOT EXISTS idx_portal_onboarding_func ON portal_onboarding(funcionario_id)",
         ):
-            try:
+            with contextlib.suppress(Exception):
                 conn.execute(_sql)
-            except Exception:
-                pass
         conn.execute("""
             CREATE TABLE IF NOT EXISTS assinaturas_espelho_log (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,

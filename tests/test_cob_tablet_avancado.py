@@ -1,5 +1,6 @@
 """Cobertura avancada do Kiosque: divergencias, fila de regularizacao e exclusao."""
 
+import contextlib
 import os
 import sys
 import tempfile
@@ -14,8 +15,9 @@ os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!
 
 def _ctx():
     from flask import Flask
-    from nucleo.database import set_db_path_for_testing, init_db
+
     from modelos.funcionarios_model import add_funcionario
+    from nucleo.database import init_db, set_db_path_for_testing
 
     d = tempfile.mkdtemp()
     db = os.path.join(d, "t.db")
@@ -96,11 +98,8 @@ def test_excluir_biometria_sem_biometria():
     app = _ctx()
     from servicos.tablet_piloto_service import excluir_biometria
 
-    with app.app_context():
-        try:
-            excluir_biometria(1, "funcionario")
-        except Exception:
-            pass
+    with app.app_context(), contextlib.suppress(Exception):
+        excluir_biometria(1, "funcionario")
 
 
 def test_reconhecer_rosto_sem_token():
@@ -108,19 +107,16 @@ def test_reconhecer_rosto_sem_token():
     chave = _dispositivo(app)
     from servicos.tablet_piloto_service import reconhecer_rosto_piloto
 
-    with app.app_context():
-        try:
-            reconhecer_rosto_piloto(
-                {
-                    "identificador_unico": "dev-adv-001",
-                    "chave": chave,
-                    "funcionario_id_sistema": 1,
-                    "uuid_batida": str(uuid.uuid4()),
-                    "data_hora_local": datetime.now().isoformat(timespec="seconds"),
-                }
-            )
-        except Exception:
-            pass
+    with app.app_context(), contextlib.suppress(Exception):
+        reconhecer_rosto_piloto(
+            {
+                "identificador_unico": "dev-adv-001",
+                "chave": chave,
+                "funcionario_id_sistema": 1,
+                "uuid_batida": str(uuid.uuid4()),
+                "data_hora_local": datetime.now().isoformat(timespec="seconds"),
+            }
+        )
 
 
 def test_registrar_batida_com_obra_local():

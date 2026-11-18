@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import sqlite3
-from typing import Protocol, cast
 from datetime import timedelta
+from typing import Protocol, cast
 
 from nucleo.database import get_conn
 from nucleo.time_utils import utc_now, utc_now_iso
@@ -99,7 +99,7 @@ def process_facial_cleanup(cleanup_id: int) -> dict[str, object]:
 
         revogar = cast(
             RevokePilotEmployee,
-            getattr(tablet_piloto_service, "revogar_funcionario_piloto"),
+            tablet_piloto_service.revogar_funcionario_piloto,
         )
         result = revogar(
             int(row["funcionario_id"]),

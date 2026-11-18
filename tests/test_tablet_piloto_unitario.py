@@ -17,7 +17,7 @@ def _app_ctx():
 
 
 def _db():
-    from nucleo.database import set_db_path_for_testing, init_db
+    from nucleo.database import init_db, set_db_path_for_testing
 
     d = tempfile.mkdtemp()
     db = os.path.join(d, "t.db")
@@ -104,7 +104,7 @@ def test_normalizar_prova_vida_info():
 
 
 def test_row_dict_helpers():
-    from servicos.tablet_piloto_service import _row_dict, _required_row_dict
+    from servicos.tablet_piloto_service import _required_row_dict, _row_dict
 
     assert _row_dict(None) is None
     assert _row_dict({"a": 1})["a"] == 1

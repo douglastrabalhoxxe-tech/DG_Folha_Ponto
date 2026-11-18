@@ -13,3 +13,10 @@ extend-exclude = [".venv", "tools", "android", "dist", "dados", "__pycache__"]
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
 ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+# app.py carrega .env em runtime (`_load_local_env()`) e so entao importa os
+# modulos que leem variaveis de ambiente no import. Mover os imports para o
+# topo mudaria a ordem efetiva de leitura do ambiente, logo o E402 e
+# intencional e restrito a este arquivo.
+"app.py" = ["E402"]

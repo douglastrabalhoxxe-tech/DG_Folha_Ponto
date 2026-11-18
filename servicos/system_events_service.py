@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import logging
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any
 
 from nucleo.database import get_conn
 
@@ -19,9 +19,9 @@ def emit_event(
     tipo: str,
     *,
     titulo: str = "",
-    payload: Optional[dict[str, object]] = None,
+    payload: dict[str, object] | None = None,
     usuario: str = "",
-    funcionario_id: Optional[int] = None,
+    funcionario_id: int | None = None,
     origem: str = "sistema",
 ) -> int:
     """
@@ -65,7 +65,7 @@ def listar_eventos(
     *,
     limit: int = 50,
     tipo: str = "",
-    funcionario_id: Optional[int] = None,
+    funcionario_id: int | None = None,
 ) -> list[dict[str, Any]]:
     limit = max(1, min(int(limit or 50), 200))
     q = ["SELECT * FROM system_events WHERE 1=1"]

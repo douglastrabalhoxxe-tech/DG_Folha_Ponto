@@ -1,12 +1,14 @@
-from typing import Any, cast
 import json
+from typing import Any, cast
 
-from flask import render_template, request, jsonify
-from nucleo.auth import login_required, has_permission, access_denied
+from flask import jsonify, render_template, request
+
 from modelos.auditoria_model import get_logs_paginated
 from modelos.funcionarios_model import get_funcionarios
-from nucleo.utils import rows_to_list
 from nucleo.api_response import api_v1_ok
+from nucleo.auth import access_denied, has_permission, login_required
+from nucleo.utils import rows_to_list
+
 
 def _int_or_none(value: Any):
     try:

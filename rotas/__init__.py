@@ -1,27 +1,27 @@
 from flask import Flask
 
+from .analytics_rotas import init_analytics_routes
+from .api_v1_cadastros_rotas import init_api_v1_cadastros_routes
+from .api_v1_dispositivos_rotas import init_api_v1_dispositivos_routes
+from .api_v1_ponto_rotas import init_api_v1_ponto_routes
+from .api_v1_portal_rotas import init_api_v1_portal_routes
+from .api_v1_relatorios_rotas import init_api_v1_relatorios_routes
+from .api_v1_ui_rotas import init_api_v1_ui_routes
+from .auditoria_rotas import init_auditoria_routes
 from .auth_rotas import init_auth_routes
+from .branding_rotas import init_branding_routes
+from .config_rotas import init_config_routes
 from .dashboard_rotas import init_dashboard_routes
 from .funcionarios_rotas import init_funcionarios_routes
-from .ponto_rotas import init_ponto_routes
-from .vales_rotas import init_vales_routes
-from .relatorios_rotas import init_relatorios_routes
-from .config_rotas import init_config_routes
-from .branding_rotas import init_branding_routes
-from .tenant_provisioning_rotas import init_tenant_provisioning_routes
-from .auditoria_rotas import init_auditoria_routes
 from .logs_rotas import init_logs_routes
-from .analytics_rotas import init_analytics_routes
+from .ponto_rotas import init_ponto_routes
+from .portal_ponto_rotas import init_portal_ponto_routes
+from .relatorios_rotas import init_relatorios_routes
 from .system_rotas import init_system_routes
 from .tablet_rotas import init_tablet_routes
-from .portal_ponto_rotas import init_portal_ponto_routes
-from .api_v1_cadastros_rotas import init_api_v1_cadastros_routes
-from .api_v1_ponto_rotas import init_api_v1_ponto_routes
-from .api_v1_relatorios_rotas import init_api_v1_relatorios_routes
-from .api_v1_portal_rotas import init_api_v1_portal_routes
-from .api_v1_dispositivos_rotas import init_api_v1_dispositivos_routes
-from .api_v1_ui_rotas import init_api_v1_ui_routes
+from .tenant_provisioning_rotas import init_tenant_provisioning_routes
 from .trabalho_rotas import init_trabalho_routes
+from .vales_rotas import init_vales_routes
 
 
 def init_app_routes(app: Flask) -> None:

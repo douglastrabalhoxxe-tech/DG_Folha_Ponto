@@ -1,7 +1,7 @@
-from typing import Any, cast
 import json
 import time
 from pathlib import Path
+from typing import Any, cast
 
 from flask import (
     Response,
@@ -46,47 +46,47 @@ from servicos.tablet_piloto_service import (
     BatidaRecenteError,
     ComandoSincronizacaoConflitoError,
     SincronizacaoTemporariamenteIndisponivelError,
+    aplicar_mescla_controlada_piloto,
     atualizar_dispositivo,
+    atualizar_revisao_batida,
     autorizar_funcionario,
     cadastrar_biometria_facial,
     comparar_com_ponto_oficial,
     configurar_gps_dispositivo,
     configurar_modo_terminal,
-    excluir_biometria,
-    excluir_batida,
-    excluir_dispositivo,
     criar_dispositivo,
+    excluir_batida,
+    excluir_biometria,
+    excluir_dispositivo,
     funcionario_autorizado_piloto,
     ler_foto_biometria,
-    listar_biometrias,
+    listar_apk_historico,
     listar_batidas,
-    listar_divergencias_mapeamento,
-    listar_dispositivos,
+    listar_biometrias,
     listar_diagnosticos_dispositivo,
+    listar_dispositivos,
+    listar_divergencias_mapeamento,
+    listar_eventos_batidas_desde,
     listar_funcionarios_piloto,
     listar_funcionarios_terminal,
-    listar_apk_historico,
     listar_quem_bateu_hoje,
     listar_sync_logs,
-    listar_eventos_batidas_desde,
+    obter_comando_sincronizacao_pendente,
     obter_cursor_eventos_batidas,
     obter_recibo_batida,
-    obter_comando_sincronizacao_pendente,
     parear_dispositivo,
-    regenerar_codigo_pareamento,
     reconhecer_rosto_piloto,
-    resolver_divergencia_mapeamento,
+    regenerar_codigo_pareamento,
     registrar_batida,
-    registrar_lote_batidas,
     registrar_diagnosticos_dispositivo,
-    registrar_sync,
+    registrar_lote_batidas,
     registrar_resultado_comando_sincronizacao,
+    registrar_sync,
+    resolver_divergencia_mapeamento,
     resumo_piloto,
     revogar_dispositivo,
     simular_mescla_piloto,
     solicitar_sincronizacao_dispositivo,
-    atualizar_revisao_batida,
-    aplicar_mescla_controlada_piloto,
     validar_dispositivo_pareado,
     validar_dispositivo_quiosque_fixo,
 )
@@ -387,7 +387,7 @@ def init_tablet_routes(app: Any):
         except ValueError as exc:
             return jsonify({"error": str(exc)}), 400
 
-    setattr(api_tablet_proximo_comando_sincronizacao, "_device_csrf_exempt", True)
+    api_tablet_proximo_comando_sincronizacao._device_csrf_exempt = True
 
     @app.route(
         "/api/tablet-piloto/comandos/sincronizacao/<token>/resultado",
@@ -409,7 +409,7 @@ def init_tablet_routes(app: Any):
         except ValueError as exc:
             return jsonify({"error": str(exc)}), 400
 
-    setattr(api_tablet_resultado_comando_sincronizacao, "_device_csrf_exempt", True)
+    api_tablet_resultado_comando_sincronizacao._device_csrf_exempt = True
 
     @app.route(
         "/api/tablet-piloto/comandos/sincronizacao/<int:comando_id>/resultado-id",
@@ -433,11 +433,7 @@ def init_tablet_routes(app: Any):
         except ValueError as exc:
             return jsonify({"error": str(exc)}), 400
 
-    setattr(
-        api_tablet_resultado_comando_sincronizacao_id,
-        "_device_csrf_exempt",
-        True,
-    )
+    api_tablet_resultado_comando_sincronizacao_id._device_csrf_exempt = True
 
     @app.route(
         "/api/tablet-piloto/dispositivos/<int:dispositivo_id>/revogar", methods=["POST"]
@@ -970,7 +966,7 @@ def init_tablet_routes(app: Any):
         except ValueError as exc:
             return jsonify({"error": str(exc)}), 400
 
-    setattr(api_tablet_batidas_lote, "_device_csrf_exempt", True)
+    api_tablet_batidas_lote._device_csrf_exempt = True
 
     @app.route("/api/tablet-piloto/eventos", methods=["GET"])
     @login_required

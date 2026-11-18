@@ -1,18 +1,18 @@
-from collections.abc import Callable, Iterable, Mapping
 import sqlite3
-from functools import wraps
+from collections.abc import Callable, Iterable, Mapping
 from datetime import datetime, timedelta
+from functools import wraps
 from typing import ParamSpec, cast
 
 from flask import (
     Flask,
-    g,
-    session,
-    request,
-    redirect,
-    url_for,
     current_app,
+    g,
+    redirect,
     render_template,
+    request,
+    session,
+    url_for,
 )
 from flask.typing import ResponseReturnValue
 
@@ -51,9 +51,7 @@ def wants_json_response() -> bool:
     accept = request.accept_mimetypes
     json_q = accept["application/json"]
     html_q = accept["text/html"]
-    if json_q and json_q > html_q:
-        return True
-    return False
+    return bool(json_q and json_q > html_q)
 
 
 def access_denied(
@@ -278,7 +276,7 @@ def _invalidate_revoked_session() -> ResponseReturnValue | None:
     return None
 
 
-def login_required(
+def login_required[**P](
     f: Callable[P, ResponseReturnValue],
 ) -> Callable[P, ResponseReturnValue]:
     @wraps(f)
@@ -861,7 +859,7 @@ def permission_required(
     return decorator
 
 
-def admin_required(
+def admin_required[**P](
     f: Callable[P, ResponseReturnValue],
 ) -> Callable[P, ResponseReturnValue]:
     """Exige role admin (nao apenas permissao dedicada)."""

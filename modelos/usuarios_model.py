@@ -1,7 +1,10 @@
 from collections.abc import Iterable
 from datetime import datetime
 from typing import Any, cast
-from werkzeug.security import generate_password_hash, check_password_hash
+
+from werkzeug.security import check_password_hash, generate_password_hash
+
+from nucleo.access_scope import get_user_scopes, replace_user_scopes
 from nucleo.database import (
     get_conn,
     get_current_user,
@@ -9,12 +12,11 @@ from nucleo.database import (
     set_current_session,
 )
 from nucleo.field_crypto import decrypt_text
-from nucleo.access_scope import get_user_scopes, replace_user_scopes
 from nucleo.security_integrity import (
     LoginBlockedError,
     SecurityIntegrityError,
-    is_user_locked,
     is_login_origin_locked,
+    is_user_locked,
     register_login_failure,
     register_login_success,
     sign_permission,
@@ -807,13 +809,13 @@ def replace_access_policy(
             scopes or [],
             actor=actor,
         )
-        if clean_profile == "gestor_setor":
-            if not normalized_scopes or any(
-                item["tipo"] != "setor" for item in normalized_scopes
-            ):
-                raise ValueError(
-                    "Gestor de setor exige ao menos um setor e nao aceita escopo global."
-                )
+        if clean_profile == "gestor_setor" and (
+            not normalized_scopes
+            or any(item["tipo"] != "setor" for item in normalized_scopes)
+        ):
+            raise ValueError(
+                "Gestor de setor exige ao menos um setor e nao aceita escopo global."
+            )
         _invalidate_authorization(conn, int(uid), username, "access_policy_changed")
         sign_user(conn, int(uid))
         log_acao(

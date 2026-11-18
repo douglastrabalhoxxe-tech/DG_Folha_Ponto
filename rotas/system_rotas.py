@@ -2,33 +2,33 @@
 Rotas de observabilidade e runtime.
 """
 
-from typing import Any, cast
 import json
 import os
 from datetime import datetime
+from typing import Any, cast
 
 from flask import jsonify, make_response, render_template, request
 
+from modelos.auditoria_model import verify_audit_chain
 from modelos.funcionarios_model import get_funcionarios
+from nucleo.api_response import api_v1_ok
 from nucleo.auth import permission_required
 from nucleo.database import get_conn
-from nucleo.structured_logger import get_logs_count
-from nucleo.api_response import api_v1_ok
 from nucleo.migrations import migration_status
-from modelos.auditoria_model import verify_audit_chain
+from nucleo.structured_logger import get_logs_count
 from servicos.alerts_service import AlertsService
 from servicos.contingencia_service import (
     catalogo_contingencia,
     listar_contingencias,
     resumo_contingencias,
 )
+from servicos.jobs_service import jobs_service
 from servicos.monitoring_service import (
     build_operational_readiness_snapshot,
     build_system_health_snapshot,
     build_technical_audit_summary,
     runtime_monitor,
 )
-from servicos.jobs_service import jobs_service
 from servicos.suporte_service import build_suporte_diagnostico
 from servicos.telemetry_service import telemetry_service
 

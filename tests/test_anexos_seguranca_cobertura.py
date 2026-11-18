@@ -193,9 +193,7 @@ def test_nome_unico_colisao_repetida(tmp_path, monkeypatch):
     pasta.mkdir()
     counter = {"n": 0}
 
-    real_token = None
     import secrets
-    real_token = secrets.token_hex
 
     def _token(n):
         counter["n"] += 1

@@ -1,5 +1,6 @@
 """Cobertura dos servicos auxiliares que estavam em 0%."""
 
+import contextlib
 import os
 import sys
 import tempfile
@@ -13,9 +14,10 @@ os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!
 
 def _ctx():
     from flask import Flask
-    from nucleo.database import set_db_path_for_testing, init_db, get_conn
+
     from modelos.funcionarios_model import add_funcionario
     from modelos.ponto_model import upsert_registro
+    from nucleo.database import init_db, set_db_path_for_testing
 
     d = tempfile.mkdtemp()
     db = os.path.join(d, "t.db")
@@ -32,7 +34,7 @@ def _ctx():
 
 def test_ciencia_stats():
     app, fid = _ctx()
-    from servicos.ciencia_stats_service import resumo_falhas_ciencia, _classificar_erro
+    from servicos.ciencia_stats_service import _classificar_erro, resumo_falhas_ciencia
 
     with app.app_context():
         r = resumo_falhas_ciencia(dias=7)
@@ -42,7 +44,7 @@ def test_ciencia_stats():
 
 def test_clima_mes():
     app, fid = _ctx()
-    from servicos.clima_mes_service import obter_clima_mes, _fmt_min
+    from servicos.clima_mes_service import _fmt_min, obter_clima_mes
 
     with app.app_context():
         r = obter_clima_mes(1, 2026)
@@ -69,10 +71,8 @@ def test_facial_cleanup():
             assert r is not None or r is None
         except Exception:
             pass
-        try:
+        with contextlib.suppress(Exception):
             request_facial_cleanup(1)
-        except Exception:
-            pass
 
 
 def test_tablet_data_migration():
@@ -85,15 +85,13 @@ def test_tablet_data_migration():
 
     with get_conn() as conn:
         assert tablet_data_schema_ready(conn) in (True, False)
-    try:
+    with contextlib.suppress(Exception):
         migrate_tablet_data_schema15(keyring_path=Path(tempfile.mkdtemp()) / "keyring.json")
-    except Exception:
-        pass
 
 
 def test_dashboard_service():
     app, fid = _ctx()
-    from servicos.dashboard_service import get_resumo_mes, get_horas_por_dia
+    from servicos.dashboard_service import get_horas_por_dia, get_resumo_mes
 
     with app.app_context():
         assert isinstance(get_resumo_mes(1, 2026), list)

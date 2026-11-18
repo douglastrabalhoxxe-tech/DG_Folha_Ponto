@@ -7,8 +7,8 @@ simultaneos nao colidem.
 
 import io
 import os
-import sys
 import re
+import sys
 import tempfile
 import threading
 from pathlib import Path
@@ -23,10 +23,10 @@ PNG_BYTES = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
 
 
 def _app():
-    from nucleo.database import set_db_path_for_testing, init_db, get_conn
-    from modelos.funcionarios_model import add_funcionario
-    from nucleo.security_integrity import sign_user
     from app import create_app
+    from modelos.funcionarios_model import add_funcionario
+    from nucleo.database import get_conn, init_db, set_db_path_for_testing
+    from nucleo.security_integrity import sign_user
 
     d = tempfile.mkdtemp()
     db = os.path.join(d, "t.db")

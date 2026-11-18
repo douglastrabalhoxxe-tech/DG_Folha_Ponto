@@ -2,9 +2,7 @@
 
 import os
 import sys
-import re
 import tempfile
-import time
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -16,9 +14,9 @@ os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!
 
 
 def _app():
-    from nucleo.database import set_db_path_for_testing, init_db, get_conn
-    from nucleo.security_integrity import sign_user
     from app import create_app
+    from nucleo.database import get_conn, init_db, set_db_path_for_testing
+    from nucleo.security_integrity import sign_user
 
     d = tempfile.mkdtemp()
     db = os.path.join(d, "t.db")
@@ -76,9 +74,8 @@ def test_auth_guards_e_helpers():
         access_denied,
         has_permission,
         is_admin,
-        is_super_admin,
         is_reserved_admin_username,
-        login_required,
+        is_super_admin,
     )
 
     c = app.test_client()
@@ -99,7 +96,6 @@ def test_auth_guards_e_helpers():
 
 def test_sessoes_model_limpeza_e_revogacao():
     app = _app()
-    from nucleo.database import get_conn
     from modelos.sessoes_model import (
         cleanup_expired_sessions,
         create_session,
@@ -108,8 +104,9 @@ def test_sessoes_model_limpeza_e_revogacao():
         revoke_session,
         touch_session,
     )
+    from nucleo.database import get_conn
 
-    with get_conn() as conn:
+    with get_conn():
         pass
     with app.app_context():
         sid = create_session(
@@ -130,13 +127,14 @@ def test_sessoes_model_limpeza_e_revogacao():
 
 
 def test_integridade_usuario_e_permissao():
-    app = _app()
+    # _app() prepara a base sintetica; o fluxo testado usa get_conn diretamente.
+    _app()
     from nucleo.database import get_conn
     from nucleo.security_integrity import (
-        canonical_permission_payload,
-        canonical_user_payload,
         calculate_permission_hash,
         calculate_user_hash,
+        canonical_permission_payload,
+        canonical_user_payload,
         ensure_security_integrity_schema,
         is_user_locked,
         verify_permission_integrity,
