@@ -282,15 +282,82 @@ def get_current_func_id() -> SessionEmployeeId:
     return cast(SessionEmployeeId, getattr(_thread_locals, "func_id", None))
 
 
+import time
+import traceback
+import os
+
+def _get_slow_query_threshold() -> float:
+    """Obtém o threshold de query lenta em segundos."""
+    env_val = os.getenv("FOLHA_PONTO_SLOW_QUERY_MS", "500")
+    try:
+        return int(env_val) / 1000.0
+    except ValueError:
+        return 0.5  # default 500ms
+
+
 class _ClosingConnection(sqlite3.Connection):
     """Conexao que preserva a transacao do sqlite e retorna ao pool ao sair de ``with``."""
 
     _folha_ponto_closed: bool = False
     _return_to_pool: bool = True  # Se True, retorna ao pool; se False, fecha de verdade
+    _slow_query_threshold: float = 0.5  # default 500ms
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Inicializa threshold a partir da variavel de ambiente
+        self._slow_query_threshold = _get_slow_query_threshold()
 
     @property
     def closed(self) -> bool:
         return self._folha_ponto_closed
+
+    def _log_slow_query(self, query: str, params: tuple, duration: float) -> None:
+        """Registra query lenta no log."""
+        if duration >= self._slow_query_threshold:
+            # Trunca a query para log
+            query_text = query.strip()
+            if len(query_text) > 500:
+                query_text = query_text[:500] + "... [truncated]"
+            
+            # Obtém stack trace resumido
+            stack = traceback.extract_stack()
+            # Pega apenas as últimas 3 frames relevantes (excluindo frames internos do sqlite)
+            relevant_frames = []
+            for frame in stack[-5:]:
+                filename = frame.filename
+                if "nucleo/database.py" not in filename and "sqlite3" not in filename:
+                    relevant_frames.append(f"  File \"{filename}\", line {frame.lineno}, in {frame.name}")
+            
+            stack_text = "\n".join(relevant_frames[-3:]) if relevant_frames else "  (stack trace not available)"
+            
+            _logger.warning(
+                "Slow query detected (%.3fs): %s\nParams: %s\nStack:\n%s",
+                duration, query_text, params, stack_text
+            )
+
+    def execute(self, query: str, params: tuple = ()) -> sqlite3.Cursor:
+        start = time.perf_counter()
+        try:
+            return super().execute(query, params)
+        finally:
+            duration = time.perf_counter() - start
+            self._log_slow_query(query, params, duration)
+
+    def executemany(self, query: str, params_list: list) -> sqlite3.Cursor:
+        start = time.perf_counter()
+        try:
+            return super().executemany(query, params_list)
+        finally:
+            duration = time.perf_counter() - start
+            self._log_slow_query(query, str(params_list[:3]) + (f" ... +{len(params_list)-3} more" if len(params_list) > 3 else ""), duration)
+
+    def executescript(self, script: str) -> sqlite3.Cursor:
+        start = time.perf_counter()
+        try:
+            return super().executescript(script)
+        finally:
+            duration = time.perf_counter() - start
+            self._log_slow_query(script[:200] + ("..." if len(script) > 200 else ""), (), duration)
 
     def close(self) -> None:
         """Retorna conexão ao pool (comportamento padrão) ou fecha de verdade."""
