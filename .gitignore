@@ -53,6 +53,7 @@ folha_pagamento_app/
 
 # ---- Dependências e ambientes ----
 .venv/
+.ci-venv/
 venv/
 ENV/
 .opencode/node_modules/
