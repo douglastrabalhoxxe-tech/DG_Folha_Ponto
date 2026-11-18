@@ -9,19 +9,18 @@ from __future__ import annotations
 
 import sqlite3
 from collections.abc import Mapping
-from datetime import datetime, timezone
-from typing import SupportsFloat, SupportsIndex, SupportsInt, TypeAlias, cast
+from datetime import UTC, datetime
+from typing import SupportsFloat, SupportsIndex, SupportsInt, cast
 
 from nucleo.database import get_db
 
-
-Payload: TypeAlias = Mapping[str, object]
-Meta: TypeAlias = dict[str, object]
-DecisaoNormalizada: TypeAlias = dict[str, str | int | float]
-ConversivelParaFloat: TypeAlias = (
+type Payload = Mapping[str, object]
+type Meta = dict[str, object]
+type DecisaoNormalizada = dict[str, str | int | float]
+type ConversivelParaFloat = (
     str | bytes | bytearray | SupportsFloat | SupportsIndex
 )
-ConversivelParaInt: TypeAlias = str | bytes | bytearray | SupportsInt | SupportsIndex
+type ConversivelParaInt = str | bytes | bytearray | SupportsInt | SupportsIndex
 
 
 class AnalyticsWorkflowService:
@@ -42,7 +41,7 @@ class AnalyticsWorkflowService:
 
     @staticmethod
     def _agora() -> str:
-        return datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
+        return datetime.now(UTC).astimezone().isoformat(timespec="seconds")
 
     @classmethod
     def garantir_schema(cls, db: sqlite3.Connection | None = None) -> sqlite3.Connection:

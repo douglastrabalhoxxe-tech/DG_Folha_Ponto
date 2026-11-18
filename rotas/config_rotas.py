@@ -1,39 +1,41 @@
-from typing import Any, TypedDict, cast
+import configparser as _cp
+import logging
 import os
 import platform
 import subprocess
 import time
-import logging
-import configparser as _cp
 from datetime import datetime
 from pathlib import Path
+from typing import Any, TypedDict, cast
+
 from flask import (
+    jsonify,
     render_template,
     request,
-    jsonify,
     send_file,
     session,
 )
 from werkzeug.utils import secure_filename
-from nucleo.auth import login_required, has_permission, access_denied
-from modelos.empresa_model import get_empresa, save_empresa
-from modelos.feriados_model import get_feriados, add_feriado, delete_feriado
+
 from modelos.backup_model import listar_backup_eventos, registrar_backup_evento
-from servicos.backup_service import list_backups, restore_db
-from servicos.jobs_service import jobs_service
-from servicos.telemetry_service import telemetry_service
-from servicos.analytics_service import AnalyticsService
-from servicos.ponto_import_service import (
-    expected_schedule_config,
-    save_expected_schedule_config,
-)
-from nucleo.utils import rows_to_list
+from modelos.empresa_model import get_empresa, save_empresa
+from modelos.feriados_model import add_feriado, delete_feriado, get_feriados
+from nucleo.api_response import api_v1_error, api_v1_ok
+from nucleo.auth import access_denied, has_permission, login_required
 from nucleo.database import (
     get_current_backup_dir,
     get_current_db_path,
     validate_managed_path,
 )
-from nucleo.api_response import api_v1_error, api_v1_ok
+from nucleo.utils import rows_to_list
+from servicos.analytics_service import AnalyticsService
+from servicos.backup_service import list_backups, restore_db
+from servicos.jobs_service import jobs_service
+from servicos.ponto_import_service import (
+    expected_schedule_config,
+    save_expected_schedule_config,
+)
+from servicos.telemetry_service import telemetry_service
 
 logger = logging.getLogger(__name__)
 

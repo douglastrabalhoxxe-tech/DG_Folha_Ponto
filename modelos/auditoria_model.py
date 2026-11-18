@@ -1,15 +1,16 @@
-from collections.abc import Mapping
-from typing import Any, cast
-import logging
 import hashlib
 import hmac
 import json
+import logging
 import os
 import sqlite3
+from collections.abc import Mapping
 from datetime import datetime
+from typing import Any, cast
+
+from nucleo.access_scope import resolve_employee_scope
 from nucleo.database import get_conn, get_current_user
 from nucleo.field_crypto import decrypt_json_text, encrypt_json
-from nucleo.access_scope import resolve_employee_scope
 
 logger = logging.getLogger(__name__)
 

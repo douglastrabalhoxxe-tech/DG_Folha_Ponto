@@ -6,8 +6,8 @@ preservando o proprio documento do funcionario.
 
 import io
 import os
-import sys
 import re
+import sys
 import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
@@ -17,9 +17,9 @@ os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!
 
 
 def _app():
-    from nucleo.database import set_db_path_for_testing, init_db
-    from modelos.funcionarios_model import add_funcionario
     from app import create_app
+    from modelos.funcionarios_model import add_funcionario
+    from nucleo.database import init_db, set_db_path_for_testing
 
     d = tempfile.mkdtemp()
     db = os.path.join(d, "t.db")
@@ -30,7 +30,6 @@ def _app():
     # O admin de primeiro boot exige troca de senha; nos testes sinteticos isso
     # nao faz parte do objeto do teste.
     from nucleo.database import get_conn
-
     from nucleo.security_integrity import sign_user
 
     with get_conn() as conn:
@@ -105,8 +104,9 @@ def test_json_nao_pode_injetar_caminho_de_anexo():
     _login(c)
     csrf = _csrf(c)
 
-    from nucleo.path_utils import documentacao_root
     from pathlib import Path
+
+    from nucleo.path_utils import documentacao_root
 
     base_dir = Path(__file__).resolve().parents[1]
     raiz = documentacao_root(base_dir)
@@ -152,8 +152,9 @@ def test_edicao_nao_pode_injetar_caminho_de_anexo():
     with get_conn() as conn:
         jid = int(conn.execute("SELECT id FROM justificativas_ponto LIMIT 1").fetchone()[0])
 
-    from nucleo.path_utils import documentacao_root
     from pathlib import Path
+
+    from nucleo.path_utils import documentacao_root
 
     base_dir = Path(__file__).resolve().parents[1]
     raiz = documentacao_root(base_dir)
@@ -200,10 +201,11 @@ def test_download_de_anexo_de_outro_funcionario_bloqueado():
     app, f1, f2 = _app()
     c = app.test_client()
     _login(c)
-    csrf = _csrf(c)
+    _csrf(c)
+
+    from pathlib import Path
 
     from nucleo.path_utils import documentacao_root
-    from pathlib import Path
 
     base_dir = Path(__file__).resolve().parents[1]
     raiz = documentacao_root(base_dir)
@@ -238,13 +240,14 @@ def test_download_de_anexo_de_outro_funcionario_bloqueado():
 
 def test_vinculo_do_servidor_autoriza_leitura():
     """R-01: com vinculo registrado, a leitura do proprio anexo e permitida."""
-    from nucleo.database import set_db_path_for_testing, init_db, get_conn
-    from nucleo.documentos_vinculo import (
-        registrar_vinculo,
-        anexo_pertenece_ao_funcionario,
-    )
-    from pathlib import Path
     import tempfile as tf
+    from pathlib import Path
+
+    from nucleo.database import get_conn, init_db, set_db_path_for_testing
+    from nucleo.documentos_vinculo import (
+        anexo_pertenece_ao_funcionario,
+        registrar_vinculo,
+    )
 
     d = tf.mkdtemp()
     db = os.path.join(d, "t.db")
@@ -281,11 +284,11 @@ def test_portal_funcionario_envia_e_le_o_proprio_anexo():
     import io as _io
     import re as _re
 
-    from nucleo.database import set_db_path_for_testing, init_db, get_conn
+    from app import create_app
     from modelos.funcionarios_model import add_funcionario
     from modelos.usuarios_model import add_usuario
+    from nucleo.database import get_conn, init_db, set_db_path_for_testing
     from nucleo.security_integrity import sign_user
-    from app import create_app
 
     d = tempfile.mkdtemp()
     db = os.path.join(d, "t.db")

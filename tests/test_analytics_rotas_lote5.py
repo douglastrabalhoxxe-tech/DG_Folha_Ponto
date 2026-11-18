@@ -461,7 +461,7 @@ def test_revenue_contract_crud_http():
     assert r.status_code == 404
 
 
-def test_goals_put_invalido():
+def test_goals_put_indicador_desconhecido():
     app = _app()
     c = app.test_client()
     _login(c)

@@ -1,11 +1,11 @@
+import base64
 import hashlib
 import json
 import logging
 import math
+import re
 import secrets
 import sqlite3
-import base64
-import re
 import time
 import uuid
 from collections.abc import Callable, Iterable, Mapping
@@ -20,29 +20,28 @@ from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from modelos import auditoria_model as _auditoria_model
 from modelos import funcionarios_model as _funcionarios_model
 from modelos import ponto_model as _ponto_model
-from nucleo.database import get_conn, get_current_db_path, get_current_user
 from nucleo import field_crypto as _field_crypto
-from nucleo.jornada import eh_mensalista
 from nucleo import ponto_integrity as _ponto_integrity
+from nucleo.database import get_conn, get_current_db_path, get_current_user
+from nucleo.jornada import eh_mensalista
 from nucleo.structured_logger import redact_log_details
 from nucleo.tablet_data_crypto import (
     decrypt_tablet_json,
     encrypt_tablet_json,
     tablet_data_mac,
 )
-from servicos import ponto_service
 from servicos import android_apk_service as _android_apk_service
+from servicos import kiosk_offline_facial_service as _kiosk_offline_facial_service
+from servicos import ponto_import_service as _ponto_import_service
+from servicos import ponto_origem_service as _ponto_origem_service
+from servicos import ponto_service
+from servicos import reconhecimento_facial_service as _reconhecimento_facial_service
 from servicos import tablet_piloto_db as _tablet_piloto_db
 from servicos.reconhecimento_facial_service import (
     MotorFacialIndisponivel,
     status_motor_facial,
     validate_face_image_bytes,
 )
-from servicos import reconhecimento_facial_service as _reconhecimento_facial_service
-from servicos import ponto_import_service as _ponto_import_service
-from servicos import ponto_origem_service as _ponto_origem_service
-from servicos import kiosk_offline_facial_service as _kiosk_offline_facial_service
-
 
 Record = dict[str, Any]
 
@@ -229,87 +228,87 @@ class _CalcularMensalistaDia(Protocol):
 
 
 excluir_foto_funcionario = cast(
-    Callable[[int], bool], getattr(_funcionarios_model, "excluir_foto_funcionario")
+    Callable[[int], bool], _funcionarios_model.excluir_foto_funcionario
 )
 get_funcionario = cast(
-    _GetFuncionario, getattr(_funcionarios_model, "get_funcionario")
+    _GetFuncionario, _funcionarios_model.get_funcionario
 )
 ler_foto_funcionario = cast(
     Callable[[int], FotoData | None],
-    getattr(_funcionarios_model, "ler_foto_funcionario"),
+    _funcionarios_model.ler_foto_funcionario,
 )
 obter_foto_funcionario_meta = cast(
     Callable[[int], FotoMeta],
-    getattr(_funcionarios_model, "obter_foto_funcionario_meta"),
+    _funcionarios_model.obter_foto_funcionario_meta,
 )
 salvar_foto_funcionario = cast(
     Callable[[int, str], Record],
-    getattr(_funcionarios_model, "salvar_foto_funcionario"),
+    _funcionarios_model.salvar_foto_funcionario,
 )
-log_acao = cast(_LogAcao, getattr(_auditoria_model, "log_acao"))
-upsert_registro = cast(_UpsertRegistro, getattr(_ponto_model, "upsert_registro"))
-decrypt_json = cast(_DecryptJson, getattr(_field_crypto, "decrypt_json"))
-decrypt_text = cast(Callable[[object], str], getattr(_field_crypto, "decrypt_text"))
+log_acao = cast(_LogAcao, _auditoria_model.log_acao)
+upsert_registro = cast(_UpsertRegistro, _ponto_model.upsert_registro)
+decrypt_json = cast(_DecryptJson, _field_crypto.decrypt_json)
+decrypt_text = cast(Callable[[object], str], _field_crypto.decrypt_text)
 encrypt_json = cast(
     Callable[[Mapping[str, object]], str | None],
-    getattr(_field_crypto, "encrypt_json"),
+    _field_crypto.encrypt_json,
 )
-encrypt_text = cast(Callable[[object], str], getattr(_field_crypto, "encrypt_text"))
+encrypt_text = cast(Callable[[object], str], _field_crypto.encrypt_text)
 decrypt_ponto_row = cast(
     Callable[[sqlite3.Row], Record | None],
-    getattr(_ponto_integrity, "decrypt_ponto_row"),
+    _ponto_integrity.decrypt_ponto_row,
 )
 android_apk_info = cast(
-    Callable[[str], ApkInfo], getattr(_android_apk_service, "android_apk_info")
+    Callable[[str], ApkInfo], _android_apk_service.android_apk_info
 )
 serializar_android_apk_info = cast(
     Callable[[ApkInfo], Record],
-    getattr(_android_apk_service, "serializar_android_apk_info"),
+    _android_apk_service.serializar_android_apk_info,
 )
 get_tablet_conn = cast(
-    _GetTabletConn, getattr(_tablet_piloto_db, "get_tablet_conn")
+    _GetTabletConn, _tablet_piloto_db.get_tablet_conn
 )
 init_tablet_piloto_db = cast(
     _InitTabletDb,
-    getattr(_tablet_piloto_db, "init_tablet_piloto_db"),
+    _tablet_piloto_db.init_tablet_piloto_db,
 )
 tablet_db_path = cast(
     _TabletDbPath,
-    getattr(_tablet_piloto_db, "tablet_db_path"),
+    _tablet_piloto_db.tablet_db_path,
 )
 comparar_rosto = cast(
-    _CompararRosto, getattr(_reconhecimento_facial_service, "comparar_rosto")
+    _CompararRosto, _reconhecimento_facial_service.comparar_rosto
 )
 validar_foto_cadastro = cast(
     Callable[[bytes], list[float]],
-    getattr(_reconhecimento_facial_service, "validar_foto_cadastro"),
+    _reconhecimento_facial_service.validar_foto_cadastro,
 )
 _merge_import_slots = cast(
     Callable[[Mapping[str, object] | None, list[str]], list[str]],
-    getattr(_ponto_import_service, "_merge_import_slots"),
+    _ponto_import_service._merge_import_slots,
 )
 _time_to_seconds = cast(
     Callable[[object], int | None],
-    getattr(_ponto_import_service, "_time_to_seconds"),
+    _ponto_import_service._time_to_seconds,
 )
 registrar_origem = cast(
-    _RegistrarOrigem, getattr(_ponto_origem_service, "registrar_origem")
+    _RegistrarOrigem, _ponto_origem_service.registrar_origem
 )
 hash_pacote_offline = cast(
     Callable[[Mapping[str, object]], str],
-    getattr(_kiosk_offline_facial_service, "hash_pacote_offline"),
+    _kiosk_offline_facial_service.hash_pacote_offline,
 )
 reservar_nonce_offline = cast(
     _ReservarNonce,
-    getattr(_kiosk_offline_facial_service, "reservar_nonce_offline"),
+    _kiosk_offline_facial_service.reservar_nonce_offline,
 )
 validar_batida_kiosk_offline = cast(
     Callable[[Mapping[str, object], Mapping[str, object]], OfflineValidation],
-    getattr(_kiosk_offline_facial_service, "validar_batida_kiosk_offline"),
+    _kiosk_offline_facial_service.validar_batida_kiosk_offline,
 )
 calcular_mensalista_dia = cast(
     _CalcularMensalistaDia,
-    getattr(ponto_service, "calcular_mensalista_dia"),
+    ponto_service.calcular_mensalista_dia,
 )
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -568,7 +567,7 @@ def _row_dict(row: object) -> Record | None:
     if row is None:
         return None
     if isinstance(row, sqlite3.Row):
-        return {str(key): row[key] for key in row.keys()}
+        return {str(key): row[key] for key in dict(row)}
     if isinstance(row, Mapping):
         mapping = cast(Mapping[object, object], row)
         return {str(key): value for key, value in mapping.items()}
@@ -1262,12 +1261,12 @@ def _slots_from_times(times: list[str]) -> dict[str, str]:
     )
     afternoon = sorted(t for t in times if _time_to_min(t) >= 12 * 60 + 45)
     result = {slot: "" for slot in SLOTS_PONTO}
-    for slot, value in zip(("entrada1", "saida1"), morning[:2]):
+    for slot, value in zip(("entrada1", "saida1"), morning[:2], strict=False):
         result[slot] = value
-    for slot, value in zip(("entrada2", "saida2"), afternoon[:2]):
+    for slot, value in zip(("entrada2", "saida2"), afternoon[:2], strict=False):
         result[slot] = value
     extras = morning[2:] + afternoon[2:]
-    for slot, value in zip(("entrada3", "saida3"), sorted(extras)):
+    for slot, value in zip(("entrada3", "saida3"), sorted(extras), strict=False):
         result[slot] = value
     return result
 
@@ -2676,7 +2675,7 @@ def _mobile_origin_notes(
 
     slot_by_time = {
         str(value or "").strip(): slot
-        for slot, value in zip(SLOTS_PONTO, official_slots)
+        for slot, value in zip(SLOTS_PONTO, official_slots, strict=False)
         if str(value or "").strip()
     }
     groups: dict[tuple[int, str, str], list[str]] = {}
@@ -2698,10 +2697,9 @@ def _mobile_origin_notes(
     notes: list[str] = []
     for (_, nome, obra_local), slots in groups.items():
         labels = [ORIGIN_SLOT_LABELS[slot] for slot in SLOTS_PONTO if slot in slots]
-        if len(labels) > 1:
-            fields = ", ".join(labels[:-1]) + f" e {labels[-1]}"
-        else:
-            fields = labels[0]
+        fields = (
+            ", ".join(labels[:-1]) + f" e {labels[-1]}" if len(labels) > 1 else labels[0]
+        )
         note = f"{fields}: Ponto móvel - Dispositivo: {nome}"
         if obra_local:
             note += f" - Obra/local: {obra_local}"
@@ -2769,7 +2767,7 @@ def _aplicar_batida_facial_principal(
     mapped_slot = next(
         (
             slot
-            for slot, before, after in zip(SLOTS_PONTO, current_slots, merged_slots)
+            for slot, before, after in zip(SLOTS_PONTO, current_slots, merged_slots, strict=False)
             if before != after and after == mark
         ),
         None,
@@ -2777,7 +2775,7 @@ def _aplicar_batida_facial_principal(
     if not mapped_slot and near_existing:
         candidates = [
             (abs(mark_seconds - existing_seconds), slot)
-            for slot, value in zip(SLOTS_PONTO, merged_slots)
+            for slot, value in zip(SLOTS_PONTO, merged_slots, strict=False)
             for existing_seconds in [_time_to_seconds(value)]
             if existing_seconds is not None and mark_seconds is not None
         ]
@@ -3352,9 +3350,8 @@ def registrar_batida(
     if existing_item:
         return _exigir_recibo_oficial_portal(existing_item)
 
-    if funcionario_id:
-        if not funcionario_autorizado_piloto(funcionario_id):
-            raise ValueError("Funcionario nao autorizado no piloto.")
+    if funcionario_id and not funcionario_autorizado_piloto(funcionario_id):
+        raise ValueError("Funcionario nao autorizado no piloto.")
 
     validacao_status = str(payload.get("validacao_status") or "pendente")
     offline_validation: OfflineValidation | None = None
@@ -4868,10 +4865,7 @@ def _batidas_por_dia(mes: int | str | None, ano: int | str | None) -> dict[tuple
     mes = int(str(mes))
     ano = int(str(ano))
     inicio = f"{ano:04d}-{mes:02d}-01"
-    if mes == 12:
-        fim = f"{ano + 1:04d}-01-01"
-    else:
-        fim = f"{ano:04d}-{mes + 1:02d}-01"
+    fim = f"{ano + 1:04d}-01-01" if mes == 12 else f"{ano:04d}-{mes + 1:02d}-01"
     with get_tablet_conn() as conn:
         rows = conn.execute(
             """

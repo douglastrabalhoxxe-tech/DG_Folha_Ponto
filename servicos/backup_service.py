@@ -1,19 +1,21 @@
-from typing import Any, cast
-import sqlite3
-from datetime import datetime, timedelta, timezone
-from nucleo.database import get_current_backup_dir, get_current_db_path
-import os
 import base64
 import configparser
+import contextlib
 import hashlib
 import hmac
 import json
 import logging
+import os
+import sqlite3
 import tempfile
 import threading
 import time
 import uuid
 from contextlib import closing
+from datetime import UTC, datetime, timedelta
+from typing import Any, cast
+
+from nucleo.database import get_current_backup_dir, get_current_db_path
 
 logger = logging.getLogger(__name__)
 
@@ -105,10 +107,8 @@ def _secure_staging_dir(backup_dir: str | None = None) -> str:
     base = backup_dir or _current_backup_dir()
     staging = os.path.join(base, ".staging")
     os.makedirs(staging, mode=0o700, exist_ok=True)
-    try:
+    with contextlib.suppress(OSError):
         os.chmod(staging, 0o700)
-    except OSError:
-        pass
     return staging
 
 
@@ -164,7 +164,7 @@ def _write_backup_manifest(backup_path: Any, validation: Any) -> dict[str, objec
     stat = os.stat(backup_path)
     payload: dict[str, object] = {
         "schema_version": 1,
-        "created_at_utc": datetime.now(timezone.utc).isoformat(),
+        "created_at_utc": datetime.now(UTC).isoformat(),
         "filename": os.path.basename(backup_path),
         "size_bytes": stat.st_size,
         "sha256": _sha256_file(backup_path),
@@ -208,9 +208,11 @@ def backup_db(destino: Any=None):
         )
         temp_plain = plain_path
         os.close(fd)
-        with closing(sqlite3.connect(_current_db_path(), timeout=20.0)) as src:
-            with closing(sqlite3.connect(plain_path, timeout=20.0)) as dst:
-                src.backup(dst)
+        with (
+            closing(sqlite3.connect(_current_db_path(), timeout=20.0)) as src,
+            closing(sqlite3.connect(plain_path, timeout=20.0)) as dst,
+        ):
+            src.backup(dst)
         # O arquivo so se torna um backup aceito depois de passar pelas
         # verificacoes estruturais. Isso evita publicar copias truncadas.
         _validate_sqlite_file(plain_path)
@@ -290,7 +292,7 @@ def list_backups() -> list[dict[str, object]]:
             manifest_path = _manifest_path(os.path.join(backup_dir, f))
             if os.path.exists(manifest_path):
                 try:
-                    with open(manifest_path, "r", encoding="utf-8") as source:
+                    with open(manifest_path, encoding="utf-8") as source:
                         manifest = cast(dict[str, Any], json.load(source))
                 except (OSError, ValueError):
                     logger.exception("Manifesto de backup invalido: %s", manifest_path)
@@ -387,7 +389,7 @@ def validate_backup_manifest(backup_filepath: Any):
         if allow_legacy:
             return {"legacy": True, "ok": True}
         raise RuntimeError("Backup sem manifesto de validação; restauração bloqueada.")
-    with open(manifest_file, "r", encoding="utf-8") as source:
+    with open(manifest_file, encoding="utf-8") as source:
         manifest = cast(dict[str, Any], json.load(source))
     expected_name = os.path.basename(str(backup_filepath))
     if manifest.get("filename") != expected_name:

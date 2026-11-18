@@ -1,12 +1,12 @@
 """Persistencia de telemetria operacional."""
 
 from __future__ import annotations
-from typing import Any, cast
 
 import json
 import logging
 import os
 import threading
+from typing import Any, cast
 
 from nucleo.database import get_conn
 from nucleo.maintenance import status as maintenance_status

@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import calendar
 from datetime import date, datetime, timedelta
-from typing import Any, Optional, cast
+from typing import Any, cast
 
 from modelos.auditoria_model import log_acao
 from modelos.funcionarios_model import get_funcionario
@@ -54,7 +54,7 @@ def _add_months(d: date, months: int) -> date:
     return date(y, m, min(d.day, last))
 
 
-def _parse_admissao(raw: str) -> Optional[date]:
+def _parse_admissao(raw: str) -> date | None:
     text = str(raw or "").strip()[:10]
     if not text:
         return None
@@ -141,17 +141,14 @@ def get_politica_banco_horas() -> dict[str, Any]:
 def save_politica_banco_horas(
     *,
     tipo_acordo: str = "individual",
-    validade_meses: Optional[int] = None,
+    validade_meses: int | None = None,
     observacao: str = "",
     atualizado_por: str = "",
 ) -> dict[str, Any]:
     tipo = str(tipo_acordo or "individual").strip().lower()
     if tipo not in ("individual", "coletivo"):
         raise ValueError("tipo_acordo deve ser 'individual' ou 'coletivo'.")
-    if validade_meses is None:
-        validade = 6 if tipo == "individual" else 12
-    else:
-        validade = int(validade_meses)
+    validade = (6 if tipo == "individual" else 12) if validade_meses is None else int(validade_meses)
     if not 1 <= validade <= 24:
         raise ValueError("validade_meses deve estar entre 1 e 24.")
     now = datetime.now().isoformat(timespec="seconds")
@@ -191,7 +188,7 @@ def save_politica_banco_horas(
 
 
 def listar_ajustes(
-    funcionario_id: int, mes: Optional[int] = None, ano: Optional[int] = None
+    funcionario_id: int, mes: int | None = None, ano: int | None = None
 ):
     q = "SELECT * FROM banco_horas_ajustes WHERE funcionario_id=?"
     params: list[Any] = [int(funcionario_id)]
@@ -584,7 +581,7 @@ def calcular_banco_horas(
 
 def portal_banco_horas_card(
     funcionario_id: int, mes: int, ano: int
-) -> Optional[dict[str, Any]]:
+) -> dict[str, Any] | None:
     """Payload para o card do portal; None se banco desativado."""
     data = calcular_banco_horas(funcionario_id, mes, ano)
     if not data.get("ativo"):

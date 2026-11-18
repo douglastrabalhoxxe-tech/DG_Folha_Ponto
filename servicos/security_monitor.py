@@ -1,12 +1,13 @@
 import json
 import sqlite3
-from datetime import datetime, timedelta
 from collections.abc import Callable, Mapping, MutableMapping
+from datetime import datetime, timedelta
 from typing import cast
 
 from flask import Flask
-from nucleo.database import get_conn
+
 from nucleo import ponto_integrity, security_integrity
+from nucleo.database import get_conn
 
 IntegrityResult = dict[str, object]
 Violation = dict[str, object]
@@ -151,7 +152,7 @@ class SecurityMonitor:
         now = datetime.now()
         config = cast(
             MutableMapping[str, object],
-            getattr(app, "config"),
+            app.config,
         )
         last = config.get("SECURITY_MONITOR_LAST_SCAN")
         if isinstance(last, datetime) and now - last < timedelta(seconds=interval_seconds):

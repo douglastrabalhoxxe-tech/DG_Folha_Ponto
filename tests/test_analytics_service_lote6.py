@@ -15,7 +15,6 @@ os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
 def _ambiente():
     from app import create_app
     from modelos.funcionarios_model import add_funcionario
-    from modelos.ponto_model import upsert_registro
     from nucleo.database import (
         get_conn,
         init_db,

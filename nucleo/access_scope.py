@@ -8,8 +8,9 @@ configurado ele não recebe acesso global acidentalmente.
 from __future__ import annotations
 
 import sqlite3
+from collections.abc import Iterable
 from dataclasses import dataclass
-from typing import Iterable, SupportsInt, TypedDict, cast
+from typing import SupportsInt, TypedDict, cast
 
 from nucleo.database import get_current_func_id, get_current_role, get_current_user
 

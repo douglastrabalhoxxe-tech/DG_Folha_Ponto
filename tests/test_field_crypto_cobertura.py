@@ -226,7 +226,7 @@ def test_migrate_fato_vales_roundtrip(tmp_path):
 def test_migrate_audit_logs_ignora_ja_cifrado(tmp_path):
     import sqlite3
 
-    from nucleo.database import set_db_path_for_testing, init_db
+    from nucleo.database import init_db, set_db_path_for_testing
 
     set_db_path_for_testing(str(tmp_path / "a2.db"))
     init_db()

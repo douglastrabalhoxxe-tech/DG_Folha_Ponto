@@ -1,4 +1,3 @@
-from typing import Any, cast
 import hashlib
 import json
 import os
@@ -6,7 +5,7 @@ import re
 from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
-
+from typing import Any, cast
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_ANDROID_ASSETLINKS_PATH = BASE_DIR / "config" / "android_assetlinks.json"

@@ -8,8 +8,8 @@ os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 
 
 def _app():
-    from nucleo.database import set_db_path_for_testing, init_db
     from app import create_app
+    from nucleo.database import init_db, set_db_path_for_testing
 
     d = tempfile.mkdtemp()
     db = os.path.join(d, "t.db")

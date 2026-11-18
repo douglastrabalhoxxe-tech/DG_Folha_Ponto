@@ -34,7 +34,7 @@ def _funcionario(app, nome="Teste Vale"):
 def test_assert_periodo_sem_mes_ano(tmp_path):
     from modelos import vales_model as vm
 
-    app = _db(tmp_path)
+    _app = _db(tmp_path)
     from nucleo.database import get_conn
 
     with get_conn() as conn:
@@ -43,7 +43,7 @@ def test_assert_periodo_sem_mes_ano(tmp_path):
 
 
 def test_assert_periodo_fechado(tmp_path):
-    app = _db(tmp_path)
+    _app = _db(tmp_path)
     from modelos import vales_model as vm
     from nucleo.database import get_conn
 
@@ -84,7 +84,7 @@ def test_get_vale_by_id_fora_escopo(tmp_path):
 
 
 def test_get_vales_sem_func_id(tmp_path):
-    app = _db(tmp_path)
+    _app = _db(tmp_path)
 
     from modelos import vales_model as vm
     from nucleo.database import set_current_session
@@ -103,7 +103,7 @@ def test_get_vales_escopo_force_all(tmp_path):
         from nucleo.database import set_current_session
 
         set_current_session("admin", "admin", None)
-        vid = vm.add_vale(fid, "2026-11-13", 25.0, "vale escopo")
+        _vid = vm.add_vale(fid, "2026-11-13", 25.0, "vale escopo")
     from nucleo.database import set_current_session
 
     set_current_session("noscope.user", "padrao", None)

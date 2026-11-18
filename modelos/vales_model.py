@@ -1,16 +1,17 @@
 import hashlib
 import json
+from datetime import UTC, datetime
 from typing import Any
+
+from modelos.financeiro_model import primeiro_mes_aberto
+from nucleo.access_scope import can_access_employee, employee_scope_clause
 from nucleo.database import (
     get_conn,
     get_current_func_id,
     get_current_role,
     get_current_user,
 )
-from datetime import datetime, timezone
 from nucleo.field_crypto import decrypt_vale, encrypt_vale_payload
-from nucleo.access_scope import can_access_employee, employee_scope_clause
-from modelos.financeiro_model import primeiro_mes_aberto
 
 
 class ValeComCienciaError(ValueError):
@@ -131,8 +132,8 @@ def get_vales(
 def add_vale(
     fid: Any, data: Any, valor: Any, descricao: Any="", mes_desconto: Any=None, ano_desconto: Any=None, *, actor: Any=None
 ):
-    from servicos.fechamento_guiado_service import assert_periodo_editavel
     from modelos.auditoria_model import log_acao
+    from servicos.fechamento_guiado_service import assert_periodo_editavel
 
     with get_conn() as conn:
         if not can_access_employee(conn, int(fid)):
@@ -204,8 +205,8 @@ def add_vale(
 def update_vale(
     vid: Any, data: Any, valor: Any, descricao: Any, mes_desconto: Any=None, ano_desconto: Any=None, *, actor: Any=None
 ):
-    from servicos.fechamento_guiado_service import assert_periodo_editavel
     from modelos.auditoria_model import log_acao
+    from servicos.fechamento_guiado_service import assert_periodo_editavel
 
     with get_conn() as conn:
         row = conn.execute(
@@ -312,7 +313,7 @@ def delete_vale(vid: Any, *, actor: Any=None, reason: Any=None):
         snapshot = _canonical_vale_snapshot(row)
         snapshot_hash = hashlib.sha256(snapshot.encode("utf-8")).hexdigest()
         cancelled_at = (
-            datetime.now(timezone.utc)
+            datetime.now(UTC)
             .isoformat(timespec="milliseconds")
             .replace("+00:00", "Z")
         )

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import base64
+import contextlib
 import ipaddress
 import json
 import logging
@@ -10,7 +11,7 @@ import re
 import socket
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Optional, cast
+from typing import Any, cast
 from urllib.parse import urlencode, urlsplit, urlunsplit
 
 from nucleo.database import get_conn
@@ -93,7 +94,7 @@ def _url_interna_segura(url: str) -> str:
     return urlunsplit(("", "", parsed.path, parsed.query, parsed.fragment))
 
 
-def _inteiro_meta(meta: dict[str, Any], key: str) -> Optional[int]:
+def _inteiro_meta(meta: dict[str, Any], key: str) -> int | None:
     try:
         return int(str(meta.get(key) or ""))
     except (TypeError, ValueError):
@@ -103,7 +104,7 @@ def _inteiro_meta(meta: dict[str, Any], key: str) -> Optional[int]:
 def resolver_deep_link_push(
     tipo: str,
     *,
-    meta: Optional[dict[str, Any]] = None,
+    meta: dict[str, Any] | None = None,
     url_fallback: str = "/app/funcionario/",
 ) -> str:
     """Resolve tipo de notificacao para uma tela interna e previsivel do portal."""
@@ -134,9 +135,12 @@ def resolver_deep_link_push(
         and ano is not None
     ):
         params.extend((("mes", mes), ("ano", ano)))
-    elif tipo_norm in {"contestacao", "contestacao_atualizada"} and ano is not None:
-        if 2000 <= ano <= 2100:
-            params.append(("ano", ano))
+    elif (
+        tipo_norm in {"contestacao", "contestacao_atualizada"}
+        and ano is not None
+        and 2000 <= ano <= 2100
+    ):
+        params.append(("ano", ano))
 
     contestacao_id = _inteiro_meta(metadata, "contestacao_id")
     if (
@@ -171,8 +175,8 @@ def ensure_vapid_keys() -> dict[str, str]:
             logger.exception("Falha ao ler VAPID keys; regenerando.")
 
     try:
-        from cryptography.hazmat.primitives.asymmetric import ec
         from cryptography.hazmat.primitives import serialization
+        from cryptography.hazmat.primitives.asymmetric import ec
 
         private_key = ec.generate_private_key(ec.SECP256R1())
         priv_bytes = private_key.private_numbers().private_value.to_bytes(32, "big")
@@ -191,10 +195,8 @@ def ensure_vapid_keys() -> dict[str, str]:
 
     _VAPID_PATH.parent.mkdir(parents=True, exist_ok=True)
     _VAPID_PATH.write_text(json.dumps(data, indent=2), encoding="utf-8")
-    try:
+    with contextlib.suppress(OSError):
         os.chmod(_VAPID_PATH, 0o600)
-    except OSError:
-        pass
     return data
 
 
@@ -254,7 +256,7 @@ def _validate_push_endpoint(endpoint: str) -> str:
 def save_subscription(
     *,
     username: str,
-    funcionario_id: Optional[int],
+    funcionario_id: int | None,
     endpoint: str,
     p256dh: str,
     auth: str,
@@ -318,13 +320,13 @@ def remove_subscription(endpoint: str, username: str = "") -> bool:
 
 def criar_notificacao_portal(
     *,
-    funcionario_id: Optional[int],
+    funcionario_id: int | None,
     username: str = "",
     tipo: str,
     titulo: str,
     corpo: str,
     url: str = "/app/funcionario/",
-    meta: Optional[dict[str, Any]] = None,
+    meta: dict[str, Any] | None = None,
 ) -> int:
     with get_conn() as conn:
         cur = conn.execute(
@@ -350,7 +352,7 @@ def criar_notificacao_portal(
     return nid
 
 
-def _meta_aviso_id(meta_json: Any) -> Optional[int]:
+def _meta_aviso_id(meta_json: Any) -> int | None:
     """Extrai aviso_id do meta_json da notificacao (robusto a formatos)."""
     if meta_json in (None, "", "{}", "null"):
         return None
@@ -373,7 +375,7 @@ def _meta_aviso_id(meta_json: Any) -> Optional[int]:
 
 def purgar_notificacoes_aviso_orfaos(
     *,
-    funcionario_id: Optional[int] = None,
+    funcionario_id: int | None = None,
 ) -> int:
     """
     Remove da caixa notificacoes de aviso_rh cujo aviso foi excluido/desativado
@@ -408,9 +410,7 @@ def purgar_notificacoes_aviso_orfaos(
                     ids_remover.append(int(row["id"]))
                 continue
             # Meta antiga sem aviso_id: so mantem se ainda existe aviso ativo com mesmo titulo
-            if titulo and titulo not in titulos_ativos:
-                ids_remover.append(int(row["id"]))
-            elif not titulo:
+            if titulo and titulo not in titulos_ativos or not titulo:
                 ids_remover.append(int(row["id"]))
 
         if not ids_remover:
@@ -433,7 +433,7 @@ def purgar_notificacoes_aviso_orfaos(
 
 def listar_notificacoes_portal(
     *,
-    funcionario_id: Optional[int] = None,
+    funcionario_id: int | None = None,
     username: str = "",
     apenas_nao_lidas: bool = False,
     limit: int = 30,
@@ -461,7 +461,7 @@ def listar_notificacoes_portal(
     return [dict(r) for r in rows]
 
 
-def marcar_notificacao_lida(notif_id: int, *, funcionario_id: Optional[int] = None, username: str = "") -> bool:
+def marcar_notificacao_lida(notif_id: int, *, funcionario_id: int | None = None, username: str = "") -> bool:
     with get_conn() as conn:
         q = "UPDATE notificacoes_portal SET lida=1 WHERE id=?"
         params: list[Any] = [int(notif_id)]
@@ -524,7 +524,7 @@ def excluir_notificacoes_por_aviso(aviso_id: int) -> int:
 
 def excluir_notificacoes_aviso_por_titulo(
     titulo: str,
-    funcionario_id: Optional[int] = None,
+    funcionario_id: int | None = None,
     *,
     corpo: str = "",
 ) -> int:
@@ -655,7 +655,7 @@ def notify_funcionario(
     corpo: str,
     url: str = "/app/funcionario/",
     username: str = "",
-    meta: Optional[dict[str, Any]] = None,
+    meta: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Cria notificacao na caixa e tenta Web Push (app fechado) nas inscricoes."""
     metadata: dict[str, Any] = dict(meta) if isinstance(meta, dict) else {}

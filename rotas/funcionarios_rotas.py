@@ -1,22 +1,24 @@
 from __future__ import annotations
 
 import calendar
+import contextlib
 import logging
 import os
 import sqlite3
 import traceback
 from collections.abc import Callable, Iterator, Mapping, Sequence
+from datetime import date, datetime
 from typing import Any, Literal, ParamSpec, Protocol, TypedDict, TypeVar, cast
 
 from flask import (
     Flask,
     Response,
-    render_template,
-    request,
     jsonify,
     redirect,
-    url_for,
+    render_template,
+    request,
     session,
+    url_for,
 )
 from flask.typing import ResponseReturnValue
 
@@ -28,20 +30,19 @@ import modelos.vales_model as vales_model
 import nucleo.auth as auth
 import nucleo.jornada as jornada
 import nucleo.utils as utils
-from nucleo.path_utils import documentacao_root
-from rotas.auth_rotas import get_limiter
 import servicos.dashboard_service as dashboard_service
 from modelos.funcionarios_model import add_funcionario
 from modelos.usuarios_model import (
     PORTAL_OCULTAR_VALOR_MES_PERMISSION,
     PORTAL_PONTO_PERMISSION,
 )
+from nucleo.path_utils import documentacao_root
 from nucleo.security_integrity import LoginBlockedError, PasswordPolicyError
-from servicos.analytics_service import AnalyticsService
-from servicos.jobs_service import jobs_service
-from servicos.funcionario_timeline_service import FuncionarioTimelineService
+from rotas.auth_rotas import get_limiter
 from servicos import ponto_service
-from datetime import date, datetime
+from servicos.analytics_service import AnalyticsService
+from servicos.funcionario_timeline_service import FuncionarioTimelineService
+from servicos.jobs_service import jobs_service
 
 P = ParamSpec("P")
 R = TypeVar("R")
@@ -219,88 +220,88 @@ class JobsServiceProtocol(Protocol):
     ) -> object: ...
 
 
-login_required = cast(LoginRequiredProtocol, getattr(auth, "login_required"))
-is_admin = cast(Callable[[], bool], getattr(auth, "is_admin"))
-has_permission = cast(Callable[[str], bool], getattr(auth, "has_permission"))
-has_current_permission = cast(Callable[[str], bool], getattr(auth, "has_current_permission"))
-is_portal_employee = cast(Callable[[], bool], getattr(auth, "is_portal_employee"))
-access_denied = cast(AccessDeniedProtocol, getattr(auth, "access_denied"))
+login_required = cast(LoginRequiredProtocol, auth.login_required)
+is_admin = cast(Callable[[], bool], auth.is_admin)
+has_permission = cast(Callable[[str], bool], auth.has_permission)
+has_current_permission = cast(Callable[[str], bool], auth.has_current_permission)
+is_portal_employee = cast(Callable[[], bool], auth.is_portal_employee)
+access_denied = cast(AccessDeniedProtocol, auth.access_denied)
 can_change_privileged_role = cast(
     Callable[[object | None, object | None], bool],
-    getattr(auth, "can_change_privileged_role"),
+    auth.can_change_privileged_role,
 )
 deny_privilege_change = cast(
     Callable[..., ResponseReturnValue],
-    getattr(auth, "deny_privilege_change"),
+    auth.deny_privilege_change,
 )
 get_session_funcionario_id = cast(
-    Callable[[], int | None], getattr(auth, "get_session_funcionario_id")
+    Callable[[], int | None], auth.get_session_funcionario_id
 )
 redirect_to_portal = cast(
-    RedirectToPortalProtocol, getattr(auth, "redirect_to_portal")
+    RedirectToPortalProtocol, auth.redirect_to_portal
 )
 redirect_after_login = cast(
-    Callable[[], Response], getattr(auth, "redirect_after_login")
+    Callable[[], Response], auth.redirect_after_login
 )
 get_funcionario = cast(
-    GetFuncionarioProtocol, getattr(funcionarios_model, "get_funcionario")
+    GetFuncionarioProtocol, funcionarios_model.get_funcionario
 )
 get_funcionarios = cast(
-    GetFuncionariosProtocol, getattr(funcionarios_model, "get_funcionarios")
+    GetFuncionariosProtocol, funcionarios_model.get_funcionarios
 )
 delete_funcionario = cast(
-    Callable[..., None], getattr(funcionarios_model, "delete_funcionario")
+    Callable[..., None], funcionarios_model.delete_funcionario
 )
 excluir_foto_funcionario = cast(
-    Callable[[int], bool], getattr(funcionarios_model, "excluir_foto_funcionario")
+    Callable[[int], bool], funcionarios_model.excluir_foto_funcionario
 )
 ler_foto_funcionario = cast(
     Callable[[int], dict[str, bytes | str] | None],
-    getattr(funcionarios_model, "ler_foto_funcionario"),
+    funcionarios_model.ler_foto_funcionario,
 )
 salvar_foto_funcionario = cast(
     Callable[[int, str], dict[str, int | str]],
-    getattr(funcionarios_model, "salvar_foto_funcionario"),
+    funcionarios_model.salvar_foto_funcionario,
 )
 update_funcionario = cast(
-    UpdateFuncionarioProtocol, getattr(funcionarios_model, "update_funcionario")
+    UpdateFuncionarioProtocol, funcionarios_model.update_funcionario
 )
-add_usuario = cast(Callable[..., int], getattr(usuarios_model, "add_usuario"))
-update_usuario = cast(Callable[..., None], getattr(usuarios_model, "update_usuario"))
+add_usuario = cast(Callable[..., int], usuarios_model.add_usuario)
+update_usuario = cast(Callable[..., None], usuarios_model.update_usuario)
 get_usuario_by_func = cast(
-    Callable[[int], Record | None], getattr(usuarios_model, "get_usuario_by_func")
+    Callable[[int], Record | None], usuarios_model.get_usuario_by_func
 )
 get_usuario_by_id = cast(
-    Callable[[int], Record | None], getattr(usuarios_model, "get_usuario_by_id")
+    Callable[[int], Record | None], usuarios_model.get_usuario_by_id
 )
 verificar_login = cast(
     Callable[..., Record | Literal[False]],
-    getattr(usuarios_model, "verificar_login"),
+    usuarios_model.verificar_login,
 )
-log_acao = cast(LogAcaoProtocol, getattr(auditoria_model, "log_acao"))
+log_acao = cast(LogAcaoProtocol, auditoria_model.log_acao)
 aplica_horario_fixo = cast(
     Callable[[Mapping[str, object] | None], bool],
-    getattr(jornada, "aplica_horario_fixo"),
+    jornada.aplica_horario_fixo,
 )
 eh_mensalista = cast(
-    Callable[[Mapping[str, object] | None], bool], getattr(jornada, "eh_mensalista")
+    Callable[[Mapping[str, object] | None], bool], jornada.eh_mensalista
 )
-get_vales = cast(GetValesProtocol, getattr(vales_model, "get_vales"))
+get_vales = cast(GetValesProtocol, vales_model.get_vales)
 get_assinatura = cast(
-    Callable[[int, int, int], Record], getattr(assinatura_model, "get_assinatura")
+    Callable[[int, int, int], Record], assinatura_model.get_assinatura
 )
 get_resumo_mes = cast(
-    Callable[[int, int], list[Record]], getattr(dashboard_service, "get_resumo_mes")
+    Callable[[int, int], list[Record]], dashboard_service.get_resumo_mes
 )
 rows_to_list = cast(
     Callable[[Sequence[Mapping[str, object]]], list[Record]],
-    getattr(utils, "rows_to_list"),
+    utils.rows_to_list,
 )
-validar_cpf = cast(Callable[[str], bool], getattr(utils, "validar_cpf"))
-validar_cnpj = cast(Callable[[str], bool], getattr(utils, "validar_cnpj"))
+validar_cpf = cast(Callable[[str], bool], utils.validar_cpf)
+validar_cnpj = cast(Callable[[str], bool], utils.validar_cnpj)
 build_ponto_days = cast(
     Callable[[int, int, int], list[PontoDay]],
-    getattr(ponto_service, "build_ponto_days"),
+    ponto_service.build_ponto_days,
 )
 
 logger = logging.getLogger(__name__)
@@ -343,7 +344,7 @@ def _record(value: object) -> Record:
     if isinstance(value, dict):
         return cast(Record, value)
     if isinstance(value, sqlite3.Row):
-        return {str(key): value[key] for key in value.keys()}
+        return {str(key): value[key] for key in dict(value)}
     return {}
 
 
@@ -888,17 +889,17 @@ def _build_funcionario_app_context(
 
     listar_contestacoes = cast(
         Callable[..., list[Record]],
-        getattr(contestacao_model, "listar_contestacoes"),
+        contestacao_model.listar_contestacoes,
     )
     get_fechamento = cast(
         Callable[[int, int, int], Record | None],
-        getattr(financeiro_model, "get_fechamento"),
+        financeiro_model.get_fechamento,
     )
     listar_avisos = cast(
-        Callable[..., list[Record]], getattr(avisos_rh_model, "listar_avisos")
+        Callable[..., list[Record]], avisos_rh_model.listar_avisos
     )
     get_conn_portal = cast(
-        Callable[[], sqlite3.Connection], getattr(database, "get_conn")
+        Callable[[], sqlite3.Connection], database.get_conn
     )
 
     assinatura = get_assinatura(fid, mes, ano)
@@ -948,7 +949,7 @@ def _build_funcionario_app_context(
 
     fechamento_status = "aberto"
     fechamento_label = "Mês aberto"
-    try:
+    with contextlib.suppress(Exception):
         with get_conn_portal() as _conn:
             row_f = _conn.execute(
                 "SELECT status, fechado_em, fechado_por FROM fechamento_mensal_guiado WHERE mes=? AND ano=?",
@@ -963,8 +964,6 @@ def _build_funcionario_app_context(
                 "reaberto": "Reaberto para ajuste",
             }
             fechamento_label = labels_f.get(fechamento_status, fechamento_status)
-    except Exception:
-        pass
 
     if mostrar_ciencia and ciencia_status == "aguardando_liberacao":
         status_mes_resumo = "Aguardando RH liberar"
@@ -1034,7 +1033,7 @@ def _build_funcionario_app_context(
         import modelos.feriados_model as feriados_model
 
         get_feriados = cast(
-            Callable[[int], list[Record]], getattr(feriados_model, "get_feriados")
+            Callable[[int], list[Record]], feriados_model.get_feriados
         )
 
         for raw_row in get_feriados(ano):
@@ -1064,14 +1063,18 @@ def _build_funcionario_app_context(
     # Marca feriados no calendario mini (status visual)
     feriado_datas = {str(feriado.get("data") or "") for feriado in feriados_mes}
     for item in dias_app:
-        if item.get("data") in feriado_datas and item.get("status_key") in (
-            "sem-batida",
-            "completo",
-            "sem-justificativa",
+        if (
+            item.get("data") in feriado_datas
+            and item.get("status_key")
+            in (
+                "sem-batida",
+                "completo",
+                "sem-justificativa",
+            )
+            and (not item.get("marks") or item.get("status_key") == "sem-batida")
         ):
-            if not item.get("marks") or item.get("status_key") == "sem-batida":
-                item["status_key"] = "feriado"
-                item["status_dia"] = item.get("status_dia") or "Feriado"
+            item["status_key"] = "feriado"
+            item["status_dia"] = item.get("status_dia") or "Feriado"
 
     # O calendário pode justificar dias antes classificados como sem batida.
     # Marcações realmente incompletas continuam pendentes, inclusive em feriado.
@@ -1084,7 +1087,7 @@ def _build_funcionario_app_context(
 
         get_ciencia_vales = cast(
             Callable[[int, int, int], Record],
-            getattr(ciencia_vales_model, "get_ciencia_vales"),
+            ciencia_vales_model.get_ciencia_vales,
         )
 
         ciencia_vales = get_ciencia_vales(fid, mes, ano)
@@ -1141,7 +1144,7 @@ def _build_funcionario_app_context(
         try:
             portal_banco_horas_card = cast(
                 Callable[[int, int, int], Record],
-                getattr(banco_horas_service, "portal_banco_horas_card"),
+                banco_horas_service.portal_banco_horas_card,
             )
             banco_horas_card = portal_banco_horas_card(fid, mes, ano)
             if banco_horas_card:
@@ -1281,7 +1284,7 @@ def _build_funcionario_app_context(
 
             obter_estado_onboarding = cast(
                 Callable[[str, int], Record],
-                getattr(portal_onboarding_model, "obter_estado_onboarding"),
+                portal_onboarding_model.obter_estado_onboarding,
             )
             portal_onboarding = obter_estado_onboarding(onboarding_username, fid)
         except Exception:
@@ -1293,7 +1296,7 @@ def _build_funcionario_app_context(
 
     build_portal_hub = cast(
         Callable[[int], Record],
-        getattr(portal_solicitacoes_service, "build_portal_hub"),
+        portal_solicitacoes_service.build_portal_hub,
     )
     portal_hub = build_portal_hub(fid)
 
@@ -1362,7 +1365,7 @@ def _json_safe(value: object) -> object:
         values = cast(list[object] | tuple[object, ...], value)
         return [_json_safe(item) for item in values]
     if isinstance(value, sqlite3.Row):
-        return {str(key): _json_safe(value[key]) for key in value.keys()}
+        return {str(key): _json_safe(value[key]) for key in dict(value)}
     return str(value)
 
 
@@ -1845,12 +1848,10 @@ def init_funcionarios_routes(app: Flask) -> None:
 
     @app.route("/app/funcionario/logout", methods=["POST"])
     def funcionario_app_logout() -> ResponseReturnValue:
-        try:
+        with contextlib.suppress(Exception):
             from modelos.sessoes_model import revoke_session
 
             revoke_session(session.get("sid") or "", reason="logout_portal")
-        except Exception:
-            pass
         session.clear()
         return redirect(url_for("funcionario_app_login"))
 
@@ -2024,21 +2025,21 @@ def init_funcionarios_routes(app: Flask) -> None:
           200:
             description: Espelho completo do periodo
         """
-        from nucleo.api_response import api_error
         import modelos.financeiro_model as financeiro_model
         import servicos.jornada_service as jornada_service
+        from nucleo.api_response import api_error
 
         get_ajustes = cast(
             Callable[[int, int, int], list[Record]],
-            getattr(financeiro_model, "get_ajustes"),
+            financeiro_model.get_ajustes,
         )
         get_fechamento = cast(
             Callable[[int, int, int], Record | None],
-            getattr(financeiro_model, "get_fechamento"),
+            financeiro_model.get_fechamento,
         )
         resumo_jornada_funcionario = cast(
             Callable[[int, int, int], Record],
-            getattr(jornada_service, "resumo_jornada_funcionario"),
+            jornada_service.resumo_jornada_funcionario,
         )
 
         fid, mes, ano, err = _portal_api_fid_and_period()
@@ -2156,11 +2157,13 @@ def init_funcionarios_routes(app: Flask) -> None:
         Justificativa de ausencia com anexo — somente CLT mensalista.
         Reutiliza justificativas_ponto + fila de aprovacao do Analytics Gestao.
         """
-        from nucleo.api_response import api_error, api_ok
-        from pathlib import Path
-        from werkzeug.utils import secure_filename
-        import nucleo.field_crypto as field_crypto
         import re
+        from pathlib import Path
+
+        from werkzeug.utils import secure_filename
+
+        import nucleo.field_crypto as field_crypto
+        from nucleo.api_response import api_error, api_ok
 
         raw_fid = _session_value("funcionario_id")
         if not raw_fid:
@@ -2236,7 +2239,7 @@ def init_funcionarios_routes(app: Flask) -> None:
             # Mesma raiz usada no Analytics Gestao
             doc_root = documentacao_root(base_dir)
             decrypt_text = cast(
-                Callable[[object], str], getattr(field_crypto, "decrypt_text")
+                Callable[[object], str], field_crypto.decrypt_text
             )
             try:
                 nome = (
@@ -2266,10 +2269,8 @@ def init_funcionarios_routes(app: Flask) -> None:
             try:
                 validar_conteudo(dest, ext)
             except AnexoInvalido as exc:
-                try:
+                with contextlib.suppress(OSError):
                     dest.unlink()
-                except OSError:
-                    pass
                 return api_error("anexo", str(exc), status=400)
             permissao_restrita(dest)
             try:
@@ -2296,11 +2297,11 @@ def init_funcionarios_routes(app: Flask) -> None:
         import servicos.portal_solicitacoes_service as portal_solicitacoes_service
 
         get_conn_receipt = cast(
-            Callable[[], sqlite3.Connection], getattr(database, "get_conn")
+            Callable[[], sqlite3.Connection], database.get_conn
         )
         create_receipt = cast(
             Callable[..., Record],
-            getattr(portal_solicitacoes_service, "create_receipt"),
+            portal_solicitacoes_service.create_receipt,
         )
 
         with get_conn_receipt() as receipt_conn:
@@ -2336,11 +2337,11 @@ def init_funcionarios_routes(app: Flask) -> None:
     @login_required
     def api_portal_vales_ciencia() -> ResponseReturnValue:
         """Consulta e registra a ciência individual de cada vale."""
-        from nucleo.api_response import api_error, api_ok
         from modelos.ciencia_vales_model import (
             get_ciencia_vales,
             registrar_ciencia_vale,
         )
+        from nucleo.api_response import api_error, api_ok
 
         raw_fid = _session_value("funcionario_id")
         if not raw_fid:
@@ -2357,7 +2358,7 @@ def init_funcionarios_routes(app: Flask) -> None:
         vale_id = _to_int(payload.get("vale_id"))
         if vale_id <= 0:
             return api_error("vale_id", "Informe o vale que está sendo aceito.", status=400)
-        if not payload.get("aceito") in (True, 1, "1", "true", "True", "sim", "on"):
+        if payload.get("aceito") not in (True, 1, "1", "true", "True", "sim", "on"):
             return api_error("termo", "Confirme a ciência deste vale.", status=400)
         try:
             item = registrar_ciencia_vale(
@@ -2471,11 +2472,11 @@ def init_funcionarios_routes(app: Flask) -> None:
     @login_required
     def api_portal_onboarding() -> ResponseReturnValue:
         """Consulta ou registra a decisao do guia de primeira entrada."""
-        from nucleo.api_response import api_error, api_ok
         from modelos.portal_onboarding_model import (
             obter_estado_onboarding,
             registrar_decisao_onboarding,
         )
+        from nucleo.api_response import api_error, api_ok
 
         fid, username, identity_error = _portal_api_identity()
         if identity_error:
@@ -2652,7 +2653,7 @@ def init_funcionarios_routes(app: Flask) -> None:
 
             notify_funcionario = cast(
                 Callable[..., Record],
-                getattr(push_notification_service, "notify_funcionario"),
+                push_notification_service.notify_funcionario,
             )
             titulo = str(item.get("titulo") or "Aviso do RH")
             corpo = str(item.get("corpo") or "")
@@ -2679,7 +2680,7 @@ def init_funcionarios_routes(app: Flask) -> None:
                 )
                 return
             for func in get_funcionarios(apenas_ativos=True, force_all=True):
-                try:
+                with contextlib.suppress(Exception):
                     notify_funcionario(
                         _to_int(func["id"]),
                         tipo="aviso_rh",
@@ -2688,8 +2689,6 @@ def init_funcionarios_routes(app: Flask) -> None:
                         url=url,
                         meta=meta,
                     )
-                except Exception:
-                    pass
         except Exception:
             logger.exception("Falha ao notificar aviso do portal")
 
@@ -2705,7 +2704,7 @@ def init_funcionarios_routes(app: Flask) -> None:
     @app.route("/api/avisos-portal", methods=["GET", "POST"])
     @login_required
     def api_avisos_portal_admin() -> ResponseReturnValue:
-        from modelos.avisos_rh_model import listar_avisos, criar_aviso
+        from modelos.avisos_rh_model import criar_aviso, listar_avisos
 
         if is_portal_employee():
             return access_denied()
@@ -2745,7 +2744,7 @@ def init_funcionarios_routes(app: Flask) -> None:
             },
         )
         _notificar_aviso_portal(item)
-        try:
+        with contextlib.suppress(Exception):
             from servicos.system_events_service import emit_event
 
             emit_event(
@@ -2760,8 +2759,6 @@ def init_funcionarios_routes(app: Flask) -> None:
                 funcionario_id=item.get("funcionario_id"),
                 origem="admin",
             )
-        except Exception:
-            pass
         return jsonify({"ok": True, "aviso": item})
 
     @app.route("/api/avisos-portal/<int:aid>", methods=["PUT", "DELETE"])
@@ -2802,8 +2799,8 @@ def init_funcionarios_routes(app: Flask) -> None:
         if "ativo" in payload and not payload.get("ativo"):
             try:
                 from servicos.push_notification_service import (
-                    excluir_notificacoes_por_aviso,
                     excluir_notificacoes_aviso_por_titulo,
+                    excluir_notificacoes_por_aviso,
                     purgar_notificacoes_aviso_orfaos,
                 )
 
@@ -2898,7 +2895,7 @@ def init_funcionarios_routes(app: Flask) -> None:
 
         android_apk_info = cast(
             Callable[[str], Record],
-            getattr(android_apk_service, "android_apk_info"),
+            android_apk_service.android_apk_info,
         )
         android_apk_portal = android_apk_info("portal")
         installed_version = _session_str("portal_apk_version")
@@ -2926,11 +2923,12 @@ def init_funcionarios_routes(app: Flask) -> None:
     @login_required
     def funcionario_app_apk_android_download() -> ResponseReturnValue:
         from flask import send_file
+
         import servicos.android_apk_service as android_apk_service
 
         android_apk_info = cast(
             Callable[[str], Record],
-            getattr(android_apk_service, "android_apk_info"),
+            android_apk_service.android_apk_info,
         )
         apk = android_apk_info("portal")
         if not apk["available"]:
@@ -3002,8 +3000,8 @@ def init_funcionarios_routes(app: Flask) -> None:
     @login_required
     def api_portal_contestacoes_historico() -> ResponseReturnValue:
         """Historico de contestacoes do funcionario logado."""
-        from nucleo.api_response import api_error, api_ok
         from modelos.contestacao_model import get_contestacao, listar_contestacoes
+        from nucleo.api_response import api_error, api_ok
 
         raw_fid = _session_value("funcionario_id")
         if not raw_fid:
@@ -3054,15 +3052,15 @@ def init_funcionarios_routes(app: Flask) -> None:
 
         get_ajustes = cast(
             Callable[[int, int, int], list[Record]],
-            getattr(financeiro_model, "get_ajustes"),
+            financeiro_model.get_ajustes,
         )
         get_fechamento = cast(
             Callable[[int, int, int], Record | None],
-            getattr(financeiro_model, "get_fechamento"),
+            financeiro_model.get_fechamento,
         )
         resumo_jornada_funcionario = cast(
             Callable[[int, int, int], Record],
-            getattr(jornada_service, "resumo_jornada_funcionario"),
+            jornada_service.resumo_jornada_funcionario,
         )
 
         days = _decorated_days(context.get("dias"))
@@ -3119,16 +3117,17 @@ def init_funcionarios_routes(app: Flask) -> None:
         if not profile_context:
             return "Funcionário não encontrado", 404
         context.update(profile_context)
-        import servicos.portal_solicitacoes_service as portal_solicitacoes_service
         import time as _time
+
+        import servicos.portal_solicitacoes_service as portal_solicitacoes_service
 
         build_portal_hub = cast(
             Callable[[int], Record],
-            getattr(portal_solicitacoes_service, "build_portal_hub"),
+            portal_solicitacoes_service.build_portal_hub,
         )
         get_employee_contact_data = cast(
             Callable[[int], Record],
-            getattr(portal_solicitacoes_service, "get_employee_contact_data"),
+            portal_solicitacoes_service.get_employee_contact_data,
         )
         context["portal_hub"] = build_portal_hub(fid)
         context["privacy_unlocked"] = (
@@ -3151,7 +3150,7 @@ def init_funcionarios_routes(app: Flask) -> None:
 
         verify_receipt = cast(
             Callable[[str], Record | None],
-            getattr(portal_solicitacoes_service, "verify_receipt"),
+            portal_solicitacoes_service.verify_receipt,
         )
         receipt = verify_receipt(token)
         return render_template(

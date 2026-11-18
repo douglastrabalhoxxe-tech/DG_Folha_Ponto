@@ -1,5 +1,6 @@
 """Cobertura do registro de batidas (individual, lote e idempotencia) do piloto."""
 
+import contextlib
 import os
 import sqlite3
 import sys
@@ -16,8 +17,9 @@ os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
 
 def _ctx():
     from flask import Flask
-    from nucleo.database import init_db, set_db_path_for_testing
+
     from modelos.funcionarios_model import add_funcionario
+    from nucleo.database import init_db, set_db_path_for_testing
 
     d = tempfile.mkdtemp()
     set_db_path_for_testing(os.path.join(d, "t.db"))
@@ -38,10 +40,8 @@ def _preparar(app, nome="dev-batidas", gps_modo="sempre", modo_kiosk=False):
 
     with app.app_context():
         for fid in (1, 2):
-            try:
+            with contextlib.suppress(ValueError):
                 autorizar_funcionario(fid)
-            except ValueError:
-                pass
         criar_dispositivo(
             {
                 "nome": "Tablet Batidas",
@@ -357,8 +357,8 @@ def test_registrar_batida_janela_gps_portal():
 
 
 def test_registrar_batida_observacao_e_origem_movel():
-    from nucleo.database import get_conn
     from modelos.ponto_model import upsert_registro
+    from nucleo.database import get_conn
     from servicos.tablet_piloto_service import registrar_batida
 
     app = _ctx()

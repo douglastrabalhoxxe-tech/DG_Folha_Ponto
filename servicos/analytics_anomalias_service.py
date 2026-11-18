@@ -7,7 +7,7 @@ import sqlite3
 from collections.abc import Callable, Mapping
 from contextlib import AbstractContextManager
 from datetime import date
-from typing import Any, Protocol, TypeAlias, cast
+from typing import Any, Protocol, cast
 
 import nucleo.field_crypto as field_crypto
 import servicos.analytics_anomalias as analytics_anomalias
@@ -19,9 +19,9 @@ from servicos.kpi_service import KPIService as _KPIService  # pyright: ignore[re
 logger = logging.getLogger(__name__)
 
 
-Registro: TypeAlias = Mapping[str, Any]
-Anomalia: TypeAlias = dict[str, Any]
-Filtros: TypeAlias = Mapping[str, Any] | None
+type Registro = Mapping[str, Any]
+type Anomalia = dict[str, Any]
+type Filtros = Mapping[str, Any] | None
 
 
 class AnalyticsServiceProtocol(Protocol):
@@ -45,11 +45,11 @@ class KPIServiceProtocol(Protocol):
 
 get_db: Callable[[], sqlite3.Connection] = _get_db
 decrypt_text: Callable[[object], str] = cast(
-    Callable[[object], str], getattr(field_crypto, "decrypt_text")
+    Callable[[object], str], field_crypto.decrypt_text
 )
 get_tablet_conn: Callable[[], AbstractContextManager[sqlite3.Connection]] = cast(
     Callable[[], AbstractContextManager[sqlite3.Connection]],
-    getattr(tablet_piloto_db, "get_tablet_conn"),
+    tablet_piloto_db.get_tablet_conn,
 )
 detectar_anomalias_avancadas: Callable[
     [list[Anomalia], list[Registro], list[Registro], list[Registro]], list[Anomalia]
@@ -58,7 +58,7 @@ detectar_anomalias_avancadas: Callable[
         [list[Anomalia], list[Registro], list[Registro], list[Registro]],
         list[Anomalia],
     ],
-    getattr(analytics_anomalias, "detectar_anomalias_avancadas"),
+    analytics_anomalias.detectar_anomalias_avancadas,
 )
 KPIService: type[KPIServiceProtocol] = cast(type[KPIServiceProtocol], _KPIService)
 
@@ -68,14 +68,14 @@ def _listar_registros_ponto_periodo(
 ) -> list[Registro]:
     listar = cast(
         Callable[[int, int, Filtros], list[Registro]],
-        getattr(service, "_listar_registros_ponto_periodo"),
+        service._listar_registros_ponto_periodo,
     )
     return listar(mes, ano, filters)
 
 
 def _severidade_por_pontos(service: object, pontos: int) -> str:
     severidade = cast(
-        Callable[[int], str], getattr(service, "_severidade_por_pontos")
+        Callable[[int], str], service._severidade_por_pontos
     )
     return severidade(pontos)
 
@@ -84,7 +84,7 @@ def _alerta_key(
     service: object, alerta: Mapping[str, Any], periodo: str
 ) -> str:
     chave = cast(
-        Callable[[Mapping[str, Any], str], str], getattr(service, "_alerta_key")
+        Callable[[Mapping[str, Any], str], str], service._alerta_key
     )
     return chave(alerta, periodo)
 

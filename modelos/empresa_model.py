@@ -1,6 +1,8 @@
 from typing import Any
+
 from nucleo.database import get_conn
 from nucleo.field_crypto import decrypt_empresa, encrypt_empresa_payload
+
 
 def get_empresa():
     with get_conn() as conn:

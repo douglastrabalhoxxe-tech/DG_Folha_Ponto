@@ -5,10 +5,10 @@ calculada quando existe receita contratual cadastrada e vigente no periodo.
 """
 
 from __future__ import annotations
-from typing import Any, cast
 
 from calendar import monthrange
 from datetime import date, datetime
+from typing import Any, cast
 
 from nucleo.database import get_db
 from nucleo.field_crypto import decrypt_decimal, decrypt_text
@@ -582,7 +582,7 @@ def calcular_painel_lucratividade(
         if not weight_total:
             weights = [1.0 for _ in candidates]
             weight_total = len(candidates)
-        for contract, weight in zip(candidates, weights):
+        for contract, weight in zip(candidates, weights, strict=False):
             ratio = weight / weight_total
             contract["custo_monitorado"] += item["custo_total"] * ratio
             contract["horas_realizadas"] += item["horas"] * ratio

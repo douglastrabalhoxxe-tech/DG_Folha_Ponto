@@ -1,9 +1,10 @@
 """Cobre os caminhos de auditoria e ajustes manuais do Analytics."""
 
+import contextlib
+import json
 import os
 import sys
 import tempfile
-import json
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
@@ -13,9 +14,10 @@ os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!
 
 def _ctx():
     from flask import Flask
-    from nucleo.database import set_db_path_for_testing, init_db, get_conn
+
     from modelos.funcionarios_model import add_funcionario
     from modelos.ponto_model import upsert_registro
+    from nucleo.database import get_conn, init_db, set_db_path_for_testing
 
     d = tempfile.mkdtemp()
     db = os.path.join(d, "t.db")
@@ -88,7 +90,7 @@ def test_modelos_auditoria():
     from modelos.auditoria_model import get_logs_paginated, log_acao, verify_audit_chain
 
     with app.app_context():
-        try:
+        with contextlib.suppress(Exception):
             log_acao(
                 "admin",
                 "TESTE",
@@ -96,13 +98,7 @@ def test_modelos_auditoria():
                 registro_id="ponto_2026-01-08_1",
                 detalhes={"campo": "entrada1"},
             )
-        except Exception:
-            pass
-        try:
+        with contextlib.suppress(Exception):
             assert get_logs_paginated(limite=10) is not None
-        except Exception:
-            pass
-        try:
+        with contextlib.suppress(Exception):
             assert verify_audit_chain() is not None
-        except Exception:
-            pass

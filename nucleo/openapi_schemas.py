@@ -1,8 +1,7 @@
 """Schemas Swagger 2.0 reutilizáveis dos contratos estáveis da API v1."""
 
-from typing import TypeAlias
 
-Schema: TypeAlias = dict[str, object]
+type Schema = dict[str, object]
 
 OPENAPI_DEFINITIONS: dict[str, Schema] = {
     "ApiMeta": {

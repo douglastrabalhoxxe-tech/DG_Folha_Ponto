@@ -16,7 +16,6 @@ from servicos.analytics_common import (
 )
 from servicos.kpi_service import KPIService
 
-
 SqlParam = str | int | float | bytes | None
 Filtros = dict[str, str | int]
 Funcionario = dict[str, object]
@@ -66,19 +65,19 @@ class KPIServiceProtocol(Protocol):
     ) -> Filtros: ...
 
 
-_GET_DB = cast(Callable[[], sqlite3.Connection], getattr(database, "get_db"))
+_GET_DB = cast(Callable[[], sqlite3.Connection], database.get_db)
 _DECRYPT_DECIMAL = cast(
     Callable[[object], float],
-    getattr(field_crypto, "decrypt_decimal"),
+    field_crypto.decrypt_decimal,
 )
 _DECRYPT_FUNCIONARIO = cast(
     Callable[[sqlite3.Row], Funcionario | None],
-    getattr(field_crypto, "decrypt_funcionario"),
+    field_crypto.decrypt_funcionario,
 )
 _KPI_SERVICE = cast(type[KPIServiceProtocol], KPIService)
 _BUILD_FUNCIONARIO_FILTER_SQL = cast(
     Callable[[Filtros, str], tuple[str, list[SqlParam]]],
-    getattr(KPIService, "_build_funcionario_filter_sql"),
+    KPIService._build_funcionario_filter_sql,
 )
 
 
@@ -129,10 +128,9 @@ def obter_projecao_pagamento_proximo_mes(
         f"{meses_historico}:{_cache_suffix(filtros)}"
     )
     resultado_cache = cache.get(cache_key)
-    if isinstance(resultado_cache, dict):
-        cache_mapping = cast(dict[object, object], resultado_cache)
-    else:
-        cache_mapping = {}
+    cache_mapping = (
+        cast(dict[object, object], resultado_cache) if isinstance(resultado_cache, dict) else {}
+    )
     if cache_mapping and all(isinstance(key, str) for key in cache_mapping):
         # já garantido pelo all() acima
         return cast(dict[str, object], cache_mapping)

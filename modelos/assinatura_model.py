@@ -1,5 +1,5 @@
-from typing import Any, cast
 import base64
+import contextlib
 import hashlib
 import json
 import os
@@ -7,6 +7,7 @@ import re
 import secrets
 from datetime import datetime
 from pathlib import Path
+from typing import Any, cast
 
 from modelos.financeiro_model import get_ajustes
 from modelos.vales_model import get_vales
@@ -201,10 +202,8 @@ class _NewSignaturePhotoGuard:
             return False
         path = resolver_foto_assinatura_path(self._logical_path)
         if path is not None and path.suffix.lower() == ".fpae":
-            try:
+            with contextlib.suppress(OSError):
                 path.unlink(missing_ok=True)
-            except OSError:
-                pass
         return False
 
 
@@ -395,8 +394,8 @@ def listar_status_aceites_espelho(mes: Any, ano: Any, *, apenas_obrigatorios: An
       - desatualizado: aceitou, mas o ponto/vales mudaram depois
       - registrado: tem aceite mas ciencia nao esta mais obrigatoria no cadastro
     """
-    from nucleo.field_crypto import decrypt_text
     from nucleo.access_scope import employee_scope_clause
+    from nucleo.field_crypto import decrypt_text
 
     mes = int(mes)
     ano = int(ano)
@@ -824,7 +823,7 @@ def assinar_espelho(
     result: dict[str, Any] = get_assinatura(funcionario_id, mes, ano)
     result["face_check"] = face_check
     result["termo_ciencia"] = termo_meta
-    try:
+    with contextlib.suppress(Exception):
         from servicos.system_events_service import emit_event
 
         emit_event(
@@ -842,6 +841,4 @@ def assinar_espelho(
             funcionario_id=int(funcionario_id),
             origem="portal",
         )
-    except Exception:
-        pass
     return result

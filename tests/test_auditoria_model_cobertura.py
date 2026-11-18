@@ -102,7 +102,7 @@ def test_audit_key_configured(monkeypatch):
 
 
 def test_log_acao_raise_sem_chave(monkeypatch, tmp_path):
-    app = _db(tmp_path)
+    _app = _db(tmp_path)
     import modelos.auditoria_model as am
 
     monkeypatch.delenv("FOLHA_PONTO_AUDIT_KEY", raising=False)
@@ -128,7 +128,7 @@ def test_verify_audit_chain_sem_chave(monkeypatch, tmp_path):
 
 
 def test_verify_audit_chain_ok_e_adulterada(tmp_path):
-    app = _db(tmp_path)
+    _app = _db(tmp_path)
     import modelos.auditoria_model as am
     from app import create_app
 
@@ -155,7 +155,7 @@ def test_verify_audit_chain_ok_e_adulterada(tmp_path):
 
 
 def test_verify_audit_chain_hash_anterior_divergente(tmp_path):
-    app = _db(tmp_path)
+    _app = _db(tmp_path)
     import modelos.auditoria_model as am
     from app import create_app
 
@@ -182,7 +182,7 @@ def test_verify_audit_chain_hash_anterior_divergente(tmp_path):
 # ============================================================================
 
 def test_get_logs_paginated_filtros(tmp_path):
-    app = _db(tmp_path)
+    _app = _db(tmp_path)
     import modelos.auditoria_model as am
     from app import create_app
 

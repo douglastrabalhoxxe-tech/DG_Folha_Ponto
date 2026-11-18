@@ -9,8 +9,9 @@ from __future__ import annotations
 import hashlib
 import json
 import sqlite3
+from collections.abc import Iterable, Mapping
 from pathlib import Path
-from typing import Any, Iterable, Mapping, cast
+from typing import Any, cast
 
 from nucleo.tablet_data_crypto import (
     decrypt_tablet_json,
@@ -19,7 +20,6 @@ from nucleo.tablet_data_crypto import (
     tablet_data_mac,
 )
 from servicos.tablet_piloto_db import tablet_db_path
-
 
 SCHEMA_VERSION = 15
 

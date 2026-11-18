@@ -10,7 +10,7 @@ import threading
 import time
 from collections.abc import Collection, Mapping
 from datetime import datetime, timedelta
-from typing import TypeAlias, cast
+from typing import cast
 
 from flasgger import Flasgger
 from flask import (
@@ -29,8 +29,8 @@ from flask_wtf.csrf import CSRFError, CSRFProtect
 from werkzeug.exceptions import HTTPException
 from werkzeug.middleware.proxy_fix import ProxyFix
 
-ConfigOverrides: TypeAlias = Mapping[str, object] | None
-ContextValues: TypeAlias = dict[str, object]
+type ConfigOverrides = Mapping[str, object] | None
+type ContextValues = dict[str, object]
 
 
 def _load_local_env() -> None:

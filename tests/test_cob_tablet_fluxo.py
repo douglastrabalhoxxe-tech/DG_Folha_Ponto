@@ -1,10 +1,11 @@
 """Cobertura do fluxo de batidas e biometria do Kiosque (dados sinteticos)."""
 
+import contextlib
 import os
 import sys
 import tempfile
 import uuid
-from datetime import datetime, timedelta
+from datetime import datetime
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
@@ -14,8 +15,9 @@ os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!
 
 def _ctx():
     from flask import Flask
-    from nucleo.database import set_db_path_for_testing, init_db
+
     from modelos.funcionarios_model import add_funcionario
+    from nucleo.database import init_db, set_db_path_for_testing
 
     d = tempfile.mkdtemp()
     db = os.path.join(d, "t.db")
@@ -226,7 +228,5 @@ def test_cadastrar_e_excluir_biometria():
             raise AssertionError("deveria exigir biometria")
         except (ValueError, TypeError):
             pass
-        try:
+        with contextlib.suppress(Exception):
             excluir_biometria(1, "funcionario")
-        except Exception:
-            pass

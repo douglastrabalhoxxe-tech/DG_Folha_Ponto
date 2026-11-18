@@ -1,9 +1,9 @@
 """Solicitações cadastrais e linha do tempo segura do Portal do Funcionário."""
 
 from __future__ import annotations
-from typing import Any
 
 import secrets
+from typing import Any
 
 from modelos.auditoria_model import log_acao
 from nucleo.database import get_conn

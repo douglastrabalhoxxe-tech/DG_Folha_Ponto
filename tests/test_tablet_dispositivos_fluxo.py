@@ -17,7 +17,7 @@ def _app_ctx():
 
 
 def _db():
-    from nucleo.database import set_db_path_for_testing, init_db
+    from nucleo.database import init_db, set_db_path_for_testing
 
     d = tempfile.mkdtemp()
     db = os.path.join(d, "t.db")
@@ -138,11 +138,11 @@ def test_funcionarios_terminal():
 def test_helpers_datas_horas():
     from servicos.tablet_piloto_service import (
         _date_part,
-        _time_part,
-        _time_to_min,
         _parse_iso,
         _slot_label,
         _slots_from_times,
+        _time_part,
+        _time_to_min,
     )
 
     assert _date_part("2026-01-05T08:00:00") == "2026-01-05"
@@ -155,10 +155,10 @@ def test_helpers_datas_horas():
 
 def test_normalizar_localizacao_e_obra():
     from servicos.tablet_piloto_service import (
-        _normalizar_localizacao,
-        _normalizar_obra_local,
         _batida_exige_obra_local,
         _join_unique_notes,
+        _normalizar_localizacao,
+        _normalizar_obra_local,
     )
 
     loc = _normalizar_localizacao({"lat": -23.5, "lng": -46.6, "precisao": 10})

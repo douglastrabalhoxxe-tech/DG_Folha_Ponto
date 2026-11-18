@@ -3,10 +3,11 @@ Modelo de Analytics - Tabelas de Fatos para BI
 Armazena dados pré-agregados para dashboards rápidos
 """
 
-from typing import Any
 import sqlite3
 from collections.abc import Iterable
-from datetime import datetime, date
+from datetime import date, datetime
+from typing import Any
+
 from nucleo.database import get_db
 from nucleo.field_crypto import decrypt_decimal, encrypt_decimal
 from nucleo.jornada import aplica_horario_fixo, eh_mensalista

@@ -1,9 +1,9 @@
-from datetime import datetime
 from collections.abc import Callable, Mapping
+from datetime import datetime
 from typing import Protocol, cast
 
-from nucleo.database import get_db
 from nucleo import field_crypto
+from nucleo.database import get_db
 from servicos.kpi_service import KPIService
 
 FilterValue = int | str
@@ -49,12 +49,12 @@ _normalizar_filtros = cast(
 )
 _build_fato_filter_sql = cast(
     FatoFilterBuilder,
-    getattr(KPIService, "_build_fato_filter_sql"),
+    KPIService._build_fato_filter_sql,
 )
 _decrypt_decimal = cast(
-    Callable[[object], float], getattr(field_crypto, "decrypt_decimal")
+    Callable[[object], float], field_crypto.decrypt_decimal
 )
-_decrypt_text = cast(Callable[[object], str], getattr(field_crypto, "decrypt_text"))
+_decrypt_text = cast(Callable[[object], str], field_crypto.decrypt_text)
 
 
 def obter_dashboard_financeiro(

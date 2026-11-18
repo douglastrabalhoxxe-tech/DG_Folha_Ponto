@@ -28,8 +28,12 @@ jobs:
           python-version: "3.12"
       - name: Install ruff (version pinned in requirements-dev.txt)
         run: python -m pip install --no-cache-dir "ruff==0.17.4"
-      - name: Ruff check (E9/F821 — erros fatais)
-        run: ruff check --select=E9,F821 app.py nucleo modelos servicos rotas tests
+      # Usa a configuração do pyproject.toml (E,F,I,UP,B,SIM; E501 ignorado e
+      # per-file-ignores documentados) e exige zero diagnósticos. Antes o job
+      # rodava apenas --select=E9,F821; a dívida histórica foi zerada em
+      # 2026-11-18, então a regra completa passou a ser o portão.
+      - name: Ruff check (configuração do projeto — zero diagnósticos)
+        run: ruff check app.py nucleo modelos servicos rotas tests
 
   test:
     name: pytest (suíte sintética)

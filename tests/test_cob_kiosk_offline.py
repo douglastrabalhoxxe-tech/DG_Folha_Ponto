@@ -1,9 +1,9 @@
 """Cobertura do provisionamento offline do quiosque (caminhos sem inferencia real)."""
 
+import contextlib
 import os
 import sys
 import tempfile
-from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
@@ -13,8 +13,9 @@ os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!
 
 def _ctx():
     from flask import Flask
-    from nucleo.database import set_db_path_for_testing, init_db
+
     from modelos.funcionarios_model import add_funcionario
+    from nucleo.database import init_db, set_db_path_for_testing
 
     d = tempfile.mkdtemp()
     db = os.path.join(d, "t.db")
@@ -34,17 +35,13 @@ def test_helpers_criptograficos():
 
     with app.app_context():
         assert ko._now() is not None
-        try:
+        with contextlib.suppress(Exception):
             ko._iso(None)
-        except Exception:
-            pass
         assert ko._canonical_json({"a": 1})
         assert len(ko._sha256_bytes(b"x")) == 64
         assert len(ko._sha256_text("x")) == 64
-        try:
+        with contextlib.suppress(Exception):
             ko._b64url_decode("!!!invalido!!!")
-        except Exception:
-            pass
         assert ko._provision_expires_at(ko._now()) is not None
         assert ko._serializer() is not None
 
@@ -78,10 +75,8 @@ def test_jwk_e_hash():
             raise AssertionError("deveria exigir P-256")
         except Exception:
             pass
-        try:
+        with contextlib.suppress(Exception):
             ko._model_hash_cached("inexistente", 0, 0)
-        except Exception:
-            pass
         assert isinstance(ko._gps_fixed_hash({}), str)
         assert isinstance(ko._payload_fixed_gps_hash({}), str)
 
@@ -91,33 +86,23 @@ def test_provisionar_sem_dados():
     import servicos.kiosk_offline_facial_service as ko
 
     with app.app_context():
-        try:
+        with contextlib.suppress(Exception):
             ko.provisionar_kiosk_offline({})
-        except Exception:
-            pass
-        try:
+        with contextlib.suppress(Exception):
             ko.provisionar_kiosk_offline({"funcionario_id": 1})
-        except Exception:
-            pass
 
 
 def test_obter_modelo():
     app = _ctx()
     import servicos.kiosk_offline_facial_service as ko
 
-    with app.app_context():
-        try:
-            ko.obter_modelo_kiosk_offline("yunet", {})
-        except Exception:
-            pass
+    with app.app_context(), contextlib.suppress(Exception):
+        ko.obter_modelo_kiosk_offline("yunet", {})
 
 
 def test_device_authorized_sem_dispositivo():
     app = _ctx()
     import servicos.kiosk_offline_facial_service as ko
 
-    with app.app_context():
-        try:
-            ko._device_authorized({"identificador_unico": "inexistente", "chave": "x"})
-        except Exception:
-            pass
+    with app.app_context(), contextlib.suppress(Exception):
+        ko._device_authorized({"identificador_unico": "inexistente", "chave": "x"})

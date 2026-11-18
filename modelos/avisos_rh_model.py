@@ -2,10 +2,11 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any
 
 from nucleo.database import get_conn
 from nucleo.field_crypto import decrypt_text
+from nucleo.utils import row_has_key
 
 
 def _now() -> str:
@@ -20,7 +21,7 @@ def _nome_func(row: Any) -> str:
             return decrypt_text(row["nome"])
     except Exception:
         pass
-    return str(row["nome"] or "") if "nome" in row.keys() else ""
+    return str(row["nome"] or "") if row_has_key(row, "nome") else ""
 
 
 def criar_aviso(
@@ -31,7 +32,7 @@ def criar_aviso(
     ativo: bool = True,
     data_inicio: str = "",
     data_fim: str = "",
-    funcionario_id: Optional[int] = None,
+    funcionario_id: int | None = None,
     destinatario: str = "todos",
 ) -> dict[str, Any]:
     """
@@ -87,7 +88,7 @@ def criar_aviso(
     return item
 
 
-def get_aviso(aviso_id: int) -> Optional[dict[str, Any]]:
+def get_aviso(aviso_id: int) -> dict[str, Any] | None:
     with get_conn() as conn:
         row = conn.execute(
             """
@@ -109,7 +110,7 @@ def listar_avisos(
     *,
     apenas_ativos: bool = False,
     limit: int = 50,
-    funcionario_id: Optional[int] = None,
+    funcionario_id: int | None = None,
     para_portal: bool = False,
 ) -> list[dict[str, Any]]:
     """
@@ -159,13 +160,13 @@ def listar_avisos(
 def atualizar_aviso(
     aviso_id: int,
     *,
-    titulo: Optional[str] = None,
-    corpo: Optional[str] = None,
-    ativo: Optional[bool] = None,
-    data_inicio: Optional[str] = None,
-    data_fim: Optional[str] = None,
-    funcionario_id: Optional[Any] = None,
-    destinatario: Optional[str] = None,
+    titulo: str | None = None,
+    corpo: str | None = None,
+    ativo: bool | None = None,
+    data_inicio: str | None = None,
+    data_fim: str | None = None,
+    funcionario_id: Any | None = None,
+    destinatario: str | None = None,
 ) -> dict[str, Any]:
     atual = get_aviso(aviso_id)
     if not atual:
@@ -239,8 +240,8 @@ def excluir_aviso(aviso_id: int) -> bool:
     if deleted:
         try:
             from servicos.push_notification_service import (
-                excluir_notificacoes_por_aviso,
                 excluir_notificacoes_aviso_por_titulo,
+                excluir_notificacoes_por_aviso,
                 purgar_notificacoes_aviso_orfaos,
             )
 

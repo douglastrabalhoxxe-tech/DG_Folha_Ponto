@@ -3,8 +3,8 @@ import sqlite3
 from datetime import datetime
 from typing import Any
 
-from nucleo.database import get_conn, get_current_role, get_current_func_id
 from nucleo.access_scope import can_access_employee, employee_scope_clause
+from nucleo.database import get_conn, get_current_func_id, get_current_role
 from nucleo.field_crypto import decrypt_text
 from nucleo.ponto_integrity import (
     calculate_ponto_hash,

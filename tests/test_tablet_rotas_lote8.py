@@ -81,7 +81,7 @@ def test_batida_recibo_503_ponto_principal_desabilitado(monkeypatch):
     from servicos.tablet_piloto_service import AplicacaoPontoPrincipalError
 
     app = _nova_app()
-    fid = _funcionario(app)
+    _fid = _funcionario(app)
 
     def boom(*args, **kwargs):
         raise AplicacaoPontoPrincipalError("Ponto principal indisponivel")

@@ -7,50 +7,22 @@ import calendar
 import json
 from collections.abc import Callable, Mapping, Sequence
 from datetime import date, datetime
-from typing import Any, Protocol, TypeAlias, cast
-from nucleo.database import get_db
-from nucleo.access_scope import can_access_employee, resolve_employee_scope
-from nucleo.documentos_vinculo import registrar_vinculo
-from nucleo import field_crypto
-from nucleo.field_crypto import decrypt_text
-from modelos.analytics_model import AnalyticsModel
-from servicos.kpi_service import KPIService
-from servicos.cache_service import CacheManager
-from servicos.jornada_service import resumo_jornada_funcionario
-from servicos.analytics_common import (
-    formatar_periodo,
-    media_ponderada,
-    mes_em_aberto,
-    normalizar_data_base,
-    periodo_anterior,
-    periodo_seguinte,
-)
-from servicos.analytics_risco_trabalhista import (
-    RiscoAgregado,
-    add_risco_bucket,
-    intervalo_intrajornada_minutos,
-    is_pj_row,
-    obter_risco_trabalhista_financeiro as calcular_risco_trabalhista_financeiro,
-    time_to_minutes,
-    valor_hora_funcionario,
-)
-from servicos.analytics_projecao_pagamento import (
-    Funcionario,
-    HistoricoPagamento,
-    ProjecaoFuncionario,
-    calcular_valor_bruto_mensalista,
-    carregar_historico_pagamento,
-    listar_funcionarios_para_projecao,
-    montar_projecao_funcionario,
-    obter_projecao_pagamento_proximo_mes as calcular_projecao_pagamento_proximo_mes,
-)
-from servicos.analytics_dashboard_financeiro import (
-    obter_dashboard_financeiro as calcular_dashboard_financeiro,
-)
+from typing import Any, Protocol, cast
+
+import servicos.analytics_cockpit as analytics_cockpit
 import servicos.analytics_forecast_freshness as forecast_freshness
-from servicos.analytics_forecast_freshness import (
-    listar_premissas_cenarios,
-    registrar_inicio_sincronizacao,
+import servicos.analytics_profitability as profitability
+from modelos.analytics_model import AnalyticsModel
+from nucleo import field_crypto
+from nucleo.access_scope import can_access_employee, resolve_employee_scope
+from nucleo.database import get_db
+from nucleo.documentos_vinculo import registrar_vinculo
+from nucleo.field_crypto import decrypt_text
+from servicos.analytics_anomalias_service import (
+    AnalyticsServiceProtocol,
+)
+from servicos.analytics_anomalias_service import (
+    obter_analise_anomalias as calcular_analise_anomalias,
 )
 from servicos.analytics_cache import (
     invalidar_cache_analytics as invalidar_caches_derivados,
@@ -65,28 +37,61 @@ from servicos.analytics_comercial import (
     suporte_precificacao,
     valor_unitario_precificacao,
 )
-import servicos.analytics_profitability as profitability
-from servicos.analytics_anomalias_service import (
-    AnalyticsServiceProtocol,
-    obter_analise_anomalias as calcular_analise_anomalias,
+from servicos.analytics_common import (
+    formatar_periodo,
+    media_ponderada,
+    mes_em_aberto,
+    normalizar_data_base,
+    periodo_anterior,
+    periodo_seguinte,
 )
-import servicos.analytics_cockpit as analytics_cockpit
-from servicos.analytics_workflow_service import AnalyticsWorkflowService
-from servicos.analytics_workflow_service import Meta
+from servicos.analytics_dashboard_financeiro import (
+    obter_dashboard_financeiro as calcular_dashboard_financeiro,
+)
+from servicos.analytics_forecast_freshness import (
+    listar_premissas_cenarios,
+    registrar_inicio_sincronizacao,
+)
+from servicos.analytics_projecao_pagamento import (
+    Funcionario,
+    HistoricoPagamento,
+    ProjecaoFuncionario,
+    calcular_valor_bruto_mensalista,
+    carregar_historico_pagamento,
+    listar_funcionarios_para_projecao,
+    montar_projecao_funcionario,
+)
+from servicos.analytics_projecao_pagamento import (
+    obter_projecao_pagamento_proximo_mes as calcular_projecao_pagamento_proximo_mes,
+)
+from servicos.analytics_risco_trabalhista import (
+    RiscoAgregado,
+    add_risco_bucket,
+    intervalo_intrajornada_minutos,
+    is_pj_row,
+    time_to_minutes,
+    valor_hora_funcionario,
+)
+from servicos.analytics_risco_trabalhista import (
+    obter_risco_trabalhista_financeiro as calcular_risco_trabalhista_financeiro,
+)
+from servicos.analytics_workflow_service import AnalyticsWorkflowService, Meta
+from servicos.cache_service import CacheManager
+from servicos.jornada_service import resumo_jornada_funcionario
+from servicos.kpi_service import KPIService
 
-
-FilterValue: TypeAlias = int | str
-Filters: TypeAlias = Mapping[str, FilterValue] | None
-SqlValue: TypeAlias = None | bool | int | float | str | bytes
-SqlParams: TypeAlias = list[SqlValue]
+type FilterValue = int | str
+type Filters = Mapping[str, FilterValue] | None
+type SqlValue = None | bool | int | float | str | bytes
+type SqlParams = list[SqlValue]
 # Os retornos deste agregador formam documentos JSON heterogêneos consumidos
 # pelas rotas. ``Any`` fica deliberadamente contido nesta fronteira dinâmica;
 # entradas escalares e operações internas continuam tipadas e normalizadas.
-AnalyticsResult: TypeAlias = dict[str, Any]
-AnalyticsRows: TypeAlias = list[AnalyticsResult]
-AnalyticsResponse: TypeAlias = AnalyticsResult | AnalyticsRows
-Record: TypeAlias = Mapping[str, Any]
-Payload: TypeAlias = Mapping[str, object]
+type AnalyticsResult = dict[str, Any]
+type AnalyticsRows = list[AnalyticsResult]
+type AnalyticsResponse = AnalyticsResult | AnalyticsRows
+type Record = Mapping[str, Any]
+type Payload = Mapping[str, object]
 
 
 class _BuildFatoFilter(Protocol):
@@ -114,83 +119,83 @@ class _BuildFuncionarioFilter(Protocol):
 
 
 _build_fato_filter_sql = cast(
-    _BuildFatoFilter, getattr(KPIService, "_build_fato_filter_sql")
+    _BuildFatoFilter, KPIService._build_fato_filter_sql
 )
 _build_funcionario_filter_sql = cast(
-    _BuildFuncionarioFilter, getattr(KPIService, "_build_funcionario_filter_sql")
+    _BuildFuncionarioFilter, KPIService._build_funcionario_filter_sql
 )
-_kpi_hoje = cast(Callable[[], date], getattr(KPIService, "_hoje"))
+_kpi_hoje = cast(Callable[[], date], KPIService._hoje)
 _model_rebuild = cast(
     Callable[[], AnalyticsResult],
-    getattr(AnalyticsModel, "sincronizar_operacao_para_analytics"),
+    AnalyticsModel.sincronizar_operacao_para_analytics,
 )
 _model_sync_funcionario_periodo = cast(
     Callable[[int, int, int], AnalyticsResult],
-    getattr(AnalyticsModel, "sincronizar_funcionario_periodo"),
+    AnalyticsModel.sincronizar_funcionario_periodo,
 )
 _model_sync_funcionario = cast(
-    Callable[[int], AnalyticsResult], getattr(AnalyticsModel, "sincronizar_funcionario")
+    Callable[[int], AnalyticsResult], AnalyticsModel.sincronizar_funcionario
 )
 _model_sync_periodo = cast(
-    Callable[[int, int], AnalyticsResult], getattr(AnalyticsModel, "sincronizar_periodo")
+    Callable[[int, int], AnalyticsResult], AnalyticsModel.sincronizar_periodo
 )
 
 decrypt_decimal = cast(
-    Callable[[object], float], getattr(field_crypto, "decrypt_decimal")
+    Callable[[object], float], field_crypto.decrypt_decimal
 )
 decrypt_json_text = cast(
-    Callable[[object], str | None], getattr(field_crypto, "decrypt_json_text")
+    Callable[[object], str | None], field_crypto.decrypt_json_text
 )
 enriquecer_forecast_confiavel = cast(
     Callable[..., AnalyticsResult],
-    getattr(forecast_freshness, "enriquecer_forecast"),
+    forecast_freshness.enriquecer_forecast,
 )
 listar_snapshots_forecast = cast(
-    Callable[..., AnalyticsRows], getattr(forecast_freshness, "listar_snapshots")
+    Callable[..., AnalyticsRows], forecast_freshness.listar_snapshots
 )
 obter_frescor_dados = cast(
-    Callable[..., AnalyticsResult], getattr(forecast_freshness, "obter_frescor_dados")
+    Callable[..., AnalyticsResult], forecast_freshness.obter_frescor_dados
 )
 registrar_fim_sincronizacao = cast(
     Callable[..., AnalyticsResult],
-    getattr(forecast_freshness, "registrar_fim_sincronizacao"),
+    forecast_freshness.registrar_fim_sincronizacao,
 )
 salvar_premissas_cenarios = cast(
     Callable[..., AnalyticsRows],
-    getattr(forecast_freshness, "salvar_premissas_cenarios"),
+    forecast_freshness.salvar_premissas_cenarios,
 )
 calcular_painel_lucratividade = cast(
     Callable[..., AnalyticsResult],
-    getattr(profitability, "calcular_painel_lucratividade"),
+    profitability.calcular_painel_lucratividade,
 )
 desativar_cliente_receita = cast(
     Callable[..., AnalyticsResult | None],
-    getattr(profitability, "desativar_cliente"),
+    profitability.desativar_cliente,
 )
 desativar_contrato_receita = cast(
     Callable[..., AnalyticsResult | None],
-    getattr(profitability, "desativar_contrato"),
+    profitability.desativar_contrato,
 )
 listar_clientes_receita = cast(
-    Callable[..., AnalyticsRows], getattr(profitability, "listar_clientes")
+    Callable[..., AnalyticsRows], profitability.listar_clientes
 )
 listar_contratos_receita = cast(
-    Callable[..., AnalyticsRows], getattr(profitability, "listar_contratos")
+    Callable[..., AnalyticsRows], profitability.listar_contratos
 )
 obter_cliente_receita = cast(
-    Callable[..., AnalyticsResult | None], getattr(profitability, "obter_cliente")
+    Callable[..., AnalyticsResult | None], profitability.obter_cliente
 )
 obter_contrato_receita = cast(
-    Callable[..., AnalyticsResult | None], getattr(profitability, "obter_contrato")
+    Callable[..., AnalyticsResult | None], profitability.obter_contrato
 )
 salvar_cliente_receita = cast(
-    Callable[..., AnalyticsResult | None], getattr(profitability, "salvar_cliente")
+    Callable[..., AnalyticsResult | None], profitability.salvar_cliente
 )
 salvar_contrato_receita = cast(
-    Callable[..., AnalyticsResult | None], getattr(profitability, "salvar_contrato")
+    Callable[..., AnalyticsResult | None], profitability.salvar_contrato
 )
 montar_cockpit = cast(
-    Callable[..., AnalyticsResult], getattr(analytics_cockpit, "montar_cockpit")
+    Callable[..., AnalyticsResult], analytics_cockpit.montar_cockpit
 )
 
 

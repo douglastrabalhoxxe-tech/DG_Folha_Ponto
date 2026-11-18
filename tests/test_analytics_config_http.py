@@ -1,6 +1,6 @@
 import os
-import sys
 import re
+import sys
 import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
@@ -11,10 +11,10 @@ os.environ.setdefault("FOLHA_PONTO_ALLOW_PLAINTEXT_BACKUP", "1")
 
 
 def _app():
-    from nucleo.database import set_db_path_for_testing, init_db
+    from app import create_app
     from modelos.funcionarios_model import add_funcionario
     from modelos.ponto_model import upsert_registro
-    from app import create_app
+    from nucleo.database import init_db, set_db_path_for_testing
 
     d = tempfile.mkdtemp()
     db = os.path.join(d, "t.db")
@@ -57,7 +57,7 @@ def test_analytics_html_e_api():
 def test_configuracao_empresa():
     app = _app()
     c = app.test_client()
-    token = _login(c)
+    _token = _login(c)
     csrf = _csrf(c)
     r = c.get("/api/v1/configuracao/empresa")
     assert r.status_code in (200, 403, 404, 428)
@@ -72,7 +72,7 @@ def test_configuracao_empresa():
 def test_configuracao_feriados():
     app = _app()
     c = app.test_client()
-    token = _login(c)
+    _token = _login(c)
     csrf = _csrf(c)
     r = c.get("/api/v1/configuracao/feriados/2026")
     assert r.status_code != 500
@@ -89,8 +89,8 @@ def test_configuracao_feriados():
 def test_configuracao_geral_e_jornada():
     app = _app()
     c = app.test_client()
-    token = _login(c)
-    csrf = _csrf(c)
+    _token = _login(c)
+    _csrf(c)
     r = c.get("/api/v1/configuracao")
     assert r.status_code != 500
     rj = c.get("/api/v1/configuracao/jornada")
@@ -100,7 +100,7 @@ def test_configuracao_geral_e_jornada():
 def test_configuracao_backups():
     app = _app()
     c = app.test_client()
-    token = _login(c)
+    _token = _login(c)
     csrf = _csrf(c)
     r = c.get("/api/v1/configuracao/backups")
     assert r.status_code != 500
@@ -111,7 +111,7 @@ def test_configuracao_backups():
 def test_configuracao_atalhos():
     app = _app()
     c = app.test_client()
-    token = _login(c)
+    _token = _login(c)
     csrf = _csrf(c)
     r = c.post(
         "/api/v1/configuracao/atalhos",
@@ -124,7 +124,7 @@ def test_configuracao_atalhos():
 def test_analytics_alertas():
     app = _app()
     c = app.test_client()
-    token = _login(c)
+    _token = _login(c)
     csrf = _csrf(c)
     r = c.get("/api/v1/analytics/alerts")
     assert r.status_code != 500

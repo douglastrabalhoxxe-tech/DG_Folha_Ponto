@@ -1,3 +1,4 @@
+import contextlib
 import os
 import secrets
 from datetime import date, datetime, timedelta
@@ -15,7 +16,6 @@ from nucleo.database import (
     validate_demo_database_path,
 )
 from nucleo.security_integrity import sign_permission, sign_user
-
 
 DEMO_SEED_VERSION = "2026-07-portal-v2"
 DEMO_USERNAME = "demo_admin"
@@ -220,16 +220,12 @@ def _clear_demo_data(conn: Any):
         "usuarios",
     ]
     for table in tables:
-        try:
+        with contextlib.suppress(Exception):
             conn.execute(f"DELETE FROM {table}")
-        except Exception:
-            pass
     import sqlite3 as _sqlite3
 
-    try:
+    with contextlib.suppress(_sqlite3.OperationalError):
         conn.execute("DELETE FROM sqlite_sequence")
-    except _sqlite3.OperationalError:
-        pass  # base sem tabelas AUTOINCREMENT: nada a limpar
 
 
 def _seed_empresa():

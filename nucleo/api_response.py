@@ -3,10 +3,9 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from typing import Any, Optional
+from typing import Any
 
 from flask import Response, jsonify, request
-
 
 API_V1 = "v1"
 
@@ -27,7 +26,7 @@ def _v1_response(body: dict[str, Any], status: int = 200) -> Response:
 def api_v1_ok(
     data: Any = None,
     *,
-    meta: Optional[dict[str, Any]] = None,
+    meta: dict[str, Any] | None = None,
     message: str = "",
     status: int = 200,
 ) -> Response:
@@ -51,7 +50,7 @@ def api_v1_error(
     *,
     status: int = 400,
     detail: str = "",
-    meta: Optional[dict[str, Any]] = None,
+    meta: dict[str, Any] | None = None,
     data: Any = None,
 ) -> Response:
     """Resposta de erro estavel para endpoints sob /api/v1/."""
@@ -105,7 +104,7 @@ def api_error(
 
 
 def api_ok(
-    payload: Optional[dict[str, Any]] = None, **extra: Any
+    payload: dict[str, Any] | None = None, **extra: Any
 ) -> Response:
     """Resposta de sucesso com ok=true (mescla payload e extras)."""
     if request.path.startswith("/api/v1/"):

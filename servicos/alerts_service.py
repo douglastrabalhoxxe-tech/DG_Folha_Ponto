@@ -3,16 +3,17 @@ Alerts Service - Serviço de alertas automáticos para analytics
 Gera avisos baseado em regras de negócio
 """
 
+import json
 from typing import Any
+
 from flask import has_request_context
 
+from modelos.analytics_model import AnalyticsModel
 from nucleo.access_scope import can_access_employee, resolve_employee_scope
 from nucleo.database import get_current_user, get_db
 from nucleo.field_crypto import decrypt_text
-from modelos.analytics_model import AnalyticsModel
 from servicos.analytics_workflow_service import AnalyticsWorkflowService
 from servicos.kpi_service import KPIService
-import json
 
 
 class AlertsService:

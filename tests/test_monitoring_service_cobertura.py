@@ -169,7 +169,7 @@ def test_external_dependencies_cached_sem_config(monkeypatch, tmp_path):
 
 
 def test_get_logs_recent_fallback_sem_valor(tmp_path):
-    app = _db(tmp_path)
+    _app = _db(tmp_path)
 
     from servicos.monitoring_service import _safe_text as _safe
 
@@ -335,7 +335,7 @@ def test_backup_sem_criptografia(monkeypatch, tmp_path):
 
 
 def test_health_alertas_uma_versao(monkeypatch, tmp_path):
-    app = _db(tmp_path)
+    _app = _db(tmp_path)
     import servicos.monitoring_service as ms
 
     def _db_down():
@@ -370,7 +370,7 @@ def test_health_alertas_uma_versao(monkeypatch, tmp_path):
 
 
 def test_health_cache_e_invalidacao(tmp_path):
-    app = _db(tmp_path)
+    _app = _db(tmp_path)
 
     import servicos.monitoring_service as ms
 
@@ -395,7 +395,7 @@ def test_external_healthcheck_cache_hit(monkeypatch, tmp_path):
 
 
 def test_health_migrations_pending(monkeypatch, tmp_path):
-    app = _db(tmp_path)
+    _app = _db(tmp_path)
     import servicos.monitoring_service as ms
     from nucleo import migrations as mig
 
@@ -411,7 +411,7 @@ def test_health_migrations_pending(monkeypatch, tmp_path):
 
 
 def test_health_audit_chain_invalida(monkeypatch, tmp_path):
-    app = _db(tmp_path)
+    _app = _db(tmp_path)
     import modelos.auditoria_model as am
     import servicos.monitoring_service as ms
 
@@ -422,7 +422,7 @@ def test_health_audit_chain_invalida(monkeypatch, tmp_path):
 
 
 def test_backup_stale_cria_arquivo_de_backup_antigo(tmp_path):
-    app = _db(tmp_path)
+    _app = _db(tmp_path)
     import os
     import time
 
@@ -446,7 +446,7 @@ def test_backup_stale_cria_arquivo_de_backup_antigo(tmp_path):
 
 
 def test_backup_presente_nao_criptografado(monkeypatch, tmp_path):
-    app = _db(tmp_path)
+    _app = _db(tmp_path)
     import os
 
     from nucleo.database import get_current_backup_dir

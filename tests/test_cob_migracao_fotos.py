@@ -1,10 +1,9 @@
 """Cobertura da migracao de fotos faciais (assinaturas) e relatorios."""
 
 import os
-import sys
 import re
+import sys
 import tempfile
-from datetime import date, timedelta
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
@@ -14,10 +13,10 @@ os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!
 
 
 def _app():
-    from nucleo.database import set_db_path_for_testing, init_db, get_conn
-    from modelos.funcionarios_model import add_funcionario
-    from nucleo.security_integrity import sign_user
     from app import create_app
+    from modelos.funcionarios_model import add_funcionario
+    from nucleo.database import get_conn, init_db, set_db_path_for_testing
+    from nucleo.security_integrity import sign_user
 
     d = tempfile.mkdtemp()
     db = os.path.join(d, "t.db")
@@ -91,7 +90,8 @@ def test_resolve_logical_path():
 
 
 def test_migracao_exige_aprovacao():
-    app = _app()
+    # _app() prepara a base sintetica; o fluxo testado usa get_conn diretamente.
+    _app()
     from nucleo.database import get_conn
     from servicos.assinatura_foto_migration_service import (
         SignaturePhotoMigrationError,
@@ -116,7 +116,8 @@ def test_migracao_exige_aprovacao():
 
 
 def test_migracao_orfaos_e_remocao():
-    app = _app()
+    # _app() prepara a base sintetica; o fluxo testado usa get_conn diretamente.
+    _app()
     from nucleo.database import get_conn
     from servicos.assinatura_foto_migration_service import (
         migrate_orphan_signature_photos,

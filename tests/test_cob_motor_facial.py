@@ -1,5 +1,6 @@
 """Cobertura do motor de reconhecimento facial (sem inferencia real)."""
 
+import contextlib
 import os
 import sys
 import tempfile
@@ -12,7 +13,8 @@ os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!
 
 def _ctx():
     from flask import Flask
-    from nucleo.database import set_db_path_for_testing, init_db
+
+    from nucleo.database import init_db, set_db_path_for_testing
 
     d = tempfile.mkdtemp()
     db = os.path.join(d, "t.db")
@@ -43,10 +45,8 @@ def test_validacao_bytes_imagem():
 
     with app.app_context():
         for dados in (b"", b"nao-e-imagem", b"\x89PNG\r\n\x1a\n"):
-            try:
+            with contextlib.suppress(Exception):
                 rf.validate_face_image_bytes(dados)
-            except Exception:
-                pass
         # dimensoes de imagem codificada
         dim = rf._encoded_image_dimensions(b"conteudo")
         assert dim is None or isinstance(dim, tuple)

@@ -1,10 +1,10 @@
-from typing import Any
-from datetime import datetime
 from collections.abc import Iterable
+from datetime import datetime
 from sqlite3 import Connection
+from typing import Any
 
-from nucleo.database import get_conn
 from nucleo.access_scope import can_access_employee
+from nucleo.database import get_conn
 from nucleo.money import legacy_real, to_cents
 
 

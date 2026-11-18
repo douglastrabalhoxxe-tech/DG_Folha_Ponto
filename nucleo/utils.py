@@ -72,6 +72,17 @@ def row_to_dict(
         return row
     return dict(row)
 
+
+def row_has_key(row: sqlite3.Row | Mapping[str, Any], key: str) -> bool:
+    """Indica se `row` possui a coluna/chave informada.
+
+    Necessario porque `sqlite3.Row.__contains__` testa os VALORES da linha,
+    nao os nomes das colunas: `key in row` nao equivale a `key in row.keys()`
+    e retornaria falso para uma coluna existente cujo valor seja diferente.
+    """
+    return key in dict(row)
+
+
 def rows_to_list(
     rows: Iterable[sqlite3.Row | Mapping[str, Any] | None],
 ) -> list[dict[str, Any]]:
@@ -84,21 +95,27 @@ def rows_to_list(
 
 def validar_cpf(cpf: object) -> bool:
     cpf = ''.join(filter(str.isdigit, str(cpf)))
-    if len(cpf) != 11 or cpf == cpf[0] * 11: return False
+    if len(cpf) != 11 or cpf == cpf[0] * 11:
+        return False
     sum1 = sum(int(cpf[i]) * (10 - i) for i in range(9))
-    d1 = 11 - (sum1 % 11); d1 = 0 if d1 >= 10 else d1
-    if int(cpf[9]) != d1: return False
+    d1 = 11 - (sum1 % 11)
+    d1 = 0 if d1 >= 10 else d1
+    if int(cpf[9]) != d1:
+        return False
     sum2 = sum(int(cpf[i]) * (11 - i) for i in range(10))
-    d2 = 11 - (sum2 % 11); d2 = 0 if d2 >= 10 else d2
+    d2 = 11 - (sum2 % 11)
+    d2 = 0 if d2 >= 10 else d2
     return int(cpf[10]) == d2
 
 def validar_cnpj(cnpj: object) -> bool:
     cnpj = ''.join(filter(str.isdigit, str(cnpj)))
-    if len(cnpj) != 14 or cnpj == cnpj[0] * 14: return False
+    if len(cnpj) != 14 or cnpj == cnpj[0] * 14:
+        return False
     pesos1 = [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]
     soma1 = sum(int(cnpj[i]) * pesos1[i] for i in range(12))
     d1 = 0 if soma1 % 11 < 2 else 11 - (soma1 % 11)
-    if int(cnpj[12]) != d1: return False
+    if int(cnpj[12]) != d1:
+        return False
     pesos2 = [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]
     soma2 = sum(int(cnpj[i]) * pesos2[i] for i in range(13))
     d2 = 0 if soma2 % 11 < 2 else 11 - (soma2 % 11)

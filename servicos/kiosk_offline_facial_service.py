@@ -8,7 +8,6 @@ entradas exigem ``modo_kiosk=1``.
 """
 
 from __future__ import annotations
-from typing import Any, Mapping, cast
 
 import base64
 import hashlib
@@ -18,9 +17,11 @@ import math
 import os
 import re
 import uuid
-from datetime import datetime, timedelta, timezone
+from collections.abc import Mapping
+from datetime import UTC, datetime, timedelta
 from functools import lru_cache
 from pathlib import Path
+from typing import Any, cast
 
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import hashes
@@ -759,7 +760,7 @@ def _parse_sqlite_utc_datetime(value: Any) -> datetime:
     except ValueError as exc:
         raise ValueError("Data/hora de auditoria invalida.") from exc
     if parsed.tzinfo is None:
-        parsed = parsed.replace(tzinfo=timezone.utc)
+        parsed = parsed.replace(tzinfo=UTC)
     return parsed.astimezone().replace(tzinfo=None)
 
 

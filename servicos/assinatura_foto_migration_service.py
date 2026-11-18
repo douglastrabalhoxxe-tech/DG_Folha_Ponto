@@ -8,6 +8,7 @@ separada e exige confirmação explícita de backup e aprovação.
 
 from __future__ import annotations
 
+import contextlib
 import hmac
 import re
 import secrets
@@ -19,12 +20,11 @@ from pathlib import Path
 from nucleo.signature_photo_crypto import (
     LOGICAL_PHOTO_PREFIX,
     SignaturePhotoIntegrityError,
-    read_unreferenced_legacy_signature_photo,
     read_signature_photo_file,
+    read_unreferenced_legacy_signature_photo,
     write_signature_photo_envelope,
 )
 from nucleo.time_utils import utc_now_iso
-
 
 _LEGACY_SUFFIXES = {".jpg", ".jpeg", ".png"}
 RETENTION_INDEFINITE = "indefinido"
@@ -1204,10 +1204,8 @@ def rollback_signature_photo_migration_before_source_removal(
 
     for row in rows:
         encrypted_path = _resolve_logical_path(photo_root, str(row[2]))
-        try:
+        # O journal já faz o leitor voltar ao legado; o envelope órfão pode
+        # ser removido em manutenção sem afetar disponibilidade.
+        with contextlib.suppress(OSError):
             encrypted_path.unlink(missing_ok=True)
-        except OSError:
-            # O journal já faz o leitor voltar ao legado; o envelope órfão pode
-            # ser removido em manutenção sem afetar disponibilidade.
-            pass
     return len(rows)

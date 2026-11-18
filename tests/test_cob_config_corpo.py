@@ -1,14 +1,15 @@
 """Cobre os corpos das rotas de configuracao (empresa, backup, jobs, logo)."""
 
-import os
-import sys
-import re
-import tempfile
 import io
-from datetime import datetime
+import os
+import re
+import sys
+import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import contextlib
 
 from _cob_helpers import sessao_admin
 
@@ -18,7 +19,7 @@ os.environ.setdefault("FOLHA_PONTO_ALLOW_PLAINTEXT_BACKUP", "1")
 
 
 def _ambiente():
-    from nucleo.database import set_db_path_for_testing, init_db, get_conn
+    from nucleo.database import get_conn, init_db, set_db_path_for_testing
     from nucleo.security_integrity import sign_user
 
     d = tempfile.mkdtemp()
@@ -48,11 +49,9 @@ def test_views_legadas_config():
     if view is not None:
         with app.test_request_context("/api/empresa", method="GET"):
             _sessao(app)
-            try:
+            with contextlib.suppress(Exception):
                 view()
-            except Exception:
-                pass
-        png = (
+        _png = (
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8"
             "z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
         )
@@ -66,10 +65,8 @@ def test_views_legadas_config():
             content_type="multipart/form-data",
         ):
             _sessao(app)
-            try:
+            with contextlib.suppress(Exception):
                 view()
-            except Exception:
-                pass
 
     # api_config_backup / get / restore
     for nome, payload in (
@@ -84,10 +81,8 @@ def test_views_legadas_config():
         metodo = "GET" if nome in {"api_config_backup_get", "api_jobs"} else "POST"
         with app.test_request_context(f"/api/{nome}", method=metodo, json=payload):
             _sessao(app)
-            try:
+            with contextlib.suppress(Exception):
                 v()
-            except Exception:
-                pass
 
 
 def base64_png():
