@@ -2758,7 +2758,9 @@ def _aplicar_batida_facial_principal(
         and abs(mark_seconds - existing_seconds) <= 3 * 60
         for existing_seconds in (_time_to_seconds(value) for value in current_slots)
     )
-    merged_slots = _merge_import_slots(existing, [mark])
+    tipo_sugerido = str(batida.get("tipo_sugerido") or "").strip().upper()
+    tipo = "E" if tipo_sugerido.startswith(("E", "I", "IN", "ENTRADA")) else ("S" if tipo_sugerido.startswith(("S", "O", "OUT", "SAIDA")) else "")
+    merged_slots = _merge_import_slots(existing, [mark], [tipo] if tipo else None)
     if merged_slots == current_slots and not near_existing:
         raise ValueError(
             "O registro principal ja possui todas as marcacoes do dia; a batida facial ficou no historico para revisao."
