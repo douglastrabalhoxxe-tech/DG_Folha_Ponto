@@ -1,0 +1,8 @@
+# Dependências de desenvolvimento/teste — pinadas para reprodutibilidade.
+# Uso local: .venv/bin/pip install -r requirements-dev.txt
+# Uso CI: `.ci-venv/bin/pip install -r requirements.txt -r requirements-dev.txt`.
+# Nenhum segredo, nenhum serviço operacional; apenas ferramentas de validação.
+pytest==9.2.0
+pytest-cov==7.1.0
+coverage==7.17.2
+ruff==0.17.4
