@@ -3,7 +3,7 @@ Type=Application
 Name=Folha Ponto Tray
 GenericName=Controle do Folha Ponto
 Comment=Inicia, para e reinicia o Folha Ponto no Linux
-Exec=python3 /CAMINHO_COMPLETO_PARA_O_PROJETO/scripts/linux/folha_ponto_tray.py
+Exec=/usr/bin/env PYTHONPATH=/usr/lib/python3/dist-packages /CAMINHO_COMPLETO_PARA_O_PROJETO/.venv/bin/python /CAMINHO_COMPLETO_PARA_O_PROJETO/scripts/linux/folha_ponto_tray.py
 Icon=applications-system
 Categories=Utility;
 Terminal=false
