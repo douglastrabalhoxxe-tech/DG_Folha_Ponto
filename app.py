@@ -659,6 +659,22 @@ def create_app(config_overrides: ConfigOverrides = None) -> Flask:
 
     app.before_request(sync_db_session)
 
+    if _env_bool("FOLHA_PONTO_ACCESS_LOG", False):
+        # Log de acesso opcional (diagnóstico de rajadas externas): method,
+        # path (sem query string, para não vazar tokens), status e duração.
+        @app.after_request
+        def _access_log(response: Response) -> Response:
+            started = getattr(g, "request_started_at", time.perf_counter())
+            logger.info(
+                "access method=%s path=%s status=%s dur_ms=%.1f remote=%s",
+                request.method,
+                request.path,
+                response.status_code,
+                (time.perf_counter() - started) * 1000,
+                request.remote_addr,
+            )
+            return response
+
     def release_maintenance_request(_exc: BaseException | None) -> None:
         if getattr(g, "maintenance_request_registered", False):
             from nucleo.maintenance import unregister_request
