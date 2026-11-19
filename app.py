@@ -659,6 +659,20 @@ def create_app(config_overrides: ConfigOverrides = None) -> Flask:
 
     app.before_request(sync_db_session)
 
+    if _env_bool("FOLHA_PONTO_ACCESS_START_LOG", False):
+        # Log de inicio de cada request (diagnostico de rajadas externas):
+        # method, path (sem query string) e remote. Complementa o after_request
+        # (FOLHA_PONTO_ACCESS_LOG): requests que iniciam e nunca concluem
+        # aparecem apenas aqui.
+        @app.before_request
+        def _access_start_log() -> None:
+            logger.info(
+                "access-start method=%s path=%s remote=%s",
+                request.method,
+                request.path,
+                request.remote_addr,
+            )
+
     if _env_bool("FOLHA_PONTO_ACCESS_LOG", False):
         # Log de acesso opcional (diagnóstico de rajadas externas): method,
         # path (sem query string, para não vazar tokens), status e duração.
