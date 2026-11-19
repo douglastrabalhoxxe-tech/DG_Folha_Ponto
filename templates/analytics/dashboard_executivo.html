@@ -547,7 +547,11 @@
                     {% if dados.cockpit.acoes_hoje %}
                     <div class="d-flex flex-column gap-2">
                         {% for alerta in dados.cockpit.acoes_hoje[:8] %}
-                        <div class="alert {% if alerta.severidade == 'critical' %}alert-danger{% elif alerta.severidade == 'warning' %}alert-warning{% else %}alert-info{% endif %} mb-0">
+                        <div class="alert {% if alerta.severidade == 'critical' %}alert-danger{% elif alerta.severidade == 'warning' %}alert-warning{% else %}alert-info{% endif %} mb-0"
+                             data-alert-key="{{ alerta.key }}" data-alert-tipo="{{ alerta.tipo }}"
+                             data-alert-titulo="{{ alerta.titulo }}"
+                             data-funcionario-id="{{ alerta.funcionario_id or '' }}"
+                             data-mes="{{ mes_selecionado }}" data-ano="{{ ano_selecionado }}">
                             <div class="d-flex justify-content-between gap-2">
                                 <strong>{{ alerta.titulo }}</strong>
                                 <span class="badge analytics-pill">{{ alerta.prioridade|title }}</span>
@@ -561,6 +565,17 @@
                                 <a class="btn btn-sm btn-outline-secondary" href="/ponto?fid={{ alerta.funcionario_id }}&mes={{ mes_selecionado }}&ano={{ ano_selecionado }}{% if alerta.data %}&data={{ alerta.data }}{% endif %}">Ponto e evidência</a>
                             </div>
                             {% endif %}
+                            <form class="d-flex flex-wrap gap-2 align-items-center mt-2 pt-2 border-top border-dark-subtle border-opacity-25" onsubmit="return false;">
+                                <label class="small mb-0" for="exec-resultado-{{ loop.index }}">Resultado da revisão</label>
+                                <select class="form-select form-select-sm exec-resultado w-auto" id="exec-resultado-{{ loop.index }}" aria-label="Resultado da revisão de {{ alerta.titulo }}">
+                                    <option value="confirmada" selected>Confirmada — revisado e encerrado</option>
+                                    <option value="falso_positivo">Falso positivo — esperado, pode ignorar</option>
+                                    <option value="inconclusiva">Inconclusiva — continuar acompanhando</option>
+                                </select>
+                                <button type="button" class="btn btn-sm btn-outline-success" data-app-event="click" data-app-action="salvarRevisaoExecutiva" data-app-args='["__APP_EVENT_SELF__"]'>
+                                    <i class="bi bi-check2-circle me-1"></i>OK — revisar
+                                </button>
+                            </form>
                         </div>
                         {% endfor %}
                     </div>

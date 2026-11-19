@@ -96,3 +96,43 @@ async function salvarMetaAnalytics(button) {
     });
     showToast(response.ok ? 'Meta atualizada.' : 'Não foi possível atualizar a meta.', response.ok ? 'success' : 'error');
 }
+
+async function salvarRevisaoExecutiva(button) {
+    const card = button.closest('[data-alert-key]');
+    if (!card) return;
+    button.disabled = true;
+    const resultado = card.querySelector('.exec-resultado')?.value || 'confirmada';
+    const payload = {
+        alert_key: card.dataset.alertKey,
+        tipo: card.dataset.alertTipo,
+        titulo: card.dataset.alertTitulo,
+        funcionario_id: card.dataset.funcionarioId || null,
+        mes: card.dataset.mes,
+        ano: card.dataset.ano,
+        resultado_revisao: resultado,
+        comentario: 'Revisado direto do cockpit executivo',
+        evidencia: '',
+    };
+    try {
+        const response = await fetch(`/api/v1/analytics/alert-decisions/${encodeURIComponent(payload.alert_key)}`, {
+            method: 'PUT',
+            headers: {'Content-Type': 'application/json', 'X-CSRFToken': window.csrfToken},
+            body: JSON.stringify(payload),
+        });
+        const body = await response.json();
+        if (!response.ok) {
+            showToast(body?.error?.message || 'Erro ao registrar revisão.', 'error');
+            return;
+        }
+        showToast(resultado === 'inconclusiva'
+            ? 'Ação marcada como inconclusiva e mantida na lista.'
+            : 'Ação conferida e encerrada.', 'success');
+        if (resultado !== 'inconclusiva') {
+            window.location.reload();
+        }
+    } catch (_) {
+        showToast('Erro ao registrar revisão.', 'error');
+    } finally {
+        button.disabled = false;
+    }
+}
