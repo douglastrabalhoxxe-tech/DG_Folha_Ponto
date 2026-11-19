@@ -932,6 +932,70 @@ def _migration_020_justificativa_anexos(conn: sqlite3.Connection) -> None:
         """,
     )
 
+
+def _migration_021_composite_indexes(conn: sqlite3.Connection) -> None:
+    """Indices compostos para consultas frequentes (performance T4).
+
+    Cria indices apenas se as tabelas e colunas existirem, para evitar falhas
+    em bases de teste que ainda nao possuem todos os schemas.
+    """
+    # Verifica quais tabelas/colunas existem
+    tables = {
+        row[0] for row in conn.execute(
+            "SELECT name FROM sqlite_master WHERE type='table'"
+        ).fetchall()
+    }
+
+    def has_column(table: str, column: str) -> bool:
+        if table not in tables:
+            return False
+        cols = {row[1] for row in conn.execute(f"PRAGMA table_info({table})").fetchall()}
+        return column in cols
+
+    statements = [
+        # Registros de ponto - consultas por funcionario + mes/ano
+        ("registros_ponto", "funcionario_id", "CREATE INDEX IF NOT EXISTS idx_registros_ponto_fid_mes_ano ON registros_ponto(funcionario_id, mes, ano)"),
+        # Registros de ponto - busca por data
+        ("registros_ponto", "data", "CREATE INDEX IF NOT EXISTS idx_registros_ponto_data ON registros_ponto(data)"),
+        # Origens de ponto - consultas por funcionario + periodo
+        ("ponto_marcacao_origens", "funcionario_id_sistema", "CREATE INDEX IF NOT EXISTS idx_ponto_origens_fid_data ON ponto_marcacao_origens(funcionario_id_sistema, data_hora_local)"),
+        # Tablet batidas - consultas por funcionario + data
+        ("tablet_batidas", "funcionario_id_sistema", "CREATE INDEX IF NOT EXISTS idx_tablet_batidas_fid_data ON tablet_batidas(funcionario_id_sistema, data_hora_local)"),
+        # Tablet batidas - sincronizacao
+        ("tablet_batidas", "status_sync", "CREATE INDEX IF NOT EXISTS idx_tablet_batidas_sync ON tablet_batidas(status_sync, status_aplicacao, uuid_batida)"),
+        # Logs de auditoria - consultas por timestamp
+        ("logs_auditoria", "timestamp", "CREATE INDEX IF NOT EXISTS idx_logs_auditoria_timestamp ON logs_auditoria(timestamp)"),
+        ("logs_auditoria", "username", "CREATE INDEX IF NOT EXISTS idx_logs_auditoria_username ON logs_auditoria(username)"),
+        # Auditoria log - consultas por data/hora
+        ("auditoria_log", "data_hora", "CREATE INDEX IF NOT EXISTS idx_auditoria_log_data_hora ON auditoria_log(data_hora)"),
+        # Registros ponto - busca por funcionario + data
+        ("registros_ponto", "funcionario_id", "CREATE INDEX IF NOT EXISTS idx_registros_ponto_fid_data ON registros_ponto(funcionario_id, data)"),
+        # Tablet biometrias - consultas por funcionario
+        ("tablet_biometrias", "funcionario_id_sistema", "CREATE INDEX IF NOT EXISTS idx_tablet_biometrias_func ON tablet_biometrias(funcionario_id_sistema, criado_em)"),
+        # Job queue - filtros comuns
+        ("job_queue", "status", "CREATE INDEX IF NOT EXISTS idx_job_queue_status_scheduled ON job_queue(status, scheduled_for, priority)"),
+        # Backups - listagem por data
+        ("backup_eventos", "criado_em", "CREATE INDEX IF NOT EXISTS idx_backup_eventos_criado ON backup_eventos(criado_em)"),
+        # Feriados - busca por data
+        ("feriados", "data", "CREATE INDEX IF NOT EXISTS idx_feriados_data ON feriados(data)"),
+        # Justificativas - consultas por funcionario + periodo
+        ("justificativas_ponto", "funcionario_id", "CREATE INDEX IF NOT EXISTS idx_justificativas_fid_data ON justificativas_ponto(funcionario_id, data)"),
+        # Vales - por funcionario + mes/ano
+        ("vales", "funcionario_id", "CREATE INDEX IF NOT EXISTS idx_vales_func_mes_ano ON vales(funcionario_id, mes, ano)"),
+        # Vales - status + data
+        ("vales", "status", "CREATE INDEX IF NOT EXISTS idx_vales_status_data ON vales(status, data_criacao)"),
+        # Auditoria log - por recurso + acao
+        ("auditoria_log", "recurso", "CREATE INDEX IF NOT EXISTS idx_auditoria_log_recurso ON auditoria_log(recurso, acao, data_hora)"),
+    ]
+
+    for table, column, sql in statements:
+        if has_column(table, column):
+            try:
+                conn.execute(sql)
+            except sqlite3.OperationalError as e:
+                # Log mas nao falha a migracao se o indice ja existe ou a tabela/coluna nao existe
+                logger.warning("Indice nao criado (%s): %s", sql, e)
+
 MIGRATIONS = (
     Migration(1, "operational_core", _migration_001_operational_core),
     Migration(2, "audit_outbox_telemetry", _migration_002_audit_outbox_telemetry),
@@ -1004,6 +1068,11 @@ MIGRATIONS = (
         20,
         "justificativa_anexos",
         _migration_020_justificativa_anexos,
+    ),
+    Migration(
+        21,
+        "composite_indexes",
+        _migration_021_composite_indexes,
     ),
 )
 
