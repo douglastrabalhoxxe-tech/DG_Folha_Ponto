@@ -467,6 +467,45 @@ def init_config_routes(app: Any):
         items = rows_to_list(get_feriados(ano))
         return api_v1_ok(items, meta={"count": len(items), "ano": ano})
 
+    @app.route("/api/v1/configuracao/feriados/importar", methods=["POST"])
+    @login_required
+    def api_v1_feriados_importar():
+        if not _can_manage_config():
+            return access_denied()
+        from servicos.feriados_import_service import (
+            FeriadosImportError,
+            importar_feriados_nacionais,
+        )
+
+        payload = cast(dict[str, Any], request.get_json(silent=True) or {})
+        try:
+            ano = int(payload.get("ano") or datetime.now().year)
+        except (TypeError, ValueError):
+            return api_v1_error(
+                "feriado_ano_invalido", "Ano do feriado inv\u00e1lido.", status=400
+            )
+        try:
+            resultado = importar_feriados_nacionais(ano)
+        except ValueError as exc:
+            return api_v1_error(
+                "feriado_ano_invalido", str(exc), status=400
+            )
+        except FeriadosImportError as exc:
+            return api_v1_error(
+                "feriados_import_falhou", str(exc), status=502
+            )
+        meses_distintos = sorted(
+            {int(item["data"].split("-")[1]) for item in resultado["importados"]}
+        )
+        for mes in meses_distintos:
+            data_sync = f"{resultado['ano']:04d}-{mes:02d}-01"
+            _sincronizar_feriado(data_sync)
+        return api_v1_ok(
+            resultado,
+            message=f"Importados {resultado['total']} feriados para {resultado['ano']}.",
+            status=201,
+        )
+
     @app.route("/api/v1/configuracao/feriados", methods=["POST"])
     @login_required
     def api_v1_feriados_post():

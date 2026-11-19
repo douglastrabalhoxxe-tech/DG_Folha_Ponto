@@ -43,13 +43,42 @@ async function buscarCEP() {
 }
 
 async function importarFeriadosNacionais() {
+    const btn = document.getElementById('btn-importar-feriados');
     if (!isOnlineFeaturesEnabled()) {
         showToast('Importação online desativada (modo local/offline). Cadastre os feriados manualmente abaixo.', 'info', 8000);
         return;
     }
 
-    // TODO: Implementar importação real de feriados quando habilitado
-    showToast('Importação de feriados será implementada em versão futura.', 'info', 8000);
+    const ano = document.getElementById('feriado-ano').value;
+    const originalHTML = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Importando…';
+
+    try {
+        const r = await fetch('/api/v1/configuracao/feriados/importar', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': window.csrfToken
+            },
+            body: JSON.stringify({ano: Number(ano)})
+        });
+        let payload = null;
+        try { payload = await r.json(); } catch (_) { /* resposta sem corpo */ }
+        if (!r.ok) {
+            const msg = payload?.error?.message || payload?.message || 'Não foi possível importar os feriados nacionais.';
+            showToast(msg, 'error', 8000);
+            return;
+        }
+        const total = payload?.data?.total ?? 0;
+        showToast(`Importados ${total} feriados para ${ano}.`, 'success', 8000);
+        loadFeriados();
+    } catch (e) {
+        showToast('Falha de rede ao importar os feriados. Verifique a conexão e tente novamente.', 'error', 8000);
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = originalHTML;
+    }
 }
 
 async function loadCfg() {
