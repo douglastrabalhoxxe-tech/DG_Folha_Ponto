@@ -61,10 +61,26 @@ e mantido — ou seja, os dois lados precisam andar juntos.
 | Arquivo | Papel |
 |---|---|
 | `folha-ponto.service.d-tailscale.conf` | drop-in com as variaveis `FOLHA_PONTO_*` do proxy |
+| `promover-para-systemd.sh` | troca a instancia manual pela unit (mata so o PID da porta 5000, `enable` + `restart`, confere `/health`) |
 | `check-publico.sh` | verificacao somente-leitura da URL publica |
 | `README.md` | este roteiro |
 
 Nada aqui contem segredo. `config.ini` e chaveiros nao sao copiados nem editados.
+
+## Atalho: promover a instancia manual para a unit
+
+Se o app ja esta no ar iniciado a mao (`python app.py`/`nohup`), nao e preciso
+matar nada na mao: o script detecta o dono da porta 5000, encerra **somente**
+esse PID (ignora quem ja pertence a `folha-ponto.service`), espera a porta
+liberar, roda `daemon-reload` + `enable` + `restart` e confirma `/health` 200.
+
+```bash
+bash /home/douglas/Projetos/DG_Folha_Ponto/deploy/tailscale/promover-para-systemd.sh
+```
+
+Nao usa `sudo`, nao toca em banco, dados, `.env` nem no drop-in. Pode ser
+rodado de novo sem risco (idempotente: se a unit ja estiver no comando, o PID
+e mantido e so o `restart` acontece).
 
 ## Passo a passo (comandos do usuario; exigem `sudo`/`systemctl`/`tailscale`)
 
@@ -77,6 +93,9 @@ ninguem mais escuta na porta:
 pkill -f 'DG_Folha_Ponto/.venv/bin/python .*app.py'   # confira o PID antes
 ss -ltnp 'sport = :5000'
 ```
+
+Ou use o atalho acima (`promover-para-systemd.sh`), que faz o mesmo de forma
+segura e ja reinicia a unit.
 
 ### 2. Instalar o drop-in
 
@@ -101,6 +120,23 @@ systemctl --user restart folha-ponto.service
 systemctl --user status folha-ponto.service --no-pager
 curl -sS http://127.0.0.1:5000/health    # {"status":"ok"}
 ```
+
+#### 4.1 Iniciar sempre com o Linux (reboot sem login)
+
+A unit precisa de duas coisas: estar `enabled` e o **linger** ligado para o
+usuario (sem ele, units `--user` so sobem quando voce abre sessao).
+
+```bash
+systemctl --user enable folha-ponto.service
+loginctl enable-linger "$USER"          # requer sudo em algumas distros
+ls -l /var/lib/systemd/linger/"$USER"   # arquivo existir = linger ativo
+ls -l ~/.config/systemd/user/default.target.wants/folha-ponto.service
+systemd-analyze --user verify folha-ponto.service   # exit 0 = unit/drop-in validos
+```
+
+Com isso, apos reiniciar o PC a unit sobe junto com `default.target` do usuario,
+o `Restart=on-failure`/`RestartSec=5` cobre quedas do processo e o Funnel
+(`tailscale funnel --bg`) continua publicando a mesma URL.
 
 ### 5. Publicar o Funnel na 443
 
