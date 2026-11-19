@@ -68,7 +68,7 @@ def _banco_temporario(tmp_path, monkeypatch):
     import os
     os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "synthetic-pytest-audit-key-32-characters")
     os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
-    from nucleo.database import set_db_path_for_testing, init_db
+    from nucleo.database import init_db, set_db_path_for_testing
     set_db_path_for_testing(str(tmp_path / "t.db"))
     init_db()
     yield
