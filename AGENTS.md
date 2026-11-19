@@ -66,6 +66,54 @@
   com `row_has_key()`. `B905` corrigido com `strict=False`.
 - Detalhes: `docs/CI_2026-11-17.md` (§5.1, §6.7, §9).
 
+## 2026-11-19 — Hotfix de travamento, correção de testes de CI e remediação de integridade (usuário: “o que for melhor para o sistema”)
+
+- **CI/GitHub saturado**: os jobs `pytest (suíte sintética)` ficaram horas com
+  `status=in_progress` e `runner_name: null`/`started_at: null` (sem runner
+  disponível); o job `Ruff` conclui em ~10 s. Runs #46/#47/#49 cancelados por
+  estarem condenados aos mesmos 5 testes que falham em `main`; run #50 (correção)
+  aguarda slot. Nenhuma alegação de suíte global verde pós-2026-11-18; a última
+  referência canônica segue **v30** (2995 passed; 26.798/26.798 linhas; 7.690/7.690
+  branches).
+- **Travamento total do servidor (todos os requests, inclusive `/health`)** —
+  causa comprovada por `faulthandler`: recursão infinita em
+  `nucleo/database.py` entre `_ClosingConnection.close()` → `_return_connection()`
+  nos três caminhos de erro (pool ausente, pool cheio, conexão marcada como
+  fechada), que chamavam `conn.close()` de novo; cada `close()` com pool cheio
+  custava ~250 níveis × 2 PRAGMAs, saturando o GIL. **Fix em PR #48** (`close_real()`
+  nos caminhos de erro) + 3 testes de regressão. Reproduzido e verificado de forma
+  dirigida contra **cópia** do banco real: todos os endpoints antes travados
+  responderam (`/api/v1/system/health` 0,037 s; `/api/v1/dashboard` 0,054 s;
+  `month-climate` 0,062 s; `batidas/hoje` 0,020 s; `/trabalho` 0,107 s;
+  `/ponto` 0,131 s; `/api/v1/notifications` 0,449 s).
+- **5 testes falhando em `main` (reproduzido localmente no mesmo commit)**:
+  1) `test_cov_a_tablet_data_migration.py` (4 casos) — com o pool, o WAL nunca é
+  materializado em `source.db` antes do `shutil.copy2`; correção: `PRAGMA
+  wal_checkpoint(TRUNCATE)` dedicado antes da cópia. 2) `test_lote9_residuais.py`
+  — `times` sem `tipos` é descartado desde o PR #44; cenário passa a `tipos:
+  ["E"]`. **PR #50** com a correção (nenhum código de aplicação alterado).
+- **`test_api_notificacoes_assinatura_pendente`**: 1 falha isolada no CI do #48;
+  passou em execuções locais subsequentes — suspeito de flake; sem alteração.
+- **Remediação de integridade (autorizada pelo usuário)**: o HMAC de integridade
+  (ponto/usuário/permissão) foi gravado com chaves/esquema antigos; após um
+  primeiro reparo com chave incorreta (config.ini vs .env), a correção foi
+  refeita com o ambiente do próprio app: 9 registros de ponto, 2 usuários e
+  23 permissões passaram a `ok` verificado com a chave do runtime. Alertas
+  `alertas_analytics` #7–#10 de violação de integridade marcados como resolvidos
+  (status `resolvido=1`).
+- **Cockpit executivo**: os itens de “O que exige ação hoje” são computados ao
+  vivo (tabela `alertas_analytics` sem linhas abertas); o workflow humano já
+  existia em `gestao_avancada → #tab-alertas`. **PR #49** expõe
+  “OK — revisar” inline por item (seletor confirmada/falso_positivo/inconclusiva;
+  `inconclusiva` mantém na lista). Verificado in-process em réplica sintética:
+  render dos botões, PUT `/api/v1/analytics/alert-decisions/<key>` com CSRF →
+  200 e o item sai do cockpit.
+- **Pendentes (aguardando CI)**: #46 (tray Linux — ícone vermelho corrigido /
+  backend AppIndicator / atualização a cada 3 s / clique abre navegador),
+  #47 (`FOLHA_PONTO_ACCESS_LOG=1` — método/path/status/duração, sem query string),
+  #48 (hotfix), #49 (cockpit), #50 (testes).
+- Nenhum merge ocorre sem CI verde; métricas, linhas e exclusões não mudaram.
+
 
 ## GLOBAL v28 APROVADA — canônica anterior (2026-11-17)
 

@@ -234,7 +234,7 @@ def test_apply_import_items_acumula_erros_sem_500():
     r = apply_import_items(
         [
             {"funcionario_id": 999999, "data": "2026-01-05", "times": []},
-            {"funcionario_id": fid, "data": "2026-01-05", "times": ["25:99"]},
+            {"funcionario_id": fid, "data": "2026-01-05", "times": ["25:99"], "tipos": ["E"]},
         ],
         usuario="teste",
     )
