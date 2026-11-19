@@ -166,19 +166,19 @@ def _login_portal(c, username="dash.user", password="SenhaForte1"):
 # TESTES DE HELPERS VIA HTTP (os helpers são closures em init_dashboard_routes)
 # ============================================================================
 
-def test_helper_mobile_redirect_via_index():
+def test_index_sem_login_mobile_e_desktop_vao_para_login_portal():
     app, _, _ = _app_com_dados()
 
     c = app.test_client()
     r = c.get("/", headers={"User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 15_0 like Mac OS X)"})
     assert r.status_code == 302
-    assert "/tablet/ponto" in r.headers.get("Location", "")
+    assert "/app/funcionario/login" in r.headers.get("Location", "")
     r = c.get("/", headers={"User-Agent": "Mozilla/5.0 (Linux; Android 12; Pixel 6)"})
     assert r.status_code == 302
-    assert "/tablet/ponto" in r.headers.get("Location", "")
+    assert "/app/funcionario/login" in r.headers.get("Location", "")
     r = c.get("/", headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"})
     assert r.status_code == 302
-    assert "login" in r.headers.get("Location", "")
+    assert "/app/funcionario/login" in r.headers.get("Location", "")
 
 
 def test_helper_notificacoes_com_faltas_e_turnos_via_http():
@@ -258,13 +258,13 @@ def test_helper_alertas_apk_publicacao_via_http():
 # TESTES DE ROTAS — INDEX E REDIRECTS
 # ============================================================================
 
-def test_index_redirect_mobile_sem_login():
+def test_index_redirect_mobile_para_login_portal():
     app, _, _ = _app_com_dados()
 
     c = app.test_client()
     r = c.get("/", headers={"User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 15_0 like Mac OS X)"})
     assert r.status_code == 302
-    assert "/tablet/ponto" in r.headers.get("Location", "")
+    assert "/app/funcionario/login" in r.headers.get("Location", "")
 
 
 def test_index_redirect_sem_login():
