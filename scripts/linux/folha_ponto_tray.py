@@ -3,6 +3,19 @@
 Requisitos: DISPLAY/WAYLAND_DISPLAY, pystray e Pillow.
 Use `.venv/bin/pip install pystray Pillow` para habilitá-lo.
 Sem ambiente gráfico, exibe mensagem clara e sai com código 0.
+
+Notas de backends do pystray:
+- Com AyatanaAppIndicator3 disponível (via gi), o menu completo funciona na
+  bandeja/notificador do XFCE. Execute com o path do sistema no PYTHONPATH:
+  `PYTHONPATH=/usr/lib/python3/dist-packages .venv/bin/python scripts/linux/folha_ponto_tray.py`
+- No backend xorg clássico, menus não são suportados; apenas o item
+  `default=True` do menu responde a cliques (botão esquerdo). Por isso
+  "Abrir no navegador" está marcado como default.
+
+Comportamento:
+- O ícone inicia com a cor correta do estado atual do servidor.
+- Um thread em segundo plano atualiza a cor a cada 3 segundos.
+- Botão esquerdo abre o navegador (item default do menu).
 """
 
 from __future__ import annotations
@@ -10,11 +23,14 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
+import threading
+import time
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parents[2]
 SERVERD_PORT = 5000
 APP_URL = f"http://127.0.0.1:{SERVERD_PORT}"
+REFRESH_SECONDS = 3.0
 
 
 def has_display() -> bool:
@@ -43,7 +59,7 @@ def open_browser() -> None:
         print(f"Abra manualmente: {APP_URL}")
 
 
-def make_image(rgb: tuple[int, int, int]):
+def _make_image(rgb: tuple[int, int, int]):
     from PIL import Image
 
     image = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
@@ -59,13 +75,16 @@ def build_icon():
 
     color_ok = (34, 197, 94)
     color_down = (239, 68, 68)
-    icon = pystray.Icon("folha-ponto", make_image(color_down), "Folha Ponto")
+    image_ok = _make_image(color_ok)
+    image_down = _make_image(color_down)
+    initial = image_ok if is_port_open() else image_down
+    icon = pystray.Icon("folha-ponto", initial, "Folha Ponto")
 
     def status_label(item: object) -> str:
         return "Status: ativo" if is_port_open() else "Status: parado"
 
     def refresh_icon(_: object = None) -> None:
-        icon.icon = make_image(color_ok if is_port_open() else color_down)
+        icon.icon = image_ok if is_port_open() else image_down
 
     def open_panel(_: object = None) -> None:
         open_browser()
@@ -87,7 +106,10 @@ def build_icon():
 
     icon.menu = pystray.Menu(
         pystray.MenuItem(status_label, None, enabled=False),
-        pystray.MenuItem("Abrir no navegador", open_panel),
+        # Item default: único comando que o backend xorg consegue acionar
+        # (botão esquerdo). No AppIndicator, abre o menu completo e o
+        # botão esquerdo aciona este item.
+        pystray.MenuItem("Abrir no navegador", open_panel, default=True),
         pystray.Menu.SEPARATOR,
         pystray.MenuItem("Iniciar", start),
         pystray.MenuItem("Parar", stop),
@@ -95,6 +117,16 @@ def build_icon():
         pystray.Menu.SEPARATOR,
         pystray.MenuItem("Sair", quit_tray),
     )
+
+    def _refresh_loop() -> None:
+        while True:
+            time.sleep(REFRESH_SECONDS)
+            try:
+                refresh_icon()
+            except Exception as exc:  # nunca derruba o thread de refresh
+                print(f"[tray] falha ao atualizar ícone: {exc}", flush=True)
+
+    threading.Thread(target=_refresh_loop, daemon=True, name="folha-ponto-tray-refresh").start()
     return icon, refresh_icon
 
 
@@ -109,6 +141,10 @@ def main() -> int:
         print(f"Dependências do tray ausentes ({exc}).")
         print("Instale: .venv/bin/pip install pystray Pillow")
         return 1
+
+    import pystray
+
+    print(f"[tray] backend: {pystray.Icon.__module__}", flush=True)
     icon.run()
     return 0
 
