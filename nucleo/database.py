@@ -438,9 +438,10 @@ def _return_connection(conn: _ClosingConnection) -> None:
     with _pool_lock:
         pool = _connection_pools.get(thread_id)
         if pool is None:
-            # Pool was cleaned up, just close
+            # Pool foi desmontado: fecha de verdade (nunca conn.close(),
+            # que reciclaria a conexao para o pool e geraria recursao infinita)
             with contextlib.suppress(Exception):
-                conn.close()
+                conn.close_real()
             return
     
     if not conn.closed:
@@ -450,12 +451,13 @@ def _return_connection(conn: _ClosingConnection) -> None:
             conn.execute("PRAGMA foreign_keys = ON")
             pool.put_nowait(conn)
         except (queue.Full, sqlite3.Error):
-            # Pool full or connection error, just close
+            # Pool cheio ou erro na conexao: fecha de verdade (sem recursao)
             with contextlib.suppress(Exception):
-                conn.close()
+                conn.close_real()
     else:
+        # Conexao marcada como fechada: fecha de verdade (sem recursao)
         with contextlib.suppress(Exception):
-            conn.close()
+            conn.close_real()
 
 
 def get_conn() -> _ClosingConnection:
