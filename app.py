@@ -904,6 +904,13 @@ def create_app(config_overrides: ConfigOverrides = None) -> Flask:
 
     _exempt_public_tablet_csrf(app, csrf)
     _start_background_services(app)
+
+    # Fecha pools de conexão SQLite no shutdown
+    @app.teardown_appcontext
+    def _close_db_pools(_exc):
+        from nucleo.database import close_all_pools
+        close_all_pools()
+
     return app
 
 

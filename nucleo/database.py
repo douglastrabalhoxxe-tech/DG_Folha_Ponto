@@ -2,10 +2,13 @@ import configparser
 import contextlib
 import logging
 import os
+import queue
 import re
 import secrets
 import sqlite3
 import threading
+import time
+import traceback
 from pathlib import Path
 from types import TracebackType
 from typing import Literal, cast
@@ -30,6 +33,11 @@ type SessionEmployeeId = int | str | None
 _active_db_path: str | None = None
 _db_path: str | None = None
 _backup_dir: str | None = None
+
+# Simple per-thread connection pool
+_POOL_MAX_SIZE = 5
+_connection_pools: dict[int, queue.Queue] = {}
+_pool_lock = threading.Lock()
 
 
 def _env_truthy(name: str) -> bool:
@@ -275,16 +283,96 @@ def get_current_func_id() -> SessionEmployeeId:
     return cast(SessionEmployeeId, getattr(_thread_locals, "func_id", None))
 
 
+def _get_slow_query_threshold() -> float:
+    """Obtém o threshold de query lenta em segundos."""
+    env_val = os.getenv("FOLHA_PONTO_SLOW_QUERY_MS", "500")
+    try:
+        return int(env_val) / 1000.0
+    except ValueError:
+        return 0.5  # default 500ms
+
+
 class _ClosingConnection(sqlite3.Connection):
-    """Conexao que preserva a transacao do sqlite e fecha ao sair de ``with``."""
+    """Conexao que preserva a transacao do sqlite e retorna ao pool ao sair de ``with``."""
 
     _folha_ponto_closed: bool = False
+    _return_to_pool: bool = True  # Se True, retorna ao pool; se False, fecha de verdade
+    _slow_query_threshold: float = 0.5  # default 500ms
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Inicializa threshold a partir da variavel de ambiente
+        self._slow_query_threshold = _get_slow_query_threshold()
 
     @property
     def closed(self) -> bool:
         return self._folha_ponto_closed
 
+    def _log_slow_query(self, query: str, params: tuple, duration: float) -> None:
+        """Registra query lenta no log."""
+        if duration >= self._slow_query_threshold:
+            # Trunca a query para log
+            query_text = query.strip()
+            if len(query_text) > 500:
+                query_text = query_text[:500] + "... [truncated]"
+            
+            # Obtém stack trace resumido
+            stack = traceback.extract_stack()
+            # Pega apenas as últimas 3 frames relevantes (excluindo frames internos do sqlite)
+            relevant_frames = []
+            for frame in stack[-5:]:
+                filename = frame.filename
+                if "nucleo/database.py" not in filename and "sqlite3" not in filename:
+                    relevant_frames.append(f"  File \"{filename}\", line {frame.lineno}, in {frame.name}")
+            
+            stack_text = "\n".join(relevant_frames[-3:]) if relevant_frames else "  (stack trace not available)"
+            
+            _logger.warning(
+                "Slow query detected (%.3fs): %s\nParams: %s\nStack:\n%s",
+                duration, query_text, params, stack_text
+            )
+
+    def execute(self, query: str, params: tuple = ()) -> sqlite3.Cursor:
+        start = time.perf_counter()
+        try:
+            return super().execute(query, params)
+        finally:
+            duration = time.perf_counter() - start
+            self._log_slow_query(query, params, duration)
+
+    def executemany(self, query: str, params_list: list) -> sqlite3.Cursor:
+        start = time.perf_counter()
+        try:
+            return super().executemany(query, params_list)
+        finally:
+            duration = time.perf_counter() - start
+            self._log_slow_query(query, str(params_list[:3]) + (f" ... +{len(params_list)-3} more" if len(params_list) > 3 else ""), duration)
+
+    def executescript(self, script: str) -> sqlite3.Cursor:
+        start = time.perf_counter()
+        try:
+            return super().executescript(script)
+        finally:
+            duration = time.perf_counter() - start
+            self._log_slow_query(script[:200] + ("..." if len(script) > 200 else ""), (), duration)
+
     def close(self) -> None:
+        """Retorna conexão ao pool (comportamento padrão) ou fecha de verdade."""
+        if self._return_to_pool and not self._folha_ponto_closed:
+            # Retorna ao pool em vez de fechar
+            # Importante: marcar como fechado DEPOIS de retornar ao pool
+            # para que _return_connection possa verificar conn.closed
+            _return_connection(self)
+            self._folha_ponto_closed = True  # Marca como "fechada" para o pool
+        elif not self._folha_ponto_closed:
+            # Fecha de verdade
+            try:
+                super().close()
+            finally:
+                self._folha_ponto_closed = True
+
+    def close_real(self) -> None:
+        """Fecha a conexão de verdade, sem retornar ao pool."""
         if not self._folha_ponto_closed:
             try:
                 super().close()
@@ -300,16 +388,79 @@ class _ClosingConnection(sqlite3.Connection):
         try:
             return super().__exit__(exc_type, exc_value, traceback)
         finally:
-            self.close()
+            self.close()  # Retorna ao pool por padrão
+
+
+def _get_pooled_connection(db_path: str) -> _ClosingConnection:
+    """Obtém uma conexão do pool da thread atual ou cria nova."""
+    thread_id = threading.get_ident()
+    
+    with _pool_lock:
+        pool = _connection_pools.get(thread_id)
+        if pool is None:
+            pool = queue.Queue(maxsize=_POOL_MAX_SIZE)
+            _connection_pools[thread_id] = pool
+    
+    # Try to get a connection from the pool
+    conn = None
+    try:
+        conn = pool.get_nowait()
+        # Verify connection is still valid and for the same database
+        try:
+            conn.execute("PRAGMA quick_check")
+            current_db = conn.execute("PRAGMA database_list").fetchone()
+            if current_db and current_db[2] != db_path:
+                # Database path changed, don't reuse
+                raise sqlite3.Error("Database path mismatch")
+            # Reset closed flag for reuse
+            conn._folha_ponto_closed = False
+        except (queue.Empty, sqlite3.Error):
+            conn = None
+    except (queue.Empty, sqlite3.Error):
+        conn = None
+    
+    if conn is None:
+        # Create new connection
+        conn = sqlite3.connect(
+            db_path,
+            timeout=20.0,
+            factory=_ClosingConnection,
+            check_same_thread=False,  # Allow use across threads in pool
+        )
+    
+    return conn
+
+
+def _return_connection(conn: _ClosingConnection) -> None:
+    """Retorna conexão ao pool da thread atual."""
+    thread_id = threading.get_ident()
+    
+    with _pool_lock:
+        pool = _connection_pools.get(thread_id)
+        if pool is None:
+            # Pool was cleaned up, just close
+            with contextlib.suppress(Exception):
+                conn.close()
+            return
+    
+    if not conn.closed:
+        try:
+            # Reset connection state
+            conn.execute("PRAGMA synchronous = NORMAL")
+            conn.execute("PRAGMA foreign_keys = ON")
+            pool.put_nowait(conn)
+        except (queue.Full, sqlite3.Error):
+            # Pool full or connection error, just close
+            with contextlib.suppress(Exception):
+                conn.close()
+    else:
+        with contextlib.suppress(Exception):
+            conn.close()
 
 
 def get_conn() -> _ClosingConnection:
     db_path = get_current_db_path()
-    conn = sqlite3.connect(
-        db_path,
-        timeout=20.0,
-        factory=_ClosingConnection,
-    )
+    conn = _get_pooled_connection(db_path)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     conn.execute("PRAGMA synchronous = NORMAL")
@@ -319,6 +470,20 @@ def get_conn() -> _ClosingConnection:
         conn.execute("PRAGMA journal_mode = WAL")
 
     return conn
+
+
+def close_all_pools() -> None:
+    """Fecha todas as conexões em todos os pools (uso em shutdown)."""
+    with _pool_lock:
+        for thread_id, pool in list(_connection_pools.items()):
+            while not pool.empty():
+                try:
+                    conn = pool.get_nowait()
+                    with contextlib.suppress(Exception):
+                        conn.close()
+                except queue.Empty:
+                    break
+            _connection_pools.pop(thread_id, None)
 
 
 def init_db():
