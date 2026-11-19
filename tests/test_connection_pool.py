@@ -244,3 +244,38 @@ def test_close_com_conexao_marcada_fechada_nao_recursiva():
 
     close_all_pools()
     shutil.rmtree(os.path.dirname(d + "/t.db"), ignore_errors=True)
+
+
+def test_close_all_pools_com_conexao_em_uso_nao_deadlocka():
+    """close_all_pools deve liberar pools mesmo com conexao aberta nele.
+
+    Regressao: close_all_pools segurava _pool_lock (nao-reentrant) e chamava
+    conn.close() -> _return_connection -> _pool_lock novamente => deadlock.
+    Com RLock + close_real (sem devolver ao pool), deve concluir na hora.
+    """
+    import shutil
+
+    d = _setup_test_db()
+
+    # Manter uma conexao checkout (nao devolvida ao pool)
+    conn = get_conn()
+    assert conn.execute("SELECT 1").fetchone() is not None
+
+    # Encher o outro extremo do pool com conexoes devolvidas (disponiveis)
+    fillers = [get_conn() for _ in range(_POOL_MAX_SIZE)]
+    for filler in fillers:
+        filler.close()
+
+    close_all_pools()  # nao pode travar nem recursar
+
+    assert _connection_pools == {}
+    # A conexao em uso (checkout) continua valida para o caller
+    assert conn.execute("SELECT 1").fetchone() is not None
+    conn.close()
+
+    # App pode reconectar depois do close_all_pools (estado consistente)
+    with get_conn() as fresh:
+        assert fresh.execute("SELECT 1").fetchone() is not None
+
+    close_all_pools()
+    shutil.rmtree(os.path.dirname(d + "/t.db"), ignore_errors=True)

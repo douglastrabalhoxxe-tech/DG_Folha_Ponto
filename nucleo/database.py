@@ -37,7 +37,7 @@ _backup_dir: str | None = None
 # Simple per-thread connection pool
 _POOL_MAX_SIZE = 5
 _connection_pools: dict[int, queue.Queue] = {}
-_pool_lock = threading.Lock()
+_pool_lock = threading.RLock()
 
 
 def _env_truthy(name: str) -> bool:
@@ -477,15 +477,17 @@ def get_conn() -> _ClosingConnection:
 def close_all_pools() -> None:
     """Fecha todas as conexões em todos os pools (uso em shutdown)."""
     with _pool_lock:
-        for thread_id, pool in list(_connection_pools.items()):
-            while not pool.empty():
-                try:
-                    conn = pool.get_nowait()
-                    with contextlib.suppress(Exception):
-                        conn.close()
-                except queue.Empty:
-                    break
-            _connection_pools.pop(thread_id, None)
+        pools = list(_connection_pools.items())
+        _connection_pools.clear()
+    for _thread_id, pool in pools:
+        while True:
+            try:
+                conn = pool.get_nowait()
+            except queue.Empty:
+                break
+            with contextlib.suppress(Exception):
+                # close_real nao devolve a conexao ao pool (evita recursao)
+                conn.close_real()
 
 
 def init_db():
