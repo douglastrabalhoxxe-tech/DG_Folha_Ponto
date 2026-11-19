@@ -29,6 +29,33 @@ from flask_wtf.csrf import CSRFError, CSRFProtect
 from werkzeug.exceptions import HTTPException
 from werkzeug.middleware.proxy_fix import ProxyFix
 
+
+# --- systemd watchdog (sd_notify) ---
+def _sd_notify(state: str) -> bool:
+    """Envia notificacao para systemd via $NOTIFY_SOCKET."""
+    notify_socket = os.getenv("NOTIFY_SOCKET")
+    if not notify_socket:
+        return False
+    try:
+        with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as sock:
+            sock.sendto(state.encode("utf-8"), notify_socket)
+        return True
+    except OSError:
+        return False
+
+
+def _start_watchdog_ping(interval_seconds: int = 10) -> threading.Thread:
+    """Inicia thread que envia WATCHDOG=1 periodicamente (interval < WatchdogSec)."""
+
+    def _ping() -> None:
+        while True:
+            time.sleep(interval_seconds)
+            _sd_notify("WATCHDOG=1")
+
+    thread = threading.Thread(target=_ping, daemon=True, name="sd-watchdog")
+    thread.start()
+    return thread
+
 type ConfigOverrides = Mapping[str, object] | None
 type ContextValues = dict[str, object]
 
@@ -1161,6 +1188,9 @@ def main() -> None:
     )
     threads = _waitress_thread_count()
 
+    # systemd watchdog: inicia ping periodico e avisa READY=1
+    _start_watchdog_ping(interval_seconds=10)
+
     if _should_use_waitress():
         from waitress import serve
 
@@ -1187,8 +1217,12 @@ def main() -> None:
         serve_kwargs: dict[str, object] = {}
         if _env_bool("FOLHA_PONTO_TRUST_PROXY", False):
             serve_kwargs["clear_untrusted_proxy_headers"] = False
+
+        app_instance = get_app()
+        # Notifica systemd que o app esta pronto
+        _sd_notify("READY=1")
         serve(
-            get_app(),
+            app_instance,
             host=bind_host,
             port=port,
             threads=threads,
@@ -1204,6 +1238,7 @@ def main() -> None:
             port,
             dev_debug,
         )
+        _sd_notify("READY=1")
         server_app.run(
             host=dev_host,
             port=port,
