@@ -39,13 +39,19 @@ jobs:
           echo "PY=$PY" >> "$GITHUB_ENV"
           "$PY" --version
       - name: Install ruff (version pinned in requirements-dev.txt)
-        run: "$PY -m pip install --no-cache-dir ruff==0.17.4"
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$PY" -m venv --without-pip .lint-venv
+          curl -fsSL -o /tmp/ci-get-pip-${{ github.run_id }}.py https://bootstrap.pypa.io/get-pip.py
+          .lint-venv/bin/python /tmp/ci-get-pip-${{ github.run_id }}.py --no-cache-dir
+          .lint-venv/bin/pip install --no-cache-dir "ruff==0.17.4"
       # Usa a configuração do pyproject.toml (E,F,I,UP,B,SIM; E501 ignorado e
       # per-file-ignores documentados) e exige zero diagnósticos. Antes o job
       # rodava apenas --select=E9,F821; a dívida histórica foi zerada em
       # 2026-11-18, então a regra completa passou a ser o portão.
       - name: Ruff check (configuração do projeto — zero diagnósticos)
-        run: ruff check app.py nucleo modelos servicos rotas tests
+        run: .lint-venv/bin/ruff check app.py nucleo modelos servicos rotas tests
 
   test:
     name: pytest (suíte sintética)
@@ -76,9 +82,12 @@ jobs:
           echo "PY=$PY" >> "$GITHUB_ENV"
           "$PY" --version
       - name: Create isolated venv and install dependencies
+        shell: bash
         run: |
-          "$PY" -m venv .ci-venv
-          .ci-venv/bin/pip install --no-cache-dir --upgrade pip
+          set -euo pipefail
+          "$PY" -m venv --without-pip .ci-venv
+          curl -fsSL -o /tmp/ci-get-pip-${{ github.run_id }}.py https://bootstrap.pypa.io/get-pip.py
+          .ci-venv/bin/python /tmp/ci-get-pip-${{ github.run_id }}.py --no-cache-dir
           .ci-venv/bin/pip install --no-cache-dir -r requirements.txt -r requirements-dev.txt
           .ci-venv/bin/pip check
       - name: Compile sanity check
