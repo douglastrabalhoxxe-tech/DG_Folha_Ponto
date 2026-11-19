@@ -13,7 +13,7 @@ def test_main_waitress_production_defaults(monkeypatch):
 
     called = {}
 
-    def fake_serve(application, host, port, threads):
+    def fake_serve(application, host, port, threads, **kwargs):
         called.update(application=application, host=host, port=port, threads=threads)
 
     monkeypatch.setattr(waitress, "serve", fake_serve)
@@ -38,7 +38,7 @@ def test_main_waitress_production_bad_waitress_threads(monkeypatch):
 
     called = {}
 
-    def fake_serve(application, host, port, threads):
+    def fake_serve(application, host, port, threads, **kwargs):
         called.update(threads=threads)
 
     monkeypatch.setattr(waitress, "serve", fake_serve)
@@ -60,7 +60,7 @@ def test_main_waitress_demo_lan(monkeypatch):
 
     called = {}
 
-    def fake_serve(application, host, port, threads):
+    def fake_serve(application, host, port, threads, **kwargs):
         called.update(host=host)
 
     monkeypatch.setattr(waitress, "serve", fake_serve)
@@ -83,7 +83,7 @@ def test_main_waitress_demo_default_localhost(monkeypatch):
 
     called = {}
 
-    def fake_serve(application, host, port, threads):
+    def fake_serve(application, host, port, threads, **kwargs):
         called.update(host=host)
 
     monkeypatch.setattr(waitress, "serve", fake_serve)
@@ -97,6 +97,52 @@ def test_main_waitress_demo_default_localhost(monkeypatch):
     app_module.main()
 
     assert called["host"] == "127.0.0.1"
+
+
+def test_main_waitress_trust_proxy_keeps_forwarded_headers(monkeypatch):
+    """TRUST_PROXY=1: waitress nao pode descartar X-Forwarded-* (HSTS atras do tunnel)."""
+    import waitress
+
+    import app as app_module
+
+    called = {}
+
+    def fake_serve(application, host, port, threads, **kwargs):
+        called.update(kwargs)
+
+    monkeypatch.setattr(waitress, "serve", fake_serve)
+    monkeypatch.setattr(app_module, "_should_use_waitress", lambda: True)
+    monkeypatch.setattr(app_module, "is_demo_mode_enabled", lambda: False)
+    monkeypatch.setattr(app_module, "get_app", lambda *a, **k: types.SimpleNamespace())
+    monkeypatch.setenv("FOLHA_PONTO_PORT", "5050")
+    monkeypatch.setenv("FOLHA_PONTO_TRUST_PROXY", "1")
+
+    app_module.main()
+
+    assert called.get("clear_untrusted_proxy_headers") is False
+
+
+def test_main_waitress_without_trust_proxy_uses_defaults(monkeypatch):
+    """Sem TRUST_PROXY o saneamento padrao do waitress e preservado."""
+    import waitress
+
+    import app as app_module
+
+    called = {}
+
+    def fake_serve(application, host, port, threads, **kwargs):
+        called.update(kwargs)
+
+    monkeypatch.setattr(waitress, "serve", fake_serve)
+    monkeypatch.setattr(app_module, "_should_use_waitress", lambda: True)
+    monkeypatch.setattr(app_module, "is_demo_mode_enabled", lambda: False)
+    monkeypatch.setattr(app_module, "get_app", lambda *a, **k: types.SimpleNamespace())
+    monkeypatch.setenv("FOLHA_PONTO_PORT", "5050")
+    monkeypatch.delenv("FOLHA_PONTO_TRUST_PROXY", raising=False)
+
+    app_module.main()
+
+    assert "clear_untrusted_proxy_headers" not in called
 
 
 def test_main_dev_server(monkeypatch):

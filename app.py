@@ -1178,7 +1178,22 @@ def main() -> None:
             bind_host = (
                 os.getenv("FOLHA_PONTO_HOST", "0.0.0.0").strip() or "0.0.0.0"
             )
-        serve(get_app(), host=bind_host, port=port, threads=threads)
+        # waitress 3.x descarta X-Forwarded-* por padrao quando nao ha
+        # "trusted_proxy" configurado; isso anula o ProxyFix e impede o HSTS
+        # atras de um tunnel local. O gate de origem confiavel em create_app
+        # ainda valida o REMOTE_ADDR original contra TRUSTED_PROXY_IPS e
+        # recusa com 400 qualquer proxy nao confiavel antes de consumir os
+        # cabecalhos.
+        serve_kwargs: dict[str, object] = {}
+        if _env_bool("FOLHA_PONTO_TRUST_PROXY", False):
+            serve_kwargs["clear_untrusted_proxy_headers"] = False
+        serve(
+            get_app(),
+            host=bind_host,
+            port=port,
+            threads=threads,
+            **serve_kwargs,
+        )
     else:
         server_app = get_app()
         dev_debug = _env_bool("FOLHA_PONTO_DEV_DEBUG", False)
