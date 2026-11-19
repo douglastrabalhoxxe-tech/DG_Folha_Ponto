@@ -18,7 +18,7 @@ concurrency:
 jobs:
   lint:
     name: Ruff
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, linux, x64]
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -37,7 +37,7 @@ jobs:
 
   test:
     name: pytest (suíte sintética)
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, linux, x64]
     timeout-minutes: 300
     env:
       FOLHA_PONTO_DISABLE_REDIS: "1"
