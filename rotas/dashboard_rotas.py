@@ -13,7 +13,6 @@ from flask import (
     render_template,
     request,
     session,
-    url_for,
 )
 
 from modelos.assinatura_model import get_assinatura
@@ -60,21 +59,6 @@ def _start_response_timings(*, enabled: bool = True) -> Callable[[str], None]:
 
 
 def init_dashboard_routes(app: Any):
-    def _is_mobile_or_tablet_request():
-        user_agent = request.headers.get("User-Agent", "").lower()
-        if not user_agent:
-            return False
-        mobile_tokens = (
-            "android",
-            "iphone",
-            "ipad",
-            "ipod",
-            "mobile",
-            "tablet",
-            "windows phone",
-        )
-        return any(token in user_agent for token in mobile_tokens)
-
     def _is_empty_mark(value: Any):
         value = str(value or "").strip()
         return not value
@@ -461,10 +445,11 @@ def init_dashboard_routes(app: Any):
 
     @app.route("/")
     def index():
-        if _is_mobile_or_tablet_request() and "logged_in" not in session:
-            return redirect(url_for("tablet_ponto"))
+        # A raiz e a porta de entrada do funcionario (PWA do portal). O acesso
+        # administrativo continua explicito em /login e o quiosque em /tablet/ponto,
+        # que e o start_url do manifest do terminal.
         if "logged_in" not in session:
-            return redirect(url_for("login"))
+            return redirect("/app/funcionario/login")
         return redirect_after_login()
 
     @app.route("/dashboard/clima-mes")
