@@ -24,6 +24,13 @@ def _prepare_old_db():
     set_db_path_for_testing(source)
     init_db()
     init_tablet_piloto_db()
+    # O pool mantem conexoes abertas; o WAL pode nunca ter sido materializado em
+    # source.db. Forca o checkpoint antes da copia para a base de migracao.
+    checkpoint_conn = sqlite3.connect(source)
+    try:
+        checkpoint_conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+    finally:
+        checkpoint_conn.close()
     shutil.copy2(source, migration)
 
     conn = sqlite3.connect(migration)
