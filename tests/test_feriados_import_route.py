@@ -1,6 +1,8 @@
 """Testes HTTP da rota de importacao de feriados nacionais (fake HTTP local)."""
 
 import json
+import os
+import tempfile
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
@@ -8,9 +10,9 @@ import pytest
 
 from servicos import feriados_import_service as fis
 from tests.test_config_rotas_cobertura import (
-    _CsrfClient,
     _admin_web,
     _csrf_fresco,
+    _CsrfClient,
 )
 
 
@@ -83,13 +85,10 @@ def test_importar_feriados_rede_falha(servidor_feriados, monkeypatch):
 
 
 def test_importar_feriados_sem_permissao():
-    from modelos.usuarios_model import add_usuario, grant_permission
-    from tests.test_config_rotas_cobertura import _login_web
-
-    app = None
     from app import create_app
+    from modelos.usuarios_model import add_usuario, grant_permission
     from nucleo.database import init_db, set_db_path_for_testing
-    import tempfile
+    from tests.test_config_rotas_cobertura import _login_web
 
     d = tempfile.mkdtemp()
     set_db_path_for_testing(os.path.join(d, "t.db"))

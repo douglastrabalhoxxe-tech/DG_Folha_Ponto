@@ -181,3 +181,66 @@ def test_pool_check_same_thread_false():
 if __name__ == "__main__":
     import pytest
     pytest.main([__file__, "-v"])
+
+def test_close_com_pool_desmontado_nao_recursiva_e_fecha():
+    """Pool ausente/derrubado: close() nao deve gerar recursao infinita."""
+    import shutil
+
+    from nucleo.database import _connection_pools, _pool_lock
+
+    d = _setup_test_db()
+
+    conn = get_conn()
+    # Derruba todos os pools: a proxima close() nao encontra pool para devolver
+    with _pool_lock:
+        _connection_pools.clear()
+
+    conn.close()  # nao pode estourar RecursionError nem travar
+
+    assert conn._folha_ponto_closed is True
+    with _pool_lock:
+        assert _connection_pools == {}
+
+    close_all_pools()
+    shutil.rmtree(os.path.dirname(d + "/t.db"), ignore_errors=True)
+
+
+def test_close_com_pool_cheio_nao_recursiva_e_fecha():
+    """Pool cheio: conn.close() usa close_real(), sem recursao."""
+    import shutil
+
+    from nucleo.database import _POOL_MAX_SIZE
+
+    d = _setup_test_db()
+
+    # Encher o pool ao maximo
+    fillers = [get_conn() for _ in range(_POOL_MAX_SIZE)]
+    for filler in fillers:
+        filler.close()
+
+    # Esta conexao excede a capacidade: close() nao pode recursar
+    conn = get_conn()
+    conn._folha_ponto_closed = False  # forca o caminho de retorno ao pool
+    conn.close()
+
+    assert conn._folha_ponto_closed is True
+
+    close_all_pools()
+    shutil.rmtree(os.path.dirname(d + "/t.db"), ignore_errors=True)
+
+
+def test_close_com_conexao_marcada_fechada_nao_recursiva():
+    """Conexao ja marcada como fechada: close() cai no caminho close_real()."""
+    import shutil
+
+    d = _setup_test_db()
+
+    conn = get_conn()
+    conn._folha_ponto_closed = True  # estado "ja fechada"
+
+    conn.close()
+
+    assert conn._folha_ponto_closed is True
+
+    close_all_pools()
+    shutil.rmtree(os.path.dirname(d + "/t.db"), ignore_errors=True)
