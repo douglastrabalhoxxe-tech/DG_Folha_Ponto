@@ -528,9 +528,6 @@
 {% endblock %}
 
 {% block page_scripts %}
-<script>
-    // Configuração global para funcionalidades online
-    window.FOLHA_PONTO_ENABLE_ONLINE_FEATURES = {{ 'true' if config.ENABLE_ONLINE_FEATURES else 'false' }};
-</script>
+<meta name="online-features" content="{{ 'true' if config.ENABLE_ONLINE_FEATURES else 'false' }}">
 <script src="{{ url_for('static', filename='js/pages/configuracoes.js') }}?v={{ static_asset_version('js/pages/configuracoes.js') }}"></script>
 {% endblock %}

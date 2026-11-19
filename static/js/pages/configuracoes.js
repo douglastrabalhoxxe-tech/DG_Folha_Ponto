@@ -5,7 +5,8 @@
 */
 
 function isOnlineFeaturesEnabled() {
-    return window.FOLHA_PONTO_ENABLE_ONLINE_FEATURES === true;
+    const meta = document.querySelector('meta[name="online-features"]');
+    return !!meta && (meta.getAttribute('content') || '').toLowerCase() === 'true';
 }
 
 async function buscarCNPJ() {
