@@ -970,12 +970,10 @@ class KPIService:
             FROM fato_ponto_dia fp
             JOIN funcionarios f ON fp.funcionario_id = f.id
             {join_sql}
+            LEFT JOIN feriados fer ON date(fer.data) = date(fp.data_registro)
             WHERE {where_sql} AND fp.atraso_minutos > 0
               AND CAST(strftime('%w', fp.data_registro) AS INTEGER) BETWEEN 1 AND 5
-              AND NOT EXISTS (
-                  SELECT 1 FROM feriados fer
-                  WHERE date(fer.data) = date(fp.data_registro)
-              )
+              AND fer.data IS NULL
             GROUP BY f.id, f.nome
             ORDER BY total_atrasos DESC
             LIMIT ?
@@ -1018,12 +1016,10 @@ class KPIService:
             FROM fato_ponto_dia fp
             JOIN funcionarios f ON fp.funcionario_id = f.id
             {join_sql}
+            LEFT JOIN feriados fer ON date(fer.data) = date(fp.data_registro)
             WHERE {where_sql} AND fp.presente = 0 AND fp.tipo_dia = 'normal'
               AND CAST(strftime('%w', fp.data_registro) AS INTEGER) BETWEEN 1 AND 5
-              AND NOT EXISTS (
-                  SELECT 1 FROM feriados fer
-                  WHERE date(fer.data) = date(fp.data_registro)
-              )
+              AND fer.data IS NULL
             GROUP BY f.id, f.nome
             ORDER BY total_faltas DESC
             LIMIT ?

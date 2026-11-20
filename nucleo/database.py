@@ -438,13 +438,15 @@ def _get_thread_connection(db_path: str) -> sqlite3.Connection:
 def _prepare_connection(conn: sqlite3.Connection) -> None:
     """Reafirma PRAGMAs que algum chamador possa ter desligado na conexão.
 
-    Custa um PRAGMA barato por chamada (sem varredura do banco) e mantém o
-    isolamento de ``foreign_keys`` que antes era reaplicado a cada conexão do
-    pool. Dentro de uma transação o SQLite ignoraria a mudança de todo modo.
+    Verifica se foreign_keys está OFF antes de ligar (evita PRAGMA write
+    desnecessário). Dentro de uma transação o SQLite ignoraria a mudança.
     """
     if conn.in_transaction:
         return
-    conn.execute("PRAGMA foreign_keys = ON")
+    # PRAGMA foreign_keys (leitura) é barato; só escreve se estiver OFF
+    current = conn.execute("PRAGMA foreign_keys").fetchone()[0]
+    if current == 0:
+        conn.execute("PRAGMA foreign_keys = ON")
 
 
 def _close_thread_connection() -> None:

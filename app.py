@@ -373,6 +373,7 @@ def create_app(config_overrides: ConfigOverrides = None) -> Flask:
         "SESSION_COOKIE_HTTPONLY": True,
         "SESSION_COOKIE_SAMESITE": "Lax",
         "SESSION_COOKIE_SECURE": False if testing else cookie_secure,
+        "SESSION_REFRESH_EACH_REQUEST": False,
         "PREFERRED_URL_SCHEME": "https" if force_https or cookie_secure else "http",
         # Cadastro facial envia 2 imagens em base64 no JSON.
         "MAX_CONTENT_LENGTH": 16 * 1024 * 1024,
@@ -418,6 +419,8 @@ def create_app(config_overrides: ConfigOverrides = None) -> Flask:
         app.add_url_rule("/__test__/raise-error", view_func=_test_error_route)
 
     csrf = CSRFProtect(app)
+    # Isentar arquivos estáticos do CSRF (evita acesso à session → Vary: Cookie)
+    csrf.exempt("static")
 
     # Observabilidade: métricas Prometheus
     if not app.config.get("TESTING", False):
@@ -666,6 +669,11 @@ def create_app(config_overrides: ConfigOverrides = None) -> Flask:
             and not local_health_probe            and not _request_is_direct_lan(app)
         ):
             return redirect(request.url.replace("http://", "https://", 1), code=301)
+
+        # Não acessar session para arquivos estáticos (evita Vary: Cookie em Flask 3.1+)
+        if request.path.startswith("/static/"):
+            g.request_started_at = time.perf_counter()
+            return None
 
         username_value = session.get("username")
         role_value = session.get("role")

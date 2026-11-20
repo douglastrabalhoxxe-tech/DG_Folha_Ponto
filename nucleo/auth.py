@@ -624,6 +624,9 @@ def enforce_portal_employee_isolation() -> ResponseReturnValue | None:
 
 def register_access_guards(app: Flask) -> None:
     def _portal_employee_guard() -> ResponseReturnValue | None:
+        # Não acessar session para arquivos estáticos (evita Vary: Cookie em Flask 3.1+)
+        if request.path.startswith("/static/"):
+            return None
         return enforce_portal_employee_isolation()
 
     app.before_request(_portal_employee_guard)

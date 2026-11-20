@@ -49,7 +49,25 @@ def apply_security_headers(response: Response) -> Response:
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
-    if session.get("logged_in") and not request.path.startswith("/static/"):
+
+    # Arquivos estáticos: não acessar session (evita Vary: Cookie) e definir cache longo
+    if request.path.startswith("/static/"):
+        # Ativos versionados (?v=) recebem cache imutável de 1 ano
+        if "v=" in request.query_string.decode("latin-1", errors="ignore"):
+            response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        else:
+            response.headers["Cache-Control"] = "public, max-age=3600"
+        # Remover Vary: Cookie que o Flask pode adicionar via session interface
+        vary = response.headers.get("Vary", "")
+        if vary:
+            parts = [p.strip() for p in vary.split(",") if p.strip().lower() != "cookie"]
+            if parts:
+                response.headers["Vary"] = ", ".join(parts)
+            else:
+                response.headers.pop("Vary", None)
+        return response
+
+    if session.get("logged_in"):
         response.headers["Cache-Control"] = "no-store, private"
         response.headers["Pragma"] = "no-cache"
     allow_device_media = (
