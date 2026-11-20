@@ -172,26 +172,37 @@ def test_cfg_bool_invalid(monkeypatch):
 
 
 def test_discover_local_network_hosts_falha(monkeypatch):
+    import socket
+
+    import psutil
+
     import app as modulo
 
     def _boom(*a, **kw):
         raise OSError("no network")
 
-    monkeypatch.setattr(modulo.socket, "getaddrinfo", _boom)
+    monkeypatch.setattr(psutil, "net_if_addrs", _boom)
+    # Also mock socket fallback to return only localhost
+    monkeypatch.setattr(socket, "getaddrinfo", lambda *a, **kw: [(2, 1, 6, "", ("127.0.0.1", 0))])
+    monkeypatch.setattr(socket, "gethostname", lambda: "localhost")
     hosts = modulo._discover_local_network_hosts()
     assert hosts == {"127.0.0.1", "::1", "localhost"}
 
 
 def test_discover_local_network_hosts_com_enderecos(monkeypatch):
+    import psutil
+
     import app as modulo
 
     monkeypatch.setattr(
-        modulo.socket,
-        "getaddrinfo",
-        lambda *a, **kw: [
-            (2, 1, 6, "", ("192.168.1.50", 0)),
-            (2, 1, 6, "", ("8.8.8.8", 0)),
-        ],
+        psutil,
+        "net_if_addrs",
+        lambda: {
+            "eth0": [
+                type("Addr", (), {"family": 2, "address": "192.168.1.50"})(),
+                type("Addr", (), {"family": 2, "address": "8.8.8.8"})(),
+            ]
+        },
     )
     hosts = modulo._discover_local_network_hosts()
     assert "192.168.1.50" in hosts
@@ -362,9 +373,19 @@ def test_is_documentation_path():
 
 
 def test_discover_local_network_hosts(monkeypatch):
+    import psutil
+
     from app import _discover_local_network_hosts
 
-    monkeypatch.setattr("socket.getaddrinfo", lambda *a, **kw: [(2, 1, 6, "", ("192.168.0.5", 0))])
+    monkeypatch.setattr(
+        psutil,
+        "net_if_addrs",
+        lambda: {
+            "eth0": [
+                type("Addr", (), {"family": 2, "address": "192.168.0.5"})(),
+            ]
+        },
+    )
     hosts = _discover_local_network_hosts()
     assert "192.168.0.5" in hosts
 
@@ -372,9 +393,14 @@ def test_discover_local_network_hosts(monkeypatch):
 def test_discover_local_network_hosts_error(monkeypatch):
     import socket
 
+    import psutil
+
     from app import _discover_local_network_hosts
 
-    monkeypatch.setattr(socket, "getaddrinfo", lambda *a, **kw: (_ for _ in ()).throw(OSError("no net")))
+    monkeypatch.setattr(psutil, "net_if_addrs", lambda *a, **kw: (_ for _ in ()).throw(OSError("no net")))
+    # Mock socket fallback to return only localhost
+    monkeypatch.setattr(socket, "getaddrinfo", lambda *a, **kw: [(2, 1, 6, "", ("127.0.0.1", 0))])
+    monkeypatch.setattr(socket, "gethostname", lambda: "localhost")
     hosts = _discover_local_network_hosts()
     assert "127.0.0.1" in hosts
 

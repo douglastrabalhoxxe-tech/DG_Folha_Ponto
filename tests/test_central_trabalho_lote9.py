@@ -200,6 +200,9 @@ def test_list_work_items_e_update():
 
 
 def test_refresh_com_registros_incompletos_e_fora_do_corte():
+    from nucleo.database import close_all_connections
+    close_all_connections()
+
     d, db = _db()
     import os as _os
 
@@ -211,11 +214,13 @@ def test_refresh_com_registros_incompletos_e_fora_do_corte():
 
     init_tablet_piloto_db()
     _add_funcionario()
+    # Setup data - close connection before calling refresh_work_center
     with get_conn() as conn:
         from modelos.ponto_model import upsert_registro
 
         upsert_registro(
-            1, "2026-01-05", "08:00", "", "", "", "", "", "Trabalho"
+            1, "2026-01-05", "08:00", "", "", "", "", "", "Trabalho",
+            conn=conn
         )
         # tablet batida com data anterior ao corte → descartada
         conn.execute(
@@ -246,9 +251,10 @@ def test_refresh_com_registros_incompletos_e_fora_do_corte():
                VALUES ('PROT-CT-1', 1, 'email', 'a@b.c', 'pendente', '2026-01-05T08:00:00', '2026-01-05T08:00:00')"""
         )
         conn.commit()
+    # Connection closed here
 
     set_current_session("admin", "admin", None)
-    refresh_work_center()
+    refresh_work_center()  # Uses its own get_conn()
     all_items = list_work_items("todas", 500)
     assert any(item["origem"] == "ponto" for item in all_items)
 
@@ -409,6 +415,9 @@ def test_work_center_start_date_invalida():
 
 
 def test_refresh_fora_do_escopo_com_registros_incompletos():
+    from nucleo.database import close_all_connections
+    close_all_connections()
+
     d, db = _db()
     import os as _os
 
@@ -422,11 +431,12 @@ def test_refresh_fora_do_escopo_com_registros_incompletos():
     fid_op = _add_funcionario(cpf="39053344705", nome="Opscop OP", departamento="Operacao")
     fid_fin = _add_funcionario(cpf="11144477735", nome="Opscop FIN", departamento="Financeiro")
 
+    # Setup data - close connection before calling refresh_work_center
     with get_conn() as conn:
         from modelos.ponto_model import upsert_registro
 
-        upsert_registro(fid_op, "2026-01-05", "08:00", "", "", "", "", "", "Trabalho")
-        upsert_registro(fid_fin, "2026-01-05", "09:00", "", "", "", "", "", "Trabalho")
+        upsert_registro(fid_op, "2026-01-05", "08:00", "", "", "", "", "", "Trabalho", conn=conn)
+        upsert_registro(fid_fin, "2026-01-05", "09:00", "", "", "", "", "", "Trabalho", conn=conn)
         conn.execute(
             """INSERT INTO justificativas_ponto
                (funcionario_id, data, tipo, descricao, status, criado_em)
@@ -452,6 +462,7 @@ def test_refresh_fora_do_escopo_com_registros_incompletos():
             (fid_fin,),
         )
         conn.commit()
+    # Connection closed here
 
     # usuario com escopo somente da Operacao
     import nucleo.security_integrity as security_integrity
@@ -469,8 +480,9 @@ def test_refresh_fora_do_escopo_com_registros_incompletos():
         security_integrity.sign_user(conn, uid)
     grant_permission("gestor.sc", "portal.ponto.view")
     set_current_session("gestor.sc", "padrao", None)
+    # All connections closed
 
-    items = refresh_work_center()
+    items = refresh_work_center()  # Uses its own get_conn()
     assert isinstance(items, list)
 
     set_current_session("gestor.sc", "padrao", None)
