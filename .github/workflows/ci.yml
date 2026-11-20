@@ -101,8 +101,8 @@ jobs:
             -o cache_dir="$D/pytest-cache" \
             --cov=app --cov=nucleo --cov=servicos --cov=modelos --cov=rotas \
             --cov-branch \
-            --cov-report=term-missing:skip-covered \
-            --cov-report=json:"$D/coverage.json"
+            --cov-report=json:"$D/coverage.json" \
+            2>&1 | tee "$D/pytest.log"
       # --cov-fail-under só olha linhas, por isso o portão lê os totais do JSON
       # e exige zero linhas E zero branches descobertas.
       - name: Coverage gate (100% lines and branches)
