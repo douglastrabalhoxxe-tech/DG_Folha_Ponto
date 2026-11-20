@@ -332,13 +332,24 @@ def create_app(config_overrides: ConfigOverrides = None) -> Flask:
     )
     local_network_hosts = _discover_local_network_hosts()
     trusted_hosts = _resolve_trusted_hosts(local_network_hosts)
+    # Adiciona IPs Tailscale (CGNAT 100.64.0.0/10) aos proxies confiáveis automaticamente
+    tailscale_ips = set()
+    for host in local_network_hosts:
+        if host in ("localhost", "127.0.0.1", "::1"):
+            continue
+        try:
+            parsed = ipaddress.ip_address(host)
+            if parsed.version == 4 and ipaddress.IPv4Address("100.64.0.0") <= parsed <= ipaddress.IPv4Address("100.127.255.255"):
+                tailscale_ips.add(host)
+        except ValueError:
+            continue
     trusted_proxy_ips = {
         item.strip()
         for item in os.getenv("FOLHA_PONTO_TRUSTED_PROXY_IPS", "127.0.0.1,::1").split(
             ","
         )
         if item.strip()
-    }
+    } | tailscale_ips
 
     timeout_mins = int(cfg.get("server", "session_timeout_minutes", fallback="10"))
     funcionario_app_timeout_days = int(
@@ -932,11 +943,10 @@ def create_app(config_overrides: ConfigOverrides = None) -> Flask:
     _exempt_public_tablet_csrf(app, csrf)
     _start_background_services(app)
 
-    # Fecha pools de conexão SQLite no shutdown
-    @app.teardown_appcontext
-    def _close_db_pools(_exc):
-        from nucleo.database import close_all_pools
-        close_all_pools()
+    # O teardown da conexão já é registrado por `init_database_app(app)` acima.
+    # Não fechar conexões de outras threads aqui: cada requisição tem sua
+    # própria conexão thread-local e fechar a de outra thread viva corrompe o
+    # módulo _sqlite3 (SIGSEGV).
 
     return app
 
@@ -974,6 +984,44 @@ def _is_documentation_path(path: str) -> bool:
 
 def _discover_local_network_hosts() -> set[str]:
     hosts = {"127.0.0.1", "::1", "localhost"}
+    
+    # Try psutil first (more complete - gets all interfaces)
+    try:
+        import psutil
+        for iface, addrs in psutil.net_if_addrs().items():
+            for addr in addrs:
+                if addr.family == socket.AF_INET:
+                    raw_host = str(addr.address).split("%", 1)[0]
+                    try:
+                        parsed = ipaddress.ip_address(raw_host)
+                    except ValueError:
+                        continue
+                    # Tailscale usa CGNAT 100.64.0.0/10
+                    is_tailscale = (
+                        parsed.version == 4
+                        and ipaddress.IPv4Address("100.64.0.0") <= parsed <= ipaddress.IPv4Address("100.127.255.255")
+                    )
+                    if parsed.is_private or parsed.is_loopback or parsed.is_link_local or is_tailscale:
+                        hosts.add(raw_host)
+                elif addr.family == socket.AF_INET6:
+                    raw_host = str(addr.address).split("%", 1)[0]
+                    try:
+                        parsed = ipaddress.ip_address(raw_host)
+                    except ValueError:
+                        continue
+                    # Tailscale IPv6 ULA (fd7a::/64 typically)
+                    is_tailscale_v6 = (
+                        parsed.version == 6
+                        and parsed.is_private
+                        and str(parsed).startswith("fd")
+                    )
+                    if parsed.is_private or parsed.is_loopback or parsed.is_link_local or is_tailscale_v6:
+                        hosts.add(raw_host)
+        return hosts
+    except (ImportError, OSError):
+        pass
+    
+    # Fallback to socket.getaddrinfo
     try:
         addresses = socket.getaddrinfo(socket.gethostname(), None)
     except OSError:
@@ -984,7 +1032,11 @@ def _discover_local_network_hosts() -> set[str]:
             parsed = ipaddress.ip_address(raw_host)
         except ValueError:
             continue
-        if parsed.is_private or parsed.is_loopback or parsed.is_link_local:
+        is_tailscale = (
+            parsed.version == 4
+            and ipaddress.IPv4Address("100.64.0.0") <= parsed <= ipaddress.IPv4Address("100.127.255.255")
+        )
+        if parsed.is_private or parsed.is_loopback or parsed.is_link_local or is_tailscale:
             hosts.add(raw_host)
     return hosts
 

@@ -45,7 +45,7 @@ class CacheManager:
         self.db = db
         self.redis: redis.Redis | None = None
         self.enabled = False
-        self.disabled = _env_bool('FOLHA_PONTO_DISABLE_REDIS', False)
+        self.disabled = _env_bool('FOLHA_PONTO_DISABLE_REDIS', True)  # Default to disabled
         self.explicitly_configured = bool(redis_url or os.getenv('REDIS_URL')) and not self.disabled
         self.reconnect_interval_seconds = int(os.getenv('REDIS_RECONNECT_INTERVAL_SECONDS', '30'))
         self.local_cache_enabled = _env_bool('FOLHA_PONTO_LOCAL_CACHE', True)
@@ -199,7 +199,8 @@ class CacheManager:
         if self.explicitly_configured or was_enabled:
             logger.warning("Redis em fallback: %s", error)
         else:
-            logger.warning("Redis indisponivel: %s. Operando sem cache.", error)
+            # Silencioso quando Redis não configurado explicitamente
+            logger.debug("Redis indisponivel: %s. Operando com cache local.", error)
 
     def _connect(self):
         """Conectar ao Redis."""

@@ -39,6 +39,10 @@ class JobsService:
             60,
             int(os.getenv("FOLHA_PONTO_JOB_LEASE_SECONDS", "900")),
         )
+        # Config de proteção do worker
+        self.job_timeout_seconds = float(os.getenv("FOLHA_PONTO_JOB_TIMEOUT_SECONDS", "120"))
+        self.max_backoff_seconds = float(os.getenv("FOLHA_PONTO_JOB_MAX_BACKOFF_SECONDS", "300"))  # 5 min
+        self.log_queue_depth = os.getenv("FOLHA_PONTO_LOG_QUEUE_DEPTH", "1") != "0"
 
     @staticmethod
     def _json_dumps(payload: Any) -> str:
@@ -394,6 +398,11 @@ class JobsService:
                 if maintenance_status()["active"]:
                     self._stop_event.wait(min(self.poll_interval, 1.0))
                     continue
+
+                # Log queue depth periodically (when enabled)
+                if self.log_queue_depth:
+                    self._log_queue_depth()
+
                 processed = self.process_next_job()
                 failure_interval = max(1.0, self.poll_interval)
                 if processed:
@@ -412,6 +421,22 @@ class JobsService:
                 failure_interval = min(
                     max(1.0, self.max_idle_interval), failure_interval * 2
                 )
+
+    def _log_queue_depth(self) -> None:
+        """Loga profundidade da fila para monitoramento."""
+        try:
+            with get_conn() as conn:
+                conn.execute("PRAGMA busy_timeout = 5000")  # 5s max wait
+                pending = conn.execute(
+                    "SELECT COUNT(*) FROM job_queue WHERE status='pending'"
+                ).fetchone()[0]
+                running = conn.execute(
+                    "SELECT COUNT(*) FROM job_queue WHERE status='running'"
+                ).fetchone()[0]
+                logger.info("Job queue depth: pending=%s running=%s", pending, running)
+        except Exception:
+            # Não quebrar o worker se o log falhar
+            logger.debug("Falha ao logar queue depth", exc_info=True)
 
     def _lease_until(self):
         return (
@@ -500,7 +525,7 @@ class JobsService:
                     attempts = int(event["tentativas"] or 0) + 1
                     max_attempts = int(event["max_tentativas"] or 5)
                     final_failure = attempts >= max_attempts
-                    delay_seconds = min(3600, 30 * (2 ** max(0, attempts - 1)))
+                    delay_seconds = min(self.max_backoff_seconds, 30 * (2 ** max(0, attempts - 1)))
                     retry_at = (
                         (
                             utc_now()
@@ -623,6 +648,7 @@ class JobsService:
 
     def _execute_with_heartbeat(self, job_id: Any, job_type: Any, payload: Any):
         stop_heartbeat = threading.Event()
+        result_holder: dict[str, Any] = {"result": None, "error": None}
 
         def renew_lease():
             interval = max(15.0, self.lease_seconds / 3)
@@ -632,17 +658,36 @@ class JobsService:
                 except Exception:
                     logger.exception("Falha ao renovar lease do job %s", job_id)
 
+        def run_job():
+            try:
+                result_holder["result"] = self._execute_job(job_type, payload)
+            except Exception as exc:
+                result_holder["error"] = exc
+
         heartbeat = threading.Thread(
             target=renew_lease,
             name=f"folha-ponto-job-heartbeat-{job_id}",
             daemon=True,
         )
+        worker = threading.Thread(
+            target=run_job,
+            name=f"folha-ponto-job-worker-{job_id}",
+            daemon=True,
+        )
         heartbeat.start()
-        try:
-            return self._execute_job(job_type, payload)
-        finally:
-            stop_heartbeat.set()
-            heartbeat.join(timeout=2)
+        worker.start()
+        worker.join(timeout=self.job_timeout_seconds)
+        stop_heartbeat.set()
+        heartbeat.join(timeout=2)
+
+        if worker.is_alive():
+            # Job excedeu timeout - marca como falha para retry
+            raise TimeoutError(f"Job {job_id} excedeu timeout de {self.job_timeout_seconds}s")
+
+        if result_holder["error"]:
+            raise result_holder["error"]
+
+        return result_holder["result"]
 
     def process_next_job(self):
         if not self.enabled:
@@ -707,7 +752,7 @@ class JobsService:
                 else "pending"
             )
             attempts = int(job_dict.get("attempts") or 0)
-            delay_seconds = min(3600, 30 * (2 ** max(0, attempts - 1)))
+            delay_seconds = min(self.max_backoff_seconds, 30 * (2 ** max(0, attempts - 1)))
             retry_at = (
                 (utc_now() + timedelta(seconds=delay_seconds + random.randint(0, 15)))
                 .isoformat(timespec="seconds")

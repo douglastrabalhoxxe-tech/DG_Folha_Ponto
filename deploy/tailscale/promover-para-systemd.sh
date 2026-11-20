@@ -24,18 +24,20 @@ if ! command -v ss >/dev/null 2>&1; then
   exit 1
 fi
 
-echo "== 1/4 encerrando instancias manuais na porta ${PORT} =="
+echo "== 1/4 verificando instancias na porta ${PORT} =="
 mapfile -t pids < <(
   ss -lptnH "sport = :${PORT}" 2>/dev/null \
     | grep -oE 'pid=[0-9]+' | cut -d= -f2 | sort -u || true
 )
 
+unit_ja_rodando=false
 encerrados=0
 for pid in "${pids[@]:-}"; do
   [[ -z "${pid}" ]] && continue
   cgroup="$(cat "/proc/${pid}/cgroup" 2>/dev/null || true)"
   if [[ "${cgroup}" == *"${UNIT}"* ]]; then
-    echo "  pid=${pid} ja pertence a ${UNIT}; mantido"
+    echo "  pid=${pid} ja pertence a ${UNIT}; unit ja esta no comando"
+    unit_ja_rodando=true
     continue
   fi
   echo "  pid=${pid} manual (cgroup: ${cgroup##*:}); enviando SIGTERM"
@@ -44,18 +46,22 @@ for pid in "${pids[@]:-}"; do
 done
 [[ "${encerrados}" -eq 0 ]] && echo "  nenhum processo manual encontrado"
 
-echo "== 2/4 aguardando a porta ${PORT} liberar =="
-for _ in $(seq 1 30); do
-  if ! ss -lntH "sport = :${PORT}" 2>/dev/null | grep -q .; then
-    echo "  porta livre"
-    break
+if [[ "${unit_ja_rodando}" == true ]]; then
+  echo "== 2/4 unit ja rodando; pulando espera de porta livre =="
+else
+  echo "== 2/4 aguardando a porta ${PORT} liberar =="
+  for _ in $(seq 1 30); do
+    if ! ss -lntH "sport = :${PORT}" 2>/dev/null | grep -q .; then
+      echo "  porta livre"
+      break
+    fi
+    sleep 0.5
+  done
+  if ss -lntH "sport = :${PORT}" 2>/dev/null | grep -q .; then
+    echo "ERRO: porta ${PORT} continua ocupada; nada foi reiniciado." >&2
+    ss -lptnH "sport = :${PORT}" >&2 || true
+    exit 1
   fi
-  sleep 0.5
-done
-if ss -lntH "sport = :${PORT}" 2>/dev/null | grep -q .; then
-  echo "ERRO: porta ${PORT} continua ocupada; nada foi reiniciado." >&2
-  ss -lptnH "sport = :${PORT}" >&2 || true
-  exit 1
 fi
 
 echo "== 3/4 daemon-reload + enable + restart ${UNIT} =="

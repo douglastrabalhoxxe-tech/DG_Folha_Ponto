@@ -2,7 +2,6 @@ import configparser
 import contextlib
 import logging
 import os
-import queue
 import re
 import secrets
 import sqlite3
@@ -10,7 +9,6 @@ import threading
 import time
 import traceback
 from pathlib import Path
-from types import TracebackType
 from typing import Literal, cast
 
 from flask import Flask, g, has_app_context
@@ -34,10 +32,15 @@ _active_db_path: str | None = None
 _db_path: str | None = None
 _backup_dir: str | None = None
 
-# Simple per-thread connection pool
-_POOL_MAX_SIZE = 5
-_connection_pools: dict[int, queue.Queue] = {}
-_pool_lock = threading.Lock()
+# Conexoes vivas por thread, acompanhadas do caminho do banco a que pertencem.
+# A chave e o objeto Thread (nao get_ident): identificadores de thread sao
+# reciclados pelo sistema operacional e uma thread nova herdaria uma conexao
+# aberta por outra ja encerrada.
+# Somente a propria thread pode fechar a conexao que registrou (ver
+# close_all_connections); fechar a conexao de outra thread viva corrompe o
+# estado interno do modulo _sqlite3 e derruba o processo com SIGSEGV.
+_thread_local_connections: dict[threading.Thread, tuple[str, sqlite3.Connection]] = {}
+_thread_local_lock = threading.Lock()
 
 
 def _env_truthy(name: str) -> bool:
@@ -230,6 +233,9 @@ def set_db_path_for_testing(path: str) -> None:
     # Uma unidade de trabalho Flask pode sobreviver à troca da base sintética.
     # Não reutilizar a conexão de g, ainda vinculada ao arquivo anterior.
     close_db()
+    # Fechar as conexões desta thread e as das threads ja encerradas; conexoes
+    # de threads vivas pertencem a elas e nao podem ser fechadas daqui.
+    close_all_connections()
     _sync_paths(path, validate=False)
 
 
@@ -292,21 +298,30 @@ def _get_slow_query_threshold() -> float:
         return 0.5  # default 500ms
 
 
-class _ClosingConnection(sqlite3.Connection):
-    """Conexao que preserva a transacao do sqlite e retorna ao pool ao sair de ``with``."""
+class _LoggingConnection(sqlite3.Connection):
+    """Conexão que loga queries lentas."""
 
-    _folha_ponto_closed: bool = False
-    _return_to_pool: bool = True  # Se True, retorna ao pool; se False, fecha de verdade
     _slow_query_threshold: float = 0.5  # default 500ms
+    _folha_ponto_closed: bool = False
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self._folha_ponto_closed = False
         # Inicializa threshold a partir da variavel de ambiente
         self._slow_query_threshold = _get_slow_query_threshold()
 
     @property
     def closed(self) -> bool:
+        """Indica se a conexao ja foi fechada (o modulo _sqlite3 nao expoe isso)."""
         return self._folha_ponto_closed
+
+    def close(self) -> None:
+        if self._folha_ponto_closed:
+            return
+        try:
+            super().close()
+        finally:
+            self._folha_ponto_closed = True
 
     def _log_slow_query(self, query: str, params: tuple, duration: float) -> None:
         """Registra query lenta no log."""
@@ -315,7 +330,7 @@ class _ClosingConnection(sqlite3.Connection):
             query_text = query.strip()
             if len(query_text) > 500:
                 query_text = query_text[:500] + "... [truncated]"
-            
+
             # Obtém stack trace resumido
             stack = traceback.extract_stack()
             # Pega apenas as últimas 3 frames relevantes (excluindo frames internos do sqlite)
@@ -324,9 +339,9 @@ class _ClosingConnection(sqlite3.Connection):
                 filename = frame.filename
                 if "nucleo/database.py" not in filename and "sqlite3" not in filename:
                     relevant_frames.append(f"  File \"{filename}\", line {frame.lineno}, in {frame.name}")
-            
+
             stack_text = "\n".join(relevant_frames[-3:]) if relevant_frames else "  (stack trace not available)"
-            
+
             _logger.warning(
                 "Slow query detected (%.3fs): %s\nParams: %s\nStack:\n%s",
                 duration, query_text, params, stack_text
@@ -356,134 +371,120 @@ class _ClosingConnection(sqlite3.Connection):
             duration = time.perf_counter() - start
             self._log_slow_query(script[:200] + ("..." if len(script) > 200 else ""), (), duration)
 
-    def close(self) -> None:
-        """Retorna conexão ao pool (comportamento padrão) ou fecha de verdade."""
-        if self._return_to_pool and not self._folha_ponto_closed:
-            # Retorna ao pool em vez de fechar
-            # Importante: marcar como fechado DEPOIS de retornar ao pool
-            # para que _return_connection possa verificar conn.closed
-            _return_connection(self)
-            self._folha_ponto_closed = True  # Marca como "fechada" para o pool
-        elif not self._folha_ponto_closed:
-            # Fecha de verdade
-            try:
-                super().close()
-            finally:
-                self._folha_ponto_closed = True
+    def __enter__(self):
+        # In default isolation level, a transaction is started automatically
+        # We return self for context manager compatibility
+        return self
 
-    def close_real(self) -> None:
-        """Fecha a conexão de verdade, sem retornar ao pool."""
-        if not self._folha_ponto_closed:
-            try:
-                super().close()
-            finally:
-                self._folha_ponto_closed = True
-
-    def __exit__(
-        self,
-        exc_type: type[BaseException] | None,
-        exc_value: BaseException | None,
-        traceback: TracebackType | None,
-    ) -> Literal[False]:
-        try:
-            return super().__exit__(exc_type, exc_value, traceback)
-        finally:
-            self.close()  # Retorna ao pool por padrão
+    def __exit__(self, exc_type, exc_value, traceback):
+        # Commit on success, rollback on exception
+        if self._folha_ponto_closed:
+            return False
+        if exc_type is None:
+            # Falha de commit propaga: silenciar aqui esconderia perda de dados
+            # em transacoes que o chamador acredita gravadas.
+            self.commit()
+        else:
+            with contextlib.suppress(sqlite3.Error):
+                self.rollback()
+        return False
 
 
-def _get_pooled_connection(db_path: str) -> _ClosingConnection:
-    """Obtém uma conexão do pool da thread atual ou cria nova."""
-    thread_id = threading.get_ident()
-    
-    with _pool_lock:
-        pool = _connection_pools.get(thread_id)
-        if pool is None:
-            pool = queue.Queue(maxsize=_POOL_MAX_SIZE)
-            _connection_pools[thread_id] = pool
-    
-    # Try to get a connection from the pool
-    conn = None
-    try:
-        conn = pool.get_nowait()
-        # Verify connection is still valid and for the same database
-        try:
-            conn.execute("PRAGMA quick_check")
-            current_db = conn.execute("PRAGMA database_list").fetchone()
-            if current_db and current_db[2] != db_path:
-                # Database path changed, don't reuse
-                raise sqlite3.Error("Database path mismatch")
-            # Reset closed flag for reuse
-            conn._folha_ponto_closed = False
-        except (queue.Empty, sqlite3.Error):
-            conn = None
-    except (queue.Empty, sqlite3.Error):
-        conn = None
-    
-    if conn is None:
-        # Create new connection
-        conn = sqlite3.connect(
-            db_path,
-            timeout=20.0,
-            factory=_ClosingConnection,
-            check_same_thread=False,  # Allow use across threads in pool
-        )
-    
-    return conn
+def _open_connection(db_path: str) -> sqlite3.Connection:
+    """Abre e configura uma conexao nova para a thread atual.
 
-
-def _return_connection(conn: _ClosingConnection) -> None:
-    """Retorna conexão ao pool da thread atual."""
-    thread_id = threading.get_ident()
-    
-    with _pool_lock:
-        pool = _connection_pools.get(thread_id)
-        if pool is None:
-            # Pool was cleaned up, just close
-            with contextlib.suppress(Exception):
-                conn.close()
-            return
-    
-    if not conn.closed:
-        try:
-            # Reset connection state
-            conn.execute("PRAGMA synchronous = NORMAL")
-            conn.execute("PRAGMA foreign_keys = ON")
-            pool.put_nowait(conn)
-        except (queue.Full, sqlite3.Error):
-            # Pool full or connection error, just close
-            with contextlib.suppress(Exception):
-                conn.close()
-    else:
-        with contextlib.suppress(Exception):
-            conn.close()
-
-
-def get_conn() -> _ClosingConnection:
-    db_path = get_current_db_path()
-    conn = _get_pooled_connection(db_path)
-    conn.row_factory = sqlite3.Row
+    Nunca e chamada dentro de ``_thread_local_lock``: o connect inicial pode
+    demorar (I/O, WAL) e nao deve serializar as outras threads.
+    """
+    conn = sqlite3.connect(
+        db_path,
+        timeout=20.0,
+        factory=_LoggingConnection,
+        check_same_thread=False,
+    )
+    # Evita bloqueio indefinido em locks de escrita concorrente
+    conn.execute("PRAGMA busy_timeout = 5000")
     conn.execute("PRAGMA foreign_keys = ON")
     conn.execute("PRAGMA synchronous = NORMAL")
-
     # WAL melhora concorrência em arquivo; em memória o SQLite só ignora.
-    with contextlib.suppress(sqlite3.DatabaseError):
+    with contextlib.suppress(sqlite3.DatabaseError, sqlite3.OperationalError):
         conn.execute("PRAGMA journal_mode = WAL")
-
+    conn.row_factory = sqlite3.Row
     return conn
 
 
-def close_all_pools() -> None:
-    """Fecha todas as conexões em todos os pools (uso em shutdown)."""
-    with _pool_lock:
-        for thread_id, pool in list(_connection_pools.items()):
-            while not pool.empty():
-                try:
-                    conn = pool.get_nowait()
-                    with contextlib.suppress(Exception):
-                        conn.close()
-                except queue.Empty:
-                    break
-            _connection_pools.pop(thread_id, None)
+def _get_thread_connection(db_path: str) -> sqlite3.Connection:
+    """Obtém ou cria a conexão da thread atual para ``db_path``."""
+    owner = threading.current_thread()
+    stale: sqlite3.Connection | None = None
+    with _thread_local_lock:
+        entry = _thread_local_connections.get(owner)
+        if entry is not None:
+            cached_path, conn = entry
+            if cached_path == db_path and not conn.closed:
+                return conn
+            stale = _thread_local_connections.pop(owner)[1]
+
+    if stale is not None:
+        with contextlib.suppress(Exception):
+            stale.close()
+
+    conn = _open_connection(db_path)
+    with _thread_local_lock:
+        _thread_local_connections[owner] = (db_path, conn)
+    return conn
+
+
+def _prepare_connection(conn: sqlite3.Connection) -> None:
+    """Reafirma PRAGMAs que algum chamador possa ter desligado na conexão.
+
+    Custa um PRAGMA barato por chamada (sem varredura do banco) e mantém o
+    isolamento de ``foreign_keys`` que antes era reaplicado a cada conexão do
+    pool. Dentro de uma transação o SQLite ignoraria a mudança de todo modo.
+    """
+    if conn.in_transaction:
+        return
+    conn.execute("PRAGMA foreign_keys = ON")
+
+
+def _close_thread_connection() -> None:
+    """Fecha a conexão da thread atual."""
+    owner = threading.current_thread()
+    with _thread_local_lock:
+        entry = _thread_local_connections.pop(owner, None)
+    if entry is not None:
+        with contextlib.suppress(Exception):
+            entry[1].close()
+
+
+def get_conn() -> sqlite3.Connection:
+    conn = _get_thread_connection(get_current_db_path())
+    _prepare_connection(conn)
+    return conn
+
+
+def close_all_connections() -> None:
+    """Fecha as conexões da thread atual e de threads já encerradas.
+
+    Fechar a conexão de outra thread viva fazia o módulo ``_sqlite3`` percorrer
+    o dicionário de statements enquanto ela executava SQL, o que derrubava o
+    processo (SIGSEGV). Conexões de threads vivas permanecem sob sua própria
+    responsabilidade. A chave é o objeto Thread para evitar reutilização de
+    identificadores reciclados pelo sistema operacional.
+    """
+    owner = threading.current_thread()
+    alive_threads = {t for t in threading.enumerate() if t.ident is not None}
+    with _thread_local_lock:
+        targets = [
+            (t, entry)
+            for t, entry in _thread_local_connections.items()
+            if t is owner or t not in alive_threads
+        ]
+        for t, _ in targets:
+            _thread_local_connections.pop(t, None)
+    for _path, conn in targets:
+        with contextlib.suppress(Exception):
+            conn.close()
 
 
 def init_db():
@@ -1683,7 +1684,7 @@ def get_db() -> sqlite3.Connection:
     if not has_app_context():
         return get_conn()
 
-    conn = cast(_ClosingConnection | None, g.get(_FLASK_DB_KEY))
+    conn = g.get(_FLASK_DB_KEY)
     if conn is None or conn.closed:
         conn = get_conn()
         setattr(g, _FLASK_DB_KEY, conn)
@@ -1695,8 +1696,13 @@ def close_db(_exception: BaseException | None = None) -> None:
     if not has_app_context():
         return
     conn = g.pop(_FLASK_DB_KEY, None)
-    if conn is not None:
-        conn.close()
+    if conn is None:
+        return
+    # A conexao de g *e* a conexao registrada nesta thread; remove-la do mapa
+    # evita devolver uma conexao fechada na proxima chamada de get_conn().
+    _close_thread_connection()
+    # Idempotente caso _close_thread_connection ja tenha fechado este objeto.
+    conn.close()
 
 
 def init_app(app: Flask) -> None:

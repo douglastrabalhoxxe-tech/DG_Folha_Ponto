@@ -166,6 +166,61 @@ class KPIService:
             return set()
 
     @staticmethod
+    def _feriados_mes(mes: int, ano: int) -> set[str]:
+        """Retorna feriados do mês como set de strings YYYY-MM-DD para lookup O(1)."""
+        try:
+            return {
+                str(row[0])[:10]
+                for row in get_db().execute(
+                    "SELECT data FROM feriados WHERE CAST(strftime('%m', data) AS INTEGER) = ? AND CAST(strftime('%Y', data) AS INTEGER) = ?",
+                    (mes, ano),
+                ).fetchall()
+            }
+        except Exception:
+            return set()
+
+    @staticmethod
+    def _calcular_dias_uteis_intervalo_com_feriados(inicio: date, fim: date, feriados: set[str]) -> int:
+        """Versão otimizada que recebe feriados pré-carregados."""
+        if not inicio or not fim or fim < inicio:
+            return 0
+        total = 0
+        atual = inicio
+        while atual <= fim:
+            if atual.weekday() < 5 and atual.isoformat() not in feriados:
+                total += 1
+            atual += timedelta(days=1)
+        return total
+
+    @staticmethod
+    def _calcular_dias_uteis_referencia_com_feriados(
+        mes: int,
+        ano: int,
+        feriados: set[str],
+        as_of_date: AsOfDate = None,
+        data_admissao: object = None,
+    ) -> int:
+        """Versão otimizada que recebe feriados pré-carregados."""
+        import calendar
+
+        referencia = as_of_date or KPIService._hoje()
+        if isinstance(referencia, datetime):
+            referencia = referencia.date()
+        inicio = date(ano, mes, 1)
+        fim_mes = date(ano, mes, calendar.monthrange(ano, mes)[1])
+        if inicio > referencia:
+            return 0
+        fim = min(fim_mes, referencia - timedelta(days=1)) if (ano, mes) == (referencia.year, referencia.month) else fim_mes
+
+        if data_admissao:
+            try:
+                admissao = datetime.strptime(str(data_admissao)[:10], "%Y-%m-%d").date()
+                inicio = max(inicio, admissao)
+            except (TypeError, ValueError):
+                pass
+        return KPIService._calcular_dias_uteis_intervalo_com_feriados(inicio, fim, feriados)
+
+    @staticmethod
     def _calcular_dias_uteis_intervalo(inicio: date, fim: date) -> int:
         if not inicio or not fim or fim < inicio:
             return 0
@@ -203,7 +258,10 @@ class KPIService:
                 inicio = max(inicio, admissao)
             except (TypeError, ValueError):
                 pass
-        return KPIService._calcular_dias_uteis_intervalo(inicio, fim)
+        
+        # Carregar feriados do mês uma única vez
+        feriados = KPIService._feriados_mes(mes, ano)
+        return KPIService._calcular_dias_uteis_intervalo_com_feriados(inicio, fim, feriados)
 
     @staticmethod
     def data_limite_referencia(
@@ -233,6 +291,10 @@ class KPIService:
         """Soma dias úteis esperados por CLT, respeitando admissão e filtros."""
         filtros = KPIService.normalizar_filtros(filters)
         db = get_db()
+        
+        # Carregar feriados do mês uma única vez
+        feriados = KPIService._feriados_mes(mes, ano)
+        
         if filtros.get('turno'):
             joins, where_sql, params = KPIService._build_fato_filter_sql(
                 mes,
@@ -261,15 +323,17 @@ class KPIService:
                 f"SELECT f.id, f.data_admissao FROM funcionarios f WHERE {where_sql}",
                 params,
             ).fetchall()
-        return sum(
-            KPIService.calcular_dias_uteis_referencia(
+        
+        total = 0
+        for row in rows:
+            total += KPIService._calcular_dias_uteis_referencia_com_feriados(
                 mes,
                 ano,
+                feriados,
                 as_of_date=as_of_date,
                 data_admissao=row['data_admissao'],
             )
-            for row in rows
-        )
+        return total
 
     @staticmethod
     def calcular_dias_uteis_funcionario(
@@ -316,7 +380,7 @@ class KPIService:
                 'motivo_nao_aplicavel': 'PJ/Horista não possui jornada fixa.',
             }
 
-        # Dias presentes
+        # Dias presentes - usando LEFT JOIN ao invés de NOT EXISTS para performance
         data_limite = KPIService.data_limite_referencia(mes, ano, as_of_date)
         if not data_limite:
             dias_presentes = 0
@@ -325,15 +389,13 @@ class KPIService:
                 SELECT COUNT(*) as dias_presentes
                 FROM fato_ponto_dia fp
                 JOIN funcionarios f ON f.id = fp.funcionario_id
+                LEFT JOIN feriados fer ON date(fer.data) = date(fp.data_registro)
                 WHERE fp.funcionario_id = ? AND fp.mes = ? AND fp.ano = ?
                   AND fp.presente = 1 AND date(fp.data_registro) <= ?
                   AND (date(f.data_admissao) IS NULL
                        OR date(fp.data_registro) >= date(f.data_admissao))
                   AND CAST(strftime('%w', fp.data_registro) AS INTEGER) BETWEEN 1 AND 5
-                  AND NOT EXISTS (
-                      SELECT 1 FROM feriados fer
-                      WHERE date(fer.data) = date(fp.data_registro)
-                  )
+                  AND fer.data IS NULL
             ''', (funcionario_id, mes, ano, data_limite.isoformat()))
             resultado = cursor.fetchone()
             dias_presentes = resultado[0] if resultado else 0
@@ -374,29 +436,26 @@ class KPIService:
             }
 
         data_limite = KPIService.data_limite_referencia(mes, ano, as_of_date)
-        resultado = (
-            get_db().execute(
+        if not data_limite:
+            faltas = 0
+        else:
+            resultado = get_db().execute(
                 """
                 SELECT COUNT(*) AS faltas
                 FROM fato_ponto_dia fp
                 JOIN funcionarios f ON f.id = fp.funcionario_id
+                LEFT JOIN feriados fer ON date(fer.data) = date(fp.data_registro)
                 WHERE fp.funcionario_id=? AND fp.mes=? AND fp.ano=?
                   AND fp.presente=0 AND fp.tipo_dia='normal'
                   AND date(fp.data_registro) <= ?
                   AND (date(f.data_admissao) IS NULL
                        OR date(fp.data_registro) >= date(f.data_admissao))
                   AND CAST(strftime('%w', fp.data_registro) AS INTEGER) BETWEEN 1 AND 5
-                  AND NOT EXISTS (
-                      SELECT 1 FROM feriados fer
-                      WHERE date(fer.data) = date(fp.data_registro)
-                  )
+                  AND fer.data IS NULL
                 """,
                 (funcionario_id, mes, ano, data_limite.isoformat()),
             ).fetchone()
-            if data_limite
-            else None
-        )
-        faltas = resultado[0] if resultado else 0
+            faltas = resultado[0] if resultado else 0
         taxa = (faltas / dias_uteis * 100) if dias_uteis > 0 else 0
         return {
             'funcionario_id': funcionario_id,
@@ -446,57 +505,51 @@ class KPIService:
                 'aplicavel': True,
             }
 
-        # Total de dias presentes
+        # Total de dias presentes - usando LEFT JOIN ao invés de NOT EXISTS
         cursor.execute('''
             SELECT COUNT(*) as dias_presentes
             FROM fato_ponto_dia fp
             JOIN funcionarios f ON f.id = fp.funcionario_id
+            LEFT JOIN feriados fer ON date(fer.data) = date(fp.data_registro)
             WHERE fp.funcionario_id = ? AND fp.mes = ? AND fp.ano = ? AND fp.presente = 1
               AND date(fp.data_registro) <= ?
               AND (date(f.data_admissao) IS NULL
                    OR date(fp.data_registro) >= date(f.data_admissao))
               AND CAST(strftime('%w', fp.data_registro) AS INTEGER) BETWEEN 1 AND 5
-              AND NOT EXISTS (
-                  SELECT 1 FROM feriados fer
-                  WHERE date(fer.data) = date(fp.data_registro)
-              )
+              AND fer.data IS NULL
         ''', (funcionario_id, mes, ano, data_limite.isoformat()))
 
         dias_presentes = cursor.fetchone()[0] or 0
 
-        # Dias SEM atraso
+        # Dias SEM atraso - usando LEFT JOIN
         cursor.execute('''
             SELECT COUNT(*) as dias_no_horario
             FROM fato_ponto_dia fp
             JOIN funcionarios f ON f.id = fp.funcionario_id
+            LEFT JOIN feriados fer ON date(fer.data) = date(fp.data_registro)
             WHERE fp.funcionario_id = ? AND fp.mes = ? AND fp.ano = ?
               AND fp.presente = 1 AND fp.atraso_minutos = 0
               AND date(fp.data_registro) <= ?
               AND (date(f.data_admissao) IS NULL
                    OR date(fp.data_registro) >= date(f.data_admissao))
               AND CAST(strftime('%w', fp.data_registro) AS INTEGER) BETWEEN 1 AND 5
-              AND NOT EXISTS (
-                  SELECT 1 FROM feriados fer
-                  WHERE date(fer.data) = date(fp.data_registro)
-              )
+              AND fer.data IS NULL
         ''', (funcionario_id, mes, ano, data_limite.isoformat()))
 
         dias_no_horario = cursor.fetchone()[0] or 0
 
-        # Total de minutos atrasados
+        # Total de minutos atrasados - usando LEFT JOIN
         cursor.execute('''
             SELECT SUM(atraso_minutos) as total_minutos
             FROM fato_ponto_dia fp
             JOIN funcionarios f ON f.id = fp.funcionario_id
+            LEFT JOIN feriados fer ON date(fer.data) = date(fp.data_registro)
             WHERE fp.funcionario_id = ? AND fp.mes = ? AND fp.ano = ? AND fp.presente = 1
               AND date(fp.data_registro) <= ?
               AND (date(f.data_admissao) IS NULL
                    OR date(fp.data_registro) >= date(f.data_admissao))
               AND CAST(strftime('%w', fp.data_registro) AS INTEGER) BETWEEN 1 AND 5
-              AND NOT EXISTS (
-                  SELECT 1 FROM feriados fer
-                  WHERE date(fer.data) = date(fp.data_registro)
-              )
+              AND fer.data IS NULL
         ''', (funcionario_id, mes, ano, data_limite.isoformat()))
 
         resultado = cursor.fetchone()
@@ -676,41 +729,35 @@ class KPIService:
             SELECT COUNT(*)
             FROM fato_ponto_dia fp
             {join_jornada_sql}
+            LEFT JOIN feriados fer ON date(fer.data) = date(fp.data_registro)
             WHERE {where_jornada_sql} AND fp.presente = 1
               AND CAST(strftime('%w', fp.data_registro) AS INTEGER) BETWEEN 1 AND 5
-              AND NOT EXISTS (
-                  SELECT 1 FROM feriados fer
-                  WHERE date(fer.data) = date(fp.data_registro)
-              )
+              AND fer.data IS NULL
             ''',
             params_jornada,
         ).fetchone()[0] or 0
 
-        # Dias faltados
+        # Dias faltados - usando LEFT JOIN
         cursor.execute(f'''
             SELECT COUNT(*) as total_faltas
             FROM fato_ponto_dia fp
             {join_jornada_sql}
+            LEFT JOIN feriados fer ON date(fer.data) = date(fp.data_registro)
             WHERE {where_jornada_sql} AND fp.presente = 0 AND fp.tipo_dia = 'normal'
               AND CAST(strftime('%w', fp.data_registro) AS INTEGER) BETWEEN 1 AND 5
-              AND NOT EXISTS (
-                  SELECT 1 FROM feriados fer
-                  WHERE date(fer.data) = date(fp.data_registro)
-              )
+              AND fer.data IS NULL
         ''', params_jornada)
         total_faltas = cursor.fetchone()[0] or 0
 
-        # Total de atrasos
+        # Total de atrasos - usando LEFT JOIN
         cursor.execute(f'''
             SELECT COUNT(*) as total_atrasos
             FROM fato_ponto_dia fp
             {join_horario_sql}
+            LEFT JOIN feriados fer ON date(fer.data) = date(fp.data_registro)
             WHERE {where_horario_sql} AND fp.atraso_minutos > 0
               AND CAST(strftime('%w', fp.data_registro) AS INTEGER) BETWEEN 1 AND 5
-              AND NOT EXISTS (
-                  SELECT 1 FROM feriados fer
-                  WHERE date(fer.data) = date(fp.data_registro)
-              )
+              AND fer.data IS NULL
         ''', params_horario)
         total_atrasos = cursor.fetchone()[0] or 0
 
@@ -826,43 +873,37 @@ class KPIService:
             SELECT COUNT(*)
             FROM fato_ponto_dia fp
             {join_jornada_sql}
+            LEFT JOIN feriados fer ON date(fer.data) = date(fp.data_registro)
             WHERE {where_jornada_sql} AND fp.presente = 1
               AND CAST(strftime('%w', fp.data_registro) AS INTEGER) BETWEEN 1 AND 5
-              AND NOT EXISTS (
-                  SELECT 1 FROM feriados fer
-                  WHERE date(fer.data) = date(fp.data_registro)
-              )
+              AND fer.data IS NULL
             ''',
             params_jornada,
         ).fetchone()[0] or 0
 
-        # Faltas
+        # Faltas - usando LEFT JOIN
         cursor.execute(f'''
             SELECT COUNT(*) as faltas
             FROM fato_ponto_dia fp
             JOIN funcionarios f ON fp.funcionario_id = f.id
             {join_jornada_sql}
+            LEFT JOIN feriados fer ON date(fer.data) = date(fp.data_registro)
             WHERE {where_jornada_sql} AND fp.presente = 0 AND fp.tipo_dia = 'normal'
               AND CAST(strftime('%w', fp.data_registro) AS INTEGER) BETWEEN 1 AND 5
-              AND NOT EXISTS (
-                  SELECT 1 FROM feriados fer
-                  WHERE date(fer.data) = date(fp.data_registro)
-              )
+              AND fer.data IS NULL
         ''', params_jornada)
         faltas = cursor.fetchone()[0] or 0
 
-        # Atrasos
+        # Atrasos - usando LEFT JOIN
         cursor.execute(f'''
             SELECT COUNT(*) as atrasos
             FROM fato_ponto_dia fp
             JOIN funcionarios f ON fp.funcionario_id = f.id
             {join_horario_sql}
+            LEFT JOIN feriados fer ON date(fer.data) = date(fp.data_registro)
             WHERE {where_horario_sql} AND fp.atraso_minutos > 0
               AND CAST(strftime('%w', fp.data_registro) AS INTEGER) BETWEEN 1 AND 5
-              AND NOT EXISTS (
-                  SELECT 1 FROM feriados fer
-                  WHERE date(fer.data) = date(fp.data_registro)
-              )
+              AND fer.data IS NULL
         ''', params_horario)
         atrasos = cursor.fetchone()[0] or 0
 

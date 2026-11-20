@@ -2050,14 +2050,14 @@ def test_get_conn_wal_indisponivel(monkeypatch):
 
     import nucleo.database as database
 
-    real_execute = database._ClosingConnection.execute
+    real_execute = database._LoggingConnection.execute
 
     def wal_falhante(self, sql, *args, **kwargs):
         if "journal_mode" in str(sql):
             raise sqlite3.DatabaseError("wal sintetico indisponivel")
         return real_execute(self, sql, *args, **kwargs)
 
-    monkeypatch.setattr(database._ClosingConnection, "execute", wal_falhante)
+    monkeypatch.setattr(database._LoggingConnection, "execute", wal_falhante)
     d, db = _db()
     with database.get_conn() as conn:
         assert conn is not None

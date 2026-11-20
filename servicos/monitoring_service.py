@@ -267,9 +267,13 @@ class RuntimeMonitor:
     ) -> list[Sample]:
         cutoff = now - self.window_seconds
         samples = item["recent_samples"]
-        while samples and samples[0][0] < cutoff:
-            samples.popleft()
-        return list(samples)
+        # Use list comprehension for O(n) filtering instead of O(n^2) popleft loop
+        # Since we're holding the lock, it's safe to create a new deque
+        filtered = [s for s in samples if s[0] >= cutoff]
+        # Update the deque in place to avoid keeping old samples
+        samples.clear()
+        samples.extend(filtered)
+        return filtered
 
     @staticmethod
     def _percentile(values: list[float], percentile: float) -> float:
