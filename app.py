@@ -996,7 +996,7 @@ def _discover_local_network_hosts() -> set[str]:
     # Try psutil first (more complete - gets all interfaces)
     try:
         import psutil
-        for iface, addrs in psutil.net_if_addrs().items():
+        for _iface, addrs in psutil.net_if_addrs().items():
             for addr in addrs:
                 if addr.family == socket.AF_INET:
                     raw_host = str(addr.address).split("%", 1)[0]
