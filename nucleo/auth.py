@@ -17,6 +17,7 @@ from flask import (
 from flask.typing import ResponseReturnValue
 
 from modelos.usuarios_model import (
+    PONTO_SELF_ADJUST_PERMISSION,
     PORTAL_OCULTAR_VALOR_MES_PERMISSION,
     PORTAL_PONTO_PERMISSION,
     get_user_permissions,
@@ -25,6 +26,7 @@ from modelos.usuarios_model import (
 PORTAL_EMPLOYEE_PERMISSIONS = {
     PORTAL_PONTO_PERMISSION,
     PORTAL_OCULTAR_VALOR_MES_PERMISSION,
+    PONTO_SELF_ADJUST_PERMISSION,
 }
 
 P = ParamSpec("P")

@@ -70,6 +70,7 @@ def _invalidate_authorization(conn: Any, uid: Any, username: Any, reason: Any):
 PORTAL_PONTO_PERMISSION = "portal.ponto.register"
 PORTAL_OCULTAR_VALOR_MES_PERMISSION = "portal.month_value.hide"
 RELATORIOS_ACEITE_FOTO_VIEW_PERMISSION = "relatorios.aceite_foto.view"
+PONTO_SELF_ADJUST_PERMISSION = "ponto.self_adjust"
 
 
 PERMISSION_CATALOG = [
@@ -107,6 +108,12 @@ PERMISSION_CATALOG = [
         "key": "ponto.import",
         "label": "Importar ponto eletrônico",
         "description": "Permite enviar arquivo do relógio, pré-visualizar e aplicar registros de ponto.",
+        "category": "Ponto",
+    },
+    {
+        "key": PONTO_SELF_ADJUST_PERMISSION,
+        "label": "Ajustar próprio ponto",
+        "description": "Autoriza o funcionário vinculado a este usuário a editar/ajustar o próprio registro de ponto (horários e status) sem precisar de permissão administrativa de importação, desde que o administrador conceda esta permissão.",
         "category": "Ponto",
     },
     {

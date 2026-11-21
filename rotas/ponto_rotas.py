@@ -8,6 +8,7 @@ from flask import jsonify, make_response, render_template, request, session
 from modelos.auditoria_model import log_acao
 from modelos.funcionarios_model import get_funcionario, get_funcionarios
 from modelos.ponto_model import PontoVersionConflict, upsert_registro
+from modelos.usuarios_model import PONTO_SELF_ADJUST_PERMISSION
 from nucleo.auth import access_denied, has_permission, login_required
 from nucleo.database import get_conn
 from nucleo.ponto_integrity import decrypt_ponto_row
@@ -89,6 +90,17 @@ def _ponto_totais(days: Any):
 def init_ponto_routes(app: Any):
     def _can_import_ponto():
         return has_permission("ponto.import")
+
+    def _can_self_adjust_ponto(fid: Any = None):
+        # Permite ao funcionario vinculado ajustar o proprio ponto somente
+        # quando o administrador conceder a permissao dedicada, sem exigir
+        # a permissao administrativa de importacao.
+        if not has_permission(PONTO_SELF_ADJUST_PERMISSION):
+            return False
+        self_fid = session.get("funcionario_id")
+        if not self_fid:
+            return False
+        return not (fid is not None and int(self_fid) != int(fid))
 
     def _is_employee_self_access():
         return bool(session.get("funcionario_id") and session.get("role") != "admin")
@@ -460,6 +472,8 @@ def init_ponto_routes(app: Any):
                 return jsonify({"error": str(exc)}), 400
 
             can_edit_all = _can_import_ponto()
+            if not can_edit_all and _can_self_adjust_ponto(fid):
+                can_edit_all = True
             if not can_edit_all:
                 return (
                     jsonify(

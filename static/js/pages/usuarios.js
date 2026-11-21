@@ -11,6 +11,7 @@ const permissionMatrix = [
     { key: 'funcionarios.manage', label: 'Funcionários' },
     { key: 'ponto.view', label: 'Ver ponto' },
     { key: 'ponto.import', label: 'Importar ponto' },
+    { key: 'ponto.self_adjust', label: 'Ajustar próprio ponto' },
     { key: 'portal.ponto.register', label: 'Bater no portal' },
     { key: 'portal.month_value.hide', label: 'Ocultar valor no portal' },
     { key: 'contingencia.manage', label: 'Contingência' },
