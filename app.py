@@ -17,6 +17,7 @@ from flask import (
     Flask,
     Response,
     g,
+    has_request_context,
     jsonify,
     redirect,
     render_template,
@@ -24,6 +25,7 @@ from flask import (
     session,
     url_for,
 )
+from flask.sessions import SecureCookieSessionInterface
 from flask.typing import ResponseReturnValue
 from flask_wtf.csrf import CSRFError, CSRFProtect
 from werkzeug.exceptions import HTTPException
@@ -313,10 +315,50 @@ def _resolve_secret(
     return secret
 
 
+def _resolve_cookie_secure(
+    cfg: _cp.ConfigParser,
+    production: bool,
+    force_https: bool,
+) -> tuple[bool, bool]:
+    """Resolve o modo do cookie de sessao.
+
+    Retorna ``(cookie_secure, cookie_secure_auto)``. O modo ``auto`` (tambem
+    aceito como ``adaptive``/``request``) marca o cookie como ``Secure`` apenas
+    quando a requisicao corrente e reconhecida como HTTPS. Assim o login por
+    ``http://127.0.0.1:5000`` funciona localmente sem enfraquecer o acesso
+    publico HTTPS (Tailscale Funnel), onde o cookie continua ``Secure``.
+    """
+
+    raw = os.getenv("FOLHA_PONTO_COOKIE_SECURE")
+    if raw is None:
+        return (
+            _cfg_bool(cfg, "server", "cookie_secure", production or force_https),
+            False,
+        )
+    token = raw.strip().lower()
+    if token in {"auto", "adaptive", "request"}:
+        return False, True
+    return token in {"1", "true", "yes", "on"}, False
+
+
+class _AdaptiveSecureCookieSessionInterface(SecureCookieSessionInterface):
+    """Session interface que decide o flag ``Secure`` por requisicao.
+
+    Usada somente quando ``FOLHA_PONTO_COOKIE_SECURE=auto``. Fora de um request
+    context (ex.: tarefas em background) cai no valor estatico configurado.
+    """
+
+    def get_cookie_secure(self, app: Flask) -> bool:
+        if app.config.get("SESSION_COOKIE_SECURE_AUTO") and has_request_context():
+            return bool(_request_is_secure())
+        return bool(app.config.get("SESSION_COOKIE_SECURE", False))
+
+
 def create_app(config_overrides: ConfigOverrides = None) -> Flask:
     cfg = _load_runtime_config()
     app = Flask(__name__)
-    if _env_bool("FOLHA_PONTO_TRUST_PROXY", False):
+    trust_proxy = _env_bool("FOLHA_PONTO_TRUST_PROXY", False)
+    if trust_proxy:
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_port=1)
 
     secret = _resolve_secret(cfg, config_overrides)
@@ -326,9 +368,8 @@ def create_app(config_overrides: ConfigOverrides = None) -> Flask:
         "FOLHA_PONTO_FORCE_HTTPS",
         _cfg_bool(cfg, "server", "force_https", production),
     )
-    cookie_secure = _env_bool(
-        "FOLHA_PONTO_COOKIE_SECURE",
-        _cfg_bool(cfg, "server", "cookie_secure", production or force_https),
+    cookie_secure, cookie_secure_auto = _resolve_cookie_secure(
+        cfg, production, force_https
     )
     local_network_hosts = _discover_local_network_hosts()
     trusted_hosts = _resolve_trusted_hosts(local_network_hosts)
@@ -373,8 +414,13 @@ def create_app(config_overrides: ConfigOverrides = None) -> Flask:
         "SESSION_COOKIE_HTTPONLY": True,
         "SESSION_COOKIE_SAMESITE": "Lax",
         "SESSION_COOKIE_SECURE": False if testing else cookie_secure,
+        "SESSION_COOKIE_SECURE_AUTO": False if testing else cookie_secure_auto,
         "SESSION_REFRESH_EACH_REQUEST": False,
-        "PREFERRED_URL_SCHEME": "https" if force_https or cookie_secure else "http",
+        "PREFERRED_URL_SCHEME": (
+            "https"
+            if force_https or cookie_secure or (cookie_secure_auto and trust_proxy)
+            else "http"
+        ),
         # Cadastro facial envia 2 imagens em base64 no JSON.
         "MAX_CONTENT_LENGTH": 16 * 1024 * 1024,
         "MAX_RESPONSE_CONTENT_LENGTH": 128 * 1024 * 1024,
@@ -399,6 +445,10 @@ def create_app(config_overrides: ConfigOverrides = None) -> Flask:
     if config_overrides:
         for key, value in config_overrides.items():
             app.config[key] = value
+
+    # Modo adaptativo: cookie Secure decidido por requisicao (HTTP local + HTTPS publico).
+    if app.config.get("SESSION_COOKIE_SECURE_AUTO"):
+        app.session_interface = _AdaptiveSecureCookieSessionInterface()
 
     init_database_app(app)
     app.secret_key = app.config["SECRET_KEY"]
