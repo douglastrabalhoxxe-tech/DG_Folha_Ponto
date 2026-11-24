@@ -56,14 +56,28 @@ sudo chmod 600 /var/lib/folha-ponto/folha_ponto.db
 
 ## 6. Instalar o serviço systemd
 
+Em servidor dedicado, instale a unit **de sistema** (exige root):
+
 ```bash
-sudo bash scripts/linux/install_service.sh
-sudo systemctl enable --now folha-ponto.service
+sudo bash scripts/linux/install_service.sh --system
 sudo systemctl status folha-ponto.service
-journalctl -u folha-ponto.service -n 50
+journalctl -u folha-ponto.service -n 50 --no-pager
 ```
 
-A unit usa o `.venv` do projeto, `FOLHA_PONTO_USE_WAITRESS=1`, e `Restart=always`.
+Em estação de trabalho o padrão é a unit **de usuário** (sem `sudo`), que sobe
+no boot com `loginctl enable-linger`:
+
+```bash
+bash scripts/linux/install_service.sh
+systemctl --user enable --now folha-ponto.service
+systemctl --user status folha-ponto.service
+journalctl --user -u folha-ponto.service -n 50 --no-pager
+```
+
+Escolha um escopo só: uma unit em `~/.config/systemd/user/` não é vista por
+`sudo systemctl`, e uma unit em `/etc/systemd/system/` não é vista por
+`systemctl --user`. A unit usa o `.venv` do projeto, `FOLHA_PONTO_USE_WAITRESS=1`,
+e `Restart=always`.
 
 ## 7. Proxy reverso (nginx)
 
