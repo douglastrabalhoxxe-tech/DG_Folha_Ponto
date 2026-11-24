@@ -4,60 +4,60 @@ Sistema interno de jornada, funcionários, fechamento, vales, auditoria,
 analytics e ponto facial. A aplicação usa Flask, Waitress e SQLite e atende o
 painel administrativo, o portal do funcionário e os terminais de ponto.
 
-## Estado operacional (2026-11-12)
+## Estado operacional (2026-11-24)
 
 O aplicativo separado de folha de pagamento foi cancelado em 30/10/2026 e
 retirado do código ativo. Código e planos foram arquivados reversivelmente;
 banco, chave e backups próprios permanecem preservados. O sistema de jornada,
 o Portal do Funcionário e o Kiosque Fixo continuam sendo o escopo ativo.
-
+ 
 Esta instância é **somente local**. Não há URL pública funcional; referências
 a `example.com` neste arquivo e no código-fonte são **placeholders** do domínio
 original, substituídos por um marcador público não utilizado no acesso.
-
+ 
 - URL pública: `https://example.com` (placeholder — não há exposição externa)
 - URL no servidor: `http://127.0.0.1:5000`
-- URL na rede interna: `http://10.0.0.199:5000` (TCP/5000 liberado apenas para `10.0.0.0/24` nos perfis Privado e Domínio do Windows)
 - Serviço web: `FolhaPontoService`
-- Túnel: serviço `cloudflared` (não utilizado enquanto a instância for local)
 - Banco ativo: `dados/folha_ponto.db`
 - Backup criptografado: `dados/backup_dg_projetos/` (ou caminho em `config.ini`)
 - Versão: arquivo `VERSION` (3.3.1)
 
-Histórico de validação de testes (2026-11-12):
+### Estado da Cobertura (v30 - 2026-11-17) ✅
 
-- **v20 aprovada (canônica)**: **1.596 passed**, 0 failures/errors/skipped,
-  **88,81% linhas** (24.440/26.906) e **81,84% branches** (6.390/7.808).
-  Fontes inalteradas (`source-verification.json`: unchanged=true); 555 exclusões
-  preservadas. Canônica **v20** publicada em `docs/coverage.json`.
-- **v18 aprovada**: **1.574 passed**, 0 failures/errors/skipped,
-  4156,4s. Fontes inalteradas (verificação de hash). Cobertura:
-  **90,6526%** linhas (24.391/26.906) e **81,5446%** branches (6.367/7.808).
-  Métrica combinada 88,6040%; 555 exclusões preservadas. Comparada à v17:
-  +301 testes, +417 linhas cobertas, +215 branches cobertas; artefatos em
-  `docs/coverage_full_2026-11-12_v18.json` e `docs/pytest_full_2026-11-12_v18.xml`.
-- v17 aprovada: 1.273 passed, cobertura 89,10% linhas e 78,79% branches.
-- v16 e anteriores: 1.236, 1.049 e 886 aprovados, em ordem cronológica.
-- evidências por lote em `docs/EVIDENCIAS_*_2026-11-12/` e globais em
-  `docs/coverage_full_2026-11-12_v17.json` e `docs/pytest_full_2026-11-12_v17.xml`.
+- **Cobertura**: **100.0% linhas** (26.798/26.798), 0 linhas faltando
+- 7.690 branches cobertos, 0 branches faltando
+- 2985 testes passando, 0 falhas/erros/skips
+- Artefatos: `docs/coverage.json`, `docs/coverage_full_2026-11-17_v30.json`, `docs/pytest_full_2026-11-17_v30.xml`
 
-Repositório e governança (2026-11-12):
+### Correções de Performance Concluídas ✅
 
-- repositório privado `DG_Folha_Ponto` criado no GitHub, **vazio** — nada foi
-  enviado ainda;
+1. **Redis Desabilitado** (`servicos/cache_service.py`) - `FOLHA_PONTO_DISABLE_REDIS=True` por padrão
+2. **Queries SQL Otimizadas** (`servicos/kpi_service.py`) - NOT EXISTS → LEFT JOIN
+3. **Cache de Feriados** (`servicos/kpi_service.py`, `nucleo/database.py`)
+4. **Connection Pool Simplificado** (`nucleo/database.py`) - thread-local simples
+5. **Transações Corrigidas** (`nucleo/database.py`) - commit/rollback corretos
+6. **Monitoramento Otimizado** (`servicos/monitoring_service.py`) - O(n) em vez de O(n²)
+7. **SIGSEGV Resolvido** (`nucleo/database.py`) - Thread-safe connection tracking
+
+Repositório e governança (2026-11-24):
+
+- repositório privado `DG_Folha_Ponto` no GitHub
 - `git` inicializado localmente; `.gitignore` protege dados pessoais, segredos,
   backups, chaves e artefatos de build;
-- o repositório remoto não recebeu qualquer commit;
-- a pasta `documentação/` (223 PDFs de pessoas) e
-  `dados/assinaturas_espelho/` (fotos cifradas de assinatura)
-  foram removidas; o banco operacional `dados/folha_ponto.db` e os backups
-  `dados/backup_dg_projetos/` permanecem fora do git;
 - o domínio original de produção foi substituído por `example.com` nos
   arquivos desta cópia;
-- assuntos de agentes/automação ficam sob revisão antes de qualquer envio
-  externo.
+- correções de performance aplicadas com sucesso;
+- CI configurado em `.github/workflows/ci.yml`.
+
+Histórico anterior (2026-11-12):
+
+- v20 aprovada: 1.596 passed, 88,81% linhas, 81,84% branches
+- v18 aprovada: 1.574 passed, 90,65% linhas, 81,54% branches
+- evidências por lote em `docs/EVIDENCIAS_*_2026-11-12/` e globais em `docs/coverage_full_2026-11-12_v17.json`
 
 O SQLite é suficiente para o porte atual. O banco principal também contém as
+tabelas do piloto facial, portanto não deve ser substituído por cópias antigas
+do antigo banco de tablet. para o porte atual. O banco principal também contém as
 tabelas do piloto facial, portanto não deve ser substituído por cópias antigas
 do antigo banco de tablet.
 
@@ -266,13 +266,29 @@ aparelho real.
 
 ## Linux (e desenvolvimento local)
 
-No Linux a aplicação também roda como serviço do sistema. A unit template fica
-em `scripts/linux/folha-ponto.service.template` e o instalador:
+No Linux a aplicação roda como serviço **systemd de usuário** por padrão — é o
+caso da estação de trabalho, onde `systemctl --user` funciona sem `sudo` e o
+serviço sobe no boot via `loginctl enable-linger`. A unit template fica em
+`scripts/linux/folha-ponto.user.service.template` e o instalador:
 
 ```bash
-sudo bash scripts/linux/install_service.sh
-sudo systemctl enable --now folha-ponto.service
+bash scripts/linux/install_service.sh                       # unit de usuário (padrão)
+systemctl --user enable --now folha-ponto.service
+systemctl --user status folha-ponto.service
+journalctl --user -u folha-ponto.service -n 50 --no-pager
 ```
+
+Em **servidor dedicado** (multi-usuário, sem sessão de login, ou gerenciado por
+root), use a unit de sistema `scripts/linux/folha-ponto.service.template`:
+
+```bash
+sudo bash scripts/linux/install_service.sh --system
+sudo systemctl status folha-ponto.service
+```
+
+Não misture os escopos: se a unit está em `~/.config/systemd/user/`, comandos
+com `sudo systemctl` não a encontram (e vice-versa). O CLI abaixo detecta o
+escopo sozinho e aceita `--scope auto|user|system` para forçar.
 
 Para desenvolvimento: `scripts/linux/setup_developer.sh` cria virtualenv,
 instala dependências, copia `.env.example`/`config.ini.example` para arquivos
@@ -289,10 +305,14 @@ O controle do dia a dia é pelo CLI (sem PyInstaller, sem dependência extra):
 .venv/bin/python scripts/linux/folha_ponto_ctl.py status     # estado do serviço e porta
 .venv/bin/python scripts/linux/folha_ponto_ctl.py start|stop|restart
 .venv/bin/python scripts/linux/folha_ponto_ctl.py open       # abre no navegador
-.venv/bin/python scripts/linux/folha_ponto_ctl.py logs 20    # journalctl -u folha-ponto
+.venv/bin/python scripts/linux/folha_ponto_ctl.py logs 20    # journalctl do escopo detectado
 .venv/bin/python scripts/linux/folha_ponto_ctl.py health     # /health e /ready
 .venv/bin/python scripts/linux/folha_ponto_ctl.py cloudflared status|start|stop|restart
+.venv/bin/python scripts/linux/folha_ponto_ctl.py --scope user status   # força o escopo
 ```
+
+O CLI detecta o escopo da unit (`systemctl --user` ou `systemctl`) pelo
+`LoadState`; `--scope auto|user|system` força quando houver ambiguidade.
 
 O controle também funciona por tray (Pystray + Pillow, only com ambiente gráfico):
 
