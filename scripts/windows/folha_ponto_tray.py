@@ -649,31 +649,17 @@ class TrayApp:
         if service_status not in ("absent",):
             result = run_command(["sc.exe", "start", FOLHA_SERVICE_NAME])
             if not result.ok:
-                # Servico desabilitado (erro 1058) ou falha: iniciar app diretamente
-                pass
-            else:
-                if not wait_for_port(SERVER_PORT, should_listen=True, timeout=90.0):
-                    raise RuntimeError("O servico Folha Ponto nao respondeu na porta 5001.")
-                return "Servidor iniciado"
-        # Servico desabilitado/ausente/falhou: iniciar a app diretamente
-        python_exe = BASE_DIR / ".venv" / "Scripts" / "python.exe"
-        if not python_exe.exists():
-            python_exe = BASE_DIR / "tools" / "python" / "python.exe"
-        base = BASE_DIR
-        app_log = BASE_DIR / "runtime" / "tray" / "folha_ponto_app.log"
-        app_log.parent.mkdir(parents=True, exist_ok=True)
-        with open(app_log, "ab") as handle:
-            proc = subprocess.Popen(
-                [str(python_exe), str(base / "app.py")],
-                cwd=str(base),
-                stdout=handle,
-                stderr=handle,
-                creationflags=CREATE_NO_WINDOW,
-            )
-        write_pid(TRAY_PID_FILE if False else (BASE_DIR / "runtime" / "folha_ponto_app.pid"), proc.pid)
-        if not wait_for_port(SERVER_PORT, should_listen=True, timeout=90.0):
-            raise RuntimeError("A aplicacao nao respondeu na porta 5001.")
-        return "Servidor iniciado"
+                raise RuntimeError(
+                    result.stderr
+                    or result.stdout
+                    or "Falha ao iniciar o servico Folha Ponto. Verifique se o servico esta habilitado."
+                )
+            if not wait_for_port(SERVER_PORT, should_listen=True, timeout=90.0):
+                raise RuntimeError("O servico Folha Ponto nao respondeu na porta 5001.")
+            return "Servidor iniciado"
+        raise RuntimeError(
+            "Servico FolhaPontoService nao instalado. Reinstale o servico administrativo."
+        )
 
     def _pause_cloudflare_for_server_change(self) -> bool:
         # Cloudflare desabilitado por padrao; nao pausar/restaurar nada.
