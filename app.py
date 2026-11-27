@@ -848,6 +848,22 @@ def create_app(config_overrides: ConfigOverrides = None) -> Flask:
 
     app.context_processor(inject_demo_mode)
 
+    def inject_config() -> ContextValues:
+        try:
+            cfg = _load_runtime_config()
+            return {
+                "config": {
+                    "ENABLE_ONLINE_FEATURES": _env_bool(
+                        "FOLHA_PONTO_ENABLE_ONLINE_FEATURES",
+                        _cfg_bool(cfg, "server", "enable_online_features", True),
+                    ),
+                },
+            }
+        except Exception:
+            return {"config": {"ENABLE_ONLINE_FEATURES": True}}
+
+    app.context_processor(inject_config)
+
     def horas_hm(valor: object) -> str:
         try:
             val = float(str(valor))
