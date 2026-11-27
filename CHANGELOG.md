@@ -1,5 +1,30 @@
 # Histórico de versões
 
+## 2026-11-27 — Correções operacionais (painel vazio, ponto, CSP, PWA)
+
+- **PR #58** aberto em `audit/restauracao-20261127` (push `f90507d`).
+- **Remoção de usuário invasor `portal.func`** (id=4, criado por processo externo ao
+  serviço com senha em texto puro e assinatura com chave errada): removido pelo
+  caminho auditado `delete_usuario_audited`, cópia de segurança em
+  `dados/backup/folha_ponto_pre_fix_portalfunc_2026-11-27_102855.db`.
+- **Reparo da cadeia de auditoria**: ids 222–243 re-encadeados com a chave real
+  (`verify_audit_chain: ok`), remediação registrada na própria cadeia (id=243).
+- **Correção do CSP**: removida diretiva inválida `trusted-types 'default'` que
+  travava a renderização de todas as páginas após reinício do servidor
+  (`nucleo/security_headers.py`); teste unidade 7 atualizado (6 passed).
+- **Correção do mapeamento de batida de ponto**: saida1 aceita marcacao quando
+  entrada1 ja preenchida, independente do lunch_boundary
+  (`servicos/ponto_import_service.py`); testes atualizados (12 passed).
+- **Renomeação do manifest PWA**: `ponto_tec_corte_manifest.webmanifest` →
+  `dg_projetos_manifest.webmanifest` com nome correto da empresa DG Projetos
+  Mecanicos; referencias atualizadas em templates, SW, Android TWA,
+  build.gradle, _verify_logo.py e check-publico.sh.
+- **PWA**: servidor em HTTP puro bloqueia instalação no Android (Chrome exige
+  HTTPS para dominios externos). Necessario configurar SSL/HTTPS para instalar
+  como PWA; uso pelo navegador segue funcional.
+- Servico Windows `FolhaPontoService` precisa ser reiniciado para carregar as
+  correcoes de codigo.
+
 ## 2026-11-16 — GitHub reautorizado para PRs e merges (decisão do usuário)
 
 - removidos os denies de bash `git *`/`gh *` em `.opencode/opencode.json` e em
