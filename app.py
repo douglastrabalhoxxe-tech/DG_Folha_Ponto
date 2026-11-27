@@ -828,6 +828,16 @@ def create_app(config_overrides: ConfigOverrides = None) -> Flask:
 
     app.after_request(capture_request_metrics)
 
+    @app.after_request
+    def _no_cache_html(response):
+        # Paginas HTML e JS sempre frescos: evita que o navegador sirva versoes
+        # antigas apos correcoes (causa de erros "acao de pagina nao encontrada").
+        ctype = response.headers.get("Content-Type", "")
+        if "text/html" in ctype or "javascript" in ctype:
+            response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+            response.headers["Pragma"] = "no-cache"
+        return response
+
     def inject_security_helpers() -> ContextValues:
         return {"has_permission": has_permission}
 
