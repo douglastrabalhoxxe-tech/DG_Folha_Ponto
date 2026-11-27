@@ -1,5 +1,15 @@
 # Auditoria assistida — protocolo local (Git/GitHub reautorizado 2026-11-16 para PRs e merges)
 
+## REGRA DE OURO (2026-11-27) — commit e PR a cada pedido
+
+Ao final de **cada pedido do usuário**, comitar em branch, dar push e abrir PR.
+Nunca acumular alterações não commitadas entre pedidos. Antes de qualquer
+operação destrutiva (`git filter-repo`, `rebase`, `reset`, `checkout` com
+sobrescrita, limpeza de diretório): `git status --short` → se houver mudanças,
+**commitar primeiro** e dar push. Nunca rodar `filter-repo --force` com working
+tree sujo. Isso evitou a perda das 13 unidades da auditoria em 2026-11-27.
+Ver `AGENTS.md` (seção "REGRA DE OURO") e `docs/AUDITORIA_10_AGENTES_2026-11-26.md`.
+
 ## Pré-condições
 
 - Para novas sessões, modelo e variante serão escolhidos pelo usuário, incluindo
