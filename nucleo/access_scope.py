@@ -234,17 +234,20 @@ def _validated_scope_column(column: str) -> str:
 def employee_scope_clause(
     conn: sqlite3.Connection, column: str = "id", *, force_all: bool = False
 ) -> tuple[str, list[object]]:
-    safe_column = _validated_scope_column(column)
     role = str(cast(object, get_current_role()) or "").lower()
     if role == "admin":
         return "", []
     if not force_all:
         fid = cast(object, get_current_func_id())
-        return (f" AND {safe_column}=?", [_as_int(fid)]) if fid else (" AND 1=0", [])
+        if not fid:
+            return " AND 1=0", []
+        safe_column = _validated_scope_column(column)
+        return f" AND {safe_column}=?", [_as_int(fid)]
 
     scope = resolve_employee_scope(conn)
     if scope.global_access:
         return "", []
+    safe_column = _validated_scope_column(column)
     predicates: list[str] = []
     params: list[object] = []
     if scope.employee_ids:
