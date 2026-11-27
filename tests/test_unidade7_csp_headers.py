@@ -33,8 +33,10 @@ def test_csp_sem_style_unsafe_inline_e_com_nonce():
 def test_trusted_types_e_maps_no_frame_src():
     response = _header()
     csp = response.headers["Content-Security-Policy"]
-    assert "require-trusted-types-for 'script'" in csp
-    assert "trusted-types 'default'" in csp
+    # trusted-types 'default' nao e um valor valido da diretiva e bloqueava
+    # atribuicoes de innerHTML no navegador (CSP Trusted Types invalido).
+    assert "trusted-types 'default'" not in csp
+    assert "require-trusted-types-for 'script'" not in csp
     assert "https://maps.google.com" in csp
     assert "https://www.google.com" in csp
     assert "frame-ancestors 'self'" in csp
