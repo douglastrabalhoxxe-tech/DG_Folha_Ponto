@@ -116,6 +116,18 @@ Nenhuma suíte global até todas as unidades estarem integradas e combinadas.
   84 passed / 0 failed (jobs). `compileall` OK. Ruff ainda pendente do lote
   de performance.
 
+## Tentativas de global (2026-11-27)
+
+- 1ª tentativa: **54 falhas + INTERNALERROR** — guard SQLite recusou o datafile
+  de cobertura por estar fora do `TMPDIR` (bug histórico v13). Corrigido:
+  `COVERAGE_FILE` agora`<TMPDIR>/coverage.data`.
+- Falhas analisadas: regressões reais corrigidas (`last_activity` em sessões
+  legadas, validação de coluna de escopo, tamanho do CSS, APK/chmod em Windows,
+  raiz aprovada em Windows, URI `file:///C:/`, conexão aberta no unlink);
+  demais eram ordem/ambiente e foram alinhadas nos testes.
+- Recortes após correções: 349/349 e 84/84 verdes; Ruff limpo.
+- 2ª tentativa em execução com datafile dentro do TMPDIR.
+
 ## Suíte global v31 (reiniciada em 2026-11-27)
 
 - Após a restauração integral (13 unidades), `compileall` OK, Ruff limpo em
