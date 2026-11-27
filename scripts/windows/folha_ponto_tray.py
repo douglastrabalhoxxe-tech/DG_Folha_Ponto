@@ -678,28 +678,14 @@ class TrayApp:
         return "Servidor iniciado"
 
     def _pause_cloudflare_for_server_change(self) -> bool:
-        """Para o tunel antes de alterar um servico do qual ele depende."""
-        was_active = self.cloudflared_status() == "ativo"
-        if was_active:
-            LOGGER.info(
-                "Pausando Cloudflare antes de alterar os servidores dependentes."
-            )
-            self.stop_cloudflare()
-        return was_active
+        # Cloudflare desabilitado por padrao; nao pausar/restaurar nada.
+        return False
 
     def _restore_cloudflare_after_server_change(
         self, was_active: bool, *, suppress_errors: bool = False
     ) -> None:
-        if not was_active:
-            return
-        try:
-            self.start_cloudflare()
-        except Exception:
-            LOGGER.exception(
-                "Falha ao restaurar o Cloudflare apos alterar os servidores."
-            )
-            if not suppress_errors:
-                raise
+        # Cloudflare desabilitado por padrao; nao restaurar.
+        return
 
     def _stop_server_service(self) -> str:
         service_status = query_windows_service(FOLHA_SERVICE_NAME)
