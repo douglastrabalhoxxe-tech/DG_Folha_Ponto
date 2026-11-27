@@ -160,7 +160,7 @@ Sistema **Flask 3.1.3 + Werkzeug 3.1.9 + Flask-WTF + Flask-Limiter + SQLite (WAL
 - **Recomendação**: split `analytics_service` (por domínio `analytics_*`), `tablet_piloto_service`, `funcionarios_rotas`, `nucleo.database`, `nucleo.migrations`, `modelos.usuarios_model`; `nucleo.api_*`. Já há `servicos/analytics_*`. `app.py`.
 - `nucleo.migrations`. `_migrate`.
 - `nucleo.database`.
-- `_verify_logo.py`. `folha_pagamento_app/`. `docs/EVIDENCIAS_*`. `AGENTS_OUTRO.md`.
+- `_verify_logo.py`. `folha_pagamento_app/`. `docs/EVIDENCIAS_*`. `docs/AGENTS_OUTRO.md`.
 
 ### Disco (não-versionado mas ocupa; vários versionados)
 - ~**3,8 GB** total. `.venv` **650 MB**; `tools/` **557 MB** (vendorizado; gitignored; `.gitignore` diz 716MB); `dados/` **755 MB** (+`dados/backup` **151MB** + `dados/backup_dg_projetos` **554MB** + `modelos_face` 37MB + `tablet_biometria` 2,8MB + fotos; gitignored mas **dados reais/biometria em disco**); `runtime/` **1,5 GB** (APK, keystore `folha-ponto-internal.jks`, `tenant_uploads`, demo, `_secure...`; gitignored); `.opencode/` **79 MB** (`safety/` backups); `.git/` **68 MB**; `android/` 55MB; `dist/` 26MB; `docs/` 37MB + `docs/coverage_html` **22MB** + `docs/coverage*` + `docs/EVIDENCIAS_*` + `docs/manual_usuario_assets` 6MB; `__pycache__`.

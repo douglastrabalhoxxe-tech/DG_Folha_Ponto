@@ -1,7 +1,7 @@
 # Correções R-02 e R-03 — Sessão persistida e cabeçalhos de proxy
 
 Data: 10/11/2026
-Origem: `RELATORIO_SEGURANCA_INTERNET_2026-11-10.md` (R-02, R-03)
+Origem: `docs/RELATORIO_SEGURANCA_INTERNET_2026-11-10.md` (R-02, R-03)
 Status: **corrigidos e testados** (208/208 testes da suíte completa).
 
 ## R-02 — Login continua quando a sessão persistida não é criada

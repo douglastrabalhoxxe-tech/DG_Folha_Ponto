@@ -16,7 +16,7 @@ Você é auditor de segurança e privacidade deste projeto multitenant (RH ponto
 
 **Ameaças e regras que o projeto já documenta:**
 
-- **R-01 a R-06** do relatório `RELATORIO_SEGURANCA_INTERNET_2026-11-10.md` — já corrigidos e testados (ver `docs/DIAGNOSTICO_RELATORIO_SEGURANCA_2026-11-10.md` e `docs/CORRECAO_*`).
+- **R-01 a R-06** do relatório `docs/RELATORIO_SEGURANCA_INTERNET_2026-11-10.md` — já corrigidos e testados (ver `docs/DIAGNOSTICO_RELATORIO_SEGURANCA_2026-11-10.md` e `docs/CORRECAO_*`).
 - **Autorização** com `sessao` registrada server-side + `is_super_admin`/`has_permission`/`can_access_employee` (escopo por setor/funcionário/global, resolvido via `resolve_employee_scope`).
 - **Isolamento por tenant não existe**: o modelo é single-tenant corporativo (uma empresa por instância). Não tratar como multi-tenant.
 - **Aceite de espelho é self-service do funcionário** — admin não assina pelo funcionário.

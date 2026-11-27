@@ -1,7 +1,7 @@
 # Correção R-01 — Vínculo servidor → anexo → justificativa → funcionário
 
 Data: 10/11/2026
-Origem: `RELATORIO_SEGURANCA_INTERNET_2026-11-10.md` (R-01)
+Origem: `docs/RELATORIO_SEGURANCA_INTERNET_2026-11-10.md` (R-01)
 Backlog de origem: `runtime/change-backups/tec01_2026-10-30/AUDITORIA_SISTEMA_2026-10-30_v1.md`
 Status: **corrigido e testado** (195/195 testes da suíte completos passando).
 

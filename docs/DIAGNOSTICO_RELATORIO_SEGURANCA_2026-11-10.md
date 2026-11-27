@@ -1,4 +1,4 @@
-# Diagnóstico e correções — RELATORIO_SEGURANCA_INTERNET_2026-11-10.md
+# Diagnóstico e correções — docs/RELATORIO_SEGURANCA_INTERNET_2026-11-10.md
 
 Data: 10/11/2026
 Método: inspeção do código atual por nome de função (as linhas do relatório

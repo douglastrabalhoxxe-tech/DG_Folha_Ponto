@@ -1,4 +1,4 @@
-# Execução integral do relatório `relatorio_26-11-2026.md` — 2026-11-26
+# Execução integral do relatório `docs/relatorio_26-11-2026.md` — 2026-11-26
 
 Usuário determinou execução completa do relatório da IA Seaglass Alpha Free com
 **10 agentes em paralelo**: 5 com `opencode/hy4-flash-free` (variant high) e 5 com

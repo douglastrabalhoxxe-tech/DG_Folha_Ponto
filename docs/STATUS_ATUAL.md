@@ -73,7 +73,7 @@
 
 1. **Revisar e fechar PRs restantes** (#2, #3, #4, #5 está fechado)
 2. **Executar merge para `main`** após revisão
-3. **Atualizar correções** em `CORRECOES_PERFORMANCE.md` para refletir status atual
+3. **Atualizar correções** em `docs/CORRECOES_PERFORMANCE.md` para refletir status atual
 
 ## 7. Comandos úteis
 

@@ -191,7 +191,7 @@ Além de `.opencode/safety/final-backup-2026-11-20/` (`nucleo_database.py.previo
 
 **Conclusão**: Latência Tailscale é dominada pelo handshake TLS via DERP (~40ms). Não há evidência de lentidão de aplicação nem de ausência de gzip. A página carrega em <1s em ambos os casos.
 
-## 4. Auditoria estática de `CORRECOES_PERFORMANCE.md` contra HEAD
+## 4. Auditoria estática de `docs/CORRECOES_PERFORMANCE.md` contra HEAD
 **Arquivo**: untracked, declarações a auditar (não prova de mudanças em HEAD)
 
 | Item | Declaração no doc | Evidência em HEAD (grep/read) | Status |
@@ -225,7 +225,7 @@ O documento lista "falhas conhecidas" (429, keyring, isolamento). Baseline docum
 | Gzip estáticos | **Ativo e efetivo** | 78 curls + 3 runs Playwright (CSS/JS ~70–86%) |
 | Latência Tailscale | **<1s página completa** | 974ms média (vs 901ms local), HTTP/2, DERP 40ms |
 | Headers estáticos | **Contratos documentados** | Recorte 5/5, `Vary: Cookie` confirmado |
-| `CORRECOES_PERFORMANCE.md` | **Auditado** | 7/7 itens verificados; 2 lacunas (`NOT EXISTS` residual, `_reassert_pragmas` não literal) |
+| `docs/CORRECOES_PERFORMANCE.md` | **Auditado** | 7/7 itens verificados; 2 lacunas (`NOT EXISTS` residual, `_reassert_pragmas` não literal) |
 | Falhas declaradas no doc | **Não reproduzidas** | Baseline 2985–2995 passed contradiz |
 
 **Próximos passos (se autorizados)**:

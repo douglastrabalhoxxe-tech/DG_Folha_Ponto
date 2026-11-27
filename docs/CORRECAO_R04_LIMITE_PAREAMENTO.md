@@ -1,7 +1,7 @@
 # Correção R-04 — Limite de pareamento compartilhado e com expiração
 
 Data: 10/11/2026
-Origem: `RELATORIO_SEGURANCA_INTERNET_2026-11-10.md` (R-04)
+Origem: `docs/RELATORIO_SEGURANCA_INTERNET_2026-11-10.md` (R-04)
 Status: **corrigido e testado** (217/217 testes da suíte completa).
 
 ## Problema
