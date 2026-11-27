@@ -217,6 +217,7 @@ def test_relatorios_page_self_access_view(monkeypatch):
                 "role": "padrao",
                 "permissions": [],
                 "funcionario_id": fid,
+                "last_activity": datetime.now().isoformat(),
                 "sid": sid,
             }
         )

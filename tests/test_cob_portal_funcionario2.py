@@ -6,6 +6,7 @@ import os
 import re
 import sys
 import tempfile
+from datetime import datetime
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
@@ -351,6 +352,7 @@ def test_portal_login_pages_e_erros_cobertura(monkeypatch):
                 "role": "padrao",
                 "permissions": [],
                 "funcionario_id": fid,
+                "last_activity": datetime.now().isoformat(),
                 "sid": sid_real("portal.func"),
             }
         )
@@ -366,6 +368,7 @@ def test_portal_login_pages_e_erros_cobertura(monkeypatch):
                 "username": "portal.func",
                 "role": "padrao",
                 "permissions": [],
+                "last_activity": datetime.now().isoformat(),
                 "sid": sid_real("portal.func"),
             }
         )
@@ -380,6 +383,7 @@ def test_portal_login_pages_e_erros_cobertura(monkeypatch):
                 "username": "admin",
                 "role": "admin",
                 "permissions": ["funcionarios.manage"],
+                "last_activity": datetime.now().isoformat(),
                 "sid": sid_real("admin"),
             }
         )

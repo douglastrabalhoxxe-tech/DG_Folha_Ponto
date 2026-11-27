@@ -435,7 +435,6 @@ def login_required[**P](
         last_activity_raw = session.get("last_activity")
         expired = False
         if last_activity_raw is None or not str(last_activity_raw).strip():
-            # `last_activity` ausente: por seguranca, trata como expirado.
             current_app.logger.warning(
                 "Sessao sem last_activity; encerrando por seguranca (user=%s)",
                 session.get("username"),
