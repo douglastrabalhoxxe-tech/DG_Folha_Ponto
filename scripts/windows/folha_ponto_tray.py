@@ -642,21 +642,40 @@ class TrayApp:
         if is_port_open(SERVER_PORT):
             return "Servidor ja esta ativo"
         service_status = query_windows_service(FOLHA_SERVICE_NAME)
-        if service_status != "absent":
-            if service_status != "running":
-                result = run_command(["sc.exe", "start", FOLHA_SERVICE_NAME])
-                if not result.ok:
-                    raise RuntimeError(
-                        result.stderr
-                        or result.stdout
-                        or "Falha ao iniciar o servico Folha Ponto."
-                    )
+        if service_status == "running":
             if not wait_for_port(SERVER_PORT, should_listen=True, timeout=90.0):
                 raise RuntimeError("O servico Folha Ponto nao respondeu na porta 5001.")
             return "Servidor iniciado"
-        raise RuntimeError(
-            "Servico FolhaPontoService nao instalado. Reinstale o servico administrativo."
-        )
+        if service_status not in ("absent", "disabled"):
+            result = run_command(["sc.exe", "start", FOLHA_SERVICE_NAME])
+            if not result.ok:
+                raise RuntimeError(
+                    result.stderr
+                    or result.stdout
+                    or "Falha ao iniciar o servico Folha Ponto."
+                )
+            if not wait_for_port(SERVER_PORT, should_listen=True, timeout=90.0):
+                raise RuntimeError("O servico Folha Ponto nao respondeu na porta 5001.")
+            return "Servidor iniciado"
+        # Servico desabilitado ou ausente: iniciar a app diretamente
+        python_exe = BASE_DIR / ".venv" / "Scripts" / "python.exe"
+        if not python_exe.exists():
+            python_exe = BASE_DIR / "tools" / "python" / "python.exe"
+        base = BASE_DIR
+        app_log = BASE_DIR / "runtime" / "tray" / "folha_ponto_app.log"
+        app_log.parent.mkdir(parents=True, exist_ok=True)
+        with open(app_log, "ab") as handle:
+            proc = subprocess.Popen(
+                [str(python_exe), str(base / "app.py")],
+                cwd=str(base),
+                stdout=handle,
+                stderr=handle,
+                creationflags=CREATE_NO_WINDOW,
+            )
+        write_pid(TRAY_PID_FILE if False else (BASE_DIR / "runtime" / "folha_ponto_app.pid"), proc.pid)
+        if not wait_for_port(SERVER_PORT, should_listen=True, timeout=90.0):
+            raise RuntimeError("A aplicacao nao respondeu na porta 5001.")
+        return "Servidor iniciado"
 
     def _pause_cloudflare_for_server_change(self) -> bool:
         """Para o tunel antes de alterar um servico do qual ele depende."""
