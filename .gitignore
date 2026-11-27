@@ -136,3 +136,5 @@ coverage.json
 *.cover
 docs/coverage_*
 !docs/coverage.json
+
+docs/tmp_diag/
