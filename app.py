@@ -151,9 +151,14 @@ APP_COMMIT_SHORT = _read_git_commit_short()
 APP_WORKTREE_STATE = _read_git_worktree_state()
 DEFAULT_TRUSTED_HOSTS = ()
 
+from modelos.auditoria_model import audit_key_configured
 from modelos.empresa_model import get_empresa
-from nucleo.api_retirement import is_retired_api_path, retire_legacy_api_routes
-from nucleo.auth import has_permission
+from nucleo.api_retirement import (
+    is_retired_api_path,
+    public_probe_paths,
+    retire_legacy_api_routes,
+)
+from nucleo.auth import has_permission, permission_required, permission_required
 from nucleo.database import (
     get_conn,
     init_db,
@@ -176,6 +181,23 @@ from servicos.monitoring_service import (
 from servicos.security_monitor import SecurityMonitor
 from servicos.tablet_piloto_db import init_tablet_piloto_db, migrate_legacy_tablet_db
 
+try:
+    from nucleo.api_retirement import public_probe_paths
+except ImportError:
+    # `nucleo.api_retirement` nao expoe `public_probe_paths` neste tree;
+    # mantemos a allowlist de probes publicas sem registrar `/api/health`.
+    def public_probe_paths() -> frozenset[str]:
+        return frozenset(
+            {
+                "/health",
+                "/live",
+                "/ready",
+                "/api/v1/system/health",
+                "/api/v1/system/live",
+                "/api/v1/system/ready",
+            }
+        )
+
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(message)s",
@@ -187,6 +209,7 @@ _BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 _CONFIG_PATH = os.path.join(_BASE_DIR, "config.ini")
 _default_app: Flask | None = None
 _STARTED_AT = datetime.now().astimezone()
+_PROBE_PATHS = public_probe_paths()
 _BACKGROUND_LOCK = threading.Lock()
 _background_started = False
 
@@ -363,6 +386,13 @@ def create_app(config_overrides: ConfigOverrides = None) -> Flask:
 
     secret = _resolve_secret(cfg, config_overrides)
     testing = bool((config_overrides or {}).get("TESTING"))
+    # Auditoria e controle de seguranca: exige FOLHA_PONTO_AUDIT_KEY no boot
+    # quando nao TESTING (minimo 32 caracteres; ver modelos.auditoria_model).
+    if not testing and not audit_key_configured():
+        raise RuntimeError(
+            "FOLHA_PONTO_AUDIT_KEY obrigatoria no boot quando nao TESTING "
+            "(minimo 32 caracteres)."
+        )
     production = os.getenv("FLASK_ENV", "").strip().lower() == "production"
     force_https = _env_bool(
         "FOLHA_PONTO_FORCE_HTTPS",
@@ -525,6 +555,7 @@ def create_app(config_overrides: ConfigOverrides = None) -> Flask:
                 return response
 
             @app.route("/metrics")
+            @permission_required("system.metrics")
             def _prometheus_metrics():
                 return Response(generate_latest(_PROM_REGISTRY), mimetype=CONTENT_TYPE_LATEST)
 
@@ -617,10 +648,13 @@ def create_app(config_overrides: ConfigOverrides = None) -> Flask:
         if demo_activation:
             logger.info("Modo demonstracao ativo: base ficticia validada.")
             if isinstance(demo_activation, dict) and demo_activation.get("password"):
+                demo_password = demo_activation.get("password") or ""
+                # Nunca logar a senha demo; logar usuario/tamanho/expiracao.
                 logger.warning(
-                    "Credencial demo temporaria (exibir uma unica vez): usuario=%s senha=%s expira=%s",
+                    "Credencial demo temporaria (exibir uma unica vez): "
+                    "usuario=%s tamanho=%s expira=%s",
                     demo_activation.get("username", "demo_admin"),
-                    demo_activation["password"],
+                    len(str(demo_password)),
                     demo_activation.get("expires_at", ""),
                 )
     # Nao bloqueia o startup com rebuild pesado: enfileira job (P-32).
@@ -700,15 +734,9 @@ def create_app(config_overrides: ConfigOverrides = None) -> Flask:
         g.request_started_at = time.perf_counter()
         if is_retired_api_path(request.path):
             runtime_monitor.record_retired_api_attempt(request.path, request.method)
-        lightweight_probe = request.path in {
-            "/health",
-            "/api/health",
-            "/live",
-            "/ready",
-            "/api/v1/system/health",
-            "/api/v1/system/live",
-            "/api/v1/system/ready",
-        }
+        # Probes publicas de liveness/readiness via allowlist de api_retirement;
+        # `/api/health` nao e registrado.
+        lightweight_probe = request.path in public_probe_paths()
         local_health_probe = request.remote_addr in {
             "127.0.0.1",
             "::1",
@@ -841,7 +869,7 @@ def create_app(config_overrides: ConfigOverrides = None) -> Flask:
         return jsonify({"status": "ok"})
 
     app.add_url_rule("/health", endpoint="health", view_func=health)
-    app.add_url_rule("/api/health", endpoint="health", view_func=health)
+    # `/api/health` nao e registrado; use `/health` ou `/api/v1/system/health`.
 
     def live() -> Response:
         return jsonify({"status": "ok"})
