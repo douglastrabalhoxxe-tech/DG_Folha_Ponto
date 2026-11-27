@@ -550,9 +550,8 @@ def test_login_required_branches(monkeypatch, caplog):
 def test_admin_required_e_permission_required(monkeypatch):
     _db()
     app = _app()
-    from modelos.usuarios_model import add_usuario
-
     import nucleo.auth as A
+    from modelos.usuarios_model import add_usuario
 
     c = app.test_client()
     app.before_request_funcs.clear()

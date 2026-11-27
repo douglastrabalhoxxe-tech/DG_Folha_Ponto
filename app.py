@@ -158,7 +158,7 @@ from nucleo.api_retirement import (
     public_probe_paths,
     retire_legacy_api_routes,
 )
-from nucleo.auth import has_permission, permission_required, permission_required
+from nucleo.auth import has_permission, permission_required
 from nucleo.database import (
     get_conn,
     init_db,
