@@ -352,7 +352,7 @@ def _revoke_cookie_session() -> ResponseReturnValue | None:
             },
             via="cookie",
             presented_token=sid,
-            touch_activity=True,
+            touch_activity=False,
         ):
             session.clear()
             return _cookie_session_rejected(
@@ -404,13 +404,15 @@ def login_required[**P](
                 return redirect(url_for("funcionario_app_login"))
             return redirect(url_for("login"))
 
-        forced = _enforce_password_change()
-        if forced is not None:
-            return forced
-
         revoked = _revoke_cookie_session()
         if revoked is not None:
             return revoked
+
+        # A reidratacao acima atualiza must_change_password do banco; avaliar
+        # a troca obrigatoria depois dela evita confiar no snapshot do cookie.
+        forced = _enforce_password_change()
+        if forced is not None:
+            return forced
 
         is_funcionario_app = (
             request.path.startswith("/app/funcionario")

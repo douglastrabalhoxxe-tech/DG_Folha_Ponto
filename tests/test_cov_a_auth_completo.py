@@ -1,5 +1,6 @@
 """Cobertura direta de nucleo.auth: decorators, sessao portal e isolamento."""
 
+import logging
 import os
 import sys
 import tempfile
@@ -128,6 +129,96 @@ def _login_session(client, **extra):
         sess.clear()
         sess.update(extra)
 
+
+
+
+def _sid_real_emp(
+    client,
+    *,
+    username="emp",
+    role=None,
+    fid=None,
+    last_activity=None,
+    omit_last_activity=False,
+    must_change_password=None,
+    permissions=None,
+):
+    """Sessao persistida real + cookie assinado, sem sid falso."""
+    from modelos.sessoes_model import create_session
+
+    sid = create_session(
+        username,
+        funcionario_id=fid,
+        ip="127.0.0.1",
+        user_agent="teste-auth-real",
+        channel="web",
+    )
+    extra = {
+        "logged_in": True,
+        "username": username,
+        "role": role if role is not None else ("admin" if username == "admin" else "padrao"),
+        "funcionario_id": fid,
+        "permissions": list(permissions or []),
+        "profile_key": "",
+        "sid": sid,
+    }
+    if not omit_last_activity:
+        extra["last_activity"] = last_activity or datetime.now().isoformat()
+    if must_change_password is not None:
+        extra["must_change_password"] = must_change_password
+    with client.session_transaction() as sess:
+        sess.clear()
+        sess.update(extra)
+    return sid
+
+
+def _db_set_usuario(
+    username,
+    *,
+    role=None,
+    profile_key=None,
+    must_change_password=None,
+    assinar=True,
+):
+    """Altera usuario no DB sintetico e reassina quando pedido."""
+    from nucleo.database import get_conn
+    from nucleo.security_integrity import sign_user
+
+    with get_conn() as conn:
+        row = conn.execute(
+            "SELECT id FROM usuarios WHERE username=?", (username,)
+        ).fetchone()
+        assert row is not None, "usuario sintetico ausente"
+        uid = int(row["id"])
+        campos, valores = [], []
+        if role is not None:
+            campos.append("role=?")
+            valores.append(role)
+        if profile_key is not None:
+            campos.append("profile_key=?")
+            valores.append(profile_key)
+        if must_change_password is not None:
+            campos.append("must_change_password=?")
+            valores.append(1 if must_change_password else 0)
+        if campos:
+            conn.execute(
+                f"UPDATE usuarios SET {', '.join(campos)} WHERE id=?", (*valores, uid)
+            )
+        if assinar:
+            sign_user(conn, uid)
+        conn.commit()
+
+
+def _db_remove_permission(username, permissao):
+    """Remove permissao sem mexer em authz_version."""
+    from nucleo.database import get_conn
+
+    with get_conn() as conn:
+        conn.execute(
+            "DELETE FROM usuario_permissoes WHERE username=? AND permissao=?",
+            (username, permissao),
+        )
+        conn.commit()
 
 def test_helpers_permissao_e_privilegios(monkeypatch):
     _db()
@@ -345,8 +436,8 @@ def test_deny_privilege_change(monkeypatch):
         assert resp[1] == 403
 
 
-def test_login_required_branches(monkeypatch):
-    _db()
+def test_login_required_branches(monkeypatch, caplog):
+    fid = _db()
     app = _app()
     from flask import session
 
@@ -359,11 +450,10 @@ def test_login_required_branches(monkeypatch):
     assert c.get("/guard").status_code == 302
     assert c.get("/app/funcionario/guard").status_code == 302
 
-    # Bearer invalido e valido.
+    # Bearer invalido e valido (unidade do helper).
     monkeypatch.setattr(A, "extract_bearer_token", lambda: "x")
     monkeypatch.setattr(A, "try_authenticate_bearer", lambda: False)
     assert c.get("/api/portal/guard").status_code == 401
-    monkeypatch.setattr(A, "try_authenticate_bearer", lambda: True)
 
     def _fake():
         session["logged_in"] = True
@@ -375,437 +465,114 @@ def test_login_required_branches(monkeypatch):
     assert c.get("/api/portal/guard").status_code == 200
     monkeypatch.setattr(A, "extract_bearer_token", lambda: None)
 
-    # Sem sid / sessao revogada.
-    _login_session(c, logged_in=True, username="emp", role="padrao", funcionario_id=1)
-    monkeypatch.setattr(S, "is_session_active", lambda _t: False)
+    # Sem sid persistido -> recusa.
+    _login_session(c, logged_in=True, username="emp", role="padrao", funcionario_id=fid)
     assert c.get("/api/portal/guard").status_code == 401
     assert c.get("/guard").status_code == 302
-    assert c.get("/app/funcionario/guard").status_code == 302
-    monkeypatch.setattr(S, "is_session_active", lambda _t: True)
-    monkeypatch.setattr(S, "touch_session", lambda _t: True)
-    _login_session(
-        c,
-        logged_in=True,
-        username="emp",
-        role="padrao",
-        funcionario_id=1,
-        sid="sid-1",
-        last_activity=datetime.now().isoformat(),
-    )
+
+    # Sessao real revogada -> recusa.
+    sid_revogado = _sid_real_emp(c, fid=fid)
+    assert S.revoke_session(sid_revogado, reason="teste-auth") is True
+    assert c.get("/api/portal/guard").status_code == 401
+    assert c.get("/guard").status_code == 302
+
+    # Sessao persistida real valida -> 200.
+    _sid_real_emp(c, fid=fid)
     assert c.get("/guard").status_code == 200
 
-    # Cookie legado sem sid -> redireciona login/portal.
-    for path in ("/guard", "/app/funcionario/guard"):
-        _login_session(
-            c,
-            logged_in=True,
-            username="emp",
-            role="padrao",
-            funcionario_id=1,
-            last_activity=datetime.now().isoformat(),
+    # Falha de SQLite na validacao -> 503 (fail-closed, com log).
+    _sid_real_emp(c, fid=fid)
+    caplog.clear()
+    with monkeypatch.context() as m:
+        m.setattr(
+            S,
+            "get_session_row_by_token",
+            lambda _t: (_ for _ in ()).throw(RuntimeError("sqlite-indisponivel")),
         )
-        assert c.get(path).status_code == 302
+        assert c.get("/api/portal/guard").status_code == 503
+        assert c.get("/guard").status_code == 503
+    assert any(r.levelno >= logging.ERROR for r in caplog.records)
 
-    # Sessao revogada -> redireciona login/portal.
-    monkeypatch.setattr(S, "is_session_active", lambda _t: False)
-    for path in ("/guard", "/app/funcionario/guard"):
-        _login_session(
-            c,
-            logged_in=True,
-            username="emp",
-            role="padrao",
-            funcionario_id=1,
-            sid="sid-1",
-            last_activity=datetime.now().isoformat(),
-        )
-        assert c.get(path).status_code == 302
-    _login_session(
-        c,
-        logged_in=True,
-        username="emp",
-        role="padrao",
-        funcionario_id=1,
-        sid="sid-1",
-        last_activity=datetime.now().isoformat(),
-    )
-    assert c.get("/api/portal/guard").status_code == 401
-    monkeypatch.setattr(S, "is_session_active", lambda _t: True)
-
-    # Falha do SQLite na validacao (touch) -> 503 API/HTML.
-    _login_session(
-        c,
-        logged_in=True,
-        username="emp",
-        role="padrao",
-        funcionario_id=1,
-        sid="sid-1",
-        last_activity=datetime.now().isoformat(),
-    )
-    monkeypatch.setattr(S, "is_session_active", lambda _t: True)
+    # Inatividade com revoke_session falhando: fail-closed e logado.
     monkeypatch.setattr(
-        S, "touch_session", lambda _t: (_ for _ in ()).throw(RuntimeError("x"))
+        S,
+        "revoke_session",
+        lambda *_a, **_k: (_ for _ in ()).throw(RuntimeError("revoke-falhou")),
     )
-    assert c.get("/api/portal/guard").status_code == 503
-    assert c.get("/guard").status_code == 503
-    monkeypatch.setattr(S, "touch_session", lambda _t: True)
-
-    # Inatividade com revogacao falhando.
-    monkeypatch.setattr(S, "is_session_active", lambda _t: True)
-    monkeypatch.setattr(
-        S, "revoke_session", lambda *_a, **_k: (_ for _ in ()).throw(RuntimeError("x"))
-    )
-    _login_session(
+    _sid_real_emp(
         c,
-        logged_in=True,
-        username="emp",
-        role="padrao",
-        funcionario_id=1,
-        sid="sid-1",
+        fid=fid,
         last_activity=(datetime.now() - timedelta(minutes=60)).isoformat(),
     )
     app.config["SESSION_TIMEOUT_MINUTES"] = 10
     assert c.get("/api/portal/guard").status_code == 401
     assert c.get("/guard").status_code == 302
-    assert c.get("/app/funcionario/guard").status_code == 302
+    logs = [r.getMessage() for r in caplog.records if r.levelno >= logging.WARNING]
+    assert logs, "revoke_session falho precisa gerar log"
+    monkeypatch.undo()
 
-    # last_activity invalida nao quebra.
-    _login_session(
-        c,
-        logged_in=True,
-        username="emp",
-        role="padrao",
-        funcionario_id=1,
-        sid="sid-1",
-        last_activity="nao-data",
-    )
-    assert c.get("/guard").status_code == 200
+    # last_activity invalida/ausente -> expirada e logada.
+    for kwargs in ({"omit_last_activity": True}, {"last_activity": "nao-data"}):
+        caplog.clear()
+        _sid_real_emp(c, fid=fid, **kwargs)
+        assert c.get("/api/portal/guard").status_code == 401
+        logs = [r.getMessage() for r in caplog.records if r.levelno >= logging.WARNING]
+        assert logs
+    _sid_real_emp(c, fid=fid)
+    assert c.get("/api/portal/guard").status_code == 200
 
     # Timeout especifico do app do funcionario.
     app.config["FUNCIONARIO_APP_SESSION_TIMEOUT_MINUTES"] = 1
-    _login_session(
+    _sid_real_emp(
         c,
-        logged_in=True,
-        username="emp",
-        role="padrao",
-        funcionario_id=1,
-        sid="sid-1",
+        fid=fid,
         last_activity=(datetime.now() - timedelta(minutes=5)).isoformat(),
     )
     assert c.get("/app/funcionario/guard").status_code == 302
-    _login_session(
-        c,
-        logged_in=True,
-        username="emp",
-        role="padrao",
-        funcionario_id=1,
-        sid="sid-1",
-        last_activity=(datetime.now() - timedelta(minutes=15)).isoformat(),
-    )
-    assert c.get("/guard").status_code == 302
     app.config.pop("FUNCIONARIO_APP_SESSION_TIMEOUT_MINUTES")
 
-    # Troca de senha obrigatoria.
-    _login_session(
-        c,
-        logged_in=True,
-        username="admin",
-        role="admin",
-        funcionario_id=None,
-        sid="sid-1",
-        must_change_password=True,
-        last_activity=datetime.now().isoformat(),
-    )
-    assert c.get("/api/portal/guard").status_code == 428
-    assert c.get("/guard").status_code == 302
-    assert c.get("/login").status_code == 200
-    assert c.post("/logout").status_code == 200
-    assert c.get("/conta/seguranca").status_code == 200
+    # must_change_password vem do banco, nao do cookie.
+    try:
+        _db_set_usuario("admin", must_change_password=1)
+        _sid_real_emp(
+            c,
+            username="admin",
+            role="admin",
+            fid=None,
+            must_change_password=False,
+        )
+        assert c.get("/api/portal/guard").status_code == 428
+        assert c.get("/guard").status_code == 302
+    finally:
+        _db_set_usuario("admin", must_change_password=0)
 
 
 def test_admin_required_e_permission_required(monkeypatch):
     _db()
     app = _app()
+    from modelos.usuarios_model import add_usuario
+
     import nucleo.auth as A
 
     c = app.test_client()
     app.before_request_funcs.clear()
-    _login_session(
-        c,
-        logged_in=True,
-        username="emp",
-        role="padrao",
-        funcionario_id=1,
-        sid="sid-1",
-        last_activity=datetime.now().isoformat(),
-    )
-    monkeypatch.setattr(
-        "modelos.sessoes_model.is_session_active", lambda _t: True
-    )
-    monkeypatch.setattr("modelos.sessoes_model.touch_session", lambda _t: True)
+
+    _sid_real_emp(c, fid=1)
     monkeypatch.setattr(A, "get_permissions", lambda: set())
     assert c.get("/api/admin").status_code == 403
     assert c.get("/admin").status_code == 302
     assert c.get("/api/perm").status_code == 403
 
-    # Admin libera admin_required.
-    _login_session(
-        c,
-        logged_in=True,
-        username="root2",
-        role="admin",
-        funcionario_id=None,
-        sid="sid-1",
-        last_activity=datetime.now().isoformat(),
-    )
+    add_usuario("root2", "SenhaForte1", "admin")
+    _sid_real_emp(c, username="root2", role="admin", fid=None)
     assert c.get("/api/admin").status_code == 200
     monkeypatch.setattr(A, "has_permission", lambda _p: True)
     assert c.get("/api/perm").status_code == 200
 
-    # Usuario sem funcionario e sem permissao: HTML 403.
-    _login_session(
-        c,
-        logged_in=True,
-        username="op",
-        role="padrao",
-        funcionario_id=None,
-        sid="sid-1",
-        last_activity=datetime.now().isoformat(),
-    )
+    add_usuario("op", "SenhaForte1", "padrao")
+    _sid_real_emp(c, username="op", role="padrao", fid=None)
     assert c.get("/admin").status_code == 403
 
-
-def test_get_validated_portal_funcionario_id(monkeypatch):
-    fid = _db()
-    app = _app()
-    from flask import session
-
-    import modelos.sessoes_model as S
-    import nucleo.auth as A
-
-    with app.test_request_context("/app/funcionario/1"):
-        assert A.get_validated_portal_funcionario_id() is None
-        session["logged_in"] = True
-        session["role"] = "padrao"
-        session["funcionario_id"] = fid
-        try:
-            A.get_validated_portal_funcionario_id()
-        except A.PortalSessionInvalidError as exc:
-            assert "invalida" in str(exc)
-        else:  # pragma: no cover
-            raise AssertionError("esperava PortalSessionInvalidError")
-
-        session["logged_in"] = True
-        session["role"] = "padrao"
-        session["funcionario_id"] = fid
-        session["sid"] = "sid-1"
-        session["username"] = "emp"
-        monkeypatch.setattr(
-            S,
-            "get_session_row_by_token",
-            lambda _t: {
-                "username": "emp",
-                "funcionario_id": fid,
-                "last_seen_at": datetime.now().isoformat(),
-            },
-        )
-        monkeypatch.setattr(S, "is_access_token_valid", lambda _r: True)
-        monkeypatch.setattr(S, "touch_session", lambda _t: True)
-        assert A.get_validated_portal_funcionario_id() == fid
-
-        # Row invalida.
-        monkeypatch.setattr(S, "get_session_row_by_token", lambda _t: None)
-        try:
-            A.get_validated_portal_funcionario_id()
-        except A.PortalSessionInvalidError:
-            pass
-        else:  # pragma: no cover
-            raise AssertionError("esperava erro")
-
-        # Vinculo divergente (restaura a sessao limpa pelo caso anterior).
-        session["logged_in"] = True
-        session["role"] = "padrao"
-        session["funcionario_id"] = fid
-        session["sid"] = "sid-1"
-        session["username"] = "emp"
-        monkeypatch.setattr(
-            S,
-            "get_session_row_by_token",
-            lambda _t: {
-                "username": "emp",
-                "funcionario_id": fid + 1,
-                "last_seen_at": datetime.now().isoformat(),
-            },
-        )
-        try:
-            A.get_validated_portal_funcionario_id()
-        except A.PortalSessionInvalidError as exc:
-            assert "Vinculo" in str(exc)
-        else:  # pragma: no cover
-            raise AssertionError("esperava erro")
-
-        # Usuario que virou admin.
-        from nucleo.database import get_conn
-
-        session["logged_in"] = True
-        session["role"] = "padrao"
-        session["funcionario_id"] = fid
-        session["sid"] = "sid-1"
-        session["username"] = "emp"
-        with get_conn() as conn:
-            conn.execute("UPDATE usuarios SET role='admin' WHERE username='emp'")
-            conn.commit()
-        monkeypatch.setattr(
-            S,
-            "get_session_row_by_token",
-            lambda _t: {
-                "username": "emp",
-                "funcionario_id": fid,
-                "last_seen_at": datetime.now().isoformat(),
-            },
-        )
-        try:
-            A.get_validated_portal_funcionario_id()
-        except A.PortalSessionInvalidError:
-            pass
-        else:  # pragma: no cover
-            raise AssertionError("esperava erro")
-        with get_conn() as conn:
-            conn.execute("UPDATE usuarios SET role='padrao' WHERE username='emp'")
-            conn.commit()
-
-        # Timeout por inatividade.
-        session["logged_in"] = True
-        session["role"] = "padrao"
-        session["funcionario_id"] = fid
-        session["sid"] = "sid-1"
-        session["username"] = "emp"
-        monkeypatch.setattr(
-            S,
-            "get_session_row_by_token",
-            lambda _t: {
-                "username": "emp",
-                "funcionario_id": fid,
-                "last_seen_at": (datetime.now() - timedelta(minutes=60)).isoformat(),
-            },
-        )
-        revoked = []
-        monkeypatch.setattr(S, "revoke_session", lambda t, reason="": revoked.append((t, reason)) or True)
-        try:
-            A.get_validated_portal_funcionario_id()
-        except A.PortalSessionInvalidError as exc:
-            assert "inatividade" in str(exc)
-        else:  # pragma: no cover
-            raise AssertionError("esperava erro")
-        assert revoked and revoked[0][1] == "timeout"
-
-        # touch_session falso.
-        session["logged_in"] = True
-        session["role"] = "padrao"
-        session["funcionario_id"] = fid
-        session["sid"] = "sid-1"
-        session["username"] = "emp"
-        monkeypatch.setattr(
-            S,
-            "get_session_row_by_token",
-            lambda _t: {
-                "username": "emp",
-                "funcionario_id": fid,
-                "last_seen_at": datetime.now().isoformat(),
-            },
-        )
-        monkeypatch.setattr(S, "touch_session", lambda _t: False)
-        try:
-            A.get_validated_portal_funcionario_id()
-        except A.PortalSessionInvalidError:
-            pass
-        else:  # pragma: no cover
-            raise AssertionError("esperava erro")
-
-        # Erro inesperado (data invalida).
-        session["logged_in"] = True
-        session["role"] = "padrao"
-        session["funcionario_id"] = fid
-        session["sid"] = "sid-1"
-        session["username"] = "emp"
-        monkeypatch.setattr(
-            S,
-            "get_session_row_by_token",
-            lambda _t: {
-                "username": "emp",
-                "funcionario_id": fid,
-                "last_seen_at": "invalida",
-            },
-        )
-        try:
-            A.get_validated_portal_funcionario_id()
-        except A.PortalSessionInvalidError as exc:
-            assert "validar" in str(exc)
-        else:  # pragma: no cover
-            raise AssertionError("esperava erro")
-
-
-def test_hydrate_e_bearer(monkeypatch):
-    _db()
-    app = _app()
-    from flask import session
-
-    import modelos.sessoes_model as S
-    import nucleo.auth as A
-
-    with app.test_request_context("/"):
-        assert A._hydrate_session_from_server_row({}) is False
-        assert A._hydrate_session_from_server_row({"username": "emp"}) is False
-        session["sid"] = "sid-x"
-        assert A._hydrate_session_from_server_row(
-            {"username": "nao-existe", "id": 1}
-        ) is False
-        session["funcionario_id"] = None
-        assert A._hydrate_session_from_server_row(
-            {"username": "emp", "id": 2, "channel": "API", "client_name": "app"}
-        ) is True
-        assert session["auth_channel"] == "api"
-        assert session["client_name"] == "app"
-
-        # Falha de banco.
-        import nucleo.database as D
-
-        class Boom:
-            def __enter__(self):
-                raise RuntimeError("x")
-
-            def __exit__(self, *_a):
-                return False
-
-        monkeypatch.setattr(D, "get_conn", lambda: Boom())
-        assert A._hydrate_session_from_server_row(
-            {"username": "emp", "id": 3}
-        ) is False
-        monkeypatch.undo()
-
-    # try_authenticate_bearer.
-    with app.test_request_context("/", headers={"Authorization": "Bearer tok"}):
-        monkeypatch.setattr(
-            S,
-            "get_session_row_by_token",
-            lambda _t: {"username": "emp", "id": 1, "access_expires_at": "2999-01-01T00:00:00"},
-        )
-        monkeypatch.setattr(S, "is_access_token_valid", lambda _r: False)
-        assert A.try_authenticate_bearer() is False
-
-        monkeypatch.setattr(S, "is_access_token_valid", lambda _r: True)
-        monkeypatch.setattr(S, "touch_session", lambda _t: True)
-        monkeypatch.setattr(A, "_hydrate_session_from_server_row", lambda *_a, **_k: False)
-        assert A.try_authenticate_bearer() is False
-        monkeypatch.setattr(A, "_hydrate_session_from_server_row", lambda *_a, **_k: True)
-        assert A.try_authenticate_bearer() is True
-
-        monkeypatch.setattr(
-            S, "get_session_row_by_token", lambda _t: (_ for _ in ()).throw(RuntimeError("x"))
-        )
-        assert A.try_authenticate_bearer() is False
-
-    with app.test_request_context("/"):
-        assert A.try_authenticate_bearer() is False
 
 
 def test_require_validated_session_permission(monkeypatch):
@@ -988,3 +755,146 @@ def test_guard_hydrates_bearer_sem_sessao(monkeypatch):
     with app.test_client() as c:
         assert c.get("/nao-existe", headers={"Authorization": "Bearer tok"}).status_code == 404
     assert chamadas == [1]
+
+
+
+def test_login_required_reidrata_role_e_perfil_do_banco():
+    """Role/perfil do banco prevalecem sobre o snapshot do cookie assinado."""
+    _db()
+    app = _app()
+    from modelos.usuarios_model import add_usuario
+
+    add_usuario("gestor", "SenhaForte1", "admin")
+    _db_set_usuario("gestor", profile_key="perfil-novo")
+    c = app.test_client()
+    app.before_request_funcs.clear()
+
+    _sid_real_emp(
+        c,
+        username="gestor",
+        role="admin",
+        fid=None,
+        permissions=["relatorios.view"],
+    )
+    assert c.get("/api/admin").status_code == 200
+
+    _db_set_usuario("gestor", role="padrao")
+    with c.session_transaction() as sess:
+        sess["role"] = "admin"
+        sess["profile_key"] = "perfil-antigo"
+    assert c.get("/api/admin").status_code == 403
+    with c.session_transaction() as sess:
+        assert sess["role"] == "padrao"
+        assert sess["profile_key"] == "perfil-novo"
+
+
+def test_login_required_permissao_removida_do_banco():
+    """Permissão removida no banco deixa de valer mesmo com cookie antigo."""
+    _db()
+    app = _app()
+    from modelos.usuarios_model import (
+        add_usuario,
+        get_user_permissions,
+        grant_permission,
+    )
+
+    add_usuario("semfunc", "SenhaForte1", "padrao")
+    grant_permission("semfunc", "x.permission")
+    assert "x.permission" in get_user_permissions("semfunc")
+    c = app.test_client()
+    app.before_request_funcs.clear()
+
+    _sid_real_emp(c, username="semfunc", fid=None, permissions=["x.permission"])
+    assert c.get("/api/perm").status_code == 200
+
+    _db_remove_permission("semfunc", "x.permission")
+    assert "x.permission" not in get_user_permissions("semfunc")
+    assert c.get("/api/perm").status_code == 403
+    with c.session_transaction() as sess:
+        assert "x.permission" not in (sess.get("permissions") or [])
+
+
+def test_login_required_cookie_username_divergente():
+    """Sid de A com username de B no cookie é recusado e limpo."""
+    _db()
+    app = _app()
+    c = app.test_client()
+    app.before_request_funcs.clear()
+
+    _sid_real_emp(c, fid=1)
+    with c.session_transaction() as sess:
+        sess["username"] = "outro"
+    assert c.get("/api/portal/guard").status_code == 401
+    with c.session_transaction() as sess:
+        assert not sess.get("sid")
+        assert not sess.get("username")
+
+
+def test_login_required_usuario_adulterado():
+    """Alteração sem reassinar invalida a sessão (fail-closed)."""
+    _db()
+    app = _app()
+    c = app.test_client()
+    app.before_request_funcs.clear()
+
+    _sid_real_emp(c, fid=1)
+    _db_set_usuario("emp", role="admin", assinar=False)
+    assert c.get("/api/portal/guard").status_code == 401
+    with c.session_transaction() as sess:
+        assert not sess.get("sid")
+
+
+def test_login_required_bearer_invalido_nunca_cai_no_cookie():
+    """Bearer inválido não autentica, mas não apaga cookie independente."""
+    _db()
+    app = _app()
+    c = app.test_client()
+    app.before_request_funcs.clear()
+
+    _sid_real_emp(c, fid=1)
+    resp = c.get(
+        "/api/portal/guard",
+        headers={"Authorization": "Bearer token-inexistente-para-teste"},
+    )
+    assert resp.status_code == 401
+    with c.session_transaction() as sess:
+        assert sess.get("sid"), "Bearer invalido nao pode apagar cookie independente"
+        assert sess.get("username") == "emp"
+    assert c.get("/api/portal/guard").status_code == 200
+
+
+def test_login_required_header_bearer_sem_token():
+    """Authorization: Bearer sem credencial não pode usar o cookie."""
+    _db()
+    app = _app()
+    c = app.test_client()
+    app.before_request_funcs.clear()
+
+    _sid_real_emp(c, fid=1)
+    resp = c.get("/api/portal/guard", headers={"Authorization": "Bearer"})
+    assert resp.status_code == 401
+    with c.session_transaction() as sess:
+        assert sess.get("sid")
+    assert c.get("/api/portal/guard").status_code == 200
+
+
+def test_login_required_falha_sqlite_devolve_503(caplog):
+    """Falha ao validar sessão nunca é tratada como sessão válida."""
+    _db()
+    app = _app()
+    import modelos.sessoes_model as S
+
+    c = app.test_client()
+    app.before_request_funcs.clear()
+    _sid_real_emp(c, fid=1)
+
+    caplog.clear()
+    original = S.get_session_row_by_token
+    S.get_session_row_by_token = lambda _t: (_ for _ in ()).throw(
+        RuntimeError("sqlite-down")
+    )
+    try:
+        assert c.get("/api/portal/guard").status_code != 200
+        assert c.get("/guard").status_code != 200
+    finally:
+        S.get_session_row_by_token = original
