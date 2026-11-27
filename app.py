@@ -1319,6 +1319,23 @@ def _start_background_services(app: Flask) -> None:
 app = get_app() if _should_eager_load_app() else None
 
 
+def _ssl_context() -> tuple[str, str] | None:
+    """Retorna (cert, key) para HTTPS se os arquivos existirem e SSL estiver
+    habilitado via FOLHA_PONTO_USE_SSL=1. Retorna None caso contrario."""
+    if not _env_bool("FOLHA_PONTO_USE_SSL", False):
+        return None
+    cert_dir = os.path.join(_BASE_DIR, "config", "ssl")
+    cert_path = os.path.join(cert_dir, "folha_ponto.crt")
+    key_path = os.path.join(cert_dir, "folha_ponto.key")
+    if not (os.path.exists(cert_path) and os.path.exists(key_path)):
+        logger.warning(
+            "FOLHA_PONTO_USE_SSL=1 mas certificados nao encontrados em %s",
+            cert_dir,
+        )
+        return None
+    return cert_path, key_path
+
+
 def main() -> None:
     cfg = _load_runtime_config()
     port = int(
@@ -1328,6 +1345,29 @@ def main() -> None:
 
     # systemd watchdog: inicia ping periodico e avisa READY=1
     _start_watchdog_ping(interval_seconds=10)
+
+    ssl_ctx = _ssl_context()
+    if ssl_ctx is not None:
+        # Waitress nao suporta SSL nativamente; use o servidor de desenvolvimento
+        # do Flask (que aceita ssl_context) quando HTTPS estiver habilitado.
+        app_instance = get_app()
+        bind_host = (
+            os.getenv("FOLHA_PONTO_HOST", "0.0.0.0").strip() or "0.0.0.0"
+        )
+        logger.info(
+            "Servidor iniciando em HTTPS na porta %s (cert=%s)",
+            port,
+            ssl_ctx[0],
+        )
+        _sd_notify("READY=1")
+        app_instance.run(
+            host=bind_host,
+            port=port,
+            debug=False,
+            use_reloader=False,
+            ssl_context=ssl_ctx,
+        )
+        return
 
     if _should_use_waitress():
         from waitress import serve
