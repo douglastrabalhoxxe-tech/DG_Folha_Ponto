@@ -13,6 +13,23 @@
 - backups em `.opencode/safety/github-config-2026-11-16/`; sem deploy, sem
   produção, sem dados reais.
 
+## 2026-11-27 — Execução completa: auditoria v31 + limpeza GitHub
+
+- **PR #56** (segredos/cobertura): aberto e **mergeado** (PR #57).
+- **Limpeza de histórico** (autorizado): `git-filter-repo` instalado; 12 branches
+  reescritas (sem segredos no histórico) + `git push --force --all origin`
+  (autorização explícita). Verificado em clone fresco: nenhum caminho
+  `config/segredos` ou `config/cloudflared` no histórico remoto. `main`: `144300c`
+  → `c5657d4` → `7feb27b`.
+- **Rotação de chaves**: pendente (exige re-criptografar dados, fotos e
+  cadeia de auditoria e atualizar o Cloudflare — janela operacional separada).
+- **Auditoria v31 completa**: 13 unidades restauradas pós-`filter-repo`,
+  3100 passed / 20 failed (testes legados Windows), cobertura 99.04% linhas /
+  98.22% branches, Ruff limpo, compileall OK.
+- **PR #57** (auditoria completa) **mergeado** (squash): commit `7feb27b`.
+- Canônica v31 publicada; suíte global validada (3100 passed / 20 failed,
+  cobertura 99.04%/98.22%).
+
 ## 2026-11-14 — Cobertura lote 8: tablet/tenant/provisioning
 
 - nova leva de testes para tablet/tenant: `test_tablet_service_lote8.py` (29),

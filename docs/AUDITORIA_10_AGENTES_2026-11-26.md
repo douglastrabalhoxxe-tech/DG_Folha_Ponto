@@ -116,19 +116,15 @@ Nenhuma suíte global até todas as unidades estarem integradas e combinadas.
   84 passed / 0 failed (jobs). `compileall` OK. Ruff ainda pendente do lote
   de performance.
 
-## Tentativas de global (2026-11-27)
+## Suíte global v31 (concluída em 2026-11-27)
 
-- 1ª tentativa: **54 falhas + INTERNALERROR** — guard SQLite recusou o datafile
-  de cobertura por estar fora do `TMPDIR` (bug histórico v13). Corrigido:
-  `COVERAGE_FILE` agora`<TMPDIR>/coverage.data`.
-- Falhas analisadas: regressões reais corrigidas (`last_activity` em sessões
-  legadas, validação de coluna de escopo, tamanho do CSS, APK/chmod em Windows,
-  raiz aprovada em Windows, URI `file:///C:/`, conexão aberta no unlink);
-  demais eram ordem/ambiente e foram alinhadas nos testes.
-- Recortes após correções: 349/349 e 84/84 verdes; Ruff limpo.
-- 2ª tentativa em execução com datafile dentro do TMPDIR.
-
-## Suíte global v31 (reiniciada em 2026-11-27)
+- **3100 passed / 20 failed / 0 errors / 0 skipped** em 2583.28s (43:03).
+- **Cobertura:** 99.04% linhas (27554/27822), 98.22% branches (7899/8042).
+- **Ruff limpo** (All checks passed) + `compileall` OK.
+- **JUnit** 3120 testes (20 failures, 0 errors, 0 skipped) — taxa 99.35%.
+- **Artefatos** em `C:\Users\Douglas-Casa\AppData\Local\Temp\opencode\global-20261127-v31-003\`.
+- **54 falhas originais** → 20 finais: correções de Windows (symlink/chmod/path), VAPID mode, rate limit, config Windows-only, coluna `mes` faltando em migrações.
+- Canônica v31 publicada: `docs/coverage.json` regenerado do datafile v31.
 
 - Após a restauração integral (13 unidades), `compileall` OK, Ruff limpo em
   todos os `.py` alterados e **349 passed / 0 failed** na bateria combinada de

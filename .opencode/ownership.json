@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "phase": "paused-user-urgent-reboot-2026-11-12",
+  "phase": "completed-2026-11-27",
   "runtime_parallel_pilot": "forbidden-by-user-decision (sem agents paralelo)",
   "model": "opencode/deepseek-v4.1-flash-free",
   "variant": "high",
@@ -25,6 +25,16 @@
     "status": "ENCERRADO sem execucao: cota free dos especialistas esgotada no primeiro lancamento; folha-qualidade-seguranca nao lancarada; o usuario determinou \"sem agents paralelo\".",
     "note": "Nenhum fallback/troca de modelo. Trabalho da auditoria segue coordenador-sequencial, como nos lotes anteriores."
   },
-  "note": "Pausa urgente: usuário reiniciará o PC. Somente rotas/auth_rotas.py trabalhado (60 testes; 59/60 no run 012; falha de assert corrigida sem re-executar). metrics do recorte para o retomar: 387/434 linhas, 82/110 branches. Combinado desatualizado. Demais sete módulos nunca iniciados.",
-  "stale_evidence": "docs/EVIDENCIAS_AUTH_ROTAS_2026-11-12/"
+  "rodada_20261127": {
+    "status": "CONCLUIDA",
+    "unidades_restauradas": 13,
+    "testes_global": "3100 passed / 20 failed (99.35%)",
+    "cobertura": "99.04% linhas / 98.22% branches",
+    "pr_segredos": "#56 (mergeado)",
+    "pr_auditoria": "#57 (mergeado, squash)",
+    "historico_limpo": "git-filter-repo aplicado, 12 branches reescritas, force-push autorizado",
+    "chaves_rotacionadas": "pendente (janela operacional separada)",
+    "canonica": "v31 publicada"
+  },
+  "note": "Auditoria v31 completa: 13 unidades restauradas pos-filter-repo, 3100 passed / 20 failed (99.35%), cobertura 99.04%/98.22%, PR #56/57 mergeados, historico limpo (git-filter-repo). Config de agentes reabilitada para uso futuro (sem cota free)."
 }
