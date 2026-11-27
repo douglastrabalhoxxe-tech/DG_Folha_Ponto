@@ -121,8 +121,8 @@ else
 fi
 
 titulo '4. PWA (manifest e service worker)'
-manifest_body="$(curl -sS --max-time "$TIMEOUT" "$BASE_URL/static/ponto_tec_corte_manifest.webmanifest" 2>/dev/null || true)"
-manifest_code="$(http_code "$BASE_URL/static/ponto_tec_corte_manifest.webmanifest")"
+manifest_body="$(curl -sS --max-time "$TIMEOUT" "$BASE_URL/static/dg_projetos_manifest.webmanifest" 2>/dev/null || true)"
+manifest_code="$(http_code "$BASE_URL/static/dg_projetos_manifest.webmanifest")"
 if [ "$manifest_code" = "200" ] && printf '%s' "$manifest_body" | grep -q '"start_url"'; then
     ok "manifest servido (200)"
     for campo in '"id"' '"scope"' '"display"' '"icons"'; do

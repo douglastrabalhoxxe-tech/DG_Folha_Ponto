@@ -11,7 +11,7 @@ print('Health:', c.get('/health').status_code)
 print('icon-192:', c.get('/branding/icon-192.png').status_code)
 print('icon-512:', c.get('/branding/icon-512.png').status_code)
 print('icon-maskable:', c.get('/branding/icon-maskable-512.png').status_code)
-print('manifest PWA:', c.get('/static/ponto_tec_corte_manifest.webmanifest').status_code)
+print('manifest PWA:', c.get('/static/dg_projetos_manifest.webmanifest').status_code)
 print('SW:', c.get('/funcionario_app_sw.js').status_code)
 
 with app.app_context():
