@@ -392,10 +392,27 @@
             <div class="d-flex gap-2 flex-wrap">
                 <button class="btn btn-outline-warning btn-sm" id="btn-toggle-pendentes" data-app-event="click" data-app-action="togglePendingPunches">Só pendentes</button>
                 <button class="btn btn-outline-secondary btn-sm" id="btn-toggle-batidas" data-app-event="click" data-app-action="toggleMobileHistory">Histórico (3 dias)</button>
-                <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('batidas') }}" title="Consultar batidas por dia e funcionário">
-                    <i class="bi bi-funnel me-1"></i>Consulta filtrada
-                </a>
                 <button class="btn btn-outline-secondary btn-sm" data-app-event="click" data-app-action="loadPiloto">Atualizar</button>
+            </div>
+        </div>
+        <div class="card bg-light mb-3">
+            <div class="card-body py-2">
+                <div class="row g-2 align-items-end">
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold mb-1" for="piloto-filtro-data">Dia</label>
+                        <input type="date" id="piloto-filtro-data" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold mb-1" for="piloto-filtro-funcionario">Funcionário</label>
+                        <select id="piloto-filtro-funcionario" class="form-select form-select-sm">
+                            <option value="">Todos os funcionários</option>
+                        </select>
+                    </div>
+                    <div class="col-md-5 d-flex gap-2 flex-wrap">
+                        <button class="btn btn-primary btn-sm" data-app-event="click" data-app-action="filtrarBatidasPiloto"><i class="bi bi-funnel me-1"></i>Filtrar</button>
+                        <button class="btn btn-outline-secondary btn-sm" data-app-event="click" data-app-action="limparFiltroBatidasPiloto"><i class="bi bi-arrow-counterclockwise me-1"></i>Limpar</button>
+                    </div>
+                </div>
             </div>
         </div>
         <div class="table-responsive">
@@ -410,10 +427,11 @@
                         <th>Localização GPS</th>
                         <th>Revisão</th>
                         <th>Aplicação</th>
+                        <th class="text-end">Detalhes</th>
                         <th class="text-end">Ação</th>
                     </tr>
                 </thead>
-                <tbody id="tbody-batidas"><tr><td colspan="9" class="piloto-empty">Carregando...</td></tr></tbody>
+                <tbody id="tbody-batidas"><tr><td colspan="10" class="piloto-empty">Carregando...</td></tr></tbody>
             </table>
         </div>
     </div>

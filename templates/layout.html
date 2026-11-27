@@ -83,19 +83,11 @@
             {% endif %}
             {% if has_permission('tablet.manage') %}
             <li class="sidebar-item">
-                <a href="/tablet/piloto"
+                <a href="/tablet/piloto#batidas"
                    id="sidebar-ponto-facial"
                    class="sidebar-link {% if active=='tablet_piloto' %}active{% endif %}">
                     <i class="bi bi-person-bounding-box"></i>
                     <span>Ponto Facial</span>
-                </a>
-            </li>
-            <li class="sidebar-item">
-                <a href="{{ url_for('batidas') }}"
-                   id="sidebar-batidas"
-                   class="sidebar-link {% if active=='batidas' %}active{% endif %}">
-                    <i class="bi bi-clock-history"></i>
-                    <span>Batidas</span>
                 </a>
             </li>
             {% endif %}

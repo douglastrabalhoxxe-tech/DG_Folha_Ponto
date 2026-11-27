@@ -73,7 +73,7 @@
             const r = await fetch('/api/v1/dispositivos/funcionarios');
             if (!r.ok) return;
             const payload = await r.json();
-            const itens = payload.funcionarios || payload.data || [];
+            const itens = payload.data?.funcionarios || payload.funcionarios || [];
             funcionarioSelect.innerHTML = '<option value="">Todos os funcionários</option>' +
                 itens.map(item => {
                     const fid = Number(item.funcionario_id_sistema);
@@ -98,7 +98,7 @@
             if (!r.ok) {
                 throw new Error(payload.error?.message || payload.error || 'Falha ao consultar batidas.');
             }
-            const itens = payload.batidas || [];
+            const itens = payload.data?.batidas || payload.batidas || [];
             setText(contador, itens.length);
             tbody.innerHTML = itens.length ? itens.map(item => {
                 const hora = String(item.data_hora_local || item.data_hora_servidor || '');
