@@ -2,13 +2,16 @@
 
 import os
 import sys
+import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
 os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "synthetic-pytest-audit-key-32-characters")
 os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
-os.environ["FOLHA_PONTO_ALLOWED_PATH_ROOTS"] = os.pathsep.join(["/tmp", os.getcwd()])
+os.environ["FOLHA_PONTO_ALLOWED_PATH_ROOTS"] = os.pathsep.join(
+    ["/tmp", os.getcwd(), tempfile.gettempdir()]
+)
 
 
 def _db(tmp_path):

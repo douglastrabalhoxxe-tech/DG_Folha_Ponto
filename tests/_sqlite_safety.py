@@ -56,6 +56,9 @@ class SQLiteTestBoundary:
             if uri.netloc not in {"", "localhost"}:
                 return False
             value = unquote(uri.path)
+            # Windows: file:///C:/... produz /C:/...; remove a barra inicial.
+            if len(value) >= 3 and value[0] == "/" and value[2] == ":":
+                value = value[1:]
             if value == ":memory:":
                 return True
             memory_mode = parse_qs(uri.query).get("mode") == ["memory"]
