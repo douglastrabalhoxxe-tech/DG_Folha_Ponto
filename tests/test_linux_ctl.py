@@ -37,7 +37,7 @@ def test_module_expoe_comandos(ctl):
 def test_status_imprime_servico_e_porta(ctl, monkeypatch, capsys):
     import subprocess
 
-    def _run_systemctl(*args):
+    def _run_systemctl(*args, **kwargs):
         return subprocess.CompletedProcess(args, 0, stdout="active\n", stderr="")
 
     monkeypatch.setattr(ctl, "run_systemctl", _run_systemctl)
