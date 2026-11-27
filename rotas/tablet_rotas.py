@@ -338,6 +338,19 @@ def init_tablet_routes(app: Any):
             android_apk_ponto=android_apk_info("ponto"),
         )
 
+    @app.route("/batidas")
+    @login_required
+    def batidas():
+        """Consulta de batidas por dia (padrao) e funcionario."""
+        denied = _admin_required()
+        if denied:
+            return denied
+        return render_template(
+            "batidas.html",
+            active="batidas",
+            empresa=get_empresa(),
+        )
+
     @app.route("/api/tablet-piloto/dispositivos", methods=["GET", "POST"])
     @login_required
     def api_tablet_dispositivos():
@@ -812,15 +825,17 @@ def init_tablet_routes(app: Any):
             denied = require_validated_session_permission("tablet.manage")
             if denied is not None:
                 return denied
-            return jsonify(
-                {
-                    "ok": True,
-                    "batidas": listar_batidas(
-                        request.args.get("limit", 100, type=int),
-                        dias=request.args.get("dias", default=None, type=int),
-                    ),
-                }
-            )
+            dia = request.args.get("data", "").strip()
+            try:
+                itens = listar_batidas(
+                    request.args.get("limit", 100, type=int),
+                    dias=request.args.get("dias", default=None, type=int),
+                    data=dia or None,
+                    funcionario_id=request.args.get("funcionario_id", type=int),
+                )
+            except ValueError as exc:
+                return jsonify({"error": f"Data invalida: {exc}"}), 400
+            return jsonify({"ok": True, "batidas": itens})
 
         portal_funcionario_id, device_only, denied = _escopo_batida_portal()
         if denied:

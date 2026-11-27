@@ -178,52 +178,77 @@
 </div>
 
 <div class="modal fade" id="modalPermissoes" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-lg">
+  <div class="modal-dialog modal-xl modal-dialog-scrollable perm-dialog">
     <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title fw-bold" id="modalPermissoesLabel">
-            <i class="bi bi-shield-check text-primary me-2"></i>Permissões dedicadas
-        </h5>
+      <div class="modal-header perm-dialog-header">
+        <div class="d-flex align-items-center gap-2">
+          <span class="perm-dialog-icon" aria-hidden="true"><i class="bi bi-shield-check"></i></span>
+          <div>
+            <h5 class="modal-title fw-bold mb-0" id="modalPermissoesLabel">Permissões dedicadas</h5>
+            <div class="perm-dialog-subtitle">Perfil, escopo e módulos liberados sem promover o usuário a administrador.</div>
+          </div>
+        </div>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
-      <div class="modal-body">
-        <div class="alert alert-info py-2 small">
-            Use permissões dedicadas para liberar módulos específicos sem promover o usuário a administrador.
-        </div>
-        <div class="mb-3">
-            <label class="form-label fw-semibold small text-secondary">
-                <i class="bi bi-person-gear me-1"></i>Perfis por função
-            </label>
-            <div id="permission-profiles" class="d-flex flex-wrap gap-2"></div>
-        </div>
-        <div class="card border-primary-subtle mb-3" id="access-scope-panel">
-            <div class="card-body py-3">
-                <div class="d-flex align-items-start justify-content-between gap-3 mb-2">
-                    <div>
-                        <div class="fw-semibold"><i class="bi bi-diagram-3 me-1 text-primary"></i>Escopo de dados</div>
-                        <div class="small text-muted">Define quais funcionários este usuário pode consultar ou alterar.</div>
-                    </div>
-                    <span class="badge text-bg-light border" id="access-scope-badge">Global</span>
-                </div>
-                <label class="form-label small fw-semibold" for="access-scope-mode">Abrangência</label>
-                <select class="form-select form-select-sm mb-3" id="access-scope-mode">
-                    <option value="global">Todos os setores</option>
-                    <option value="setor">Somente setores selecionados</option>
-                </select>
-                <div id="access-sector-fields" hidden>
-                    <label class="form-label small fw-semibold" for="access-scope-sectors">Setores permitidos</label>
-                    <select class="form-select form-select-sm" id="access-scope-sectors" multiple size="5"></select>
-                    <div class="form-text">Use Ctrl/Cmd para selecionar mais de um setor. Gestor de setor falha fechado sem seleção.</div>
-                </div>
+      <div class="modal-body perm-dialog-body">
+        <div class="perm-layout">
+          <aside class="perm-side" aria-label="Perfil e escopo de acesso">
+            <section class="perm-panel">
+              <div class="perm-panel-title"><i class="bi bi-person-badge me-2" aria-hidden="true"></i>Perfis por função</div>
+              <div id="permission-profiles" class="perm-profile-list" role="group" aria-label="Perfis por função"></div>
+            </section>
+            <section class="perm-panel" id="access-scope-panel">
+              <div class="perm-panel-title d-flex align-items-center justify-content-between gap-2">
+                <span><i class="bi bi-diagram-3 me-2" aria-hidden="true"></i>Escopo de dados</span>
+                <span class="badge text-bg-light border" id="access-scope-badge">Global</span>
+              </div>
+              <p class="perm-panel-hint">Define quais funcionários este usuário pode consultar ou alterar.</p>
+              <div class="perm-scope-label">Abrangência</div>
+              <div class="perm-scope-switch" id="access-scope-mode-group" role="radiogroup" aria-label="Abrangência do acesso">
+                <button type="button" class="perm-scope-option active" data-scope-mode="global" role="radio" aria-checked="true">
+                    <i class="bi bi-globe me-1" aria-hidden="true"></i>Todos os setores
+                </button>
+                <button type="button" class="perm-scope-option" data-scope-mode="setor" role="radio" aria-checked="false">
+                    <i class="bi bi-building me-1" aria-hidden="true"></i>Por setor
+                </button>
+              </div>
+              <input type="hidden" id="access-scope-mode" value="global">
+              <div id="access-sector-fields" hidden>
+                <label class="form-label small fw-semibold" for="access-scope-sectors">Setores permitidos</label>
+                <select class="form-select form-select-sm" id="access-scope-sectors" multiple size="5"></select>
+                <div class="form-text">Use Ctrl/Cmd para selecionar mais de um setor. Gestor de setor falha fechado sem seleção.</div>
+              </div>
+            </section>
+          </aside>
+          <section class="perm-main" aria-label="Permissões dedicadas">
+            <div class="perm-toolbar">
+              <div class="perm-search-wrap">
+                <i class="bi bi-search" aria-hidden="true"></i>
+                <label class="visually-hidden" for="permission-search">Buscar permissão por nome, descrição ou chave</label>
+                <input type="search" id="permission-search" class="form-control form-control-sm"
+                       placeholder="Buscar por nome, descrição ou chave..." autocomplete="off">
+              </div>
+              <div class="perm-count-wrap">
+                <span class="perm-count" id="permission-selected-count" aria-live="polite">0 de 0 selecionadas</span>
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-limpar-permissoes"
+                        data-app-event="click" data-app-action="limparPermissoes">
+                    <i class="bi bi-eraser me-1"></i>Limpar
+                </button>
+              </div>
             </div>
+            <div id="permissions-grid" class="perm-groups"></div>
+            <div id="permission-search-empty" class="perm-empty" hidden>Nenhuma permissão corresponde à busca.</div>
+          </section>
         </div>
-        <div id="permissions-grid" class="row g-3"></div>
       </div>
-      <div class="modal-footer py-2 app-themed-footer">
-        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
-        <button type="button" class="btn btn-primary btn-sm fw-bold" id="btn-salvar-permissoes" data-app-event="click" data-app-action="salvarPermissoes">
-            <i class="bi bi-check-lg me-1"></i>Salvar Permissões
-        </button>
+      <div class="modal-footer py-2 app-themed-footer perm-dialog-footer">
+        <span class="small text-muted"><i class="bi bi-info-circle me-1"></i>Perfis são atalhos: ajuste as permissões e salve para confirmar.</span>
+        <div class="d-flex gap-2">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn btn-primary btn-sm fw-bold" id="btn-salvar-permissoes" data-app-event="click" data-app-action="salvarPermissoes">
+              <i class="bi bi-check-lg me-1"></i>Salvar Permissões
+          </button>
+        </div>
       </div>
     </div>
   </div>

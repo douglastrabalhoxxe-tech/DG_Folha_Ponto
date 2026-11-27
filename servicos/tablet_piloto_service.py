@@ -10,7 +10,7 @@ import time
 import uuid
 from collections.abc import Callable, Iterable, Mapping
 from contextlib import AbstractContextManager
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any, Protocol, TypedDict, cast
 
@@ -4275,16 +4275,44 @@ def reconhecer_rosto_piloto(payload: Mapping[str, object] | None) -> Record:
     return resultado
 
 
-def listar_batidas(limit: int | str | None=100, dias: int | str | None=None) -> list[Record]:
+def listar_batidas(
+    limit: int | str | None = 100,
+    dias: int | str | None = None,
+    *,
+    data: str | None = None,
+    funcionario_id: int | str | None = None,
+) -> list[Record]:
+    """Lista batidas com filtro opcional por dia exato e/ou funcionario.
+
+    `data` (AAAA-MM-DD) tem precedencia sobre a janela relativa `dias`, para
+    que a tela de consulta possa fixar um unico dia sem combinacoes ambiguas.
+    Uma data invalida levanta ValueError antes de qualquer consulta, permitindo
+    que a fronteira HTTP responda 400 sem tocar no banco. Identificadores de
+    funcionario nao positivos sao ignorados (nao viram condicao impossivel).
+    """
     init_tablet_piloto_db()
     limit = max(1, min(int(str(limit or 100)), 500))
+    condicoes: list[str] = []
     params: list[object] = []
-    filtro_data = ""
-    if dias not in (None, ""):
-        dias = max(1, min(int(str(dias)), 365))
-        corte = (datetime.now().date() - timedelta(days=dias - 1)).isoformat()
-        filtro_data = "WHERE b.data_hora_local >= ?"
+    if data not in (None, ""):
+        dia = date.fromisoformat(str(data))
+        condicoes.append("substr(b.data_hora_local, 1, 10) = ?")
+        params.append(dia.isoformat())
+    elif dias not in (None, ""):
+        janela = max(1, min(int(str(dias)), 365))
+        corte = (datetime.now().date() - timedelta(days=janela - 1)).isoformat()
+        condicoes.append("b.data_hora_local >= ?")
         params.append(corte)
+    titular = None
+    if funcionario_id not in (None, ""):
+        try:
+            titular = int(str(funcionario_id))
+        except (TypeError, ValueError):
+            titular = None
+    if titular is not None and titular > 0:
+        condicoes.append("b.funcionario_id_sistema = ?")
+        params.append(titular)
+    filtro = ("WHERE " + " AND ".join(condicoes)) if condicoes else ""
     params.append(limit)
     with get_tablet_conn() as conn:
         rows = conn.execute(
@@ -4296,7 +4324,7 @@ def listar_batidas(limit: int | str | None=100, dias: int | str | None=None) -> 
               ON f.funcionario_id_sistema = b.funcionario_id_sistema
             JOIN tablet_dispositivos d
               ON d.id = b.dispositivo_id
-            {filtro_data}
+            {filtro}
             ORDER BY b.id DESC
             LIMIT ?
             """,

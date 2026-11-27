@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 import re
+import secrets
 import socket
 import sqlite3
 import time
@@ -24,6 +25,8 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 UPLOAD_ROOT = BASE_DIR / "runtime" / "tenant_uploads"
 ALLOWED_LOGO_EXTENSIONS = {"png", "jpg", "jpeg", "gif", "webp"}
 MAX_LOGO_BYTES = 2 * 1024 * 1024
+_TENANT_PATTERN = re.compile(r"^[a-z0-9][a-z0-9_-]{0,62}$")
+_LOGO_INVALIDA = "Logo invalida. Use PNG, JPG, GIF ou WEBP."
 
 
 def _slugify(text: str) -> str:
@@ -51,21 +54,52 @@ def _find_free_port(start: int = 5001) -> int:
     raise ValueError("Nenhuma porta livre encontrada.")
 
 
+def _validar_tenant(tenant: str) -> str:
+    """Impede que o tenant seja usado como caminho (traversal/absoluto/vazio)."""
+    valor = str(tenant or "").strip().lower()
+    if not _TENANT_PATTERN.fullmatch(valor):
+        raise ValueError("Tenant invalido. Use letras, numeros, '-' e '_'.")
+    return valor
+
+
+def _logo_magic_valido(sample: bytes, extension: str) -> bool:
+    """Confere os magic bytes reais, sem confiar somente na extensao."""
+    if extension == "png":
+        return sample.startswith(b"\x89PNG\r\n\x1a\n")
+    if extension in {"jpg", "jpeg"}:
+        return sample.startswith(b"\xff\xd8\xff")
+    if extension == "gif":
+        return sample.startswith((b"GIF87a", b"GIF89a"))
+    if extension == "webp":
+        return sample.startswith(b"RIFF") and sample[8:12] == b"WEBP"
+    return False
+
+
 def _save_logo(tenant: str, upload) -> str:
+    tenant = _validar_tenant(tenant)
     filename = secure_filename(upload.filename or "")
     extension = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
     if extension not in ALLOWED_LOGO_EXTENSIONS:
-        raise ValueError("Logo invalida. Use PNG, JPG, GIF ou WEBP.")
+        raise ValueError(_LOGO_INVALIDA)
 
-    upload.stream.seek(0, os.SEEK_END)
-    size = upload.stream.tell()
-    upload.stream.seek(0)
-    if size > MAX_LOGO_BYTES:
+    stream = getattr(upload, "stream", None)
+    if stream is None:
+        raise ValueError(_LOGO_INVALIDA)
+    try:
+        sample = stream.read(MAX_LOGO_BYTES + 1)
+        stream.seek(0)
+    except (OSError, ValueError):
+        raise ValueError(_LOGO_INVALIDA) from None
+    if len(sample) > MAX_LOGO_BYTES:
         raise ValueError("Logo excede o limite de 2 MB.")
+    if not _logo_magic_valido(sample, extension):
+        raise ValueError(_LOGO_INVALIDA)
 
     target_dir = UPLOAD_ROOT / tenant
     target_dir.mkdir(parents=True, exist_ok=True)
-    stored_name = f"{int(time.time())}_{filename}"
+    # Nome unico: timestamp + aleatoriedade evitam substituir logo anterior
+    # e impedem colisao entre tenants que enviam o mesmo nome de arquivo.
+    stored_name = f"{int(time.time())}_{secrets.token_hex(8)}_{filename}"
     upload.save(target_dir / stored_name)
     return stored_name
 
@@ -100,6 +134,7 @@ def init_tenant_provisioning_routes(app) -> None:
             )
             logo_filename = ""
             try:
+                tenant = _validar_tenant(tenant)
                 if not empresa["empresa_nome"].strip():
                     raise ValueError("Informe o nome da empresa.")
                 if not domain:

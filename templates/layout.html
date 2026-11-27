@@ -90,6 +90,14 @@
                     <span>Ponto Facial</span>
                 </a>
             </li>
+            <li class="sidebar-item">
+                <a href="{{ url_for('batidas') }}"
+                   id="sidebar-batidas"
+                   class="sidebar-link {% if active=='batidas' %}active{% endif %}">
+                    <i class="bi bi-clock-history"></i>
+                    <span>Batidas</span>
+                </a>
+            </li>
             {% endif %}
             {% if session.get('role') == 'admin' or has_permission('config.manage') or has_permission('logs.view') or has_permission('system.metrics') %}
             <li class="sidebar-item">
@@ -256,6 +264,7 @@
     {% endif %}
     {% if has_permission('tablet.manage') %}
     <span data-global-page data-titulo="Ponto Facial" data-subtitulo="Ponto facial por reconhecimento e dispositivo móvel" data-href="/tablet/piloto" data-icone="bi-tablet"></span>
+    <span data-global-page data-titulo="Batidas" data-subtitulo="Consulta de batidas por dia e funcionário" data-href="/batidas" data-icone="bi-clock-history"></span>
     {% endif %}
 </div>
 <script src="{{ url_for('static', filename='js/pages/section_nav.js') }}?v={{ static_asset_version('js/pages/section_nav.js') }}"></script>

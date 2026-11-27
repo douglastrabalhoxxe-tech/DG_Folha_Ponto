@@ -32,10 +32,42 @@
 }
 
 .audit-detail-disclosure summary {
+    position: relative;
+    padding-left: 16px;
     color: var(--text);
     cursor: pointer;
     font-weight: 700;
-    list-style-position: outside;
+    list-style: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.audit-detail-disclosure summary::-webkit-details-marker {
+    display: none;
+}
+
+/* Marcador proprio: o marcador nativo desenhava fora da celula e colidia com
+   a coluna anterior em table-layout: fixed. */
+.audit-detail-disclosure summary::before {
+    content: "";
+    position: absolute;
+    left: 2px;
+    top: 50%;
+    width: 7px;
+    height: 7px;
+    margin-top: -5px;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(45deg);
+    transform-origin: 50% 50%;
+    transition: transform 0.15s ease;
+    pointer-events: none;
+}
+
+.audit-detail-disclosure[open] summary::before {
+    transform: rotate(225deg);
+    margin-top: -3px;
 }
 
 .audit-detail-disclosure[open] summary {
@@ -99,6 +131,8 @@
     .audit-table th:not(:last-child),
     .audit-table td:not(:last-child) {
         white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
         overflow-wrap: normal;
         word-break: normal;
     }

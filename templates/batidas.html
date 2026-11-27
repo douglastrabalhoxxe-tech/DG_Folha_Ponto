@@ -1,0 +1,89 @@
+{% extends "layout.html" %}
+{% block page_title %}Batidas{% endblock %}
+{% block page_heading %}Batidas{% endblock %}
+
+{% block content_inner %}
+<div class="container-fluid">
+    <div class="d-flex flex-column flex-md-row justify-content-between gap-2 align-items-md-center mb-3">
+        <div>
+            <p class="text-muted mb-0">Consulte as batidas do Ponto Facial filtrando por dia e por funcionário. O filtro por dia é o padrão.</p>
+        </div>
+        <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('tablet_piloto_admin') }}#batidas"
+           title="Abrir o Ponto Facial na consulta de batidas de hoje">
+            <i class="bi bi-person-bounding-box me-1"></i>Ponto Facial (hoje)
+        </a>
+    </div>
+
+    <div class="card shadow-sm mb-3 app-filter-card">
+        <div class="card-body">
+            <div class="row g-3 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold" for="filtro-data">Dia</label>
+                    <input type="date" id="filtro-data" class="form-control form-control-sm">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold" for="filtro-funcionario">Funcionário</label>
+                    <select id="filtro-funcionario" class="form-select form-select-sm">
+                        <option value="">Todos os funcionários</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label fw-semibold" for="filtro-limite">Limite</label>
+                    <select id="filtro-limite" class="form-select form-select-sm">
+                        <option value="100" selected>100 registros</option>
+                        <option value="200">200 registros</option>
+                        <option value="500">500 registros</option>
+                    </select>
+                </div>
+                <div class="col-md-3 d-flex gap-2">
+                    <button type="button" class="btn btn-primary btn-sm" id="btn-filtrar-batidas">
+                        <i class="bi bi-search me-1"></i>Filtrar
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" id="btn-limpar-batidas">
+                        <i class="bi bi-arrow-counterclockwise me-1"></i>Limpar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
+            <span><i class="bi bi-clock-history me-2"></i>Registros de batida</span>
+            <span class="badge text-bg-secondary" id="contador-batidas">0</span>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-sm table-hover mb-0 app-cards-table">
+                    <thead>
+                        <tr>
+                            <th>Data/Hora</th>
+                            <th>Funcionário</th>
+                            <th>Dispositivo</th>
+                            <th>Validação</th>
+                            <th>Revisão</th>
+                            <th>Aplicação</th>
+                            <th>Localização</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-batidas">
+                        <tr><td colspan="7">
+                            <div class="app-empty-state">
+                                <div class="app-empty-icon"><i class="bi bi-hourglass-split"></i></div>
+                                <div>
+                                    <div class="app-empty-title">Carregando batidas</div>
+                                    <div class="app-empty-detail">Aguarde a consulta dos registros do dia.</div>
+                                </div>
+                            </div>
+                        </td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block page_scripts %}
+<script src="{{ url_for('static', filename='js/pages/batidas.js') }}?v={{ static_asset_version('js/pages/batidas.js') }}"></script>
+{% endblock %}
