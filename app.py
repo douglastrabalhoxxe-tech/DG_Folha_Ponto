@@ -380,6 +380,9 @@ class _AdaptiveSecureCookieSessionInterface(SecureCookieSessionInterface):
 def create_app(config_overrides: ConfigOverrides = None) -> Flask:
     cfg = _load_runtime_config()
     app = Flask(__name__)
+    # Em servidor local de producao, refletir edicoes de template sem exigir
+    # restart do servico Windows (custo operacional). Sem impacto em seguranca.
+    app.config["TEMPLATES_AUTO_RELOAD"] = True
     trust_proxy = _env_bool("FOLHA_PONTO_TRUST_PROXY", False)
     if trust_proxy:
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_port=1)
