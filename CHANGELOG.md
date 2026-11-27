@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 2026-11-27 — Correção de 502 e instalação PWA (esta sessão)
+
+- **Correção do 502** em `ponto.tail4df93c.ts.net`: processo Python órfão (PID 8552) travado na porta 5000 bloqueava o serviço Windows `FolhaPontoService`; inconsistência de porta no wrapper (`APP_PORT = 5000` vs `.env`/Funnel em 5001). Corrigido `APP_PORT` para 5001 em `scripts/windows/windows_service.py` e `LocalPort`/`LocalServiceUrl` para 5001 em `scripts/windows/Configurar_Servidor_FolhaPonto.ps1`. Backups em `.opencode/safety/502-fix-20261127/`.
+- **Instalação PWA no Chrome Android**: `display: fullscreen` → `standalone` em `static/dg_projetos_manifest.webmanifest` (fullscreen não suportado para installability no Chrome Android). Manifest, SW, ícones e assetlinks verificados (todos 200).
+- **Remoção de arquivo legado**: `static/ponto_tec_corte_manifest.webmanifest` (já renomeado para `dg_projetos_manifest.webmanifest`).
+- Sem alteração de regras de negócio, dados ou cobertura de testes.
+
 ## 2026-11-27 — Correções operacionais (painel vazio, ponto, CSP, PWA)
 
 - **PR #58** aberto em `audit/restauracao-20261127` (push `f90507d`).

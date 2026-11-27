@@ -1,5 +1,11 @@
 # Handoff de sessão — DG Folha Ponto (2026-11-11)
 
+## Nota operacional (2026-11-27) — correção de 502 e PWA
+
+- **502 em `ponto.tail4df93c.ts.net`**: processo Python órfão (PID 8552) travado na porta 5000 bloqueava o serviço Windows `FolhaPontoService`; inconsistência de porta no wrapper (`APP_PORT = 5000` vs `.env`/Funnel em 5001). Corrigido `APP_PORT` para 5001 em `scripts/windows/windows_service.py` e `LocalPort`/`LocalServiceUrl` para 5001 em `scripts/windows/Configurar_Servidor_FolhaPonto.ps1`. Backups em `.opencode/safety/502-fix-20261127/`.
+- **Instalação PWA no Chrome Android**: `display: fullscreen` → `standalone` em `static/dg_projetos_manifest.webmanifest`. Manifest, SW, ícones e assetlinks verificados (todos 200).
+- Sem alteração de regras de negócio, dados ou cobertura de testes. Commit/PR da correção em `audit/restauracao-20261127`.
+
 ## Gate APK concluído — isolamento comprovado em recorte
 
 **25 testes novos; 69 combinados aprovados/72,80s, exit=0**, JUnit 69/0/0/0

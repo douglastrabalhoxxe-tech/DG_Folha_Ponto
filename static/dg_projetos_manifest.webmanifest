@@ -4,7 +4,7 @@
   "id": "/app/funcionario/",
   "start_url": "/app/funcionario/login",
   "scope": "/",
-  "display": "fullscreen",
+  "display": "standalone",
   "display_override": ["fullscreen", "standalone"],
   "orientation": "portrait-primary",
   "lang": "pt-BR",
