@@ -118,3 +118,21 @@ Thumbs.db
 # ---- Migrados/efêmeros de aplicativo ----
 *.sqlite-journal
 *.db.journal
+
+# ---- Segredos adicionais: cloudflared, segredos, chaves e backups de config (auditoria 2026-11-26) ----
+# Não versiona segredos; não remover arquivos versionados. Untrack só via git rm --cached (não executado).
+segredos/
+config/segredos/
+config/cloudflared/
+*.keys.json
+config.yml.backup-*
+
+# ---- Artefatos de cobertura e HTML (auditoria 2026-11-26) ----
+# Artefatos gerados; não versionar. docs/coverage.json canônico não é apagado; ver !docs/coverage.json.
+coverage/
+coverage_html
+htmlcov/
+coverage.json
+*.cover
+docs/coverage_*
+!docs/coverage.json
