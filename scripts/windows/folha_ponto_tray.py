@@ -33,7 +33,7 @@ TRAY_MESSAGE_ID = win32con.WM_USER + 20
 CLOUDFLARE_SERVICE_NAME = "cloudflared"
 FOLHA_SERVICE_NAME = "FolhaPontoService"
 FLUXO_SERVICE_NAME = "FluxoCaixaService"
-SERVER_PORT = 5000
+SERVER_PORT = 5001
 FLUXO_SERVER_PORT = 3000
 
 ID_ALL_START = 1000
@@ -680,7 +680,7 @@ class TrayApp:
                         or "Falha ao iniciar o servico Folha Ponto."
                     )
             if not wait_for_port(SERVER_PORT, should_listen=True, timeout=90.0):
-                raise RuntimeError("O servico Folha Ponto nao respondeu na porta 5000.")
+                raise RuntimeError("O servico Folha Ponto nao respondeu na porta 5001.")
             return "Servidor iniciado"
         raise RuntimeError(
             "Servico FolhaPontoService nao instalado. Reinstale o servico administrativo."
@@ -722,7 +722,7 @@ class TrayApp:
                         or "Falha ao parar o servico Folha Ponto."
                     )
             if not wait_for_port(SERVER_PORT, should_listen=False, timeout=45.0):
-                raise RuntimeError("A porta 5000 continua ocupada.")
+                raise RuntimeError("A porta 5001 continua ocupada.")
             return "Servidor parado"
         raise RuntimeError(
             "Servico FolhaPontoService nao instalado. Reinstale o servico administrativo."
