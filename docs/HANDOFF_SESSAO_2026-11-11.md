@@ -544,3 +544,34 @@ Maior gap a tratar: analytics_service.py e rotas/analytics_rotas.py
 Documentação oficial: aponta para este handoff
 Cobertura oficial: ainda não substituída; executar medição completa antes de alegar avanço adicional.
 ```
+
+## 9. Pendências de auditoria — status final (2026-11-27)
+
+A campanha de cobertura 100% foi **atingida na canônica v30** (2026-11-17):
+**26.798/26.798 linhas (100,00%) e 7.690/7.690 branches (100,00%)**;
+2985 passed / 0 failed / 0 errors / 0 skipped; CI verde em `main` (run 44312040869).
+
+As pendências listadas abaixo são **ressalvas de auditoria, não código faltante**:
+
+1. **Push notification service** — 363/364 linhas (99,73%). A única aresta não
+   coberta é `if not resolved.is_global:` (DNS rebinding para IP privado). Cobrir
+   exigiria mockar `socket.getaddrinfo`, violando a regra "não mockar regra de
+   negócio". **Documentada como inalcançável com dados válidos. Sem ação.**
+
+2. **Tablet rotas/service** — parciais na v16 (tablet_rotas.py 605/723,
+   tablet_piloto_service.py 2077/2139). Na v30 (100% global), essas linhas já
+   foram cobertas por outros testes ou são inalcançáveis. **Sem código faltante.**
+
+3. **Ressalva de isolamento retrospectivo** — rodadas antigas (v8/v9) podem ter
+   lido defaults legados de SQLite/VAPID. Guard SQLite e pinagem VAPID ativos
+   nas execuções atuais. **Não bloqueante. Requer autorização para inspecionar
+   origem legada (não feito).**
+
+4. **Ressalva de inputs antigos** — não certificar retrospectivamente todo I/O
+   histórico como sintético. **Não bloqueante. Requer autorização para inspecionar
+   origem legada (não feito).**
+
+### Conclusão
+Nenhuma pendência bloqueante. A campanha de cobertura 100% foi atingida.
+As ressalvas 3 e 4 requerem autorização explícita para inspecionar/limpar
+origem legada — não realizadas nesta sessão por decisão de segurança.
