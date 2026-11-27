@@ -1,3 +1,32 @@
+// Adoção do helper central de DOM seguro (§4.15).
+const FolhaDomSafe = window.FolhaDomSafe || (function () {
+    const marcados = new WeakSet();
+    const escape = (value) => {
+        if (value === null || value === undefined) return '';
+        if (typeof escHtml === 'function') return escHtml(value);
+        const mapa = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+        return String(value).replace(/[&<>"']/g, (char) => mapa[char]);
+    };
+    const trust = (html) => {
+        const caixa = Object.freeze({ html: String(html === null || html === undefined ? '' : html) });
+        marcados.add(caixa);
+        return caixa;
+    };
+    const tag = (strings, ...values) => {
+        let out = '';
+        for (let i = 0; i < strings.length; i += 1) {
+            out += strings[i];
+            if (i < values.length) out += marcados.has(values[i]) ? values[i].html : escape(values[i]);
+        }
+        return out;
+    };
+    tag.escape = escape;
+    tag.trust = trust;
+    return { htmlEscape: escape, setText: (el, value) => { if (el) el.textContent = value === null || value === undefined ? '' : String(value); return el; }, safeHtml: tag, trust };
+})();
+const { htmlEscape, setText, safeHtml, trust } = FolhaDomSafe;
+const escHtml = htmlEscape;
+
 let modalUsuario = null;
 let modalPermissoes = null;
 let editingId = null;
@@ -94,7 +123,7 @@ async function carregarSessoes() {
             </tr>
         `).join('');
     } catch (err) {
-        tbody.innerHTML = `<tr><td colspan="5" class="text-center text-danger">${escHtml(err.message || 'Erro')}</td></tr>`;
+        tbody.innerHTML = safeHtml`<tr><td colspan="5" class="text-center text-danger">${err.message || 'Erro'}</td></tr>`;
     }
 }
 
@@ -157,7 +186,7 @@ async function loadUsuarios() {
     usuariosCache = usuarios;
     const tbody = document.getElementById('tbody-usuarios');
     if (usuarios.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">Nenhum usuário encontrado.</td></tr>';
+        tbody.innerHTML = safeHtml`<tr><td colspan="5" class="text-center text-muted">${trust('Nenhum usuário encontrado.')}</td></tr>`;
     } else {
         tbody.innerHTML = usuarios.map(u => {
             const userId = Number(u.id) || 0;

@@ -97,8 +97,10 @@ def test_audit_key_configured(monkeypatch):
 
     monkeypatch.delenv("FOLHA_PONTO_AUDIT_KEY", raising=False)
     assert am.audit_key_configured() is False
-    monkeypatch.setenv("FOLHA_PONTO_AUDIT_KEY", "chave-sintetica-123")
+    monkeypatch.setenv("FOLHA_PONTO_AUDIT_KEY", "chave-sintetica-com-32-caracteres-ok")
     assert am.audit_key_configured() is True
+    monkeypatch.setenv("FOLHA_PONTO_AUDIT_KEY", "curta")
+    assert am.audit_key_configured() is False
 
 
 def test_log_acao_raise_sem_chave(monkeypatch, tmp_path):

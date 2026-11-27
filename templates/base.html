@@ -24,6 +24,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/utilities.css') }}?v={{ static_asset_version('css/utilities.css') }}">
     {% block head_extra %}{% endblock %}
     <meta id="js-context-base-1" data-values="[{{ ((csrf_token())|tojson)|forceescape }},{{ ((url_for('static', filename='vendor/chartjs/chart.umd.min.js'))|tojson)|forceescape }}]">
+    <script src="{{ url_for('static', filename='js/core/dom-safe.js') }}?v={{ static_asset_version('js/core/dom-safe.js') }}"></script>
     <script defer src="{{ url_for('static', filename='js/app-events.js') }}?v={{ static_asset_version('js/app-events.js') }}"></script>
     <script src="{{ url_for('static', filename='js/pages/base__context1.js') }}?v={{ static_asset_version('js/pages/base__context1.js') }}"></script>
     <script src="{{ url_for('static', filename='js/app-core.js') }}?v={{ static_asset_version('js/app-core.js') }}"></script>
