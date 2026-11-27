@@ -16,7 +16,6 @@ import pytest
 from tests import _sqlite_safety as _sqlite_safety_module
 from tests._sqlite_safety import SQLiteTestBoundary
 
-
 if os.name == "nt":
     # Windows exige privilegio para criar symlinks (WinError 1314). Para nao
     # pular testes de seguranca de path, simulamos o link no proprio pathlib:

@@ -1,7 +1,6 @@
 """Cobertura de erros e leituras de rotas/tablet_rotas.py."""
 
 import os
-from datetime import datetime
 import sys
 import tempfile
 import uuid
