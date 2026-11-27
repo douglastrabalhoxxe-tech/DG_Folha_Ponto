@@ -646,18 +646,16 @@ class TrayApp:
             if not wait_for_port(SERVER_PORT, should_listen=True, timeout=90.0):
                 raise RuntimeError("O servico Folha Ponto nao respondeu na porta 5001.")
             return "Servidor iniciado"
-        if service_status not in ("absent", "disabled"):
+        if service_status not in ("absent",):
             result = run_command(["sc.exe", "start", FOLHA_SERVICE_NAME])
             if not result.ok:
-                raise RuntimeError(
-                    result.stderr
-                    or result.stdout
-                    or "Falha ao iniciar o servico Folha Ponto."
-                )
-            if not wait_for_port(SERVER_PORT, should_listen=True, timeout=90.0):
-                raise RuntimeError("O servico Folha Ponto nao respondeu na porta 5001.")
-            return "Servidor iniciado"
-        # Servico desabilitado ou ausente: iniciar a app diretamente
+                # Servico desabilitado (erro 1058) ou falha: iniciar app diretamente
+                pass
+            else:
+                if not wait_for_port(SERVER_PORT, should_listen=True, timeout=90.0):
+                    raise RuntimeError("O servico Folha Ponto nao respondeu na porta 5001.")
+                return "Servidor iniciado"
+        # Servico desabilitado/ausente/falhou: iniciar a app diretamente
         python_exe = BASE_DIR / ".venv" / "Scripts" / "python.exe"
         if not python_exe.exists():
             python_exe = BASE_DIR / "tools" / "python" / "python.exe"
