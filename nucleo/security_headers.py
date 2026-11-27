@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import secrets
 from collections.abc import Mapping
 from typing import cast
 
@@ -17,6 +18,82 @@ def _env_bool(name: str, default: bool = False) -> bool:
     return raw.strip().lower() in {"1", "true", "yes", "on", "sim"}
 
 
+# Nome do atributo em flask.g que guarda o nonce CSP da requisição corrente.
+_CSP_NONCE_ATTR = "_csp_nonce"
+
+# Valor do cabeçalho Clear-Site-Data no logout (CSRF intacto: não mexe em sessão).
+CLEAR_SITE_DATA_LOGOUT = '"cache", "cookies", "storage"'
+
+# Rotas de logout (POST + GET defensivo) que recebem Clear-Site-Data.
+_LOGOUT_PATHS = frozenset(
+    {
+        "/logout",
+        "/app/funcionario/logout",
+        "/api/v1/auth/logout",
+        "/api/auth/logout",
+    }
+)
+
+
+def csp_nonce() -> str:
+    """Nonce CSP por requisição (CSP nonce-...; mesmo valor na resposta).
+
+    Gerado uma única vez por requisição e reutilizado pelo template/shim
+    injetado. Não persiste em ``session`` (CSRF intacto) — vive só em ``g``.
+    Usa token URL-safe (seguro em atributo HTML e em cabeçalho HTTP).
+    """
+    nonce = secrets.token_urlsafe(16)
+    try:
+        existing = getattr(g, _CSP_NONCE_ATTR, None)
+        if existing:
+            return cast(str, existing)
+        setattr(g, _CSP_NONCE_ATTR, nonce)
+    except RuntimeError:
+        # Fora de app/request context: devolve um nonce efêmero, sem persistir.
+        pass
+    return nonce
+
+
+def _html_attr(value: str) -> str:
+    """Escapa um valor para uso seguro em atributo HTML entre aspas."""
+    return (
+        value.replace("&", "&amp;")
+        .replace('"', "&quot;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+    )
+
+
+def trusted_types_shim(nonce: str | None = None) -> str:
+    """Shim Trusted Types injetável com nonce CSP.
+
+    Contrato §4.10–12 (unidade 7): com ``require-trusted-types-for 'script'``
+    e ``trusted-types 'default'``, todo script/estilo injetado precisa de
+    nonce. Este snippet registra a política ``default`` (Trusted Types) e
+    emite um ``<style nonce=...>`` injetado com o MESMO nonce da resposta
+    (sem ``style-src 'unsafe-inline'``). Use ``csp_nonce()`` no template.
+
+    A política ``default`` é defensiva: prefira o helper seguro de DOM
+    (unidade 11, ``FolhaDomSafe``) para sanitizar HTML; não cria rotas.
+    """
+    n = _html_attr(nonce or csp_nonce())
+    shim_js = (
+        "try{if(window.trustedTypes&&window.trustedTypes.createPolicy"
+        "&&!window.trustedTypes.defaultPolicy){"
+        "window.trustedTypes.createPolicy('default',{"
+        "createHTML:function(s){return s;},"
+        "createScriptURL:function(s){return s;}"
+        "});}}catch(e){}"
+    )
+    return (
+        f'<style nonce="{n}"></style>'
+        f'<script nonce="{n}">{shim_js}</script>'
+    )
+
+
+def _is_logout_path(path: str) -> bool:
+    """True se o path é uma rota de logout (recebe Clear-Site-Data)."""
+    return path in _LOGOUT_PATHS or path.endswith("/logout")
 
 
 def request_is_secure() -> bool:
@@ -49,6 +126,9 @@ def apply_security_headers(response: Response) -> Response:
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    # Isolamento cross-origin (COOP/CORP); preserva frame-ancestors/X-Frame-Options.
+    response.headers.setdefault("Cross-Origin-Opener-Policy", "same-origin")
+    response.headers.setdefault("Cross-Origin-Resource-Policy", "same-origin")
 
     # Arquivos estáticos: não acessar session (evita Vary: Cookie) e definir cache longo
     if request.path.startswith("/static/"):
@@ -84,8 +164,15 @@ def apply_security_headers(response: Response) -> Response:
             else "geolocation=(), microphone=(), camera=(), payment=()"
         ),
     )
+    # Clear-Site-Data no logout (não toca em session/CSRF; só a limpeza do cliente).
+    if _is_logout_path(request.path):
+        response.headers.setdefault("Clear-Site-Data", CLEAR_SITE_DATA_LOGOUT)
     if _env_bool("FOLHA_PONTO_ENABLE_CSP", True):
-        script_policy = "script-src 'self'"
+        # Nonce por requisição: script-src e style-src sem 'unsafe-inline'.
+        # 'nonce-...' permite script/<style> injetado com o mesmo nonce
+        # (csp_nonce()/trusted_types_shim); preserva Google Maps no frame-src.
+        nonce = csp_nonce()
+        script_policy = f"script-src 'self' 'nonce-{nonce}'"
         if request.path.startswith("/apidocs"):
             script_policy += " 'unsafe-inline'"
         if request.path == "/tablet/ponto":
@@ -99,22 +186,30 @@ def apply_security_headers(response: Response) -> Response:
             "form-action 'self'; "
             "img-src 'self' data: blob:; "
             "font-src 'self' data:; "
-            "style-src 'self' 'unsafe-inline'; "
+            f"style-src 'self' 'nonce-{nonce}'; "
+            "style-src-attr 'unsafe-inline'; "
             f"{script_policy}; "
             "connect-src 'self'; "
-            "frame-src 'self' https://maps.google.com https://www.google.com",
+            "frame-src 'self' https://maps.google.com https://www.google.com; "
+            "require-trusted-types-for 'script'; "
+            "trusted-types 'default'",
         )
     if request.path.endswith(".wasm"):
         response.headers["Content-Type"] = "application/wasm"
     elif request.path.endswith(".mjs"):
         response.headers["Content-Type"] = "text/javascript; charset=utf-8"
+    # HSTS só com HTTPS + flag explícita; max-age 1 ano + subdomínios + preload.
     if request_is_secure() and _env_bool("FOLHA_PONTO_FORCE_HSTS", False):
         response.headers.setdefault(
             "Strict-Transport-Security",
-            "max-age=31536000; includeSubDomains",
+            "max-age=31536000; includeSubDomains; preload",
         )
     return response
 
 
 def register_security_headers(app: Flask) -> None:
     app.after_request(apply_security_headers)
+    # Templates podem usar {{ csp_nonce() }} em <script>/<style> injetado e
+    # {{ trusted_types_shim() }}; sem novas rotas. CSRF permanece intacto.
+    app.jinja_env.globals.setdefault("csp_nonce", csp_nonce)
+    app.jinja_env.globals.setdefault("trusted_types_shim", trusted_types_shim)
