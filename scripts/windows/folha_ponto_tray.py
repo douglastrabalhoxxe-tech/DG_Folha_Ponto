@@ -32,9 +32,7 @@ TRAY_CLASS_NAME = "FolhaPontoTrayWindow"
 TRAY_MESSAGE_ID = win32con.WM_USER + 20
 CLOUDFLARE_SERVICE_NAME = "cloudflared"
 FOLHA_SERVICE_NAME = "FolhaPontoService"
-FLUXO_SERVICE_NAME = "FluxoCaixaService"
 SERVER_PORT = 5001
-FLUXO_SERVER_PORT = 3000
 
 ID_ALL_START = 1000
 ID_SERVER_START = 1001
@@ -43,9 +41,7 @@ ID_SERVER_RESTART = 1003
 ID_SERVERS_START = 1004
 ID_SERVERS_STOP = 1005
 ID_SERVERS_RESTART = 1006
-ID_FLUXO_START = 1007
-ID_FLUXO_STOP = 1008
-ID_FLUXO_RESTART = 1009
+# ID_FLUXO_* removidos (Fluxo de Caixa nao existe mais)
 ID_CLOUDFLARE_START = 1011
 ID_CLOUDFLARE_STOP = 1012
 ID_CLOUDFLARE_RESTART = 1013
@@ -372,10 +368,9 @@ class TrayApp:
 
     def _tooltip_text(self) -> str:
         server_status = "ativo" if is_port_open(SERVER_PORT) else "parado"
-        fluxo_status = "ativo" if is_port_open(FLUXO_SERVER_PORT) else "parado"
         cloudflared_status = self.cloudflared_status()
         return (
-            f"Ponto: {server_status} | Fluxo: {fluxo_status} | "
+            f"Ponto: {server_status} | "
             f"Cloudflare: {cloudflared_status}"
         )[:120]
 
@@ -415,7 +410,6 @@ class TrayApp:
     def _popup_menu(self) -> None:
         menu = win32gui.CreatePopupMenu()
         server_running = is_port_open(SERVER_PORT)
-        fluxo_running = is_port_open(FLUXO_SERVER_PORT)
         cloudflared_status = self.cloudflared_status()
         startup_checked = self.is_startup_enabled()
 
@@ -425,12 +419,7 @@ class TrayApp:
             0,
             f"Folha Ponto: {'ativo' if server_running else 'parado'}",
         )
-        win32gui.AppendMenu(
-            menu,
-            win32con.MF_STRING | win32con.MF_GRAYED,
-            0,
-            f"Fluxo de Caixa: {'ativo' if fluxo_running else 'parado'}",
-        )
+
         win32gui.AppendMenu(
             menu,
             win32con.MF_STRING | win32con.MF_GRAYED,
@@ -442,7 +431,7 @@ class TrayApp:
             menu,
             win32con.MF_STRING,
             ID_ALL_START,
-            "Iniciar tudo (2 servidores + Cloudflare)",
+            "Iniciar tudo (servidor + Cloudflare)",
         )
         win32gui.AppendMenu(
             menu, win32con.MF_STRING, ID_SERVERS_START, "Iniciar os dois servidores"
@@ -461,16 +450,6 @@ class TrayApp:
         win32gui.AppendMenu(menu, win32con.MF_STRING, ID_SERVER_STOP, "Folha Ponto - Parar")
         win32gui.AppendMenu(
             menu, win32con.MF_STRING, ID_SERVER_RESTART, "Folha Ponto - Reiniciar"
-        )
-        win32gui.AppendMenu(menu, win32con.MF_SEPARATOR, 0, "")
-        win32gui.AppendMenu(
-            menu, win32con.MF_STRING, ID_FLUXO_START, "Fluxo de Caixa - Iniciar"
-        )
-        win32gui.AppendMenu(
-            menu, win32con.MF_STRING, ID_FLUXO_STOP, "Fluxo de Caixa - Parar"
-        )
-        win32gui.AppendMenu(
-            menu, win32con.MF_STRING, ID_FLUXO_RESTART, "Fluxo de Caixa - Reiniciar"
         )
         win32gui.AppendMenu(menu, win32con.MF_SEPARATOR, 0, "")
         win32gui.AppendMenu(
@@ -572,12 +551,7 @@ class TrayApp:
             self._launch_async("Servidores", self.stop_servers)
         elif command_id == ID_SERVERS_RESTART:
             self._launch_async("Servidores", self.restart_servers)
-        elif command_id == ID_FLUXO_START:
-            self._launch_async("Fluxo de Caixa", self.start_fluxo_server)
-        elif command_id == ID_FLUXO_STOP:
-            self._launch_async("Fluxo de Caixa", self.stop_fluxo_server)
-        elif command_id == ID_FLUXO_RESTART:
-            self._launch_async("Fluxo de Caixa", self.restart_fluxo_server)
+
         elif command_id == ID_CLOUDFLARE_START:
             self._launch_async("Cloudflare", self.start_cloudflare)
         elif command_id == ID_CLOUDFLARE_STOP:
@@ -633,10 +607,8 @@ class TrayApp:
         remove_pid(LEGACY_STARTUP_VBS)
         self._startup_enabled = True
         LOGGER.info("Inicio automatico promovido para tarefa administrativa.")
-        try:
-            self.restart_cloudflare()
-        except Exception:
-            LOGGER.exception("Falha ao recarregar o Cloudflare apos promover o inicio")
+        # Cloudflare desabilitado por padrao; o usuario pode iniciar manualmente
+        # pelo menu do tray quando necessario (futuramente).
 
     def toggle_startup(self) -> None:
         if self.is_startup_enabled():
@@ -752,83 +724,15 @@ class TrayApp:
             )
             raise
 
-    def start_fluxo_server(self) -> str:
-        if is_port_open(FLUXO_SERVER_PORT):
-            return "Fluxo de Caixa ja esta ativo"
-        service_status = query_windows_service(FLUXO_SERVICE_NAME)
-        if service_status != "absent":
-            if service_status != "running":
-                result = run_command(["sc.exe", "start", FLUXO_SERVICE_NAME])
-                if not result.ok:
-                    raise RuntimeError(
-                        result.stderr
-                        or result.stdout
-                        or "Falha ao iniciar o servico Fluxo de Caixa."
-                    )
-            if not wait_for_port(
-                FLUXO_SERVER_PORT, should_listen=True, timeout=90.0
-            ):
-                raise RuntimeError("O servico Fluxo de Caixa nao respondeu na porta 3000.")
-            return "Fluxo de Caixa iniciado"
-        raise RuntimeError(
-            "Servico FluxoCaixaService nao instalado. Reinstale o servico administrativo."
-        )
-
-    def _stop_fluxo_server_service(self) -> str:
-        service_status = query_windows_service(FLUXO_SERVICE_NAME)
-        if service_status != "absent":
-            if service_status == "running":
-                result = run_command(["sc.exe", "stop", FLUXO_SERVICE_NAME])
-                if not result.ok:
-                    raise RuntimeError(
-                        result.stderr
-                        or result.stdout
-                        or "Falha ao parar o servico Fluxo de Caixa."
-                    )
-            if not wait_for_port(
-                FLUXO_SERVER_PORT, should_listen=False, timeout=45.0
-            ):
-                raise RuntimeError("A porta 3000 continua ocupada.")
-            return "Fluxo de Caixa parado"
-        raise RuntimeError(
-            "Servico FluxoCaixaService nao instalado. Reinstale o servico administrativo."
-        )
-
-    def stop_fluxo_server(self) -> str:
-        cloudflare_was_active = self._pause_cloudflare_for_server_change()
-        try:
-            return self._stop_fluxo_server_service()
-        except Exception:
-            self._restore_cloudflare_after_server_change(
-                cloudflare_was_active, suppress_errors=True
-            )
-            raise
-
-    def restart_fluxo_server(self) -> str:
-        cloudflare_was_active = self._pause_cloudflare_for_server_change()
-        try:
-            self._stop_fluxo_server_service()
-            time.sleep(1.5)
-            self.start_fluxo_server()
-            self._restore_cloudflare_after_server_change(cloudflare_was_active)
-            return "Fluxo de Caixa reiniciado"
-        except Exception:
-            self._restore_cloudflare_after_server_change(
-                cloudflare_was_active, suppress_errors=True
-            )
-            raise
-
     def start_servers(self) -> str:
         self.start_server()
-        self.start_fluxo_server()
-        return "Dois servidores iniciados"
+        return "Servidor iniciado"
 
     def stop_servers(self) -> str:
         self._pause_cloudflare_for_server_change()
         errors: list[str] = []
         for label, action in (
             ("Folha Ponto", self._stop_server_service),
-            ("Fluxo de Caixa", self._stop_fluxo_server_service),
         ):
             try:
                 action()
@@ -836,7 +740,7 @@ class TrayApp:
                 errors.append(f"{label}: {exc}")
         if errors:
             raise RuntimeError("\n".join(errors))
-        return "Dois servidores parados"
+        return "Servidor parado"
 
     def restart_servers(self) -> str:
         cloudflare_was_active = self._pause_cloudflare_for_server_change()
@@ -844,7 +748,6 @@ class TrayApp:
             errors: list[str] = []
             for label, action in (
                 ("Folha Ponto", self._stop_server_service),
-                ("Fluxo de Caixa", self._stop_fluxo_server_service),
             ):
                 try:
                     action()
@@ -855,7 +758,7 @@ class TrayApp:
             time.sleep(1.5)
             self.start_servers()
             self._restore_cloudflare_after_server_change(cloudflare_was_active)
-            return "Dois servidores reiniciados"
+            return "Servidor reiniciado"
         except Exception:
             self._restore_cloudflare_after_server_change(
                 cloudflare_was_active, suppress_errors=True
@@ -863,11 +766,9 @@ class TrayApp:
             raise
 
     def start_all(self) -> str:
-        self.start_cloudflare()
+        # Cloudflare desabilitado por padrao (usuario inicia manualmente quando necessario)
         self.start_servers()
-        if self.cloudflared_status() != "ativo":
-            raise RuntimeError("O Cloudflare nao permaneceu ativo.")
-        return "Dois servidores e Cloudflare iniciados"
+        return "Servidor iniciado"
 
     def _cloudflared_command(self) -> list[str]:
         exe = resolve_cloudflared_exe()
