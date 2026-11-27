@@ -3,7 +3,7 @@ const FolhaDomSafe = window.FolhaDomSafe || (function () {
     const marcados = new WeakSet();
     const escape = (value) => {
         if (value === null || value === undefined) return '';
-        if (typeof escHtml === 'function') return escHtml(value);
+        // Nao delegar a escHtml (alias desta funcao) para evitar recursao infinita.
         const mapa = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
         return String(value).replace(/[&<>"']/g, (char) => mapa[char]);
     };

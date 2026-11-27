@@ -6,7 +6,8 @@ const FolhaDomSafe = window.FolhaDomSafe || (function () {
     const marcados = new WeakSet();
     const escape = (value) => {
         if (value === null || value === undefined) return '';
-        if (typeof escHtml === 'function') return escHtml(value);
+        // Nao delegar a escHtml aqui: escHtml e alias desta funcao (htmlEscape),
+        // o que causaria recursao infinita quando o helper canonical nao foi carregado.
         const mapa = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
         return String(value).replace(/[&<>"']/g, (char) => mapa[char]);
     };

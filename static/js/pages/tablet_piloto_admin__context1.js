@@ -131,8 +131,8 @@ function batidaDetailsButtons(item) {
         ? `${escHtml(item.obra_local || 'Local informado')} · ${lat.toFixed(5)}, ${lon.toFixed(5)}`
         : escHtml(String(item.localizacao_status || 'sem localização').replaceAll('_', ' '));
     return `<div class="piloto-actions" id="${btnId}">
-        <button type="button" class="btn btn-sm btn-outline-primary" data-app-event="click" data-app-action="mostrarFotoBatida" data-app-args="[${JSON.stringify(fotoUrl)}, '${btnId}']" title="Mostrar foto do funcionário"><i class="bi bi-camera me-1"></i>Foto</button>
-        <button type="button" class="btn btn-sm btn-outline-info" data-app-event="click" data-app-action="mostrarLocalBatida" data-app-args="[${JSON.stringify(localTexto)}, '${btnId}']" title="Mostrar localização da batida"><i class="bi bi-geo-alt me-1"></i>Local</button>
+        <button type="button" class="btn btn-sm btn-outline-primary" ${appActionAttrs('mostrarFotoBatida', [fotoUrl, btnId])} title="Mostrar foto do funcionário"><i class="bi bi-camera me-1"></i>Foto</button>
+        <button type="button" class="btn btn-sm btn-outline-info" ${appActionAttrs('mostrarLocalBatida', [localTexto, btnId])} title="Mostrar localização da batida"><i class="bi bi-geo-alt me-1"></i>Local</button>
     </div>`;
 }
 
