@@ -498,6 +498,56 @@ def init_config_routes(app: Any):
         _sincronizar_feriado(data)
         return api_v1_ok({"data": data}, message="Feriado excluído.")
 
+    @app.route("/api/v1/configuracao/feriados-importar", methods=["POST"])
+    @login_required
+    def api_v1_feriados_importar():
+        if not _can_manage_config():
+            return access_denied()
+        payload = cast(dict[str, Any], request.get_json(silent=True) or {})
+        try:
+            ano = int(payload.get("ano") or 0)
+        except (TypeError, ValueError):
+            ano = 0
+        if ano < 2000 or ano > 2100:
+            return api_v1_error(
+                "ano_invalido", "Ano invalido (2000-2100).", status=400
+            )
+        try:
+            import json as _json
+            import urllib.request as _urllib
+            url = f"https://brasilapi.com.br/api/feriados/v1/{ano}"
+            req = _urllib.Request(url, headers={"User-Agent": "DG-Folha-Ponto/1.0"})
+            with _urllib.urlopen(req, timeout=15) as resp:
+                dados = _json.loads(resp.read().decode("utf-8"))
+        except Exception as exc:
+            return api_v1_error(
+                "falha_importacao",
+                f"Nao foi possivel obter feriados online: {exc}",
+                status=502,
+            )
+        if not isinstance(dados, list):
+            return api_v1_error(
+                "resposta_invalida", "Resposta da API invalida.", status=502
+            )
+        importados = 0
+        for item in dados:
+            if not isinstance(item, dict):
+                continue
+            data = str(item.get("date") or "").strip()
+            descricao = str(item.get("name") or "").strip()
+            if not data or not descricao:
+                continue
+            try:
+                add_feriado(data, descricao)
+                _sincronizar_feriado(data)
+                importados += 1
+            except Exception:
+                continue
+        return api_v1_ok(
+            {"ano": ano, "importados": importados, "total": len(dados)},
+            message=f"{importados} feriado(s) importado(s).",
+        )
+
     @app.route("/api/backup", methods=["POST"])
     @app.route("/api/v1/configuracao/backups", methods=["POST"])
     @login_required

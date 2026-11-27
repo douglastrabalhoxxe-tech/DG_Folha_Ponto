@@ -48,8 +48,31 @@ async function importarFeriadosNacionais() {
         return;
     }
 
-    // TODO: Implementar importação real de feriados quando habilitado
-    showToast('Importação de feriados será implementada em versão futura.', 'info', 8000);
+    const anoInput = document.getElementById('cfg-feriados-ano');
+    const ano = anoInput ? parseInt(anoInput.value, 10) : new Date().getFullYear();
+    if (!ano || ano < 2000 || ano > 2100) {
+        showToast('Ano inválido (2000-2100).', 'warning', 5000);
+        return;
+    }
+
+    showToast('Importando feriados nacionais...', 'info', 3000);
+    try {
+        const r = await fetch('/api/v1/configuracao/feriados-importar', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ano: ano })
+        });
+        const payload = await r.json();
+        if (!r.ok) {
+            showToast(payload.message || payload.error || 'Falha na importação.', 'danger', 8000);
+            return;
+        }
+        showToast(payload.message || 'Feriados importados.', 'success', 5000);
+        // Recarregar lista de feriados
+        if (typeof loadFeriados === 'function') loadFeriados(ano);
+    } catch (e) {
+        showToast('Erro de rede ao importar feriados.', 'danger', 5000);
+    }
 }
 
 async function loadCfg() {
