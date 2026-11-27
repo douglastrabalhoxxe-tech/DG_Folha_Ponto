@@ -19,11 +19,12 @@
   `dg_projetos_manifest.webmanifest` com nome correto da empresa DG Projetos
   Mecanicos; referencias atualizadas em templates, SW, Android TWA,
   build.gradle, _verify_logo.py e check-publico.sh.
-- **PWA**: servidor em HTTP puro bloqueia instalação no Android (Chrome exige
-  HTTPS para dominios externos). Necessario configurar SSL/HTTPS para instalar
-  como PWA; uso pelo navegador segue funcional.
-- Servico Windows `FolhaPontoService` precisa ser reiniciado para carregar as
-  correcoes de codigo.
+- **PWA**: HTTPS configurado com certificado auto-assinado em
+  `config/ssl/`. Servidor rodando em
+  `https://ponto.tail4df93c.ts.net:5000`. Chrome exige HTTPS para instalar
+  PWA em dominios externos. Certificado auto-assinado: navegador avisa que nao
+  e confiavel, necessario aceitar excecao de seguranca.
+- Servico Windows `FolhaPontoService` reiniciado e rodando em HTTPS na porta 5000.
 
 ## 2026-11-16 — GitHub reautorizado para PRs e merges (decisão do usuário)
 
