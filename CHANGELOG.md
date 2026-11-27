@@ -25,6 +25,10 @@
   PWA em dominios externos. Certificado auto-assinado: navegador avisa que nao
   e confiavel, necessario aceitar excecao de seguranca.
 - Servico Windows `FolhaPontoService` reiniciado e rodando em HTTPS na porta 5000.
+- `FOLHA_PONTO_HOST=0.0.0.0` no `.env`: servidor aceita conexoes externas via rede
+  Tailscale (IP 100.68.70.48), não apenas localhost. Acesso pelo navegador em
+  `https://100.68.70.48:5000`.
+- Certificado e `.env` nao sao commitados (contem segredos/chave privada).
 
 ## 2026-11-16 — GitHub reautorizado para PRs e merges (decisão do usuário)
 
