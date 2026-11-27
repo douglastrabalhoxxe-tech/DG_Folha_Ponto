@@ -42,7 +42,7 @@ def test_status_imprime_servico_e_porta(ctl, monkeypatch, capsys):
 
     monkeypatch.setattr(ctl, "run_systemctl", _run_systemctl)
     monkeypatch.setattr(ctl, "is_port_open", lambda *a, **k: False)
-    assert ctl.cmd_status() == 0
+    assert ctl.cmd_status("all") == 0
     out = capsys.readouterr().out
     assert "active" in out
     assert "folha-ponto" in out

@@ -22,7 +22,12 @@ def test_pinagem_pre_coleta_e_por_teste_usa_chaveiro_sintetico(tmp_path):
     assert push._VAPID_PATH.is_file()
     assert push.ensure_vapid_keys() == keys
     assert keys["contact"] == "mailto:synthetic@example.invalid"
-    assert stat.S_IMODE(push._VAPID_PATH.stat().st_mode) == 0o600
+    modo = stat.S_IMODE(push._VAPID_PATH.stat().st_mode)
+    if os.name == "nt":
+        # Windows nao implementa permissoes POSIX (chmod 0o600 vira 0o666).
+        assert modo & 0o111 == 0
+    else:
+        assert modo == 0o600
     public = base64.urlsafe_b64decode(keys["public_key"] + "==")
     private = base64.urlsafe_b64decode(keys["private_key"] + "==")
     assert len(public) == 65 and len(private) == 32

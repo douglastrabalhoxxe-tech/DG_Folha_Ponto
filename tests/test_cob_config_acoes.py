@@ -203,7 +203,10 @@ def test_backup_restore_invalidos():
     assert r.status_code in (400, 403, 404)
 
 
-def test_config_shortcuts_invalido():
+def test_config_shortcuts_invalido(monkeypatch):
+    import rotas.config_rotas as modulo
+
+    monkeypatch.setattr(modulo.platform, "system", lambda: "Linux")
     app = _app()
     c = app.test_client()
     csrf = _login(c)

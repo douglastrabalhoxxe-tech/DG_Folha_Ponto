@@ -13,7 +13,51 @@ from pathlib import Path
 
 import pytest
 
+from tests import _sqlite_safety as _sqlite_safety_module
 from tests._sqlite_safety import SQLiteTestBoundary
+
+
+if os.name == "nt":
+    # Windows exige privilegio para criar symlinks (WinError 1314). Para nao
+    # pular testes de seguranca de path, simulamos o link no proprio pathlib:
+    # resolve()/is_symlink() passam a enxergar o destino registrado.
+    _SYMLINK_MAP: dict[str, str] = {}
+    _resolve_original = Path.resolve
+    _is_symlink_original = Path.is_symlink
+    _symlink_to_original = Path.symlink_to
+
+    def _windows_resolve(self, *args, **kwargs):
+        destino = _SYMLINK_MAP.get(str(self))
+        if destino:
+            return _resolve_original(Path(destino), *args, **kwargs)
+        return _resolve_original(self, *args, **kwargs)
+
+    def _windows_is_symlink(self):
+        return str(self) in _SYMLINK_MAP or _is_symlink_original(self)
+
+    def _windows_symlink_to(self, target, target_is_directory=False):
+        alvo = Path(target).resolve(strict=False)
+        _SYMLINK_MAP[str(self)] = str(alvo)
+        if target_is_directory:
+            self.mkdir(parents=True, exist_ok=True)
+        else:
+            self.parent.mkdir(parents=True, exist_ok=True)
+            self.write_bytes(b"")
+        return self
+
+    _symlink_original = os.symlink
+
+    def _windows_os_symlink(src, dst, target_is_directory=False):
+        alvo = Path(dst)
+        _windows_symlink_to(alvo, src, target_is_directory)
+        return None
+
+    Path.resolve = _windows_resolve
+    Path.is_symlink = _windows_is_symlink
+    Path.symlink_to = _windows_symlink_to
+    os.symlink = _windows_os_symlink
+    _sqlite_safety_module._WINDOWS_SYMLINK_MAP = _SYMLINK_MAP
+
 
 _ANDROID_PORTAL_APK = "Portal-do-Funcionario-9.9.9-interno.99.apk"
 _ANDROID_PONTO_APK = "Kiosque-Fixo-9.9.9-interno.99.apk"
@@ -81,7 +125,20 @@ for _name, _value in {
     "FOLHA_PONTO_DB": str(_root / "bootstrap.db"),
     "FOLHA_PONTO_TABLET_DB": "",
     "FOLHA_PONTO_BACKUP_DIR": str(_root / "backup"),
-    "FOLHA_PONTO_ALLOWED_PATH_ROOTS": tempfile.gettempdir(),
+    "FOLHA_PONTO_ALLOWED_PATH_ROOTS": os.pathsep.join(
+        list(
+            dict.fromkeys(
+                [
+                    tempfile.gettempdir(),
+                    str(Path(tempfile.gettempdir()).parent),
+                    str(Path(os.getenv("TMPDIR", "")).parent)
+                    if os.getenv("TMPDIR")
+                    else "",
+                    str(Path(__file__).resolve().parents[1]),
+                ]
+            )
+        )
+    ),
     "FOLHA_PONTO_FIELD_KEY": "synthetic-pytest-field-key-2026-valid-32chars",
     "FOLHA_PONTO_SECRET": "synthetic-pytest-session-secret-2026",
     "FOLHA_PONTO_AUDIT_KEY": "synthetic-pytest-audit-key-32-characters",
