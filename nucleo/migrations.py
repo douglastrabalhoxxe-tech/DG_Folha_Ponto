@@ -996,6 +996,40 @@ def _migration_021_composite_indexes(conn: sqlite3.Connection) -> None:
                 # Log mas nao falha a migracao se o indice ja existe ou a tabela/coluna nao existe
                 logger.warning("Indice nao criado (%s): %s", sql, e)
 
+def _migration_022_jornada_5x2(conn: sqlite3.Connection) -> None:
+    """EC 141/2026 (escala 5x2): regime individual de jornada por funcionario.
+
+    Tabela aditiva; nao altera regras de ponto nem recalcula lancamentos.
+    """
+    _execute_script(
+        conn,
+        """
+        CREATE TABLE IF NOT EXISTS jornada_regime_funcionario (
+            funcionario_id INTEGER PRIMARY KEY,
+            regime TEXT NOT NULL DEFAULT 'normal',
+            escolaridade_superior INTEGER NOT NULL DEFAULT 0,
+            renda_mensal REAL NOT NULL DEFAULT 0,
+            atividade TEXT NOT NULL DEFAULT 'demais',
+            atualizado_em TEXT NOT NULL DEFAULT '',
+            atualizado_por TEXT NOT NULL DEFAULT '',
+            FOREIGN KEY (funcionario_id) REFERENCES funcionarios(id) ON DELETE CASCADE
+        );
+        """,
+    )
+
+
+def _migration_023_ponto_indexes(conn: sqlite3.Connection) -> None:
+    """Indices idempotentes para consultas de ponto por funcionario/mes/ano/data."""
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_ponto_func_mes_ano "
+        "ON registros_ponto(funcionario_id, mes, ano)"
+    )
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_ponto_func_data "
+        "ON registros_ponto(funcionario_id, data)"
+    )
+
+
 MIGRATIONS = (
     Migration(1, "operational_core", _migration_001_operational_core),
     Migration(2, "audit_outbox_telemetry", _migration_002_audit_outbox_telemetry),
@@ -1073,6 +1107,16 @@ MIGRATIONS = (
         21,
         "composite_indexes",
         _migration_021_composite_indexes,
+    ),
+    Migration(
+        22,
+        "jornada_5x2",
+        _migration_022_jornada_5x2,
+    ),
+    Migration(
+        23,
+        "ponto_indexes",
+        _migration_023_ponto_indexes,
     ),
 )
 

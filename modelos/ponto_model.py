@@ -40,8 +40,8 @@ def get_registros_mes(
             elif get_current_func_id() != funcionario_id:
                 return {}
         rows = conn.execute(
-            "SELECT * FROM registros_ponto WHERE funcionario_id=? AND strftime('%m', data)=? AND strftime('%Y', data)=?",
-            (funcionario_id, f"{mes:02d}", str(ano)),
+            "SELECT * FROM registros_ponto WHERE funcionario_id=? AND mes=? AND ano=?",
+            (funcionario_id, int(mes), int(ano)),
         ).fetchall()
         return {str(r["data"]): decrypt_ponto_row(r) for r in rows}
 
@@ -71,8 +71,8 @@ def get_registros(
             q += " AND rp.funcionario_id=?"
             p.append(funcionario_id)
         if mes and ano:
-            q += " AND strftime('%m',rp.data)=? AND strftime('%Y',rp.data)=?"
-            p += [f"{mes:02d}", str(ano)]
+            q += " AND rp.mes=? AND rp.ano=?"
+            p += [int(mes), int(ano)]
         rows: list[dict[str, object]] = []
         for row in conn.execute(q + " ORDER BY rp.data", p).fetchall():
             item = decrypt_ponto_row(row)
