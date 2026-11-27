@@ -82,7 +82,7 @@ for _name, _value in {
     "FOLHA_PONTO_TABLET_DB": "",
     "FOLHA_PONTO_BACKUP_DIR": str(_root / "backup"),
     "FOLHA_PONTO_ALLOWED_PATH_ROOTS": tempfile.gettempdir(),
-    "FOLHA_PONTO_FIELD_KEY": "synthetic-pytest-field-key-2026",
+    "FOLHA_PONTO_FIELD_KEY": "synthetic-pytest-field-key-2026-valid-32chars",
     "FOLHA_PONTO_SECRET": "synthetic-pytest-session-secret-2026",
     "FOLHA_PONTO_AUDIT_KEY": "synthetic-pytest-audit-key-32-characters",
     "FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD": "TempTest-2026-A9!",

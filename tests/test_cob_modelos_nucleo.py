@@ -9,7 +9,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
 os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
-os.environ.setdefault("FOLHA_PONTO_FIELD_KEY", "synthetic-field-key-for-tests")
+os.environ.setdefault("FOLHA_PONTO_FIELD_KEY", "synthetic-field-key-for-tests-32chars-ok")
 
 
 def _ctx():

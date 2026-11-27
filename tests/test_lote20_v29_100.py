@@ -15,7 +15,7 @@ os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
 os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
 os.environ.setdefault("FOLHA_PONTO_SECRET", "synthetic-pytest-session-secret-2026")
-os.environ.setdefault("FOLHA_PONTO_FIELD_KEY", "synthetic-pytest-field-key-2026")
+os.environ.setdefault("FOLHA_PONTO_FIELD_KEY", "synthetic-pytest-field-key-2026-valid-32chars")
 
 import re  # noqa: E402
 import tempfile  # noqa: E402

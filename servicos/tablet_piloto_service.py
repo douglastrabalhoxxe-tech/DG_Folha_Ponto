@@ -2360,6 +2360,9 @@ def parear_dispositivo(payload: Mapping[str, object] | None, ip_origem: object="
             """,
             (identificador, chave_hash),
         ).fetchone()
+    # R-04: credencial invalida conta como falha de pareamento.
+    if row is None:
+        _pairing_rate_failure(identificador, ip_origem)
     dispositivo = _required_dispositivo_row_dict(row)
     _pairing_rate_success(identificador, ip_origem)
 

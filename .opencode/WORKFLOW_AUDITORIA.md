@@ -10,6 +10,12 @@ sobrescrita, limpeza de diretório): `git status --short` → se houver mudança
 tree sujo. Isso evitou a perda das 13 unidades da auditoria em 2026-11-27.
 Ver `AGENTS.md` (seção "REGRA DE OURO") e `docs/AUDITORIA_10_AGENTES_2026-11-26.md`.
 
+**Falha de agente por cota/modelo:** nunca deixar tarefa pendente. Consultar
+`opencode.models` **somente nos providers `opencode` e `nvidia`**, filtrar modelos
+free (`cost.input == 0`, `cost.output == 0`), relançar a unidade com outro modelo
+e o mesmo prompt; registrar no `ownership.json`. Se todos falharem, o coordenador
+executa diretamente.
+
 ## Pré-condições
 
 - Para novas sessões, modelo e variante serão escolhidos pelo usuário, incluindo

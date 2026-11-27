@@ -18,6 +18,15 @@ da auditoria. Check-list obrigatório antes de QUALQUER operação destrutiva
 Git: `git.exe` está em `C:\Program Files\Git\bin\` (fora do PATH). `gh` não está
 instalado; PRs podem ser criados via API com o token do `git credential fill`.
 
+**SEMPRE que um agente falhar por limite/cota ou modelo indisponível, NÃO deixar
+a tarefa pendente:** consultar `opencode.models` **somente nos providers
+`opencode` e `nvidia`**, filtrar `cost.input == 0 && cost.output == 0`, escolher
+outro modelo free e relançar a unidade com o mesmo prompt. Não usar outros
+providers. Registrar o bloqueio e o modelo substituto em `.opencode/ownership.json`
+e no doc de tarefas. Nunca encerrar a sessão com trabalho pendente por causa de
+cota; se todos os free de `opencode`/`nvidia` falharem, o coordenador executa a
+unidade diretamente.
+
 ## GLOBAL v30 APROVADA — canônica vigente (2026-11-17) — 100% / 100%
 
 - **TOTALIDADE: 100,00% de linhas (26.798/26.798) e 100,00% de branches
