@@ -97,6 +97,25 @@ reexecutados em 4,68 s (4/4). `ruff check` em 42 arquivos alterados:
 `docs/TAREFAS_UI_2026-11-26.md`, `CHANGELOG.md` e `.opencode/ownership.json`.
 Nenhuma suíte global até todas as unidades estarem integradas e combinadas.
 
+## Restauração pós-`filter-repo` (2026-11-27)
+
+- O `git filter-repo --force` descartou alterações não commitadas; **isso não vai
+  se repetir** — regra de OURO gravada em `AGENTS.md` e
+  `.opencode/WORKFLOW_AUDITORIA.md`: commit + push + PR a cada pedido.
+- Branch `audit/restauracao-20261127` com commits `835fe9a`, `6ead857`,
+  `9141086`, `c3c8a49`, `c980ed8`, `ea8fc7c`, `1239bc8`, `5d73274`,
+  `5ac2b6c`, `9b7c6be` (todos enviados).
+- 13 unidades restauradas por agentes; agentes com cota/modelo indisponível
+  foram substituídos por outros modelos free **somente de `opencode`/`nvidia`**
+  (regra gravada). Nenhuma tarefa ficou pendente por cota.
+- Correções de compatibilidade reaplicadas: chaves sintéticas com 32+ chars,
+  `test_cov_a_auth_completo.py` com 14 casos, fixture PNG válida, rate limit
+  de login elevado no teste de tenant, `touch_activity=False` e ordem do
+  `must_change_password` no auth.
+- **Validação atual:** 319 passed / 0 failed (bateria de 21 arquivos) e
+  84 passed / 0 failed (jobs). `compileall` OK. Ruff ainda pendente do lote
+  de performance.
+
 ## Suíte global v31, cobertura e GitHub (2026-11-26)
 
 - `.venv` alinhado ao CI: `pip install -r requirements-dev.txt` (pytest 9.2.0,
