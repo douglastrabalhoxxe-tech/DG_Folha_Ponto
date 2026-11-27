@@ -116,6 +116,17 @@ Nenhuma suíte global até todas as unidades estarem integradas e combinadas.
   84 passed / 0 failed (jobs). `compileall` OK. Ruff ainda pendente do lote
   de performance.
 
+## Suíte global v31 (reiniciada em 2026-11-27)
+
+- Após a restauração integral (13 unidades), `compileall` OK, Ruff limpo em
+  todos os `.py` alterados e **349 passed / 0 failed** na bateria combinada de
+  23 arquivos (`.../restore-combined-20261127-final/`).
+- **Única suíte global em execução**:
+  `C:\Users\Douglas-Casa\AppData\Local\Temp\opencode\global-20261127-v31-001`,
+  `.venv` com pytest 9.2.0 / pytest-cov 7.1.0 / coverage 7.17.2,
+  `--cov-branch`, `--durations=30`, TMPDIR/caches/COVERAGE_FILE exclusivos,
+  JSON e JUnit dentro do diretório próprio. Canônica v30 intacta até conferência.
+
 ## Suíte global v31, cobertura e GitHub (2026-11-26)
 
 - `.venv` alinhado ao CI: `pip install -r requirements-dev.txt` (pytest 9.2.0,
