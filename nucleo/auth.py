@@ -17,14 +17,17 @@ from flask import (
 from flask.typing import ResponseReturnValue
 
 from modelos.usuarios_model import (
+    PONTO_SELF_ADJUST_PERMISSION,
     PORTAL_OCULTAR_VALOR_MES_PERMISSION,
     PORTAL_PONTO_PERMISSION,
     get_user_permissions,
 )
+from nucleo.time_utils import parse_stored_datetime, utc_now, utc_now_iso
 
 PORTAL_EMPLOYEE_PERMISSIONS = {
     PORTAL_PONTO_PERMISSION,
     PORTAL_OCULTAR_VALOR_MES_PERMISSION,
+    PONTO_SELF_ADJUST_PERMISSION,
 }
 
 P = ParamSpec("P")
@@ -109,41 +112,62 @@ def extract_bearer_token() -> str | None:
     return token or None
 
 
+def _bearer_header_present() -> bool:
+    """Indica presença do esquema Bearer no header Authorization."""
+    auth = (request.headers.get("Authorization") or "").strip()
+    if not auth:
+        return False
+    parts = auth.split(None, 1)
+    return len(parts) >= 1 and parts[0].lower() == "bearer"
+
+
+def _load_verified_user_row(username: str) -> sqlite3.Row | None:
+    """Carrega o usuario por username com SELECT * e valida a integridade anti-tamper."""
+    from nucleo.database import get_conn
+    from nucleo.security_integrity import verify_user_integrity
+
+    target = str(username or "").strip()
+    with get_conn() as conn:
+        user = conn.execute(
+            "SELECT * FROM usuarios WHERE username=?",
+            (target,),
+        ).fetchone()
+    if not user or str(user["username"] or "").strip() != target:
+        return None
+    if not verify_user_integrity(user)["ok"]:
+        return None
+    return user
+
+
 def _hydrate_session_from_server_row(
-    row: Mapping[str, object], *, via: str = "cookie", presented_token: str = ""
+    row: Mapping[str, object],
+    *,
+    via: str = "cookie",
+    presented_token: str = "",
+    touch_activity: bool = True,
 ) -> bool:
     """
     Popula session Flask a partir de sessoes_ativas (cookie sid ou Bearer).
 
     Permite que is_admin/has_permission/etc. continuem lendo session.*
+
+    ``touch_activity`` controla a renovacao de ``last_activity``: com ``True`` a
+    hidratacao reage a um timestamp ausente/não válido renovando-o; com ``False``
+    o valor persistido é preservado para o check de inatividade do login_required.
     """
     username = str(row.get("username") or "").strip()
     sid = str(presented_token or session.get("sid") or "").strip()
     if not username or not sid:
         return False
 
-    role = "padrao"
-    funcionario_id = row.get("funcionario_id")
-    user: sqlite3.Row | None = None
-    try:
-        from nucleo.database import get_conn
-
-        with get_conn() as conn:
-            user = conn.execute(
-                """
-                SELECT username, role, funcionario_id, profile_key,
-                       must_change_password
-                FROM usuarios WHERE username=?
-                """,
-                (username,),
-            ).fetchone()
-        if not user:
-            return False
-        role = str(user["role"] or "padrao")
-        if funcionario_id in (None, "", 0, "0"):
-            funcionario_id = user["funcionario_id"]
-    except Exception:
+    user = _load_verified_user_row(username)
+    if user is None:
         return False
+
+    role = str(user["role"] or "padrao")
+    funcionario_id = row.get("funcionario_id")
+    if funcionario_id in (None, "", 0, "0"):
+        funcionario_id = user["funcionario_id"]
 
     permissions = get_user_permissions(username) or []
     session["logged_in"] = True
@@ -155,7 +179,16 @@ def _hydrate_session_from_server_row(
     session["must_change_password"] = bool(user["must_change_password"])
     # O valor persistido é um digest e nunca pode virar credencial/cookie.
     session["sid"] = sid
-    session["last_activity"] = datetime.now().isoformat()
+    # `last_activity` gravada em UTC; `login_required` le com parse_stored_datetime.
+    if touch_activity:
+        raw_last = session.get("last_activity")
+        if raw_last is None or not str(raw_last).strip():
+            session["last_activity"] = utc_now_iso()
+        else:
+            try:
+                parse_stored_datetime(raw_last)
+            except (ValueError, TypeError):
+                session["last_activity"] = utc_now_iso()
     session["auth_via"] = via
     session["auth_channel"] = str(row.get("channel") or "api").strip().lower()
     session["client_name"] = str(row.get("client_name") or "")[:120]
@@ -192,17 +225,35 @@ def try_authenticate_bearer() -> bool:
             is_access_token_valid,
             touch_session,
         )
-
         row = get_session_row_by_token(token)
         if not row or not is_access_token_valid(row):
             return False
+
+        # Username confere: sessao server-side vs usuario persistido.
+        row_username = str(row.get("username") or "").strip()
+        if not row_username:
+            return False
+        session_username = str(session.get("username") or "").strip()
+        if session_username and session_username != row_username:
+            return False
+
+        # Valida username + integridade anti-tamper antes de hidratar a sessao.
+        if _load_verified_user_row(row_username) is None:
+            return False
+
+        # Re-hidrata role/permissions/profile/must_change_password do banco.
         if not _hydrate_session_from_server_row(
             row,
             via="bearer",
             presented_token=token,
+            touch_activity=True,
         ):
             return False
-        touch_session(token)
+
+        # `touch_session` falsy rejeita: revogada/authz_version divergente.
+        if not touch_session(token):
+            session.clear()
+            return False
         return True
     except Exception:
         current_app.logger.exception("Falha ao autenticar Bearer")
@@ -217,63 +268,117 @@ def _api_unauthorized(
     return api_error(error, message, status=401)
 
 
-def _invalidate_revoked_session() -> ResponseReturnValue | None:
-    """Invalida cookie se a sessao server-side foi revogada (outro aparelho).
+def _cookie_session_rejected(error: str, message: str) -> ResponseReturnValue:
+    """Resposta para cookie de sessao rejeitado (sem sid / revogado / invalido)."""
+    if request.path.startswith("/api/"):
+        return _api_unauthorized(message, error=error)
+    if request.path.startswith("/app/funcionario") or request.path.startswith(
+        "/meu-ponto"
+    ):
+        return redirect(url_for("funcionario_app_login"))
+    return redirect(url_for("login"))
+
+
+def _session_unavailable_response() -> ResponseReturnValue:
+    """Resposta fail-closed 503 quando a validacao da sessao nao conclui-la."""
+    if request.path.startswith("/api/"):
+        from nucleo.api_response import api_error
+
+        return api_error(
+            "sessao_indisponivel",
+            "Não foi possível validar sua sessão. Tente novamente.",
+            status=503,
+        )
+    return (
+        render_template(
+            "error.html",
+            message="Não foi possível validar sua sessão. Tente novamente em instantes.",
+        ),
+        503,
+    )
+
+
+def _revoke_cookie_session() -> ResponseReturnValue | None:
+    """Valida a sessao cookie no servidor (sid + ativa + usuario persistido).
 
     R-02: cookie sem ``sid`` nao representa sessao persistida e nao pode mais
     ser aceito. Qualquer login valido cria a sessao no servidor antes de
     autenticar o cookie; um cookie sem ``sid`` e, portanto, legado ou forjado.
     Credenciais de dispositivo (Bearer) nao passam por este caminho.
+
+    Retorna ``None`` quando a sessao cookie pode seguir (e foi re-hidratada), ou a
+    resposta de rejeicao/503 para o caller devolver imediatamente.
     """
-    token = session.get("sid")
-    if not token:
+    sid = str(session.get("sid") or "").strip()
+    username = str(session.get("username") or "").strip()
+    if not sid or not username:
         session.clear()
-        if request.path.startswith("/api/"):
-            return _api_unauthorized(
-                "Sessão expirada. Faça novo login.",
-                error="sessao_sem_registro",
-            )
-        if request.path.startswith("/app/funcionario") or request.path.startswith(
-            "/meu-ponto"
-        ):
-            return redirect(url_for("funcionario_app_login"))
-        return redirect(url_for("login"))
+        return _cookie_session_rejected(
+            "sessao_sem_registro",
+            "Sessão expirada. Faça novo login.",
+        )
+
     try:
         from modelos.sessoes_model import is_session_active, touch_session
 
-        if not is_session_active(token):
+        # Revalidacao server-side completa; nada do cookie e confiado cegamente.
+        if not is_session_active(sid):
             session.clear()
-            if request.path.startswith("/api/"):
-                return _api_unauthorized(
-                    "Sessão encerrada neste aparelho",
-                    error="sessao_revogada",
-                )
-            if request.path.startswith("/app/funcionario") or request.path.startswith(
-                "/meu-ponto"
-            ):
-                return redirect(url_for("funcionario_app_login"))
-            return redirect(url_for("login"))
-        touch_session(token)
+            return _cookie_session_rejected(
+                "sessao_revogada",
+                "Sessão encerrada neste aparelho",
+            )
+        # Username + integridade do usuario persistido devem conferir com o cookie.
+        if _load_verified_user_row(username) is None:
+            session.clear()
+            return _cookie_session_rejected(
+                "sessao_revogada",
+                "Sessão encerrada neste aparelho",
+            )
+        # `touch_session` falsy rejeita: revogada/authz_version divergente.
+        if not touch_session(sid):
+            session.clear()
+            return _cookie_session_rejected(
+                "sessao_revogada",
+                "Sessão encerrada neste aparelho",
+            )
+
+        if not _hydrate_session_from_server_row(
+            {
+                "username": username,
+                "funcionario_id": session.get("funcionario_id"),
+                "channel": session.get("auth_channel") or "web",
+                "client_name": session.get("client_name") or "",
+            },
+            via="cookie",
+            presented_token=sid,
+            touch_activity=False,
+        ):
+            session.clear()
+            return _cookie_session_rejected(
+                "sessao_indisponivel",
+                "Não foi possível validar sua sessão. Tente novamente.",
+            )
     except Exception:
         # Autorizacao e revogacao sao controles de seguranca: uma falha no
         # SQLite nao pode transformar a sessao em implicitamente valida.
         current_app.logger.exception("Falha ao validar a sessao server-side")
-        if request.path.startswith("/api/"):
-            from nucleo.api_response import api_error
-
-            return api_error(
-                "sessao_indisponivel",
-                "Não foi possível validar sua sessão. Tente novamente.",
-                status=503,
-            )
-        return (
-            render_template(
-                "error.html",
-                message="Não foi possível validar sua sessão. Tente novamente em instantes.",
-            ),
-            503,
-        )
+        return _session_unavailable_response()
     return None
+
+
+def _expired_cookie_session_response() -> ResponseReturnValue:
+    """Resposta para cookie de sessao expirada por inatividade."""
+    if request.path.startswith("/api/"):
+        return _api_unauthorized(
+            "Sessão expirada por inatividade",
+            error="sessao_expirada",
+        )
+    if request.path.startswith("/app/funcionario") or request.path.startswith(
+        "/meu-ponto"
+    ):
+        return redirect(url_for("funcionario_app_login"))
+    return redirect(url_for("login"))
 
 
 def login_required[**P](
@@ -282,7 +387,7 @@ def login_required[**P](
     @wraps(f)
     def decorated(*args: P.args, **kwargs: P.kwargs) -> ResponseReturnValue:
         # T7: Authorization Bearer tem prioridade sobre cookie de sessao.
-        if extract_bearer_token():
+        if extract_bearer_token() or _bearer_header_present():
             if not try_authenticate_bearer():
                 return _api_unauthorized(
                     "Access token inválido, expirado ou revogado",
@@ -299,57 +404,84 @@ def login_required[**P](
                 return redirect(url_for("funcionario_app_login"))
             return redirect(url_for("login"))
 
-        revoked = _invalidate_revoked_session()
+        revoked = _revoke_cookie_session()
         if revoked is not None:
             return revoked
 
-        last_activity = session.get("last_activity")
-        if last_activity:
+        # A reidratacao acima atualiza must_change_password do banco; avaliar
+        # a troca obrigatoria depois dela evita confiar no snapshot do cookie.
+        forced = _enforce_password_change()
+        if forced is not None:
+            return forced
+
+        is_funcionario_app = (
+            request.path.startswith("/app/funcionario")
+            or request.path.startswith("/meu-ponto")
+        ) and not is_admin()
+        config = cast(Mapping[str, object], current_app.config)
+        timeout_value = (
+            config.get(
+                "FUNCIONARIO_APP_SESSION_TIMEOUT_MINUTES",
+                config.get("SESSION_TIMEOUT_MINUTES", 10),
+            )
+            if is_funcionario_app
+            else config.get("SESSION_TIMEOUT_MINUTES", 10)
+        )
+        try:
+            timeout_minutes = int(str(timeout_value))
+        except (TypeError, ValueError):
+            timeout_minutes = 10
+
+        last_activity_raw = session.get("last_activity")
+        expired = False
+        if last_activity_raw is None or not str(last_activity_raw).strip():
+            current_app.logger.warning(
+                "Sessao sem last_activity; encerrando por seguranca (user=%s)",
+                session.get("username"),
+            )
+            expired = True
+        else:
             try:
-                last = datetime.fromisoformat(str(last_activity))
-                is_funcionario_app = (
-                    request.path.startswith("/app/funcionario")
-                    or request.path.startswith("/meu-ponto")
-                ) and not is_admin()
-                config = cast(Mapping[str, object], current_app.config)
-                timeout_value = (
-                    config.get(
-                        "FUNCIONARIO_APP_SESSION_TIMEOUT_MINUTES",
-                        config.get("SESSION_TIMEOUT_MINUTES", 10),
-                    )
-                    if is_funcionario_app
-                    else config.get("SESSION_TIMEOUT_MINUTES", 10)
+                last = parse_stored_datetime(last_activity_raw)
+            except (ValueError, TypeError) as exc:
+                # `last_activity` invalida: por seguranca, trata como expirado.
+                current_app.logger.warning(
+                    "last_activity invalida; encerrando por seguranca (user=%s): %s",
+                    session.get("username"),
+                    exc,
                 )
-                timeout_minutes = int(str(timeout_value))
-                if datetime.now() - last > timedelta(minutes=timeout_minutes):
-                    try:
-                        from modelos.sessoes_model import revoke_session
+                expired = True
+            else:
+                # `last_activity` e UTC; compara com `utc_now()`.
+                if utc_now() - last > timedelta(minutes=timeout_minutes):
+                    expired = True
 
-                        revoke_session(session.get("sid") or "", reason="timeout")
-                    except Exception:
-                        pass
-                    session.clear()
-                    if request.path.startswith("/api/"):
-                        return _api_unauthorized(
-                            "Sessão expirada por inatividade",
-                            error="sessao_expirada",
-                        )
-                    if request.path.startswith(
-                        "/app/funcionario"
-                    ) or request.path.startswith("/meu-ponto"):
-                        return redirect(url_for("funcionario_app_login"))
-                    return redirect(url_for("login"))
+        if expired:
+            try:
+                from modelos.sessoes_model import revoke_session
+
+                if not revoke_session(session.get("sid") or "", reason="timeout"):
+                    # `revoke_session` falho nao pode silenciar a expiracao; loga.
+                    current_app.logger.warning(
+                        "revoke_session nao revogou a sessao expirada (user=%s)",
+                        session.get("username"),
+                    )
             except Exception:
-                pass
+                # `revoke_session` falho nao pode silenciar a expiracao; loga.
+                current_app.logger.exception(
+                    "Falha ao revogar sessao expirada (revoke_session)"
+                )
+            session.clear()
+            return _expired_cookie_session_response()
 
-        session["last_activity"] = datetime.now().isoformat()
+        # `last_activity` gravada em UTC.
+        session["last_activity"] = utc_now_iso()
         session.setdefault("auth_via", "cookie")
         session.setdefault("auth_channel", "web")
         g.auth_via = session.get("auth_via") or "cookie"
         g.auth_channel = session.get("auth_channel") or "web"
         g.client_name = session.get("client_name") or ""
-        forced = _enforce_password_change()
-        return forced if forced is not None else f(*args, **kwargs)
+        return f(*args, **kwargs)
 
     return decorated
 
@@ -553,7 +685,6 @@ def _path_allowed_for_portal_employee(path: str) -> bool:
         "/conta/seguranca",
         "/api/v1/conta/senha",
         "/health",
-        "/api/health",
         "/favicon.ico",
     }
     if path in exact_allowed:
@@ -686,8 +817,6 @@ def require_validated_session_permission(permission: str) -> ResponseReturnValue
         touch_session,
     )
     from nucleo.api_response import api_error
-    from nucleo.database import get_conn
-    from nucleo.security_integrity import verify_user_integrity
 
     authorization = (request.headers.get("Authorization") or "").strip()
     bearer_present = bool(authorization and authorization.split(None, 1)[0].lower() == "bearer")
@@ -715,11 +844,12 @@ def require_validated_session_permission(permission: str) -> ResponseReturnValue
         if not username or (not bearer_present and username != cookie_username):
             return unauthorized()
 
-        with get_conn() as conn:
-            user = conn.execute(
-                "SELECT * FROM usuarios WHERE username=?", (username,),
-            ).fetchone()
-        if not user or not verify_user_integrity(user)["ok"]:
+        forced = _enforce_password_change()
+        if forced is not None:
+            return forced
+
+        user = _load_verified_user_row(username)
+        if user is None:
             return unauthorized()
 
         if not bearer_present:
@@ -746,9 +876,6 @@ def require_validated_session_permission(permission: str) -> ResponseReturnValue
         # Reconfere revogacao/authz_version depois das leituras da identidade.
         if not touch_session(token):
             return unauthorized()
-        forced = _enforce_password_change()
-        if forced is not None:
-            return forced
         if not has_current_permission(permission):
             return access_denied()
         return None
@@ -836,7 +963,7 @@ def get_validated_portal_funcionario_id() -> int | None:
             "Nao foi possivel validar a sessao do portal."
         ) from exc
 
-    session["last_activity"] = datetime.now().isoformat()
+    session["last_activity"] = utc_now_iso()
     return int(funcionario_id)
 
 
@@ -890,4 +1017,5 @@ def admin_required[**P](
 
 def update_activity() -> None:
     if "logged_in" in session:
-        session["last_activity"] = datetime.now().isoformat()
+        # `last_activity` gravada em UTC; lida com `parse_stored_datetime`.
+        session["last_activity"] = utc_now_iso()

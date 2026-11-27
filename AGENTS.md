@@ -1,5 +1,32 @@
 # Plano de melhorias — DG Folha Ponto
 
+## REGRA DE OURO — commit/PR a cada pedido (2026-11-27)
+
+**A cada pedido do usuário, ao final do trabalho: commitar em branch e enviar
+PR — nunca deixar alterações acumuladas sem commit.** Motivo: em 2026-11-27 um
+`git filter-repo --force` descartou todo o trabalho não commitado das 13 unidades
+da auditoria. Check-list obrigatório antes de QUALQUER operação destrutiva
+(`filter-repo`, `rebase`, `reset`, `checkout` que altere arquivos, limpeza):
+
+1. `git status --short` — se houver alterações, **commitar primeiro**;
+2. push da branch **antes** da operação;
+3. nunca usar `--force` em `filter-repo` com working tree sujo;
+4. após cada lote de trabalho: `git add` → `git commit` → `git push` → PR;
+5. documentar o commit/PR em `CHANGELOG.md` e no arquivo de tarefas;
+6. somente depois disso iniciar suíte global ou reescrita de histórico.
+
+Git: `git.exe` está em `C:\Program Files\Git\bin\` (fora do PATH). `gh` não está
+instalado; PRs podem ser criados via API com o token do `git credential fill`.
+
+**SEMPRE que um agente falhar por limite/cota ou modelo indisponível, NÃO deixar
+a tarefa pendente:** consultar `opencode.models` **somente nos providers
+`opencode` e `nvidia`**, filtrar `cost.input == 0 && cost.output == 0`, escolher
+outro modelo free e relançar a unidade com o mesmo prompt. Não usar outros
+providers. Registrar o bloqueio e o modelo substituto em `.opencode/ownership.json`
+e no doc de tarefas. Nunca encerrar a sessão com trabalho pendente por causa de
+cota; se todos os free de `opencode`/`nvidia` falharem, o coordenador executa a
+unidade diretamente.
+
 ## GLOBAL v30 APROVADA — canônica vigente (2026-11-17) — 100% / 100%
 
 - **TOTALIDADE: 100,00% de linhas (26.798/26.798) e 100,00% de branches

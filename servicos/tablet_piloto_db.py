@@ -2,7 +2,7 @@ import json
 import os
 import sqlite3
 import threading
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 from datetime import datetime
 from os import PathLike
 from pathlib import Path
@@ -829,7 +829,7 @@ def migrate_legacy_tablet_db(
         if marker and str(marker["valor"] or "") == "concluida":
             result["already_migrated"] = True
         else:
-            with sqlite3.connect(str(source_path)) as source_conn:
+            with closing(sqlite3.connect(str(source_path))) as source_conn:
                 source_conn.row_factory = sqlite3.Row
                 device_map: dict[int, int] = {}
                 if _table_exists(source_conn, "tablet_dispositivos"):

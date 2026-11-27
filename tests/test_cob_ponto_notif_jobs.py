@@ -1,6 +1,7 @@
 """Cobertura das rotas de ponto (POST/import), notificacoes, jobs e backup."""
 
 import os
+from datetime import datetime
 import re
 import sys
 import tempfile
@@ -120,6 +121,7 @@ def test_view_ponto_post_direta():
         session["role"] = "admin"
         session["permissions"] = ["ponto.view", "ponto.import"]
         session["sid"] = sessao_admin(app)["sid"]
+        session["last_activity"] = datetime.now().isoformat()
         import datetime
 
         session["last_activity"] = datetime.datetime.now().isoformat()

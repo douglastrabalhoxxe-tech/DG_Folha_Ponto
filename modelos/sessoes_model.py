@@ -10,6 +10,7 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from nucleo.database import get_conn
+from nucleo.time_utils import UTC, parse_stored_datetime, utc_now, utc_now_iso
 
 # Access token (Bearer = session_token) e refresh
 ACCESS_TTL_SECONDS = int(os.getenv("FOLHA_PONTO_API_ACCESS_TTL", str(30 * 60)))
@@ -17,11 +18,23 @@ REFRESH_TTL_SECONDS = int(os.getenv("FOLHA_PONTO_API_REFRESH_TTL", str(14 * 24 *
 
 
 def _now() -> str:
-    return datetime.now().isoformat(timespec="seconds")
+    """Timestamp atual UTC-aware (ISO-8601, sufixo Z)."""
+    return utc_now_iso()
 
 
 def _now_dt() -> datetime:
-    return datetime.now()
+    """Datetime atual UTC-aware."""
+    return utc_now()
+
+
+def _now_naive() -> str:
+    """Timestamp legado naive (horario local) para `last_seen_at`.
+
+    `nucleo.auth` le `last_seen_at` com `datetime.fromisoformat(...)` e subtrai
+    de `datetime.now()`/`datetime.now(tz)` naive; manter formato naive evita
+    misturar datetimes aware com naive.
+    """
+    return datetime.now().isoformat(timespec="seconds")
 
 
 def _ua_short(user_agent: str, limit: int = 180) -> str:
@@ -44,9 +57,16 @@ def _parse_iso(value: str) -> datetime | None:
     if not raw:
         return None
     try:
-        return datetime.fromisoformat(raw.replace("Z", ""))
-    except ValueError:
+        return parse_stored_datetime(raw)
+    except (ValueError, TypeError):
         return None
+
+
+def utc_iso(moment: datetime) -> str:
+    """Formata um datetime como ISO-8601 UTC-aware com sufixo Z."""
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=UTC)
+    return moment.astimezone(UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
 def create_session(
@@ -75,9 +95,7 @@ def create_session(
     )
     access_expires = ""
     if with_refresh or channel == "api":
-        access_expires = (_now_dt() + timedelta(seconds=access_ttl)).isoformat(
-            timespec="seconds"
-        )
+        access_expires = utc_iso(_now_dt() + timedelta(seconds=access_ttl))
 
     with get_conn() as conn:
         user = conn.execute(
@@ -104,7 +122,7 @@ def create_session(
                     else None
                 ),
                 now,
-                now,
+                _now_naive(),
                 str(ip or "")[:80],
                 _ua_short(user_agent),
                 channel,
@@ -121,9 +139,7 @@ def create_session(
         if with_refresh:
             refresh_plain = secrets.token_urlsafe(48)
             refresh_ttl = REFRESH_TTL_SECONDS
-            refresh_expires = (_now_dt() + timedelta(seconds=refresh_ttl)).isoformat(
-                timespec="seconds"
-            )
+            refresh_expires = utc_iso(_now_dt() + timedelta(seconds=refresh_ttl))
             conn.execute(
                 """
                 INSERT INTO sessoes_refresh (
@@ -211,7 +227,7 @@ def touch_session(token: str) -> bool:
             return False
         conn.execute(
             "UPDATE sessoes_ativas SET last_seen_at=? WHERE id=?",
-            (_now(), row["id"]),
+            (_now_naive(), row["id"]),
         )
         conn.commit()
         return True
@@ -414,24 +430,20 @@ def rotate_refresh_token(refresh_plain: str) -> dict[str, Any]:
         # Rotaciona access token
         new_access = secrets.token_urlsafe(32)
         access_ttl = ACCESS_TTL_SECONDS
-        access_expires = (_now_dt() + timedelta(seconds=access_ttl)).isoformat(
-            timespec="seconds"
-        )
+        access_expires = utc_iso(_now_dt() + timedelta(seconds=access_ttl))
         conn.execute(
             """
             UPDATE sessoes_ativas
             SET session_token=?, last_seen_at=?, access_expires_at=?
             WHERE id=?
             """,
-            (_hash_token(new_access), now, access_expires, int(sess["id"])),
+            (_hash_token(new_access), _now_naive(), access_expires, int(sess["id"])),
         )
 
         # Revoga refresh atual e cria novo
         new_refresh = secrets.token_urlsafe(48)
         refresh_ttl = REFRESH_TTL_SECONDS
-        refresh_expires = (_now_dt() + timedelta(seconds=refresh_ttl)).isoformat(
-            timespec="seconds"
-        )
+        refresh_expires = utc_iso(_now_dt() + timedelta(seconds=refresh_ttl))
         cur_new = conn.execute(
             """
             INSERT INTO sessoes_refresh (
@@ -511,9 +523,9 @@ def cleanup_expired_sessions(*, purge_revoked_after_days: int = 30) -> dict[str,
     """
     now = _now()
     now_dt = _now_dt()
-    purge_before = (
+    purge_before = utc_iso(
         now_dt - timedelta(days=max(1, int(purge_revoked_after_days)))
-    ).isoformat(timespec="seconds")
+    )
     stats = {
         "refresh_expirados": 0,
         "sessoes_access_expiradas": 0,

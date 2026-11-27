@@ -36,7 +36,7 @@ Regras que isso impoe:
   Os unicos avisos sao informativos: `http://` nao serve o app (a 80 responde
   outro servico local, `Server: nginx`) e o Funnel publica apenas 443.
 - Env ativo do app (drop-in): `TRUST_PROXY=1`, `TRUSTED_PROXY_IPS=127.0.0.1,::1`,
-  `COOKIE_SECURE=1`, `FORCE_HSTS=1`,
+  `COOKIE_SECURE=auto`, `FORCE_HSTS=1`,
   `TRUSTED_HOSTS=ponto.tail4df93c.ts.net,localhost,127.0.0.1`.
   `FORCE_HTTPS` segue desligado de proposito.
 - `.env` local alinhado (linhas 11-15, 17) — sem duplicar segredos neste
@@ -194,6 +194,19 @@ tailscale set --hostname=douglas-sve14123cbb   # ou o nome anterior
 
 Sem o drop-in, o app volta ao comportamento local (cookies sem `Secure`).
 
+## Cookie de sessao: `COOKIE_SECURE=auto`
+
+O drop-in usa `FOLHA_PONTO_COOKIE_SECURE=auto`. Nesse modo o cookie de sessao
+recebe o atributo `Secure` **somente** quando a requisicao corrente e reconhecida
+como HTTPS (TLS direto ou `X-Forwarded-Proto: https` de um proxy confiavel, como
+o `tailscaled` no loopback). Efeitos:
+
+- `https://ponto.tail4df93c.ts.net` continua com cookie `Secure` (Funnel intacto).
+- `http://127.0.0.1:5000` e `http://IP-da-LAN:5000` voltam a autenticar, sem
+  exigir editar a unit para testar localmente.
+- `COOKIE_SECURE=1` ainda forca `Secure` sempre; `COOKIE_SECURE=0` desliga.
+  Valores aceitos como `auto`: `auto`, `adaptive`, `request`.
+
 ## Problemas comuns
 
 | Sintoma | Causa provavel | Acao |
@@ -201,7 +214,7 @@ Sem o drop-in, o app volta ao comportamento local (cookies sem `Secure`).
 | `502` na URL publica | app fora do ar ou em outra porta | `systemctl --user status`, `ss -ltnp 'sport = :5000'` |
 | `400 Proxy nao confiavel` | header de proxy chegando de IP fora da allowlist | manter `FOLHA_PONTO_TRUSTED_PROXY_IPS=127.0.0.1,::1` |
 | `400`/`421` de Host | host publico ausente em `TRUSTED_HOSTS` | conferir o drop-in e reiniciar a unit |
-| login nao persiste cookie | `COOKIE_SECURE=1` acessando por `http://` (inclusive `http://IP-da-LAN:5000`) | usar apenas a URL `https://` |
+| login nao persiste cookie | `COOKIE_SECURE=1` acessando por `http://` (inclusive `http://IP-da-LAN:5000`) | use `COOKIE_SECURE=auto`: Secure so em HTTPS; login HTTP local volta a funcionar |
 | sem `Strict-Transport-Security` | `TRUST_PROXY` desligado: o waitress remove `X-Forwarded-*` antes do Flask | ligar `TRUST_PROXY=1` (o app desliga o saneamento sozinho) e reiniciar |
 | `400 Proxy nao confiavel` no Funnel | `TRUSTED_PROXY_IPS` sem o IP do tailscaled | manter `127.0.0.1,::1` |
 | camera/GPS negados no PWA | permissao do navegador | reabrir o PWA e conceder em Ajustes do site |

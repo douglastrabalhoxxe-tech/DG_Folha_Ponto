@@ -9,8 +9,15 @@ Uso:
   .venv/bin/python scripts/linux/folha_ponto_ctl.py cloudflared status|start|stop|restart
   .venv/bin/python scripts/linux/folha_ponto_ctl.py tray
 
-A unit systemd deve ser instalada antes (ver scripts/linux/install_service.sh):
-  sudo bash scripts/linux/install_service.sh
+Escopo systemd:
+  O script detecta automaticamente se a unit `folha-ponto.service` vive no
+  gerenciador de usuario (`systemctl --user`) ou no sistema (`systemctl`).
+  Para forcar, use `--scope user` ou `--scope system` (antes do subcomando).
+
+Instalacao da unit (padrao = usuario, sem sudo):
+  bash scripts/linux/install_service.sh
+  # servidor dedicado (multi-usuario, boot sem login): --system
+  sudo bash scripts/linux/install_service.sh --system
 """
 
 from __future__ import annotations
@@ -27,29 +34,77 @@ SERVICE_NAME = "folha-ponto"
 CLOUDFLARED_SERVICE = "cloudflared"
 SERVERD_PORT = 5000
 APP_URL = f"http://127.0.0.1:{SERVERD_PORT}"
+USER_UNIT_DIR = Path.home() / ".config" / "systemd" / "user"
 
 
-def run_systemctl(*args: str) -> subprocess.CompletedProcess[str]:
+def _systemctl_path() -> str:
     systemctl = shutil.which("systemctl")
     if not systemctl:
         raise RuntimeError("systemd não encontrado nesta máquina.")
+    return systemctl
+
+
+def _scope_args(scope: str) -> list[str]:
+    return ["--user"] if scope == "user" else []
+
+
+def run_systemctl(
+    *args: str, scope: str = "system"
+) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        [systemctl, *args],
+        [_systemctl_path(), *_scope_args(scope), *args],
         capture_output=True,
         text=True,
         check=False,
     )
 
 
-def service_state(name: str) -> str:
-    result = run_systemctl("is-active", name)
+def _load_state(scope: str, name: str) -> str:
+    result = run_systemctl("show", "-p", "LoadState", "--value", name, scope=scope)
+    return result.stdout.strip()
+
+
+def detect_scope(name: str, preferred: str = "auto") -> str:
+    """Decide se a unit `name` pertence ao gerenciador de usuario ou de sistema.
+
+    O app normalmente roda como unit de usuario (`systemctl --user`); o
+    `cloudflared` costuma ser unit de sistema. A deteccao evita o erro classico
+    de `sudo systemctl start` em uma unit que so existe no usuario.
+    """
+    if preferred in {"user", "system"}:
+        return preferred
+    user_state = _load_state("user", name)
+    if user_state and user_state != "not-found":
+        return "user"
+    system_state = _load_state("system", name)
+    if system_state and system_state != "not-found":
+        return "system"
+    # Nenhum dos dois carregou a unit: usa a presenca do arquivo como pista.
+    if (USER_UNIT_DIR / f"{name}.service").exists():
+        return "user"
+    return "system"
+
+
+def service_state(name: str, scope: str = "auto") -> str:
+    resolved = detect_scope(name, scope)
+    load_state = _load_state(resolved, name)
+    if not load_state or load_state == "not-found":
+        return "absent"
+    if load_state == "masked":
+        return "masked"
+    result = run_systemctl("is-active", name, scope=resolved)
     state = result.stdout.strip()
     if result.returncode == 0 and state == "active":
         return "active"
-    if state in {"inactive", "failed", "deactivating"}:
+    if state in {
+        "inactive",
+        "failed",
+        "deactivating",
+        "activating",
+        "reloading",
+        "maintenance",
+    }:
         return state
-    if result.returncode == 4:
-        return "absent"  # unit not found
     return state or "unknown"
 
 
@@ -63,24 +118,32 @@ def is_port_open(host: str, port: int, timeout: float = 1.0) -> bool:
         return False
 
 
-def cmd_status() -> int:
-    state = service_state(SERVICE_NAME)
+def cmd_status(scope: str) -> int:
+    resolved = detect_scope(SERVICE_NAME, scope)
+    state = service_state(SERVICE_NAME, resolved)
     port_open = is_port_open("127.0.0.1", SERVERD_PORT)
     contended = "ocupada" if port_open else "livre"
-    print(f"Serviço {SERVICE_NAME}: {state}")
+    print(f"Serviço {SERVICE_NAME}: {state} (escopo: {resolved})")
     print(f"Porta {SERVERD_PORT}: {contended}")
     return 0
 
 
-def cmd_service(action: str) -> int:
-    if action in {"start", "stop", "restart"}:
-        result = run_systemctl(action, SERVICE_NAME)
-    else:
+def cmd_service(action: str, scope: str) -> int:
+    if action not in {"start", "stop", "restart"}:
         raise ValueError(f"ação inválida: {action}")
+    resolved = detect_scope(SERVICE_NAME, scope)
+    if service_state(SERVICE_NAME, resolved) == "absent":
+        print(
+            f"{SERVICE_NAME}.service não encontrada no escopo '{resolved}'.\n"
+            "Instale antes: bash scripts/linux/install_service.sh"
+            + (" --system (com sudo)" if resolved == "system" else "")
+        )
+        return 1
+    result = run_systemctl(action, SERVICE_NAME, scope=resolved)
     if result.returncode != 0:
         print(result.stderr.strip() or result.stdout.strip() or f"Falha em {action}.")
         return result.returncode
-    print(f"Serviço {SERVICE_NAME}: {action} concluído.")
+    print(f"Serviço {SERVICE_NAME}: {action} concluído (escopo: {resolved}).")
     return 0
 
 
@@ -93,15 +156,17 @@ def cmd_open() -> int:
     return 0
 
 
-def cmd_logs(lines: int) -> int:
+def cmd_logs(lines: int, scope: str) -> int:
     journalctl = shutil.which("journalctl")
     if not journalctl:
         print("journalctl não encontrado.")
         return 1
-    subprocess.run(
-        [journalctl, "-u", SERVICE_NAME, "-n", str(lines), "--no-pager"],
-        check=False,
-    )
+    resolved = detect_scope(SERVICE_NAME, scope)
+    cmd = [journalctl]
+    if resolved == "user":
+        cmd.append("--user")
+    cmd.extend(["-u", SERVICE_NAME, "-n", str(lines), "--no-pager"])
+    subprocess.run(cmd, check=False)
     return 0
 
 
@@ -116,19 +181,20 @@ def cmd_health() -> int:
     return 0
 
 
-def cmd_cloudflared(action: str) -> int:
-    state = service_state(CLOUDFLARED_SERVICE)
+def cmd_cloudflared(action: str, scope: str) -> int:
+    resolved = detect_scope(CLOUDFLARED_SERVICE, scope)
+    state = service_state(CLOUDFLARED_SERVICE, resolved)
     if action == "status":
-        print(f"cloudflared: {state}")
+        print(f"cloudflared: {state} (escopo: {resolved})")
         return 0
     if state == "absent":
         print("cloudflared.service não está instalado; nada a controlar.")
         return 1
-    result = run_systemctl(action, CLOUDFLARED_SERVICE)
+    result = run_systemctl(action, CLOUDFLARED_SERVICE, scope=resolved)
     if result.returncode != 0:
         print(result.stderr.strip() or result.stdout.strip())
         return result.returncode
-    print(f"cloudflared: {action} concluído.")
+    print(f"cloudflared: {action} concluído (escopo: {resolved}).")
     return 0
 
 
@@ -141,7 +207,16 @@ def cmd_tray() -> int:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(prog="folha_ponto_ctl", description="Controle do Folha Ponto (systemd)")
+    parser = argparse.ArgumentParser(
+        prog="folha_ponto_ctl",
+        description="Controle do Folha Ponto (systemd)",
+    )
+    parser.add_argument(
+        "--scope",
+        choices=["auto", "user", "system"],
+        default="auto",
+        help="escopo do systemd (padrao: detectar automaticamente)",
+    )
     sub = parser.add_subparsers(dest="command", required=True)
 
     sub.add_parser("status", help="mostra estado do serviço e da porta")
@@ -161,19 +236,20 @@ def main() -> int:
     sub.add_parser("tray", help="abre o tray (requer ambiente gráfico + pystray)")
 
     args = parser.parse_args()
+    scope = args.scope
 
     if args.command == "status":
-        return cmd_status()
+        return cmd_status(scope)
     if args.command in {"start", "stop", "restart"}:
-        return cmd_service(args.command)
+        return cmd_service(args.command, scope)
     if args.command == "open":
         return cmd_open()
     if args.command == "logs":
-        return cmd_logs(args.lines)
+        return cmd_logs(args.lines, scope)
     if args.command == "health":
         return cmd_health()
     if args.command == "cloudflared":
-        return cmd_cloudflared(args.action)
+        return cmd_cloudflared(args.action, scope)
     if args.command == "tray":
         return cmd_tray()
     parser.error("comando desconhecido")

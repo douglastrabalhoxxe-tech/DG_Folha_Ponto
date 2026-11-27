@@ -1,5 +1,6 @@
 from datetime import datetime
 
+from nucleo import jornada_legal
 from nucleo.database import get_db
 
 
@@ -11,14 +12,22 @@ def _as_float(value, default=0.0):
 
 
 class AnalyticsRegrasService:
-    def obter_regras_trabalhistas(self):
+    def obter_regras_trabalhistas(self, data_referencia=None, aplicar_vigencia=True):
+        """Regras parametrizadas com o limite legal vigente na data informada.
+
+        A data e opcional para preservar chamadores antigos. Relatorios de
+        periodos anteriores devem informar a data do periodo: assim o limite
+        volta a 44h/220 antes de 16/12/2026, passa a 42h/210 e depois 40h/200.
+        Nada e recalculado no banco; apenas a leitura e contextualizada.
+        """
         db = get_db()
         row = db.execute("SELECT * FROM analytics_regras_trabalhistas WHERE id = 1").fetchone()
+        dia = data_referencia
         if not row:
             return {
                 "limite_diario_horas": 10,
                 "limite_extra_diaria_horas": 2,
-                "limite_semanal_horas": 42 if datetime.now().date() < __import__("datetime").date(2027, 12, 16) else 40,
+                "limite_semanal_horas": jornada_legal.limite_semanal_horas(dia),
                 "cenario_semanal_horas": 40,
                 "adicional_extra_50": 1.5,
                 "adicional_domingo_feriado": 2.0,
@@ -27,11 +36,33 @@ class AnalyticsRegrasService:
                 "interjornada_min_horas": 11,
                 "dsr_max_dias_consecutivos": 6,
                 "tolerancia_atraso_min": 5,
+                "divisor_salario_hora": jornada_legal.divisor_salario_hora(dia),
+                "exige_dois_reposos": jornada_legal.exige_dois_reposos(dia),
+                "periodo_saldo_banco_horas": jornada_legal.periodo_saldo_banco_horas(dia),
+                "inicio_vigencia_42h": jornada_legal.VIGENCIA_42H.isoformat(),
+                "inicio_vigencia_40h": jornada_legal.VIGENCIA_40H.isoformat(),
             }
-        return dict(row)
+        resultado = dict(row)
+        if aplicar_vigencia:
+            # Configuracao gravada so pode ser mais favoravel (limite menor) que a lei.
+            legal = jornada_legal.limite_semanal_horas(dia)
+            configurado = _as_float(resultado.get("limite_semanal_horas"), legal)
+            resultado["limite_semanal_horas"] = (
+                min(legal, configurado) if configurado > 0 else legal
+            )
+        resultado.setdefault("divisor_salario_hora", jornada_legal.divisor_salario_hora(dia))
+        resultado.setdefault("exige_dois_reposos", jornada_legal.exige_dois_reposos(dia))
+        resultado.setdefault(
+            "periodo_saldo_banco_horas", jornada_legal.periodo_saldo_banco_horas(dia)
+        )
+        resultado.setdefault("inicio_vigencia_42h", jornada_legal.VIGENCIA_42H.isoformat())
+        resultado.setdefault("inicio_vigencia_40h", jornada_legal.VIGENCIA_40H.isoformat())
+        return resultado
 
     def salvar_regras_trabalhistas(self, payload, usuario="system"):
-        regras = self.obter_regras_trabalhistas()
+        # Leitura sem vigencia: nao persistir como configuracao o limite apenas
+        # informativo de uma data corrente (evita reescrever o passado).
+        regras = self.obter_regras_trabalhistas(aplicar_vigencia=False)
         campos = [
             "limite_diario_horas",
             "limite_extra_diaria_horas",

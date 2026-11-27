@@ -1,6 +1,7 @@
 """Cobertura profunda de rotas/ponto_rotas.py (rotas legadas habilitadas)."""
 
 import io
+from datetime import datetime
 import os
 import re
 import sys
@@ -207,6 +208,7 @@ def test_api_ponto_post_negado_para_funcionario():
         session["permissions"] = []
         session["funcionario_id"] = fid
         session["sid"] = sid_real("ponto.empregado")
+        session["last_activity"] = datetime.now().isoformat()
         r = view()
         assert r[1] == 403
         assert r[0].get_json()["code"] == "lancamento_manual_funcionario_negado"

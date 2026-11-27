@@ -392,6 +392,9 @@
             <div class="d-flex gap-2 flex-wrap">
                 <button class="btn btn-outline-warning btn-sm" id="btn-toggle-pendentes" data-app-event="click" data-app-action="togglePendingPunches">Só pendentes</button>
                 <button class="btn btn-outline-secondary btn-sm" id="btn-toggle-batidas" data-app-event="click" data-app-action="toggleMobileHistory">Histórico (3 dias)</button>
+                <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('batidas') }}" title="Consultar batidas por dia e funcionário">
+                    <i class="bi bi-funnel me-1"></i>Consulta filtrada
+                </a>
                 <button class="btn btn-outline-secondary btn-sm" data-app-event="click" data-app-action="loadPiloto">Atualizar</button>
             </div>
         </div>

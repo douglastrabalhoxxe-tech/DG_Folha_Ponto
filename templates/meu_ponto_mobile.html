@@ -5,6 +5,16 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/meu_ponto_mobile.css') }}?v={{ static_asset_version('css/pages/meu_ponto_mobile.css') }}">
 {% endblock %}
 
+{# Literais 'h' e <br> ficam no template; dado escapado pelo autoescape. #}
+{% macro total_formatado(total) -%}
+  {%- set partes = (total or '').split(':') -%}
+  {%- if partes|length > 1 -%}
+    {{ partes[0] }}h<br>{{ partes[1] }}
+  {%- else -%}
+    {{ total or '' }}
+  {%- endif -%}
+{%- endmacro %}
+
 {% block app_content %}
 <div class="ponto-toolbar-wrap">
     <div class="fa-toolbar">
@@ -42,7 +52,7 @@
             </div>
             <div class="day-total">
                 {% if dia.total_min > 0 %}
-                    {{ dia.total.replace(':', 'h<br>')|safe }}
+                    {{ total_formatado(dia.total) }}
                 {% else %}
                     -
                 {% endif %}
@@ -68,7 +78,7 @@
                 <div class="cell {% if not cell.current_month %}out{% endif %} {% if cell.date == hoje %}today{% endif %}">
                     <div>{{ cell.date.day }}</div>
                     {% if dia and dia.total_min > 0 %}
-                    <div class="cell-total">{{ dia.total.replace(':', 'h<br>')|safe }}</div>
+                    <div class="cell-total">{{ total_formatado(dia.total) }}</div>
                     {% elif dia and dia.is_incomplete %}
                     <div class="cell-total text-danger">INC.</div>
                     {% endif %}

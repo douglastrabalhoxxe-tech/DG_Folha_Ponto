@@ -284,6 +284,7 @@ def test_error_branches_direcionados(monkeypatch):
                 "username": "admin",
                 "role": "admin",
                 "permissions": [],
+                "last_activity": datetime.now().isoformat(),
                 "sid": sid_real("admin"),
             }
         )
@@ -298,6 +299,7 @@ def test_error_branches_direcionados(monkeypatch):
                 "role": "padrao",
                 "permissions": ["portal.ponto.register"] if with_permission else [],
                 "funcionario_id": fid,
+                "last_activity": datetime.now().isoformat(),
                 "sid": sid_real(username),
             }
         )
@@ -456,6 +458,7 @@ def test_unique_exception_idempotente_and_portal_sessions(monkeypatch):
                 "role": "padrao",
                 "permissions": ["portal.ponto.register"] if username == "portal.tab" else [],
                 "funcionario_id": fid,
+                "last_activity": datetime.now().isoformat(),
                 "sid": sid,
             }
         )

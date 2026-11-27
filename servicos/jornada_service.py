@@ -4,7 +4,7 @@ from datetime import date
 from typing import Protocol, cast
 
 from modelos import feriados_model, funcionarios_model
-from nucleo import access_scope, field_crypto
+from nucleo import access_scope, field_crypto, jornada_legal
 from nucleo.database import get_conn
 from nucleo.utils import row_to_dict
 from servicos import ponto_service
@@ -67,11 +67,33 @@ def _dias_uteis_mes(mes: int, ano: int) -> int:
     return total
 
 
+def _fim_do_periodo(mes: int, ano: int) -> date:
+    """Ultimo dia do periodo: referencia da regra vigente, sem tocar o passado."""
+    import calendar
+
+    return date(int(ano), int(mes), calendar.monthrange(int(ano), int(mes))[1])
+
+
+def regras_legais_vigentes(data_referencia=None) -> dict[str, object]:
+    """Foto somente leitura da regra legal aplicavel na data informada."""
+    return {
+        "limite_semanal_horas": jornada_legal.limite_semanal_horas(data_referencia),
+        "divisor_salario_hora": jornada_legal.divisor_salario_hora(data_referencia),
+        "exige_dois_reposos": jornada_legal.exige_dois_reposos(data_referencia),
+        "periodo_saldo_banco_horas": jornada_legal.periodo_saldo_banco_horas(
+            data_referencia
+        ),
+        "inicio_vigencia_42h": jornada_legal.VIGENCIA_42H.isoformat(),
+        "inicio_vigencia_40h": jornada_legal.VIGENCIA_40H.isoformat(),
+    }
+
+
 def resumo_jornada_funcionario(
     funcionario_id: int,
     mes: int,
     ano: int,
     force_all: bool = False,
+    data_referencia: date | None = None,
 ) -> dict[str, object]:
     func = row_to_dict(_get_funcionario(funcionario_id, force_all=force_all))
     if not func:
@@ -122,14 +144,22 @@ def resumo_jornada_funcionario(
                 else ("negativo" if saldo_min < 0 else "zerado")
             )
         ),
+        # Metadados legais: informam a regra vigente no periodo sem alterar
+        # esperado/saldo ja apurados (nenhum lancamento passado e recalculado).
+        **regras_legais_vigentes(data_referencia or _fim_do_periodo(mes, ano)),
     }
 
 
 def listar_saldos_jornada_lote(
-    mes: int, ano: int, *, limite_abs_min: int = 0
+    mes: int,
+    ano: int,
+    *,
+    limite_abs_min: int = 0,
+    data_referencia: date | None = None,
 ) -> list[dict[str, object]]:
     """Calcula o alerta mensal em uma consulta, sem N+1 por funcionário."""
     dias_uteis = _dias_uteis_mes(int(mes), int(ano))
+    legais = regras_legais_vigentes(data_referencia or _fim_do_periodo(mes, ano))
     with get_conn() as conn:
         scope_clause, scope_params = _employee_scope_clause(
             conn,
@@ -184,6 +214,7 @@ def listar_saldos_jornada_lote(
                 "nome": _decrypt_text(row["nome"]),
                 "saldo_min": saldo_min,
                 "saldo_fmt": _fmt_minutos(saldo_min),
+                **legais,
             }
         )
     return results

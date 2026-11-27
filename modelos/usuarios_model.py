@@ -25,6 +25,7 @@ from nucleo.security_integrity import (
     verify_permission_integrity,
     verify_user_integrity,
 )
+from nucleo.time_utils import utc_now_iso
 
 
 def _invalidate_authorization(conn: Any, uid: Any, username: Any, reason: Any):
@@ -46,30 +47,32 @@ def _invalidate_authorization(conn: Any, uid: Any, username: Any, reason: Any):
         """,
         (clean_username,),
     ).fetchall()
+    revoked_at = utc_now_iso()
     conn.execute(
         """
         UPDATE sessoes_ativas
-        SET revoked_at=CURRENT_TIMESTAMP, revoke_reason=?
+        SET revoked_at=?, revoke_reason=?
         WHERE username=? AND COALESCE(revoked_at, '')=''
         """,
-        (clean_reason, clean_username),
+        (revoked_at, clean_reason, clean_username),
     )
     if session_rows:
         placeholders = ",".join("?" for _ in session_rows)
         conn.execute(
             f"""
             UPDATE sessoes_refresh
-            SET revoked_at=CURRENT_TIMESTAMP
+            SET revoked_at=?
             WHERE session_id IN ({placeholders})
               AND COALESCE(revoked_at, '')=''
             """,
-            [int(row["id"]) for row in session_rows],
+            [revoked_at, *(int(row["id"]) for row in session_rows)],
         )
 
 
 PORTAL_PONTO_PERMISSION = "portal.ponto.register"
 PORTAL_OCULTAR_VALOR_MES_PERMISSION = "portal.month_value.hide"
 RELATORIOS_ACEITE_FOTO_VIEW_PERMISSION = "relatorios.aceite_foto.view"
+PONTO_SELF_ADJUST_PERMISSION = "ponto.self_adjust"
 
 
 PERMISSION_CATALOG = [
@@ -107,6 +110,12 @@ PERMISSION_CATALOG = [
         "key": "ponto.import",
         "label": "Importar ponto eletrônico",
         "description": "Permite enviar arquivo do relógio, pré-visualizar e aplicar registros de ponto.",
+        "category": "Ponto",
+    },
+    {
+        "key": PONTO_SELF_ADJUST_PERMISSION,
+        "label": "Ajustar próprio ponto",
+        "description": "Autoriza o funcionário vinculado a este usuário a editar/ajustar o próprio registro de ponto (horários e status) sem precisar de permissão administrativa de importação, desde que o administrador conceda esta permissão.",
         "category": "Ponto",
     },
     {

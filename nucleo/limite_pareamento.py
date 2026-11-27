@@ -29,6 +29,10 @@ MAX_CHAVE_LENGTH = 32
 _CHAVE_PREFIX = "folha_ponto:pareamento:"
 _local_lock = threading.Lock()
 _local_attempts: dict[str, list[float]] = {}
+# Espelho local das gravacoes feitas no armazenamento compartilhado. So e
+# consultado como degradacao quando o cliente nao oferece GET; verificar()
+# continua sendo estritamente somente leitura.
+_shared_attempts: dict[str, list[float]] = {}
 _redis_client: Any = None
 _redis_checked = False
 _redis_lock = threading.Lock()
@@ -139,15 +143,50 @@ def _local_clear(chave: str) -> None:
         _local_attempts.pop(chave, None)
 
 
-def _shared_count(cliente: Any, chave: str) -> int | None:
-    """Contagem atomica no armazenamento compartilhado (None se indisponivel)."""
+def _shared_register(cliente: Any, chave: str, now: float) -> int | None:
+    """Conta uma falha no armazenamento compartilhado (INCR + expiracao).
+
+    So e chamado no registro de falhas. Nunca e usado por verificar(), que nao
+    pode incrementar o contador como efeito colateral de uma consulta.
+    """
     try:
         valor = cliente.incr(_CHAVE_PREFIX + chave)
         cliente.expire(_CHAVE_PREFIX + chave, WINDOW_SECONDS)
+        with _local_lock:
+            valores = [
+                v
+                for v in _shared_attempts.get(chave, [])
+                if now - v < WINDOW_SECONDS
+            ]
+            valores.append(now)
+            _shared_attempts[chave] = valores
         return int(valor)
     except Exception as exc:  # pragma: no cover - depende do ambiente
         logger.warning("Falha no limite compartilhado de pareamento: %s", exc)
         return None
+
+
+def _shared_get(cliente: Any, chave: str) -> int | None:
+    """Le o contador compartilhado sem altera-lo (None se nao houver GET)."""
+    getter = getattr(cliente, "get", None)
+    if getter is None:
+        return None
+    try:
+        valor = getter(_CHAVE_PREFIX + chave)
+        if valor is None:
+            return 0
+        return int(valor)
+    except Exception as exc:
+        logger.warning("Falha na leitura do limite de pareamento: %s", exc)
+        return None
+
+
+def _shared_local_count(chave: str, now: float) -> int:
+    """Espelho local das gravacoes compartilhadas dentro da janela."""
+    with _local_lock:
+        return len(
+            [v for v in _shared_attempts.get(chave, []) if now - v < WINDOW_SECONDS]
+        )
 
 
 def _shared_clear(cliente: Any, chave: str) -> None:
@@ -158,15 +197,14 @@ def _shared_clear(cliente: Any, chave: str) -> None:
 
 
 def registrar_falha(identificador: Any, ip_origem: Any) -> None:
-    """Conta uma falha de pareamento."""
+    """Conta uma falha localmente e, quando possivel, no armazenamento compartilhado."""
     now = time.monotonic()
     cliente = _redis()
     for chave in attempt_keys(identificador, ip_origem):
-        if cliente is not None:
-            if _shared_count(cliente, chave) is None:
-                _local_register(chave, now)
-            continue
+        # O contador local sempre e gravado: a degradacao nunca desativa o limite.
         _local_register(chave, now)
+        if cliente is not None:
+            _shared_register(cliente, chave, now)
 
 
 def registrar_sucesso(identificador: Any, ip_origem: Any) -> None:
@@ -176,19 +214,25 @@ def registrar_sucesso(identificador: Any, ip_origem: Any) -> None:
         if cliente is not None:
             _shared_clear(cliente, chave)
         _local_clear(chave)
+        with _local_lock:
+            _shared_attempts.pop(chave, None)
 
 
 def verificar(identificador: Any, ip_origem: Any) -> None:
-    """Levanta LimitePareamentoExcedido quando o limite foi atingido."""
+    """Consulta o limite sem gravar; apenas le os contadores ja existentes."""
     now = time.monotonic()
     cliente = _redis()
     for chave in attempt_keys(identificador, ip_origem):
+        total = 0
         if cliente is not None:
-            total = _shared_count(cliente, chave)
-            if total is None:
-                total = _local_count(chave, now)
-        else:
-            total = _local_count(chave, now)
+            compartilhado = _shared_get(cliente, chave)
+            if compartilhado is None:
+                # Cliente sem GET: usa o espelho das gravacoes compartilhadas.
+                total = _shared_local_count(chave, now)
+            else:
+                total = max(compartilhado, _shared_local_count(chave, now))
+        if total < MAX_FAILURES:
+            total = max(total, _local_count(chave, now))
         if total >= MAX_FAILURES:
             raise LimitePareamentoExcedido(
                 "Muitas tentativas de pareamento. Aguarde um minuto e tente novamente."

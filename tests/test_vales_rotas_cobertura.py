@@ -4,6 +4,7 @@ import os
 import re
 import sys
 import tempfile
+from datetime import datetime
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
@@ -318,6 +319,7 @@ def test_vales_page_portal_employee_direto():
                 "role": "padrao",
                 "permissions": ["portal.ponto.register"],
                 "funcionario_id": 1,
+                "last_activity": datetime.now().isoformat(),
                 "sid": sid,
             }
         )

@@ -15,9 +15,43 @@ from werkzeug.routing import Rule
 _DOCUMENTATION_PATHS = {"/api/docs"}
 _RETIRED_NON_API_PATHS = {"/tablet/apk/android/download"}
 
+# Sondas leves de liveness/readiness: não consultam banco, auditoria ou serviços
+# externos. ``/api/health`` fica fora de propósito — a rota legada é retirada e
+# a sonda canônica é ``/health`` (v1 permanece disponível para compatibilidade).
+_PUBLIC: frozenset[str] = frozenset({
+    "/health",
+    "/live",
+    "/ready",
+    "/api/v1/system/health",
+    "/api/v1/system/live",
+    "/api/v1/system/ready",
+})
+
+# Nunca expor como sonda pública, mesmo que uma allowlist seja alterada.
+_NEVER_PUBLIC: frozenset[str] = frozenset({
+    "/metrics",
+    "/api/system/metrics",
+    "/api/v1/system/metrics",
+})
+
+
+def public_probe_paths() -> frozenset[str]:
+    """Caminhos de sonda leve que podem ser tratados como públicos."""
+    return _PUBLIC
+
+
+def is_public_runtime_path(path: str) -> bool:
+    """Verifica allowlist pública respeitando a lista veto."""
+    normalized = str(path or "")
+    if normalized in _NEVER_PUBLIC:
+        return False
+    return normalized in _PUBLIC
+
 
 def is_retired_api_path(path: str) -> bool:
     normalized = str(path or "")
+    if normalized in _PUBLIC:
+        return False
     if normalized in _RETIRED_NON_API_PATHS:
         return True
     if not normalized.startswith("/api/"):

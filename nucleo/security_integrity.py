@@ -9,6 +9,7 @@ from datetime import datetime, timedelta
 from typing import TypedDict, cast
 
 from nucleo.field_crypto import keyed_hmac
+from nucleo.time_utils import parse_stored_datetime, utc_iso, utc_now
 
 # Ajuste via env em producao (padroes mais rígidos).
 LOGIN_FAILURE_WINDOW_MINUTES = int(
@@ -183,7 +184,8 @@ def ensure_security_integrity_schema(conn: sqlite3.Connection) -> None:
 
 
 def _now() -> str:
-    return datetime.now().isoformat()
+    """Timestamp UTC canônico para persistência (substitui naive datetime.now)."""
+    return utc_iso()
 
 
 def sign_user(conn: sqlite3.Connection, uid: int) -> None:
@@ -250,10 +252,10 @@ def is_user_locked(row: RowData) -> tuple[bool, datetime | None]:
     if not locked_until:
         return False, None
     try:
-        until = datetime.fromisoformat(locked_until)
+        until = parse_stored_datetime(locked_until)
     except ValueError:
         return False, None
-    if until > datetime.now():
+    if until > utc_now():
         return True, until
     return False, None
 
@@ -286,7 +288,7 @@ def register_login_failure(
     data = _as_dict(row)
     username = str(data.get("username") or "")
     bucket_origin = str(origin or "unknown")[:255]
-    now = datetime.now()
+    now = utc_now()
     bucket = conn.execute(
         """
         SELECT failed_count, first_at
@@ -297,7 +299,7 @@ def register_login_failure(
     ).fetchone()
     first_raw = str(bucket["first_at"] if bucket else "")
     try:
-        first_at = datetime.fromisoformat(first_raw) if first_raw else now
+        first_at = parse_stored_datetime(first_raw) if first_raw else now
     except ValueError:
         first_at = now
 
@@ -309,8 +311,10 @@ def register_login_failure(
 
     locked_until = ""
     if count >= LOGIN_MAX_FAILURES:
-        locked_until = (now + timedelta(minutes=LOGIN_LOCK_MINUTES)).isoformat()
+        locked_until = utc_iso(now + timedelta(minutes=LOGIN_LOCK_MINUTES))
 
+    now_iso = utc_iso(now)
+    first_at_iso = utc_iso(first_at)
     conn.execute(
         """
         UPDATE usuarios
@@ -320,7 +324,7 @@ def register_login_failure(
             last_failed_login_at=?
         WHERE id=?
         """,
-        (count, first_at.isoformat(), locked_until, now.isoformat(), data["id"]),
+        (count, first_at_iso, locked_until, now_iso, data["id"]),
     )
     conn.execute(
         """
@@ -337,9 +341,9 @@ def register_login_failure(
             username,
             bucket_origin,
             count,
-            first_at.isoformat(),
+            first_at_iso,
             locked_until,
-            now.isoformat(),
+            now_iso,
         ),
     )
     sign_user(conn, int(str(data["id"])))
@@ -359,6 +363,6 @@ def is_login_origin_locked(
     if not row:
         return False
     try:
-        return datetime.fromisoformat(str(row["locked_until"] or "")) > datetime.now()
+        return parse_stored_datetime(row["locked_until"]) > utc_now()
     except ValueError:
         return False

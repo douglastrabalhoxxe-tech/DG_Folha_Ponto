@@ -9,6 +9,9 @@ from flask.typing import ResponseReturnValue
 from modelos.empresa_model import get_empresa
 from servicos.branding_service import ICON_FILENAMES, ensure_branding_icons
 
+# Somente formatos de imagem aceitos no upload de logo sao servidos por esta rota.
+TENANT_LOGO_EXTENSIONS = frozenset({"png", "jpg", "jpeg", "gif", "webp"})
+
 
 def init_branding_routes(app: Flask) -> None:
     @app.route("/branding/<name>")
@@ -32,6 +35,9 @@ def init_branding_routes(app: Flask) -> None:
 
     @app.route("/tenant-logo/<path:name>")
     def tenant_logo(name: str) -> ResponseReturnValue:
+        extensao = name.rsplit(".", 1)[-1].lower() if "." in name else ""
+        if extensao not in TENANT_LOGO_EXTENSIONS:
+            abort(404)
         branding_root_text = os.getenv("FOLHA_PONTO_BRANDING_DIR", "").strip()
         if not branding_root_text:
             abort(404)

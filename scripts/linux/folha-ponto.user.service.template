@@ -1,0 +1,23 @@
+# systemd unit de USUARIO para o Folha Ponto (Flask + Waitress).
+# Instalada por `scripts/linux/install_service.sh` (padrao) em:
+#   ~/.config/systemd/user/folha-ponto.service
+# O instalador substitui @BASE_DIR@ pelo caminho do projeto.
+# Para servidor dedicado, use o template de sistema (`--system`).
+
+[Unit]
+Description=Folha Ponto - servidor web (Flask/Waitress)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=@BASE_DIR@
+ExecStart=@BASE_DIR@/.venv/bin/python @BASE_DIR@/app.py
+Restart=always
+RestartSec=5
+TimeoutStopSec=30
+StandardOutput=append:@BASE_DIR@/local_server.log
+StandardError=inherit
+
+[Install]
+WantedBy=default.target

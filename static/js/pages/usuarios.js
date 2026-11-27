@@ -1,3 +1,32 @@
+// Adoção do helper central de DOM seguro (§4.15).
+const FolhaDomSafe = window.FolhaDomSafe || (function () {
+    const marcados = new WeakSet();
+    const escape = (value) => {
+        if (value === null || value === undefined) return '';
+        if (typeof escHtml === 'function') return escHtml(value);
+        const mapa = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+        return String(value).replace(/[&<>"']/g, (char) => mapa[char]);
+    };
+    const trust = (html) => {
+        const caixa = Object.freeze({ html: String(html === null || html === undefined ? '' : html) });
+        marcados.add(caixa);
+        return caixa;
+    };
+    const tag = (strings, ...values) => {
+        let out = '';
+        for (let i = 0; i < strings.length; i += 1) {
+            out += strings[i];
+            if (i < values.length) out += marcados.has(values[i]) ? values[i].html : escape(values[i]);
+        }
+        return out;
+    };
+    tag.escape = escape;
+    tag.trust = trust;
+    return { htmlEscape: escape, setText: (el, value) => { if (el) el.textContent = value === null || value === undefined ? '' : String(value); return el; }, safeHtml: tag, trust };
+})();
+const { htmlEscape, setText, safeHtml, trust } = FolhaDomSafe;
+const escHtml = htmlEscape;
+
 let modalUsuario = null;
 let modalPermissoes = null;
 let editingId = null;
@@ -7,10 +36,12 @@ let usuariosCache = [];
 let permissionCatalog = [];
 let permissionProfiles = [];
 let permissionProfileSelected = '';
+let permissionSearchTerm = '';
 const permissionMatrix = [
     { key: 'funcionarios.manage', label: 'Funcionários' },
     { key: 'ponto.view', label: 'Ver ponto' },
     { key: 'ponto.import', label: 'Importar ponto' },
+    { key: 'ponto.self_adjust', label: 'Ajustar próprio ponto' },
     { key: 'portal.ponto.register', label: 'Bater no portal' },
     { key: 'portal.month_value.hide', label: 'Ocultar valor no portal' },
     { key: 'contingencia.manage', label: 'Contingência' },
@@ -35,6 +66,16 @@ document.addEventListener("DOMContentLoaded", () => {
     loadPermissionCatalog();
     carregarSessoes();
     document.getElementById('access-scope-mode')?.addEventListener('change', syncAccessScopeFields);
+    document.querySelectorAll('#access-scope-mode-group [data-scope-mode]').forEach(button => {
+        button.addEventListener('click', () => setAccessScopeMode(button.dataset.scopeMode));
+    });
+    document.getElementById('permission-search')?.addEventListener('input', event => {
+        permissionSearchTerm = String(event.target.value || '');
+        document.getElementById('permissions-grid').innerHTML =
+            renderPermissionCatalog(getSelectedPermissionValues());
+        bindPermissionCards();
+        syncPermissionCards();
+    });
 });
 
 function escUa(ua) {
@@ -82,7 +123,7 @@ async function carregarSessoes() {
             </tr>
         `).join('');
     } catch (err) {
-        tbody.innerHTML = `<tr><td colspan="5" class="text-center text-danger">${escHtml(err.message || 'Erro')}</td></tr>`;
+        tbody.innerHTML = safeHtml`<tr><td colspan="5" class="text-center text-danger">${err.message || 'Erro'}</td></tr>`;
     }
 }
 
@@ -145,7 +186,7 @@ async function loadUsuarios() {
     usuariosCache = usuarios;
     const tbody = document.getElementById('tbody-usuarios');
     if (usuarios.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">Nenhum usuário encontrado.</td></tr>';
+        tbody.innerHTML = safeHtml`<tr><td colspan="5" class="text-center text-muted">${trust('Nenhum usuário encontrado.')}</td></tr>`;
     } else {
         tbody.innerHTML = usuarios.map(u => {
             const userId = Number(u.id) || 0;
@@ -307,6 +348,9 @@ async function abrirModalPermissoes(userId) {
     document.getElementById('modalPermissoesLabel').innerHTML =
         `<i class="bi bi-shield-check text-primary me-2"></i>Permissões dedicadas de <strong>${escHtml(data.usuario.username)}</strong>`;
 
+    permissionSearchTerm = '';
+    const busca = document.getElementById('permission-search');
+    if (busca) busca.value = '';
     document.getElementById('permissions-grid').innerHTML = renderPermissionCatalog(data.permissoes);
     renderPermissionProfiles(data.permissoes);
     renderAccessScopes(data.escopos || []);
@@ -343,23 +387,39 @@ function profileMatches(profile, selectedPermissions) {
     return selected.length === permissions.length && selected.every((value, index) => value === permissions[index]);
 }
 
+function profileIcon(profile) {
+    const key = String((profile && profile.key) || '').toLowerCase();
+    if (key.includes('gestor') || key.includes('setor')) return 'bi-diagram-3';
+    if (key.includes('relatorio') || key.includes('analytic')) return 'bi-bar-chart-line';
+    if (key.includes('facial') || key.includes('tablet') || key.includes('ponto')) return 'bi-person-bounding-box';
+    if (key.includes('financeiro') || key.includes('vale')) return 'bi-wallet2';
+    return 'bi-shield-check';
+}
+
 function renderPermissionProfiles(selectedPermissions) {
     const container = document.getElementById('permission-profiles');
     if (!container) return;
     if (!permissionProfiles.length) {
-        container.innerHTML = '<span class="text-muted small">Nenhum perfil cadastrado.</span>';
+        container.innerHTML = '<p class="perm-muted">Nenhum perfil cadastrado. Selecione as permissões individualmente.</p>';
         return;
     }
     container.innerHTML = permissionProfiles.map(profile => {
         const active = permissionProfileSelected
             ? profile.key === permissionProfileSelected
             : profileMatches(profile, selectedPermissions);
+        const descricao = String(profile.description || '').trim();
         return `
             <button type="button"
-                    class="btn btn-sm ${active ? 'btn-primary' : 'btn-outline-primary'}"
+                    class="perm-profile${active ? ' is-active' : ''}"
                     data-profile-key="${escHtml(profile.key)}"
-                    title="${escHtml(profile.description || '')}">
-                ${escHtml(profile.label)}
+                    aria-pressed="${active ? 'true' : 'false'}"
+                    title="${escHtml(descricao)}">
+                <span class="perm-profile-icon" aria-hidden="true"><i class="bi ${profileIcon(profile)}"></i></span>
+                <span class="perm-profile-text">
+                    <span class="perm-profile-label">${escHtml(profile.label)}</span>
+                    <span class="perm-profile-desc">${escHtml(descricao || 'Perfil predefinido de acesso')}</span>
+                </span>
+                <i class="bi bi-check2-circle perm-profile-check" aria-hidden="true"></i>
             </button>
         `;
     }).join('');
@@ -368,72 +428,112 @@ function renderPermissionProfiles(selectedPermissions) {
     });
 }
 
+function permissionMatchesSearch(permission, termo) {
+    if (!termo) return true;
+    const texto = [permission.label, permission.description, permission.key, permission.category]
+        .filter(Boolean).join(' ').toLocaleLowerCase('pt-BR');
+    return texto.includes(termo);
+}
+
+function permissionRowHtml(permission, checked) {
+    return `
+        <label class="perm-item${checked ? ' is-selected' : ''}" data-permission-key="${escHtml(permission.key)}">
+            <span class="perm-item-main">
+                <input class="form-check-input permission-checkbox" type="checkbox"
+                       value="${escHtml(permission.key)}" ${checked ? 'checked' : ''}>
+                <span class="perm-item-label">${escHtml(permission.label)}</span>
+            </span>
+            <span class="perm-item-description">${escHtml(permission.description || '')}</span>
+            <code class="perm-key">${escHtml(permission.key)}</code>
+        </label>
+    `;
+}
+
 function renderPermissionCatalog(selectedPermissions) {
     const selected = selectedPermissions || [];
-    return groupPermissionCatalog().map(([category, permissions]) => `
-        <div class="col-12">
-            <div class="permission-group-title">${escHtml(category)}</div>
-        </div>
-        ${permissions.map(permission => `
-        <div class="col-md-6">
-            <div
-                class="permission-card border rounded p-3 h-100 cursor-pointer"
-                role="button"
-                tabindex="0"
-                data-permission-key="${escHtml(permission.key)}"
-            >
-                <div class="form-check">
-                    <input
-                        class="form-check-input permission-checkbox"
-                        type="checkbox"
-                        value="${escHtml(permission.key)}"
-                        ${selected.includes(permission.key) ? 'checked' : ''}
-                    >
-                    <span class="fw-semibold">${escHtml(permission.label)}</span>
+    const termo = permissionSearchTerm.trim().toLocaleLowerCase('pt-BR');
+    const grupos = groupPermissionCatalog()
+        .map(([categoria, permissoes]) => [
+            categoria,
+            permissoes.filter(permission => permissionMatchesSearch(permission, termo)),
+        ])
+        .filter(([, permissoes]) => permissoes.length > 0);
+    const vazio = document.getElementById('permission-search-empty');
+    if (vazio) vazio.hidden = grupos.length > 0;
+    return grupos.map(([categoria, permissoes]) => {
+        const marcados = permissoes.filter(permission => selected.includes(permission.key)).length;
+        return `
+        <section class="perm-group" data-perm-group="${escHtml(categoria)}">
+            <header class="perm-group-head">
+                <div class="perm-group-title">
+                    <span>${escHtml(categoria)}</span>
+                    <span class="perm-group-count" data-perm-group-count>${marcados}/${permissoes.length}</span>
                 </div>
-                <div class="small text-muted mt-2">${escHtml(permission.description)}</div>
-                <div class="small text-secondary mt-1"><code>${escHtml(permission.key)}</code></div>
+                <div class="perm-group-actions">
+                    <button type="button" class="btn btn-link btn-sm p-0" data-perm-group-all="${escHtml(categoria)}">Selecionar todos</button>
+                    <span aria-hidden="true">·</span>
+                    <button type="button" class="btn btn-link btn-sm p-0" data-perm-group-clear="${escHtml(categoria)}">Limpar grupo</button>
+                </div>
+            </header>
+            <div class="perm-group-items">
+                ${permissoes.map(permission => permissionRowHtml(permission, selected.includes(permission.key))).join('')}
             </div>
-        </div>
-        `).join('')}
-    `).join('');
+        </section>
+        `;
+    }).join('');
 }
 
 function bindPermissionCards() {
-    document.querySelectorAll('.permission-card').forEach(card => {
-        const checkbox = card.querySelector('.permission-checkbox');
-        if (!checkbox) return;
-
-        checkbox.addEventListener('click', event => {
-            event.stopPropagation();
-        });
+    document.querySelectorAll('#permissions-grid .permission-checkbox').forEach(checkbox => {
         checkbox.addEventListener('change', syncPermissionCards);
-
-        card.addEventListener('click', event => {
-            if (event.target === checkbox) return;
-            checkbox.checked = !checkbox.checked;
-            checkbox.dispatchEvent(new Event('change', { bubbles: true }));
-        });
-
-        card.addEventListener('keydown', event => {
-            if (event.key !== 'Enter' && event.key !== ' ') return;
-            event.preventDefault();
-            checkbox.checked = !checkbox.checked;
-            checkbox.dispatchEvent(new Event('change', { bubbles: true }));
-        });
     });
+    document.querySelectorAll('#permissions-grid [data-perm-group-all], #permissions-grid [data-perm-group-clear]')
+        .forEach(button => {
+            button.addEventListener('click', () => {
+                const categoria = button.dataset.permGroupAll || button.dataset.permGroupClear;
+                const grupo = [...document.querySelectorAll('#permissions-grid .perm-group')]
+                    .find(item => item.dataset.permGroup === categoria);
+                if (!grupo) return;
+                const marcar = Object.prototype.hasOwnProperty.call(button.dataset, 'permGroupAll');
+                grupo.querySelectorAll('.permission-checkbox').forEach(checkbox => {
+                    checkbox.checked = marcar;
+                });
+                syncPermissionCards();
+            });
+        });
 }
 
 function syncPermissionCards() {
-    document.querySelectorAll('.permission-card').forEach(card => {
-        const checkbox = card.querySelector('.permission-checkbox');
-        const checked = Boolean(checkbox && checkbox.checked);
-        card.classList.toggle('border-primary', checked);
-        card.classList.toggle('bg-primary-subtle', checked);
+    const selecionadas = getSelectedPermissionValues();
+    document.querySelectorAll('#permissions-grid .perm-item').forEach(item => {
+        const checkbox = item.querySelector('.permission-checkbox');
+        item.classList.toggle('is-selected', Boolean(checkbox && checkbox.checked));
     });
-    const matched = permissionProfiles.find(profile => profileMatches(profile, getSelectedPermissionValues()));
+    document.querySelectorAll('#permissions-grid .perm-group').forEach(grupo => {
+        const caixas = [...grupo.querySelectorAll('.permission-checkbox')];
+        const contador = grupo.querySelector('[data-perm-group-count]');
+        if (contador) contador.textContent = `${caixas.filter(caixa => caixa.checked).length}/${caixas.length}`;
+    });
+    const total = document.querySelectorAll('#permissions-grid .permission-checkbox').length;
+    const contadorGeral = document.getElementById('permission-selected-count');
+    if (contadorGeral) contadorGeral.textContent = `${selecionadas.length} de ${total} selecionadas`;
+    const matched = permissionProfiles.find(profile => profileMatches(profile, selecionadas));
     if (!matched || matched.key !== permissionProfileSelected) permissionProfileSelected = matched?.key || '';
-    renderPermissionProfiles(getSelectedPermissionValues());
+    renderPermissionProfiles(selecionadas);
+}
+
+function limparPermissoes() {
+    document.querySelectorAll('#permissions-grid .permission-checkbox').forEach(checkbox => {
+        checkbox.checked = false;
+    });
+    permissionSearchTerm = '';
+    const busca = document.getElementById('permission-search');
+    if (busca) busca.value = '';
+    document.getElementById('permissions-grid').innerHTML = renderPermissionCatalog([]);
+    permissionProfileSelected = '';
+    bindPermissionCards();
+    syncPermissionCards();
+    showToast('Seleção limpa. Clique em Salvar Permissões para aplicar.', 'info');
 }
 
 function availableSectors() {
@@ -441,6 +541,22 @@ function availableSectors() {
         .map(item => String(item.departamento || item.setor || '').trim())
         .filter(Boolean))]
         .sort((a, b) => a.localeCompare(b, 'pt-BR'));
+}
+
+function getAccessScopeMode() {
+    return document.getElementById('access-scope-mode')?.value === 'setor' ? 'setor' : 'global';
+}
+
+function setAccessScopeMode(mode) {
+    const valor = mode === 'setor' ? 'setor' : 'global';
+    const campo = document.getElementById('access-scope-mode');
+    if (campo) campo.value = valor;
+    document.querySelectorAll('#access-scope-mode-group [data-scope-mode]').forEach(button => {
+        const ativo = button.dataset.scopeMode === valor;
+        button.classList.toggle('active', ativo);
+        button.setAttribute('aria-checked', ativo ? 'true' : 'false');
+    });
+    syncAccessScopeFields();
 }
 
 function renderAccessScopes(scopes) {
@@ -451,12 +567,11 @@ function renderAccessScopes(scopes) {
     sectorSelect.innerHTML = availableSectors().map(sector =>
         `<option value="${escHtml(sector)}" ${selectedSectors.has(sector) ? 'selected' : ''}>${escHtml(sector)}</option>`
     ).join('');
-    document.getElementById('access-scope-mode').value = selectedSectors.size ? 'setor' : 'global';
-    syncAccessScopeFields();
+    setAccessScopeMode(selectedSectors.size ? 'setor' : 'global');
 }
 
 function syncAccessScopeFields() {
-    const mode = document.getElementById('access-scope-mode')?.value || 'global';
+    const mode = getAccessScopeMode();
     const fields = document.getElementById('access-sector-fields');
     const badge = document.getElementById('access-scope-badge');
     if (fields) fields.hidden = mode !== 'setor';
@@ -467,8 +582,7 @@ function syncAccessScopeFields() {
 }
 
 function getSelectedAccessScopes() {
-    const mode = document.getElementById('access-scope-mode')?.value || 'global';
-    if (mode === 'global') return [{tipo: 'global', valor: '*'}];
+    if (getAccessScopeMode() === 'global') return [{tipo: 'global', valor: '*'}];
     return [...(document.getElementById('access-scope-sectors')?.selectedOptions || [])]
         .map(option => ({tipo: 'setor', valor: option.value}));
 }
@@ -483,8 +597,7 @@ function aplicarPerfilPermissao(profileKey) {
     });
     syncPermissionCards();
     if (profile.key === 'gestor_setor') {
-        document.getElementById('access-scope-mode').value = 'setor';
-        syncAccessScopeFields();
+        setAccessScopeMode('setor');
     }
     showToast(`Perfil ${profile.label} aplicado. Clique em Salvar Permissões para confirmar.`, 'info');
 }
@@ -494,7 +607,7 @@ async function salvarPermissoes() {
 
     const permissions = getSelectedPermissionValues();
     const accessScopes = getSelectedAccessScopes();
-    if (document.getElementById('access-scope-mode')?.value === 'setor' && !accessScopes.length) {
+    if (getAccessScopeMode() === 'setor' && !accessScopes.length) {
         showToast('Selecione ao menos um setor para limitar o acesso.', 'warning');
         return;
     }

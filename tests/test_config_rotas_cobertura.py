@@ -207,9 +207,11 @@ def test_resolve_backup_restore_path_casos(monkeypatch, tmp_path):
     assert modulo._resolve_backup_restore_path("") is None
 
 
-def test_run_windows_script_nao_windows():
+def test_run_windows_script_nao_windows(monkeypatch):
+    import rotas.config_rotas as modulo
     from rotas.config_rotas import _run_windows_script
 
+    monkeypatch.setattr(modulo.platform, "system", lambda: "Linux")
     data, status = _run_windows_script(["schtasks.exe"])
     assert status == 400
     assert data["ok"] is False
@@ -266,7 +268,10 @@ def test_api_config_jornada_get_e_put_admin():
     assert r.status_code in (200, 400), r.get_data(as_text=True)[:300]
 
 
-def test_atalhos_install_startup_nao_windows_400():
+def test_atalhos_install_startup_nao_windows_400(monkeypatch):
+    import rotas.config_rotas as modulo
+
+    monkeypatch.setattr(modulo.platform, "system", lambda: "Linux")
     app, c = _admin_web()
     r = c.post("/api/v1/configuracao/atalhos", json={"action": "install_startup"})
     assert r.status_code == 400

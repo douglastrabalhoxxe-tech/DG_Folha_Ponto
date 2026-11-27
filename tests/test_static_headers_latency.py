@@ -11,6 +11,7 @@ import gzip
 import os
 import sys
 import time
+from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
@@ -21,6 +22,8 @@ from tests._cob_helpers import sessao_admin  # noqa: E402
 from tests.test_cob_app_py import _app  # noqa: E402
 
 ASSET = "/static/style.css?v=1793793570"
+STYLE_BYTES = (Path(__file__).resolve().parents[1] / "static/style.css").read_bytes()
+STYLE_LEN = len(STYLE_BYTES)
 
 
 def _get_asset(*, logged_in: bool, accept_gzip: bool):
@@ -61,8 +64,8 @@ def test_anonimo_sem_gzip_tem_cache_publico_sem_vary_cookie():
     assert response.headers.get("ETag")
     assert response.headers.get("Last-Modified")
     assert response.headers.get("Content-Encoding") is None
-    assert int(response.headers["Content-Length"]) == 120618
-    assert len(_body(response)) == 120618
+    assert int(response.headers["Content-Length"]) == STYLE_LEN
+    assert len(_body(response)) == STYLE_LEN
     assert b":root" in _body(response)[:4096]
     assert elapsed > 0
 
@@ -76,7 +79,7 @@ def test_logado_sem_gzip_mesmo_contrato_sem_vary_cookie():
     assert "Cookie" not in response.headers.get("Vary", "")
     assert response.headers.get("ETag")
     assert response.headers.get("Content-Encoding") is None
-    assert len(_body(response)) == 120618
+    assert len(_body(response)) == STYLE_LEN
     assert elapsed > 0
 
 
@@ -90,9 +93,9 @@ def test_anonimo_com_gzip_comprime_anuncia_vary_accept_encoding_sem_cookie():
     assert response.headers.get("Cache-Control") == "public, max-age=31536000, immutable"
     assert response.headers.get("ETag") is None  # removido ao comprimir
     compressed_length = int(response.headers["Content-Length"])
-    assert compressed_length < 120618
+    assert compressed_length < STYLE_LEN
     plain = _body(response)
-    assert len(plain) == 120618
+    assert len(plain) == STYLE_LEN
     assert b":root" in plain[:4096]
     assert elapsed > 0
 
@@ -106,7 +109,7 @@ def test_logado_com_gzip_mesmo_contrato_do_anonimo():
     assert "Cookie" not in response.headers.get("Vary", "")
     assert response.headers.get("Cache-Control") == "public, max-age=31536000, immutable"
     assert response.headers.get("Pragma") is None
-    assert len(_body(response)) == 120618
+    assert len(_body(response)) == STYLE_LEN
     assert elapsed > 0
 
 

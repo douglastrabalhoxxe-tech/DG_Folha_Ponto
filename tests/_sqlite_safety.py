@@ -56,11 +56,19 @@ class SQLiteTestBoundary:
             if uri.netloc not in {"", "localhost"}:
                 return False
             value = unquote(uri.path)
+            # Windows: file:///C:/... produz /C:/...; remove a barra inicial.
+            if len(value) >= 3 and value[0] == "/" and value[2] == ":":
+                value = value[1:]
             if value == ":memory:":
                 return True
             memory_mode = parse_qs(uri.query).get("mode") == ["memory"]
         path = Path(value).resolve()
         if self._operational(path):
+            return False
+        # No Windows, links simulados pelo conftest sao mapeado -> destino fora
+        # da raiz; qualquer descendente tambem deve ser recusado.
+        simulados = globals().get("_WINDOWS_SYMLINK_MAP", {})
+        if any(str(par) in simulados for par in path.parents) or str(path) in simulados:
             return False
         return memory_mode or self._owned(path) or self._coverage_artifact(path)
 

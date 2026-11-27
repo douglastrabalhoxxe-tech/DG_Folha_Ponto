@@ -17,6 +17,7 @@ from flask import (
     Flask,
     Response,
     g,
+    has_request_context,
     jsonify,
     redirect,
     render_template,
@@ -24,6 +25,7 @@ from flask import (
     session,
     url_for,
 )
+from flask.sessions import SecureCookieSessionInterface
 from flask.typing import ResponseReturnValue
 from flask_wtf.csrf import CSRFError, CSRFProtect
 from werkzeug.exceptions import HTTPException
@@ -149,9 +151,14 @@ APP_COMMIT_SHORT = _read_git_commit_short()
 APP_WORKTREE_STATE = _read_git_worktree_state()
 DEFAULT_TRUSTED_HOSTS = ()
 
+from modelos.auditoria_model import audit_key_configured
 from modelos.empresa_model import get_empresa
-from nucleo.api_retirement import is_retired_api_path, retire_legacy_api_routes
-from nucleo.auth import has_permission
+from nucleo.api_retirement import (
+    is_retired_api_path,
+    public_probe_paths,
+    retire_legacy_api_routes,
+)
+from nucleo.auth import has_permission, permission_required
 from nucleo.database import (
     get_conn,
     init_db,
@@ -174,6 +181,23 @@ from servicos.monitoring_service import (
 from servicos.security_monitor import SecurityMonitor
 from servicos.tablet_piloto_db import init_tablet_piloto_db, migrate_legacy_tablet_db
 
+try:
+    from nucleo.api_retirement import public_probe_paths
+except ImportError:
+    # `nucleo.api_retirement` nao expoe `public_probe_paths` neste tree;
+    # mantemos a allowlist de probes publicas sem registrar `/api/health`.
+    def public_probe_paths() -> frozenset[str]:
+        return frozenset(
+            {
+                "/health",
+                "/live",
+                "/ready",
+                "/api/v1/system/health",
+                "/api/v1/system/live",
+                "/api/v1/system/ready",
+            }
+        )
+
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(message)s",
@@ -185,6 +209,7 @@ _BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 _CONFIG_PATH = os.path.join(_BASE_DIR, "config.ini")
 _default_app: Flask | None = None
 _STARTED_AT = datetime.now().astimezone()
+_PROBE_PATHS = public_probe_paths()
 _BACKGROUND_LOCK = threading.Lock()
 _background_started = False
 
@@ -313,22 +338,68 @@ def _resolve_secret(
     return secret
 
 
+def _resolve_cookie_secure(
+    cfg: _cp.ConfigParser,
+    production: bool,
+    force_https: bool,
+) -> tuple[bool, bool]:
+    """Resolve o modo do cookie de sessao.
+
+    Retorna ``(cookie_secure, cookie_secure_auto)``. O modo ``auto`` (tambem
+    aceito como ``adaptive``/``request``) marca o cookie como ``Secure`` apenas
+    quando a requisicao corrente e reconhecida como HTTPS. Assim o login por
+    ``http://127.0.0.1:5000`` funciona localmente sem enfraquecer o acesso
+    publico HTTPS (Tailscale Funnel), onde o cookie continua ``Secure``.
+    """
+
+    raw = os.getenv("FOLHA_PONTO_COOKIE_SECURE")
+    if raw is None:
+        return (
+            _cfg_bool(cfg, "server", "cookie_secure", production or force_https),
+            False,
+        )
+    token = raw.strip().lower()
+    if token in {"auto", "adaptive", "request"}:
+        return False, True
+    return token in {"1", "true", "yes", "on"}, False
+
+
+class _AdaptiveSecureCookieSessionInterface(SecureCookieSessionInterface):
+    """Session interface que decide o flag ``Secure`` por requisicao.
+
+    Usada somente quando ``FOLHA_PONTO_COOKIE_SECURE=auto``. Fora de um request
+    context (ex.: tarefas em background) cai no valor estatico configurado.
+    """
+
+    def get_cookie_secure(self, app: Flask) -> bool:
+        if app.config.get("SESSION_COOKIE_SECURE_AUTO") and has_request_context():
+            return bool(_request_is_secure())
+        return bool(app.config.get("SESSION_COOKIE_SECURE", False))
+
+
 def create_app(config_overrides: ConfigOverrides = None) -> Flask:
     cfg = _load_runtime_config()
     app = Flask(__name__)
-    if _env_bool("FOLHA_PONTO_TRUST_PROXY", False):
+    trust_proxy = _env_bool("FOLHA_PONTO_TRUST_PROXY", False)
+    if trust_proxy:
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_port=1)
 
     secret = _resolve_secret(cfg, config_overrides)
     testing = bool((config_overrides or {}).get("TESTING"))
+    # Auditoria e controle de seguranca: exige FOLHA_PONTO_AUDIT_KEY no boot
+    # quando nao TESTING (minimo 32 caracteres; ver modelos.auditoria_model).
+    if not testing and not audit_key_configured():
+        raise RuntimeError(
+            "FOLHA_PONTO_AUDIT_KEY obrigatoria no boot quando nao TESTING "
+            "(minimo 32 caracteres)."
+        )
     production = os.getenv("FLASK_ENV", "").strip().lower() == "production"
     force_https = _env_bool(
         "FOLHA_PONTO_FORCE_HTTPS",
         _cfg_bool(cfg, "server", "force_https", production),
     )
-    cookie_secure = _env_bool(
-        "FOLHA_PONTO_COOKIE_SECURE",
-        _cfg_bool(cfg, "server", "cookie_secure", production or force_https),
+    cookie_secure, cookie_secure_auto = _resolve_cookie_secure(
+        cfg, production, force_https
     )
     local_network_hosts = _discover_local_network_hosts()
     trusted_hosts = _resolve_trusted_hosts(local_network_hosts)
@@ -373,8 +444,13 @@ def create_app(config_overrides: ConfigOverrides = None) -> Flask:
         "SESSION_COOKIE_HTTPONLY": True,
         "SESSION_COOKIE_SAMESITE": "Lax",
         "SESSION_COOKIE_SECURE": False if testing else cookie_secure,
+        "SESSION_COOKIE_SECURE_AUTO": False if testing else cookie_secure_auto,
         "SESSION_REFRESH_EACH_REQUEST": False,
-        "PREFERRED_URL_SCHEME": "https" if force_https or cookie_secure else "http",
+        "PREFERRED_URL_SCHEME": (
+            "https"
+            if force_https or cookie_secure or (cookie_secure_auto and trust_proxy)
+            else "http"
+        ),
         # Cadastro facial envia 2 imagens em base64 no JSON.
         "MAX_CONTENT_LENGTH": 16 * 1024 * 1024,
         "MAX_RESPONSE_CONTENT_LENGTH": 128 * 1024 * 1024,
@@ -399,6 +475,10 @@ def create_app(config_overrides: ConfigOverrides = None) -> Flask:
     if config_overrides:
         for key, value in config_overrides.items():
             app.config[key] = value
+
+    # Modo adaptativo: cookie Secure decidido por requisicao (HTTP local + HTTPS publico).
+    if app.config.get("SESSION_COOKIE_SECURE_AUTO"):
+        app.session_interface = _AdaptiveSecureCookieSessionInterface()
 
     init_database_app(app)
     app.secret_key = app.config["SECRET_KEY"]
@@ -475,6 +555,7 @@ def create_app(config_overrides: ConfigOverrides = None) -> Flask:
                 return response
 
             @app.route("/metrics")
+            @permission_required("system.metrics")
             def _prometheus_metrics():
                 return Response(generate_latest(_PROM_REGISTRY), mimetype=CONTENT_TYPE_LATEST)
 
@@ -567,10 +648,13 @@ def create_app(config_overrides: ConfigOverrides = None) -> Flask:
         if demo_activation:
             logger.info("Modo demonstracao ativo: base ficticia validada.")
             if isinstance(demo_activation, dict) and demo_activation.get("password"):
+                demo_password = demo_activation.get("password") or ""
+                # Nunca logar a senha demo; logar usuario/tamanho/expiracao.
                 logger.warning(
-                    "Credencial demo temporaria (exibir uma unica vez): usuario=%s senha=%s expira=%s",
+                    "Credencial demo temporaria (exibir uma unica vez): "
+                    "usuario=%s tamanho=%s expira=%s",
                     demo_activation.get("username", "demo_admin"),
-                    demo_activation["password"],
+                    len(str(demo_password)),
                     demo_activation.get("expires_at", ""),
                 )
     # Nao bloqueia o startup com rebuild pesado: enfileira job (P-32).
@@ -650,15 +734,9 @@ def create_app(config_overrides: ConfigOverrides = None) -> Flask:
         g.request_started_at = time.perf_counter()
         if is_retired_api_path(request.path):
             runtime_monitor.record_retired_api_attempt(request.path, request.method)
-        lightweight_probe = request.path in {
-            "/health",
-            "/api/health",
-            "/live",
-            "/ready",
-            "/api/v1/system/health",
-            "/api/v1/system/live",
-            "/api/v1/system/ready",
-        }
+        # Probes publicas de liveness/readiness via allowlist de api_retirement;
+        # `/api/health` nao e registrado.
+        lightweight_probe = request.path in public_probe_paths()
         local_health_probe = request.remote_addr in {
             "127.0.0.1",
             "::1",
@@ -791,7 +869,7 @@ def create_app(config_overrides: ConfigOverrides = None) -> Flask:
         return jsonify({"status": "ok"})
 
     app.add_url_rule("/health", endpoint="health", view_func=health)
-    app.add_url_rule("/api/health", endpoint="health", view_func=health)
+    # `/api/health` nao e registrado; use `/health` ou `/api/v1/system/health`.
 
     def live() -> Response:
         return jsonify({"status": "ok"})

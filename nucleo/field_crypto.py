@@ -18,37 +18,55 @@ _BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _CONFIG_PATH = os.path.join(_BASE_DIR, "config.ini")
 _fernet_instance: Fernet | None = None
 _key_bytes_cache: bytes | None = None
+_hmac_key_cache: tuple[bytes, bytes] | None = None
+
+_FIELD_KEY_MIN_LENGTH = 32
+_PLACEHOLDER_FIELD_KEYS = frozenset({
+    "changeme",
+    "change-me",
+    "troque-esta-chave-antes-de-subir",
+    "sua_chave_secreta_aqui",
+    "sua-chave-secreta-aqui",
+    "sua_chave_aqui",
+    "gere-uma-chave",
+    "gere-uma-chave-estavel",
+    "placeholder",
+    "your-key-here",
+    "your-secret-key",
+})
+
+
+def _validated_field_material(candidate: object) -> bytes | None:
+    """Validate a dedicated key: >=32 chars, no placeholders/template text."""
+    material = str(candidate or "").strip()
+    if not material:
+        return None
+    if material.casefold() in _PLACEHOLDER_FIELD_KEYS:
+        return None
+    # Texto de template, ex.: "<gere-uma-chave-estavel-aqui>".
+    if "<" in material or ">" in material:
+        return None
+    if len(material) < _FIELD_KEY_MIN_LENGTH:
+        return None
+    return material.encode("utf-8")
 
 
 def _load_key_material() -> bytes:
+    """Carrega exclusivamente a chave de campos (nunca secret/backup)."""
     config_field_key = ""
-    config_backup_key = ""
-    config_secret_key = ""
-
     if os.path.exists(_CONFIG_PATH):
         cfg = configparser.ConfigParser()
         cfg.read(_CONFIG_PATH, encoding="utf-8")
         config_field_key = cfg.get("server", "field_key", fallback="")
-        config_backup_key = cfg.get("server", "backup_key", fallback="")
-        config_secret_key = cfg.get("server", "secret_key", fallback="")
 
-    candidates: list[str | None] = [
-        os.getenv("FOLHA_PONTO_FIELD_KEY"),
-        config_field_key,
-        os.getenv("FOLHA_PONTO_BACKUP_KEY"),
-        config_backup_key,
-        os.getenv("FOLHA_PONTO_SECRET"),
-        config_secret_key,
-    ]
-
-    for candidate in candidates:
-        material = (candidate or "").strip()
-        if material and material not in {"troque-esta-chave-antes-de-subir", "sua_chave_secreta_aqui"}:
-            return material.encode("utf-8")
+    for candidate in (os.getenv("FOLHA_PONTO_FIELD_KEY"), config_field_key):
+        material = _validated_field_material(candidate)
+        if material is not None:
+            return material
 
     raise RuntimeError(
-        "FOLHA_PONTO_FIELD_KEY nao configurada. Defina uma chave estavel para "
-        "criptografar campos sensiveis do banco."
+        "FOLHA_PONTO_FIELD_KEY nao configurada ou invalida: use uma chave "
+        "estavel e dedicada, com pelo menos 32 caracteres e sem placeholders."
     )
 
 
@@ -65,6 +83,40 @@ def _fernet() -> Fernet:
         key = base64.urlsafe_b64encode(_key_bytes())
         _fernet_instance = Fernet(key)
     return _fernet_instance
+
+
+def _dedicated_hmac_material() -> str:
+    config_hmac_key = ""
+    if os.path.exists(_CONFIG_PATH):
+        cfg = configparser.ConfigParser()
+        cfg.read(_CONFIG_PATH, encoding="utf-8")
+        config_hmac_key = cfg.get("server", "hmac_key", fallback="")
+    return (os.getenv("FOLHA_PONTO_HMAC_KEY") or "").strip() or config_hmac_key.strip()
+
+
+def _hmac_key_bytes() -> bytes:
+    """Chave HMAC opcional e dedicada; por padrão reusa a chave de campos.
+
+    O cache é associado à chave de campos vigente para que uma reconfiguração
+    de ``FOLHA_PONTO_FIELD_KEY`` não reaproveite um HMAC derivado da antiga.
+    """
+    global _hmac_key_cache
+    base = _key_bytes()
+    if _hmac_key_cache is not None and _hmac_key_cache[0] == base:
+        return _hmac_key_cache[1]
+    material = _dedicated_hmac_material()
+    if material:
+        validated = _validated_field_material(material)
+        if validated is None:
+            raise RuntimeError(
+                "FOLHA_PONTO_HMAC_KEY invalida: use pelo menos 32 caracteres "
+                "e sem placeholders."
+            )
+        derived = hashlib.sha256(validated).digest()
+    else:
+        derived = base
+    _hmac_key_cache = (base, derived)
+    return derived
 
 
 def is_encrypted(value: object) -> bool:
@@ -150,10 +202,10 @@ def blind_index(value: object, kind: str = "text") -> str:
     return keyed_hmac(normalized, kind)
 
 
-def keyed_hmac(value: object, kind: str = "text") -> str:
+def keyed_hmac(value: object, kind: str = "text", *, key: bytes | None = None) -> str:
     text = "" if value is None else str(value)
     digest = hmac.new(
-        _key_bytes(),
+        key if key is not None else _hmac_key_bytes(),
         f"{kind}:{text}".encode(),
         hashlib.sha256,
     ).hexdigest()

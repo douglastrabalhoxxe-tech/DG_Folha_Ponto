@@ -11,6 +11,10 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "synthetic-pytest-audit-key-32-characters")
 os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
+# O arquivo faz varios logins no mesmo IP dentro de um minuto; o limite padrao
+# de producao (8/min) nao deve alterar este contrato de provisioning.
+os.environ.setdefault("FOLHA_PONTO_LOGIN_RATE", "1000 per minute")
+os.environ.setdefault("FOLHA_PONTO_API_LOGIN_RATE", "1000 per minute")
 
 
 def _db():
@@ -186,7 +190,7 @@ def test_save_logo_ok_e_erros(tmp_path, monkeypatch):
 
     class _UploadOk:
         filename = "logo.png"
-        stream = io.BytesIO(b"pngbytes")
+        stream = io.BytesIO(b"\x89PNG\r\n\x1a\n" + b"conteudo-sintetico")
 
         def save(self, path):
             with open(path, "wb") as fh:

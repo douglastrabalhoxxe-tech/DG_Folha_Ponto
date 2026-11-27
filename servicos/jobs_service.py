@@ -8,6 +8,7 @@ import os
 import random
 import threading
 import uuid
+from collections.abc import Mapping
 from datetime import timedelta
 from typing import Any, cast
 
@@ -19,6 +20,16 @@ from servicos.analytics_service import AnalyticsService
 from servicos.backup_service import backup_db, clean_old_backups
 
 logger = logging.getLogger(__name__)
+
+SECURITY_SCAN_JOB_TYPE = "security.scan_integrity"
+AUDIT_CHAIN_JOB_TYPE = "audit.verify_chain"
+SECURITY_SCAN_PAYLOAD_KEYS = (
+    "mode",
+    "sample_rate",
+    "full_scan_interval_seconds",
+    "cache_ttl_seconds",
+    "force_full_scan",
+)
 
 
 class JobsService:
@@ -814,7 +825,65 @@ class JobsService:
             conn.commit()
         return int(job_id)
 
+    def enqueue_security_scan(
+        self,
+        payload: Any = None,
+        created_by: Any = "system",
+        priority: Any = 100,
+        scheduled_for: Any = None,
+    ):
+        """Agenda varredura de integridade fora do request path."""
+        return self.enqueue(
+            SECURITY_SCAN_JOB_TYPE,
+            dict(payload or {}),
+            created_by=created_by,
+            priority=priority,
+            scheduled_for=scheduled_for,
+        )
+
+    def enqueue_audit_chain_verify(
+        self,
+        payload: Any = None,
+        created_by: Any = "system",
+        priority: Any = 100,
+        scheduled_for: Any = None,
+    ):
+        """Agenda verificacao completa da cadeia de auditoria."""
+        return self.enqueue(
+            AUDIT_CHAIN_JOB_TYPE,
+            dict(payload or {}),
+            created_by=created_by,
+            priority=priority,
+            scheduled_for=scheduled_for,
+        )
+
     def _execute_job(self, job_type: Any, payload: Any):
+        if job_type == SECURITY_SCAN_JOB_TYPE:
+            from servicos.security_monitor import SecurityMonitor
+
+            scan_kwargs = {
+                key: payload[key]
+                for key in SECURITY_SCAN_PAYLOAD_KEYS
+                if key in payload
+            }
+            alerts = SecurityMonitor.scan_integrity_violations(**scan_kwargs)
+            return {
+                "alerts": list(alerts),
+                "total": len(alerts),
+                "source": payload.get("source", "system"),
+            }
+
+        if job_type == AUDIT_CHAIN_JOB_TYPE:
+            # Verificacao completa: o modo incremental serve ao request path.
+            from modelos.auditoria_model import verify_audit_chain
+
+            result = verify_audit_chain(full=True)
+            chain: dict[str, Any] = (
+                dict(result) if isinstance(result, Mapping) else {"ok": bool(result)}
+            )
+            chain["source"] = payload.get("source", "system")
+            return chain
+
         if job_type == "backup.generate":
             backup_path = backup_db()
             clean_old_backups(int(payload.get("retention_days", 30)))

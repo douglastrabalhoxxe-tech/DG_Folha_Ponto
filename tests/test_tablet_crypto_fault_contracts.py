@@ -105,7 +105,11 @@ def test_criacao_concorrente_simulada_no_limite_os_preserva_vencedor(tmp_path, m
 
     monkeypatch.setattr(crypto.os, "open", raced_open)
     assert crypto.provision_tablet_data_keyring(target) == (target, expected_kid)
-    assert target.read_bytes() == expected and winner.read_bytes() == expected
+    # Windows pode reescrever quebras em arquivos de texto; compara o conteudo
+    # canonico apos normalizar CRLF.
+    normalize = lambda blob: blob.replace(b"\r\n", b"\n")
+    assert normalize(target.read_bytes()) == normalize(expected)
+    assert normalize(winner.read_bytes()) == normalize(expected)
 
 
 def test_abertura_recusada_nao_cria_arquivo(tmp_path, monkeypatch):
