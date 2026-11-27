@@ -12,7 +12,12 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import SupportsInt, TypedDict, cast
 
-from nucleo.database import get_current_func_id, get_current_role, get_current_user
+from nucleo.database import (
+    get_current_func_id,
+    get_current_role,
+    get_current_user,
+    validate_sql_identifier,
+)
 
 VALID_SCOPE_TYPES: frozenset[str] = frozenset({"global", "setor", "funcionario"})
 
@@ -216,15 +221,26 @@ def resolve_employee_scope(
     return EmployeeScope(global_access=False, profile_key=profile_key)
 
 
+def _validated_scope_column(column: str) -> str:
+    """Valida a coluna do escopo, aceitando no máximo um prefixo de tabela."""
+    parts = str(column or "").split(".")
+    if not 1 <= len(parts) <= 2:
+        raise ValueError("Coluna de escopo invalida.")
+    return ".".join(
+        validate_sql_identifier(part, kind="column") for part in parts
+    )
+
+
 def employee_scope_clause(
     conn: sqlite3.Connection, column: str = "id", *, force_all: bool = False
 ) -> tuple[str, list[object]]:
+    safe_column = _validated_scope_column(column)
     role = str(cast(object, get_current_role()) or "").lower()
     if role == "admin":
         return "", []
     if not force_all:
         fid = cast(object, get_current_func_id())
-        return (f" AND {column}=?", [_as_int(fid)]) if fid else (" AND 1=0", [])
+        return (f" AND {safe_column}=?", [_as_int(fid)]) if fid else (" AND 1=0", [])
 
     scope = resolve_employee_scope(conn)
     if scope.global_access:
@@ -233,7 +249,7 @@ def employee_scope_clause(
     params: list[object] = []
     if scope.employee_ids:
         placeholders = ",".join("?" for _ in scope.employee_ids)
-        predicates.append(f"{column} IN ({placeholders})")
+        predicates.append(f"{safe_column} IN ({placeholders})")
         params.extend(scope.employee_ids)
     if scope.sectors:
         placeholders = ",".join("?" for _ in scope.sectors)

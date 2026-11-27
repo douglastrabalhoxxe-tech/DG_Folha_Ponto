@@ -3,11 +3,11 @@ import hmac
 import json
 import sqlite3
 from collections.abc import Mapping
-from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from typing import TypedDict, cast
 
 from nucleo.field_crypto import decrypt_text, encrypt_json, encrypt_text, keyed_hmac
+from nucleo.time_utils import utc_iso
 
 PONTO_SIGNED_FIELDS = (
     "funcionario_id",
@@ -174,7 +174,7 @@ def ensure_ponto_integrity_schema(conn: sqlite3.Connection) -> None:
 def migrate_ponto_integrity(conn: sqlite3.Connection) -> None:
     ensure_ponto_integrity_schema(conn)
     rows = conn.execute("SELECT * FROM registros_ponto").fetchall()
-    now = datetime.now().isoformat()
+    now = utc_iso()
     for row in rows:
         data = _as_dict(row) or {}
         integrity = verify_ponto_integrity(data)
@@ -244,7 +244,7 @@ def record_ponto_integrity_event(
 
     payload_anterior = encrypt_json(_log_payload(before_data)) if before_data else None
     payload_novo = encrypt_json(_log_payload(after_data)) if after_data else None
-    created_at = datetime.now().isoformat()
+    created_at = utc_iso()
     hash_anterior = str((before_data or {}).get("integridade_hash") or "")
     hash_novo = str((after_data or {}).get("integridade_hash") or "")
 

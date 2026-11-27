@@ -8,6 +8,7 @@ import sqlite3
 import threading
 import time
 import traceback
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Literal, cast
 
@@ -298,6 +299,138 @@ def _get_slow_query_threshold() -> float:
         return 0.5  # default 500ms
 
 
+# PRAGMAs de defesa em profundidade. Valores lidos por conexão: ``defensive``
+# só existe em SQLite >= 3.31 e por isso pode devolver None em builds antigas.
+_SECURITY_PRAGMA_SETTINGS: tuple[tuple[str, str, int | None], ...] = (
+    ("secure_delete", "ON", 1),
+    ("trusted_schema", "OFF", 0),
+    ("defensive", "ON", 1),
+)
+
+
+def get_security_pragmas(conn: sqlite3.Connection) -> dict[str, int | None]:
+    """Lê o estado dos PRAGMAs de segurança da conexão (None = indisponível)."""
+    state: dict[str, int | None] = {}
+    for name, _setting, _expected in _SECURITY_PRAGMA_SETTINGS:
+        try:
+            row = conn.execute(f"PRAGMA {name}").fetchone()
+        except sqlite3.DatabaseError:
+            state[name] = None
+            continue
+        if row is None or row[0] is None:
+            state[name] = None
+            continue
+        state[name] = int(row[0])
+    return state
+
+
+def _apply_security_pragmas(
+    conn: sqlite3.Connection, *, reaffirm: bool = False
+) -> None:
+    """Aplica os PRAGMAs de segurança.
+
+    ``reaffirm=True`` reaplica mesmo quando o valor atual já é o esperado; é
+    usado ao reaproveitar conexões nas quais algum chamador pode ter desligado
+    uma proteção. Erros de PRAGMAs não suportados são silenciados apenas para
+    a declaração individual, preservando os demais.
+    """
+    current = get_security_pragmas(conn)
+    for name, setting, expected in _SECURITY_PRAGMA_SETTINGS:
+        if not reaffirm and current.get(name) == expected:
+            continue
+        with contextlib.suppress(sqlite3.DatabaseError):
+            conn.execute(f"PRAGMA {name} = {setting}")
+
+
+_SLOW_QUERY_SENSITIVE_KEYS = frozenset({
+    "username", "user", "usuario", "login", "password", "senha", "passwd",
+    "authorization", "token", "access_token", "refresh_token", "id_token",
+    "cookie", "session", "secret", "chave", "private_key", "api_key",
+    "funcionario", "funcionario_id", "fid", "cpf", "cnpj", "pix", "email",
+    "nome", "cargo", "departamento", "detalhes", "detalhes_json", "details",
+    "foto", "biometria", "embedding", "gps", "latitude", "longitude",
+    "geolocalizacao", "localizacao", "ip_origem", "obra_local",
+})
+
+_INSERT_COLUMNS_RE = re.compile(
+    r"(?is)^\s*INSERT\s+(?:OR\s+[A-Za-z_]+\s+)?INTO\s+"
+    r"(?:\"[^\"]+\"|`[^`]+`|\[[^\]]+\]|[A-Za-z_][A-Za-z0-9_]*)\s*\(([^)]*)\)"
+)
+_IDENTIFIER_ASSIGNMENT_RE = re.compile(
+    r"(?i)([A-Za-z_][A-Za-z0-9_]*(?:\s*\.\s*[A-Za-z_][A-Za-z0-9_]*)*)"
+    r"\s*(?:=|IS)\s*\?"
+)
+
+
+def _clean_query_column(token: object) -> str:
+    value = str(token or "").strip().strip(" \t\r\n\"'`[]")
+    if "." in value:
+        value = value.rsplit(".", 1)[-1].strip()
+    return value
+
+
+def _slow_query_param_keys(query: str) -> list[str]:
+    """Infere os nomes das colunas correspondentes aos placeholders da query."""
+    text = str(query or "").strip()
+    insert = _INSERT_COLUMNS_RE.match(text)
+    if insert:
+        return [
+            clean
+            for part in insert.group(1).split(",")
+            if (clean := _clean_query_column(part))
+        ]
+    return [
+        _clean_query_column(match.group(1))
+        for match in _IDENTIFIER_ASSIGNMENT_RE.finditer(text)
+    ]
+
+
+def _redact_slow_query_value(value: object, key: str = "") -> object:
+    """Reduz exposição de PII/credenciais em parâmetros de slow-query."""
+    normalized = str(key or "").strip().lower().replace("-", "_")
+    if normalized in _SLOW_QUERY_SENSITIVE_KEYS:
+        return "[REDACTED]"
+    if value is None:
+        return None
+    if isinstance(value, (bytes, bytearray, memoryview)):
+        return f"<{len(value)} bytes>"
+    try:
+        from nucleo.structured_logger import _redact_log_value
+    except ImportError:
+        # Sem o redutor canônico, falha fechado para texto livre.
+        return "[REDACTED]" if isinstance(value, str) else value
+    if isinstance(value, str):
+        return _redact_log_value(value, key=key)
+    return value
+
+
+def _format_slow_query_params(query: str, params: object) -> str:
+    """Formata parâmetros para log, redigindo colunas sensíveis por nome."""
+    if params is None:
+        return "None"
+    if isinstance(params, Mapping):
+        safe: dict[str, object] = {
+            str(key): _redact_slow_query_value(value, key=str(key))
+            for key, value in cast(Mapping[object, object], params).items()
+        }
+        return repr(safe)
+    if isinstance(params, (list, tuple)):
+        if params and all(isinstance(item, (list, tuple, dict)) for item in params):
+            # executemany: cada linha é formatada e mantida como amostra textual.
+            return repr([_format_slow_query_params(query, item) for item in params])
+        keys = _slow_query_param_keys(query)
+        safe_values: list[object] | tuple[object, ...] = [
+            _redact_slow_query_value(
+                value, key=keys[index] if index < len(keys) else ""
+            )
+            for index, value in enumerate(params)
+        ]
+        if isinstance(params, tuple):
+            safe_values = tuple(safe_values)
+        return repr(safe_values)
+    return repr(params)
+
+
 class _LoggingConnection(sqlite3.Connection):
     """Conexão que loga queries lentas."""
 
@@ -323,28 +456,53 @@ class _LoggingConnection(sqlite3.Connection):
         finally:
             self._folha_ponto_closed = True
 
-    def _log_slow_query(self, query: str, params: tuple, duration: float) -> None:
-        """Registra query lenta no log."""
+    def _log_slow_query(
+        self,
+        query: str,
+        params: object,
+        duration: float,
+        *,
+        total: int | None = None,
+    ) -> None:
+        """Registra query lenta no log, com parâmetros redigidos."""
         if duration >= self._slow_query_threshold:
             # Trunca a query para log
             query_text = query.strip()
             if len(query_text) > 500:
                 query_text = query_text[:500] + "... [truncated]"
 
-            # Obtém stack trace resumido
+            # Obtém stack trace resumido. Normaliza o separador para filtrar
+            # caminhos Windows (backslashes) e POSIX (barras) da mesma forma.
             stack = traceback.extract_stack()
-            # Pega apenas as últimas 3 frames relevantes (excluindo frames internos do sqlite)
-            relevant_frames = []
+            relevant_frames: list[str] = []
             for frame in stack[-5:]:
-                filename = frame.filename
-                if "nucleo/database.py" not in filename and "sqlite3" not in filename:
-                    relevant_frames.append(f"  File \"{filename}\", line {frame.lineno}, in {frame.name}")
+                normalized = str(frame.filename).replace("\\", "/").lower()
+                if (
+                    "nucleo/database.py" not in normalized
+                    and "sqlite3" not in normalized
+                ):
+                    relevant_frames.append(
+                        f'  File "{frame.filename}", line {frame.lineno}, in {frame.name}'
+                    )
 
-            stack_text = "\n".join(relevant_frames[-3:]) if relevant_frames else "  (stack trace not available)"
+            stack_text = (
+                "\n".join(relevant_frames[-3:])
+                if relevant_frames
+                else "  (stack trace not available)"
+            )
+
+            params_text = _format_slow_query_params(query, params)
+            if (
+                total is not None
+                and total > 3
+                and isinstance(params, (list, tuple))
+                and total > len(params)
+            ):
+                params_text += f" ... +{total - len(params)} more"
 
             _logger.warning(
                 "Slow query detected (%.3fs): %s\nParams: %s\nStack:\n%s",
-                duration, query_text, params, stack_text
+                duration, query_text, params_text, stack_text,
             )
 
     def execute(self, query: str, params: tuple = ()) -> sqlite3.Cursor:
@@ -361,7 +519,16 @@ class _LoggingConnection(sqlite3.Connection):
             return super().executemany(query, params_list)
         finally:
             duration = time.perf_counter() - start
-            self._log_slow_query(query, str(params_list[:3]) + (f" ... +{len(params_list)-3} more" if len(params_list) > 3 else ""), duration)
+            try:
+                total: int | None = len(params_list)
+            except TypeError:
+                total = None
+            sample = (
+                params_list[:3]
+                if hasattr(params_list, "__getitem__")
+                else params_list
+            )
+            self._log_slow_query(query, sample, duration, total=total)
 
     def executescript(self, script: str) -> sqlite3.Cursor:
         start = time.perf_counter()
@@ -409,6 +576,7 @@ def _open_connection(db_path: str) -> sqlite3.Connection:
     # WAL melhora concorrência em arquivo; em memória o SQLite só ignora.
     with contextlib.suppress(sqlite3.DatabaseError, sqlite3.OperationalError):
         conn.execute("PRAGMA journal_mode = WAL")
+    _apply_security_pragmas(conn, reaffirm=True)
     conn.row_factory = sqlite3.Row
     return conn
 
@@ -443,6 +611,8 @@ def _prepare_connection(conn: sqlite3.Connection) -> None:
     """
     if conn.in_transaction:
         return
+    # Reafirma protecoes que algum chamador possa ter desligado na conexao.
+    _apply_security_pragmas(conn, reaffirm=True)
     # PRAGMA foreign_keys (leitura) é barato; só escreve se estiver OFF
     current = conn.execute("PRAGMA foreign_keys").fetchone()[0]
     if current == 0:

@@ -7,6 +7,7 @@ from typing import Protocol, Required, TypedDict, cast
 
 import nucleo.database as database
 import nucleo.field_crypto as field_crypto
+import nucleo.jornada_legal as jornada_legal
 from nucleo.utils import row_has_key
 from servicos.kpi_service import KPIService
 
@@ -83,13 +84,37 @@ def _to_int(value: object, default: int = 0) -> int:
     raise TypeError(f"Valor inteiro invalido: {type(value).__name__}")
 
 
-def valor_hora_funcionario(row: RowLike) -> float:
+def divisor_salario_vigente(data: object | None, carga_mensal: object | None) -> float:
+    """Divisor legal vigente na data, limitado ao convencional mais favoravel."""
+    try:
+        convencional = float(carga_mensal)
+    except (TypeError, ValueError):
+        return float(jornada_legal.divisor_salario_hora(data))
+    if convencional <= 0:
+        return convencional
+    return jornada_legal.divisor_efetivo(data, convencional)
+
+
+def valor_hora_funcionario(row: RowLike, data: object | None = None) -> float:
+    """Valor-hora com o divisor legal da data do fato (44/42/40 -> 220/210/200)."""
     tipo = row["tipo_pagamento"] if row_has_key(row, "tipo_pagamento") else None
     if tipo == "mensal":
         salario = _to_float(row["salario_mensal"])
-        carga_mensal = _to_float(row["carga_horaria_mensal"], 220.0)
-        return salario / carga_mensal if carga_mensal > 0 else 0.0
+        carga = row["carga_horaria_mensal"] if row_has_key(row, "carga_horaria_mensal") else None
+        divisor = divisor_salario_vigente(data, carga)
+        return salario / divisor if divisor > 0 else 0.0
     return _to_float(row["valor_hora"])
+
+
+def limite_semanal_vigente(
+    data: object | None, regras: Mapping[str, object] | None = None
+) -> float:
+    """Limite semanal legal vigente; a regra gravada so pode ser mais favoravel."""
+    legal = jornada_legal.limite_semanal_horas(data)
+    if not regras:
+        return legal
+    configurado = _to_float(regras.get("limite_semanal_horas"), legal)
+    return min(legal, configurado) if configurado > 0 else legal
 
 
 def is_pj_row(row: RowLike) -> bool:
@@ -264,7 +289,7 @@ def obter_risco_trabalhista_financeiro(
 
     for row in rows:
         data_obj = datetime.strptime(str(row["data"]), "%Y-%m-%d").date()
-        valor_hora = valor_hora_funcionario(row)
+        valor_hora = valor_hora_funcionario(row, data_obj)
         total_horas = _to_float(row["total_horas"])
         horas_extras = _to_float(row["horas_extras_50"]) + _to_float(
             row["horas_extras_100"]
@@ -368,8 +393,9 @@ def obter_risco_trabalhista_financeiro(
     for item in semanas.values():
         horas = item["horas"]
         row = item["row"]
-        valor_hora = valor_hora_funcionario(row)
-        limite_semanal = _to_float(regras["limite_semanal_horas"], 44.0)
+        data_obj = datetime.strptime(str(row["data"]), "%Y-%m-%d").date()
+        valor_hora = valor_hora_funcionario(row, data_obj)
+        limite_semanal = limite_semanal_vigente(data_obj, regras)
         if horas > limite_semanal:
             excesso = horas - limite_semanal
             add_event(
@@ -399,7 +425,7 @@ def obter_risco_trabalhista_financeiro(
         anterior_data: date | None = None
         for row in ordenadas:
             data_obj = datetime.strptime(str(row["data"]), "%Y-%m-%d").date()
-            valor_hora = valor_hora_funcionario(row)
+            valor_hora = valor_hora_funcionario(row, data_obj)
             total_horas = _to_float(row["total_horas"])
             primeira_entrada = next(
                 (

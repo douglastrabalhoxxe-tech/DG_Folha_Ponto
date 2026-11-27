@@ -25,6 +25,7 @@ from typing import Any, cast
 
 from modelos.auditoria_model import log_acao
 from modelos.funcionarios_model import get_funcionario
+from nucleo import jornada_legal
 from nucleo.access_scope import can_access_employee
 from nucleo.database import get_conn, get_current_user
 from nucleo.utils import row_to_dict
@@ -74,8 +75,27 @@ def _iter_months(start: date, end: date):
         cur = _add_months(cur, 1)
 
 
-def get_politica_banco_horas() -> dict[str, Any]:
-    """Politica da empresa (prazo de compensacao alinhado ao art. 59 CLT)."""
+def regras_banco_horas_vigentes(data_referencia=None) -> dict[str, Any]:
+    """Regras legais da jornada aplicaveis ao saldo na data informada."""
+    return {
+        "limite_semanal_horas": jornada_legal.limite_semanal_horas(data_referencia),
+        "divisor_salario_hora": jornada_legal.divisor_salario_hora(data_referencia),
+        "exige_dois_reposos": jornada_legal.exige_dois_reposos(data_referencia),
+        "periodo_saldo_banco_horas": jornada_legal.periodo_saldo_banco_horas(
+            data_referencia
+        ),
+        "inicio_vigencia_42h": jornada_legal.VIGENCIA_42H.isoformat(),
+        "inicio_vigencia_40h": jornada_legal.VIGENCIA_40H.isoformat(),
+    }
+
+
+def get_politica_banco_horas(data_referencia=None) -> dict[str, Any]:
+    """Politica da empresa (prazo de compensacao alinhado ao art. 59 CLT).
+
+    A vigencia da EC 141/2026 e informada como metadado: o saldo apurado ate
+    15/12/2026 permanece segundo o acordo e as horas posteriores observam os
+    novos limites, sem recalculo de lancamentos antigos.
+    """
     with get_conn() as conn:
         row = conn.execute("SELECT * FROM banco_horas_config WHERE id=1").fetchone()
     if not row:
@@ -134,6 +154,12 @@ def get_politica_banco_horas() -> dict[str, Any]:
             "Horas não compensadas dentro do prazo devem ser pagas como extraordinárias. "
             "O banco não substitui limites diários/semanais de jornada nem o instrumento "
             "coletivo ou individual firmado com o trabalhador."
+        ),
+        **regras_banco_horas_vigentes(data_referencia),
+        "nota_vigencia": (
+            "Saldo até 15/12/2026 segundo o acordo; horas a partir de 16/12/2026 "
+            "seguem os limites da EC 141/2026 (42h/210 até 15/12/2027, depois 40h/200), "
+            "sem recalcular o já apurado."
         ),
     }
 

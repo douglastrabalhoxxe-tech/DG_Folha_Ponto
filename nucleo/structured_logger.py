@@ -46,9 +46,63 @@ _SENSITIVE_DETAIL_KEYS = {
     "cargo",
     "departamento",
     "ip_origem",
+    # PII de identidade/auditoria: nunca persistir em texto livre.
+    "username",
+    "user",
+    "usuario",
+    "login",
+    "funcionario",
+    "funcionario_id",
+    "fid",
+    "detalhes",
+    "detalhes_json",
+    "cpf",
+    "cnpj",
+    "pix",
+    "email",
 }
 _BEARER_RE = re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._~+/=-]+")
 _TOKEN_RE = re.compile(r"(?i)\b(?:access|refresh|idempotency)[_-]?token\s*[:=]\s*[^\s,;]+")
+_SENSITIVE_ASSIGNMENT_KEYS = tuple(
+    sorted(
+        (
+            "username",
+            "user",
+            "usuario",
+            "login",
+            "funcionario",
+            "funcionario_id",
+            "password",
+            "senha",
+            "detalhes",
+            "detalhes_json",
+            "token",
+            "access_token",
+            "refresh_token",
+            "authorization",
+            "cookie",
+            "secret",
+            "private_key",
+            "cpf",
+            "cnpj",
+            "pix",
+            "email",
+        ),
+        key=len,
+        reverse=True,
+    )
+)
+_SENSITIVE_ASSIGNMENT_RE = re.compile(
+    r"(?i)\b(" + "|".join(re.escape(key) for key in _SENSITIVE_ASSIGNMENT_KEYS)
+    + r")\s*[:=]\s*[^\s,;]+"
+)
+
+
+def _redact_sensitive_assignment(text: str) -> str:
+    """Redige ``chave=valor``/``chave:valor`` para chaves sensíveis em texto."""
+    return _SENSITIVE_ASSIGNMENT_RE.sub(
+        lambda match: f"{match.group(1)}=[REDACTED]", text
+    )
 
 
 def _redact_log_value(value: Any, *, key: str = "") -> Any:
@@ -72,6 +126,7 @@ def _redact_log_value(value: Any, *, key: str = "") -> Any:
     if isinstance(value, str):
         text = _BEARER_RE.sub("Bearer [REDACTED]", value)
         text = _TOKEN_RE.sub(lambda match: match.group(0).split("=")[0] + "=[REDACTED]", text)
+        text = _redact_sensitive_assignment(text)
         return text[:2000]
     return value
 

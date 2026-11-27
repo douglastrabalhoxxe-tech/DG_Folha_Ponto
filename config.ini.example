@@ -1,12 +1,19 @@
 [server]
-# Chave secreta para sessões (gerar uma nova em produção)
+# Chave secreta para sessões (gerar uma nova em produção). Não é usada como
+# fallback de nenhuma outra chave abaixo.
 secret_key = sua_chave_secreta_aqui
 
-# Chave dedicada para criptografar backups locais. Se ficar vazia, o app usa secret_key como fallback.
+# Chave dedicada para criptografar backups locais. NÃO usa secret_key como fallback.
 backup_key =
 
-# Chave dedicada para criptografar campos sensíveis do SQLite. Mantenha estável.
+# Chave dedicada para criptografar campos sensíveis do SQLite. Mínimo 32
+# caracteres, sem placeholders. Mantenha estável: trocá-la sem recriptografar
+# os dados torna os campos cifrados ilegíveis. Não usa secret_key/backup_key.
 field_key =
+
+# Opcional: HMAC dedicado para índices cegos/integridade (mínimo 32 chars).
+# Vazio = reutiliza field_key. Nunca use secret_key ou backup_key aqui.
+hmac_key =
 
 # Porta do servidor
 port = 5000

@@ -22,8 +22,26 @@ def utc_now() -> datetime:
     return datetime.now(UTC)
 
 
+def utc_iso(value: object = None, *, timespec: str = "seconds") -> str:
+    """Serializa um instante em ISO-8601 UTC (sufixo ``Z``).
+
+    Aceita ``datetime`` (aware ou naive — nesse caso interpretado como São
+    Paulo, mesma regra de ``parse_stored_datetime``), string ISO armazenada ou
+    ``None`` (usa o agora UTC). É o ponto único de formatação para gravação.
+    """
+    if value is None:
+        moment = utc_now()
+    elif isinstance(value, datetime):
+        moment = value
+    else:
+        moment = parse_stored_datetime(value)
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=SAO_PAULO)
+    return moment.astimezone(UTC).isoformat(timespec=timespec).replace("+00:00", "Z")
+
+
 def utc_now_iso(*, timespec: str = "seconds") -> str:
-    return utc_now().isoformat(timespec=timespec).replace("+00:00", "Z")
+    return utc_iso(utc_now(), timespec=timespec)
 
 
 def local_now() -> datetime:
