@@ -1,6 +1,7 @@
 """Cobertura do portal do funcionario (login real) e APIs administrativas."""
 
 import os
+from datetime import datetime
 import re
 import sys
 import tempfile
@@ -560,6 +561,7 @@ def test_portal_autoatendimento_negacoes_e_perfil():
                 "role": "padrao",
                 "permissions": [],
                 "funcionario_id": 1,
+                "last_activity": datetime.now().isoformat(),
                 "sid": sid_real("portal.completo"),
             }
         )
@@ -591,6 +593,7 @@ def test_portal_autoatendimento_negacoes_e_perfil():
                 "role": "padrao",
                 "permissions": ["portal.ponto.register"],
                 "funcionario_id": 1,
+                "last_activity": datetime.now().isoformat(),
                 "sid": sid_real("portal.completo"),
                 "portal_apk_version_code": "invalido",
             }
@@ -824,6 +827,7 @@ def test_perfil_funcionario_view_direta_e_nao_encontrado():
                 "role": "padrao",
                 "permissions": [],
                 "funcionario_id": fid,
+                "last_activity": datetime.now().isoformat(),
                 "sid": sid_real("portal.completo"),
             }
         )
@@ -838,6 +842,7 @@ def test_perfil_funcionario_view_direta_e_nao_encontrado():
                 "username": "admin",
                 "role": "admin",
                 "permissions": ["funcionarios.manage"],
+                "last_activity": datetime.now().isoformat(),
                 "sid": sid_real("admin"),
             }
         )

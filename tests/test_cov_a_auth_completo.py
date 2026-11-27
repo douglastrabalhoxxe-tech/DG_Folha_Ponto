@@ -593,12 +593,14 @@ def test_require_validated_session_permission(monkeypatch):
         session["logged_in"] = True
         session["username"] = "emp"
         session["sid"] = "sid-1"
+        session["last_activity"] = datetime.now().isoformat()
         monkeypatch.setattr(S, "get_session_row_by_token", lambda _t: None)
         assert _status(A.require_validated_session_permission("x")) == 401
 
         session["logged_in"] = True
         session["username"] = "emp"
         session["sid"] = "sid-1"
+        session["last_activity"] = datetime.now().isoformat()
         monkeypatch.setattr(
             S,
             "get_session_row_by_token",
@@ -615,6 +617,7 @@ def test_require_validated_session_permission(monkeypatch):
         session["logged_in"] = True
         session["username"] = "emp"
         session["sid"] = "sid-1"
+        session["last_activity"] = datetime.now().isoformat()
         monkeypatch.setattr(
             S,
             "get_session_row_by_token",
@@ -637,6 +640,7 @@ def test_require_validated_session_permission(monkeypatch):
         session["logged_in"] = True
         session["username"] = "emp"
         session["sid"] = "sid-1"
+        session["last_activity"] = datetime.now().isoformat()
         monkeypatch.setattr(
             S,
             "get_session_row_by_token",
@@ -652,6 +656,7 @@ def test_require_validated_session_permission(monkeypatch):
         session["logged_in"] = True
         session["username"] = "emp"
         session["sid"] = "sid-1"
+        session["last_activity"] = datetime.now().isoformat()
         monkeypatch.setattr(
             S,
             "get_session_row_by_token",
@@ -668,6 +673,7 @@ def test_require_validated_session_permission(monkeypatch):
         session["logged_in"] = True
         session["username"] = "emp"
         session["sid"] = "sid-1"
+        session["last_activity"] = datetime.now().isoformat()
         monkeypatch.setattr(
             S,
             "get_session_row_by_token",
@@ -687,6 +693,7 @@ def test_require_validated_session_permission(monkeypatch):
         session["logged_in"] = True
         session["username"] = "emp"
         session["sid"] = "sid-1"
+        session["last_activity"] = datetime.now().isoformat()
         monkeypatch.setattr(A, "_hydrate_session_from_server_row", lambda *_a, **_k: False)
         assert _status(A.require_validated_session_permission("x")) == 503
         monkeypatch.setattr(A, "_hydrate_session_from_server_row", lambda *_a, **_k: True)
@@ -696,6 +703,7 @@ def test_require_validated_session_permission(monkeypatch):
         session["username"] = "admin"
         session["role"] = "admin"
         session["sid"] = "sid-1"
+        session["last_activity"] = datetime.now().isoformat()
         session["must_change_password"] = True
         monkeypatch.setattr(
             S,
@@ -728,6 +736,7 @@ def test_require_validated_session_permission(monkeypatch):
         session["logged_in"] = True
         session["username"] = "emp"
         session["sid"] = "sid-1"
+        session["last_activity"] = datetime.now().isoformat()
         monkeypatch.setattr(
             S, "get_session_row_by_token", lambda _t: (_ for _ in ()).throw(RuntimeError("x"))
         )
@@ -738,6 +747,7 @@ def test_require_validated_session_permission(monkeypatch):
         session["logged_in"] = True
         session["username"] = "emp"
         session["sid"] = "cookie-1"
+        session["last_activity"] = datetime.now().isoformat()
         monkeypatch.setattr(S, "get_session_row_by_token", lambda _t: None)
         assert _status(A.require_validated_session_permission("x")) == 401
         assert session.get("username") == "emp"

@@ -87,6 +87,10 @@ for _name, _value in {
     "FOLHA_PONTO_AUDIT_KEY": "synthetic-pytest-audit-key-32-characters",
     "FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD": "TempTest-2026-A9!",
     "FOLHA_PONTO_DISABLE_REDIS": "1",
+    # Suite faz muitos logins no mesmo IP; o limite de producao nao faz parte
+    # destes contratos (o arquivo de tenant ja faz o mesmo ajuste local).
+    "FOLHA_PONTO_LOGIN_RATE": "1000 per minute",
+    "FOLHA_PONTO_API_LOGIN_RATE": "1000 per minute",
     "FOLHA_PONTO_DOCUMENTACAO_DIR": str(_root / "documentacao"),
     "FOLHA_PONTO_TABLET_DATA_KEY_FILE": str(_root / "tablet.keys.json"),
     "FOLHA_PONTO_SIGNATURE_PHOTO_KEY_FILE": str(_root / "signature.keys.json"),
