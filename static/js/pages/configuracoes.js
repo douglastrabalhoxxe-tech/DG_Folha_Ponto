@@ -43,11 +43,8 @@ async function buscarCEP() {
 }
 
 async function importarFeriadosNacionais() {
-    if (!isOnlineFeaturesEnabled()) {
-        showToast('Importação online desativada (modo local/offline). Cadastre os feriados manualmente abaixo.', 'info', 8000);
-        return;
-    }
-
+    // Em produção a importação deve funcionar sempre; o backend valida a origem.
+    // A antiga mensagem "modo local/offline" era enganosa em ambiente de servidor.
     const anoInput = document.getElementById('cfg-feriados-ano');
     const ano = anoInput ? parseInt(anoInput.value, 10) : new Date().getFullYear();
     if (!ano || ano < 2000 || ano > 2100) {
@@ -908,3 +905,33 @@ function formatarTelefone(campo) {
     v = v.replace(/(\d)(\d{4})$/, '$1-$2');
     campo.value = v;
 }
+
+// Expor explicitamente ao window para o despachante de data-app-action (app-events.js).
+// Funcoes top-level em scripts normais ja vao ao window, mas isso garante
+// compatibilidade caso o script passe a ser carregado como modulo.
+Object.assign(window, {
+    importarFeriadosNacionais,
+    addFeriado,
+    delFeriado,
+    loadFeriados,
+    buscarCEP,
+    buscarCNPJ,
+    formatarCEP,
+    formatarCNPJ,
+    formatarTelefone,
+    loadCfg,
+    loadRuntimeConfig,
+    loadJornadaConfig,
+    atualizarResumoJornada,
+    aplicarModeloJornada,
+    loadPoliticaBancoHoras,
+    salvarPoliticaBancoHoras,
+    shortcutAction,
+    apagarLogo,
+    loadJobs,
+    requeueJob,
+    enqueueJob,
+    loadBackups,
+    loadBackupEvents,
+    restoreBackup
+});

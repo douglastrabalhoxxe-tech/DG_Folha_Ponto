@@ -496,5 +496,8 @@ function resumirLista(lista, limite) {
     return `${itens.slice(0, limite).join(', ')} +${itens.length - limite}`;
 }
 
+// Expor explicitamente ao window para o despachante de data-app-action (app-events.js)
+window.carregarLogs = carregarLogs;
+
 // Carregar logs ao abrir a página
 carregarLogs();
