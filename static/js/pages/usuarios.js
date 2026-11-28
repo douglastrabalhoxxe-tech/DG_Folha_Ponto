@@ -25,7 +25,7 @@ const FolhaDomSafe = window.FolhaDomSafe || (function () {
     return { htmlEscape: escape, setText: (el, value) => { if (el) el.textContent = value === null || value === undefined ? '' : String(value); return el; }, safeHtml: tag, trust };
 })();
 const { htmlEscape, setText, safeHtml, trust } = FolhaDomSafe;
-const escHtml = htmlEscape;
+// escHtml ja e global (layout__main.js); nao redeclarar para evitar SyntaxError.
 
 let modalUsuario = null;
 let modalPermissoes = null;

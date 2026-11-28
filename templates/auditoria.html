@@ -112,44 +112,4 @@
 
 {% block page_scripts %}
 <script src="{{ url_for('static', filename='js/pages/auditoria.js') }}?v={{ static_asset_version('js/pages/auditoria.js') }}"></script>
-<script>
-    // Fallback à prova de cache: se o JS externo estiver em cache antigo e nao
-    // tiver registrado carregarLogs, define uma implementacao funcional aqui.
-    // O auditoria.js (quando carrega a versao nova) sobrescreve esta funcao.
-    if (typeof window.carregarLogs !== 'function') {
-        window.carregarLogs = async function (pagina) {
-            pagina = pagina || 1;
-            const p = new URLSearchParams();
-            p.append('pagina', pagina);
-            p.append('limite', document.getElementById('filtro-limite')?.value || '100');
-            const acao = document.getElementById('filtro-acao')?.value;
-            const usuario = document.getElementById('filtro-usuario')?.value;
-            const tabela = document.getElementById('filtro-tabela')?.value;
-            if (acao) p.append('acao', acao);
-            if (usuario) p.append('usuario', usuario);
-            if (tabela) p.append('tabela', tabela);
-            const tbody = document.getElementById('tbody-logs');
-            try {
-                const r = await fetch('/api/v1/auditoria?' + p.toString(), {
-                    headers: {'X-CSRFToken': window.csrfToken || ''}
-                });
-                const payload = await r.json();
-                const logs = (payload.data && payload.data.logs) || payload.data || [];
-                tbody.innerHTML = logs.length ? logs.map(function (log) {
-                    const dt = new Date(log.data_hora).toLocaleString('pt-BR');
-                    return '<tr><td>' + dt + '</td><td>' + (log.usuario || '-') + '</td><td>' +
-                        (log.acao || '-') + '</td><td>' + (log.tabela || '-') + '</td><td>' +
-                        (log.registro_id || '-') + '</td><td>-</td></tr>';
-                }).join('') : '<tr><td colspan="6">Nenhum log encontrado.</td></tr>';
-            } catch (e) {
-                tbody.innerHTML = '<tr><td colspan="6">Erro: ' + e.message + '</td></tr>';
-            }
-        };
-    }
-    // Carregar ao abrir a pagina, mesmo se o JS externo estiver cacheado
-    if (!window.__auditoriaAutoLoaded) {
-        window.__auditoriaAutoLoaded = true;
-        window.carregarLogs(1);
-    }
-</script>
 {% endblock %}
