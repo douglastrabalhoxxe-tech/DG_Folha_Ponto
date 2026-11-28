@@ -28,7 +28,7 @@ folha-ponto-testing, pytest-coverage-audit, handoff-documentation, browser):
 - `Cache-Control: no-store` em HTML/JS; `TEMPLATES_AUTO_RELOAD=True`;
   script `reiniciar_servico_admin.bat` (UAC) para reiniciar o serviço Windows.
 
-**Nota operacional (2026-11-27) — correção de 502 e PWA
+**Nota operacional (2026-11-27) — correção de 502 e PWA**
 
 - **502 em `ponto.tail4df93c.ts.net`**: processo Python órfão (PID 8552) travado na porta 5000 bloqueava o serviço Windows `FolhaPontoService`; inconsistência de porta no wrapper (`APP_PORT = 5000` vs `.env`/Funnel em 5001). Corrigido `APP_PORT` para 5001 em `scripts/windows/windows_service.py` e `LocalPort`/`LocalServiceUrl` para 5001 em `scripts/windows/Configurar_Servidor_FolhaPonto.ps1`. Backups em `.opencode/safety/502-fix-20261127/`.
 - **Instalação PWA no Chrome Android**: `display: fullscreen` → `standalone` em `static/dg_projetos_manifest.webmanifest`. Manifest, SW, ícones e assetlinks verificados (todos 200).
