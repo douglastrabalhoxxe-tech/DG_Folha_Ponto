@@ -1,9 +1,10 @@
 {
-  "version": 1,
-  "phase": "completed-2026-11-27",
-  "runtime_parallel_pilot": "forbidden-by-user-decision (sem agents paralelo)",
+  "version": 2,
+  "phase": "auditoria-2026-11-27-fase-0-1",
+  "runtime_parallel_pilot": "authorized-by-user-2026-11-27: 2 read-only pilot, then max 3 active specialists; no subdelegation",
   "model": "opencode/deepseek-v4.1-flash-free",
   "variant": "high",
+  "plan_model_matrix": "superseded-by-session-config-and-user-instruction; no silent fallback",
   "active_edit_leases": {},
   "coordinator_only": [
     "app.py",
@@ -14,27 +15,33 @@
     "tests/conftest.py",
     "tests/_cob_helpers.py",
     "docs/**",
+    "AUDITORIA/**",
     ".opencode/**"
   ],
-  "candidate_test_families": {
-    "folha-facial": "tests/test_multi_facial_*.py",
-    "folha-ponto-banco": "tests/test_multi_ponto_*.py",
-    "folha-portal-analytics": "tests/test_multi_portal_*.py"
+  "audit_skills_created": [
+    "audit-python",
+    "audit-sqlite",
+    "audit-javascript",
+    "audit-frontend",
+    "audit-security",
+    "audit-performance",
+    "audit-architecture",
+    "audit-java",
+    "audit-powershell",
+    "audit-ux-ui",
+    "audit-reporting"
+  ],
+  "audit_skills_mapped": {
+    "audit-code-review": "code-review",
+    "audit-testing": ["folha-ponto-testing", "pytest-coverage-audit", "test-performance"]
   },
   "pilot_readonly": {
-    "status": "ENCERRADO sem execucao: cota free dos especialistas esgotada no primeiro lancamento; folha-qualidade-seguranca nao lancarada; o usuario determinou \"sem agents paralelo\".",
-    "note": "Nenhum fallback/troca de modelo. Trabalho da auditoria segue coordenador-sequencial, como nos lotes anteriores."
+    "status": "authorized-2026-11-27",
+    "specialists": ["folha-qualidade-seguranca", "folha-ponto-banco"],
+    "scope": "Phase 1 mapping only; read-only; no shell; no edits",
+    "max_after_pilot": 3
   },
-  "rodada_20261127": {
-    "status": "CONCLUIDA",
-    "unidades_restauradas": 13,
-    "testes_global": "3100 passed / 20 failed (99.35%)",
-    "cobertura": "99.04% linhas / 98.22% branches",
-    "pr_segredos": "#56 (mergeado)",
-    "pr_auditoria": "#57 (mergeado, squash)",
-    "historico_limpo": "git-filter-repo aplicado, 12 branches reescritas, force-push autorizado",
-    "chaves_rotacionadas": "pendente (janela operacional separada)",
-    "canonica": "v31 publicada"
-  },
-  "note": "Auditoria v31 completa: 13 unidades restauradas pos-filter-repo, 3100 passed / 20 failed (99.35%), cobertura 99.04%/98.22%, PR #56/57 mergeados, historico limpo (git-filter-repo). Config de agentes reabilitada para uso futuro (sem cota free)."
+  "prior_decision_archive": {
+    "2026-11-27": "runtime_parallel_pilot was forbidden by an earlier user decision; superseded by the 2026-11-27 instruction authorizing a 2-read-only pilot then max 3."
+  }
 }
