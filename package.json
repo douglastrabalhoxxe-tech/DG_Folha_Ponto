@@ -1,0 +1,15 @@
+{
+  "name": "dg-folha-ponto-dev-tools",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Configuracao local das ferramentas de validacao do DG Folha Ponto (sem deploy).",
+  "scripts": {
+    "lint": "eslint static --config eslint.config.mjs",
+    "lint:fix": "eslint static --config eslint.config.mjs --fix"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.16.0",
+    "globals": "17.14.0"
+  }
+}

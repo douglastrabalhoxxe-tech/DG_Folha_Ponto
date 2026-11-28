@@ -1017,6 +1017,24 @@ Comandos oficiais e reproduzíveis (executar a partir da raiz do projeto):
 - Auditoria de dependências (quando disponível):
   - `.venv/bin/pip check`
 
+- Ferramentas de validação estática instaladas/configuradas em 2026-11-27
+  (somente leitura; não executam testes nem operações):
+  - Python 3.12.10, Node.js 26.13.1, PowerShell 7.7.0, Java 21.0.13.1,
+    SQLite 3.54.1, Gradle via wrapper 8.11.1.
+  - `.venv/Scripts/python -m pyright` (configuração em `pyrightconfig.json`).
+  - `.venv/Scripts/python -m bandit -c bandit.yml -r app.py nucleo modelos servicos rotas scripts`
+  - `.venv/Scripts/python -m pip_audit -r requirements.txt -r requirements-dev.txt`
+  - `npm run lint` (ESLint 10.16.0, configuração em `eslint.config.mjs`).
+  - `pwsh -NoProfile -File scripts/dev/verify-dev-tools.ps1`.
+  - `pwsh -NoProfile -File scripts/dev/lint-all.ps1`.
+  - PSScriptAnalyzer 1.25.0 com `PSScriptAnalyzerSettings.psd1`.
+  - Gradle wrapper: `cd android/<projeto> && gradlew.bat --version`.
+- Baseline inicial dessas ferramentas (2026-11-27): Pyright 419 erros/1 aviso
+  (modo strict; runtime instalado); Bandit 180 achados (54 baixo, 125 médio,
+  1 alto); ESLint 149 erros; Ruff 5 erros preexistentes em
+  `tests/test_cob_ponto_notif_jobs.py`; PSScriptAnalyzer 113 avisos; pip-audit
+  sem vulnerabilidades conhecidas.
+
 Observações:
 - Não executar testes sem autorização explícita (ver Regras de execução).
 - Escopo de verificação estática exclui `.venv/`, `tools/`, `android/`, `dist/`, `dados/` e artefatos gerados.

@@ -1,0 +1,14 @@
+# Bandit - analise estatica de seguranca do codigo Python mantido.
+# Nenhum teste e desativado (skips vazio); apenas diretorios gerados/vendor
+# ficam fora do escopo. Use com: .venv/Scripts/python -m bandit -c bandit.yml -r app.py nucleo modelos servicos rotas scripts
+exclude_dirs:
+  - .venv
+  - .ci-venv
+  - node_modules
+  - tools
+  - android
+  - dist
+  - dados
+  - runtime
+  - __pycache__
+skips: []

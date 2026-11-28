@@ -1,5 +1,22 @@
 # Histórico de versões
 
+## 2026-11-27 — Instalação e configuração de ferramentas de validação
+
+- Instaladas/configuradas Pyright 1.1.414, Bandit 1.9.4, pip-audit 2.10.1,
+  Node.js 26.13.1/npm 11.20.0, ESLint 10.16.0, PowerShell 7.7.0,
+  PSScriptAnalyzer 1.25.0, Java Temurin 21.0.13.1, SQLite CLI 3.54.1 e
+  Gradle via wrapper 8.11.1.
+- Adicionados `bandit.yml`, `PSScriptAnalyzerSettings.psd1`,
+  `eslint.config.mjs`, `package.json`, `package-lock.json`,
+  `scripts/dev/verify-dev-tools.ps1` e `scripts/dev/lint-all.ps1`.
+- Atualizados `requirements-dev.txt`, `pyrightconfig.json` e `AGENTS.md`.
+- Corrigida a URL de distribuição do wrapper Gradle do módulo Android principal
+  de `gradle-9.7.1` (hash incompatível) para `gradle-8.11.1`, preservando o
+  checksum validado.
+- Instalado globalmente o plugin OpenCode Dynamic Context Pruning.
+- Baseline inicial registrado em `docs/FERRAMENTAS_DEV_2026-11-27.md`.
+- Sem alteração de regras de negócio, dados, cobertura de testes ou deploy.
+
 ## 2026-11-27 — Correção de 502 e instalação PWA (esta sessão)
 
 - **Correção do 502** em `ponto.tail4df93c.ts.net`: processo Python órfão (PID 8552) travado na porta 5000 bloqueava o serviço Windows `FolhaPontoService`; inconsistência de porta no wrapper (`APP_PORT = 5000` vs `.env`/Funnel em 5001). Corrigido `APP_PORT` para 5001 em `scripts/windows/windows_service.py` e `LocalPort`/`LocalServiceUrl` para 5001 em `scripts/windows/Configurar_Servidor_FolhaPonto.ps1`. Backups em `.opencode/safety/502-fix-20261127/`.
