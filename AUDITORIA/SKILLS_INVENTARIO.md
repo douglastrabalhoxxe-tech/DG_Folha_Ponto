@@ -127,5 +127,25 @@ permissões adicionais; são apenas instruções em Markdown.
 | 2026-11-27 | `audit-ux-ui` | `skill` nativo | carregada |
 | 2026-11-27 | `audit-reporting` | `skill` nativo | carregada |
 
+### 8.1 Bloqueio de quota e substituição de modelo
+
+Em **2026-11-27 22:30:36**, dois especialistas (`folha-ponto-banco`, `folha-qualidade-seguranca`)
+falharam com a mensagem:
+
+> "Free usage limit reached. Connect a provider or subscribe to OpenCode Go to keep going, or switch models."
+
+**Ação registrada (sem troca silenciosa):**
+- Modelo substituto: `nvidia/poolside/laguna-xs-2.1` (Laguna XS 2.1)
+- Fonte: configuração `nvidia` habilitada em `.opencode/opencode.json`
+- A mesma sessão/coordinador assumiu a continuidade do trabalho
+- Nenhum fallback automático foi acionado; a quota foi registrada em `.opencode/ownership.json`
+
+**Modelos free autorizados verificados em execução separada:**
+- `nvidia/poolside/laguna-xs-2.1` (sem variantes)
+- `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b` (sem variantes/thinking)
+- `nvidia/minimaxai/minimax-m3.1-flash` (sem variantes/thinking)
+- `opencode/nemotron-3.5-super-vl-free` (variantes: none, minimal, low, medium, high, xhigh)
+- `opencode/mimo-v2.6-flash-free` (sem variantes)
+
 **Conclusão da Fase 0:** skills essenciais disponíveis e validadas; limitações de
-ferramentas documentadas. A Fase 1 pode iniciar.
+ferramentas documentadas; modelo substituto registrado para suportar próximas etapas. A Fase 1 continua com o modelo configurado do coordenador (`opencode/deepseek-v4.1-flash-free#high`) ou pode usar `nvidia/poolside/laguna-xs-2.1` quando a quota esgotar novamente.
