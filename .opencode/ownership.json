@@ -1,7 +1,23 @@
 {
-  "version": 2,
-  "phase": "auditoria-2026-11-27-fase-0-1",
+  "version": 3,
+  "phase": "auditoria-2026-11-27-fase-2-iniciada",
   "runtime_parallel_pilot": "authorized-by-user-2026-11-27: 2 read-only pilot, then max 3 active specialists; no subdelegation",
+  "current_status": {
+    "phase_0": "completed",
+    "phase_1": "completed",
+    "phase_2": "in_progress",
+    "phase_2_model": "opencode/deepseek-v4.1-flash-free#high",
+    "phase_2_substitute_model": "nvidia/poolside/laguna-xs-2.1",
+    "blockage_records": [
+      {
+        "timestamp": "2026-11-27T22:30:36-03:00",
+        "agents": ["folha-ponto-banco", "folha-qualidade-seguranca"],
+        "reason": "Free usage limit reached",
+        "model_used": "opencode/deepseek-v4.1-flash-free#high (coordinator)",
+        "substitute_model": "nvidia/poolside/laguna-xs-2.1"
+      }
+    ]
+  },
   "model": "opencode/deepseek-v4.1-flash-free",
   "variant": "high",
   "plan_model_matrix": "superseded-by-session-config-and-user-instruction; no silent fallback",
@@ -14,7 +30,7 @@
     "rotas/**",
     "tests/conftest.py",
     "tests/_cob_helpers.py",
-    "docs/**",
+    "tests/test_*ponto*.py",
     "AUDITORIA/**",
     ".opencode/**"
   ],
@@ -36,8 +52,8 @@
     "audit-testing": ["folha-ponto-testing", "pytest-coverage-audit", "test-performance"]
   },
   "pilot_readonly": {
-    "status": "authorized-2026-11-27",
-    "specialists": ["folha-qualidade-seguranca", "folha-ponto-banco"],
+    "status": "completed_with_blockage",
+    "specialists": ["folha-ponto-banco", "folha-qualidade-seguranca"],
     "scope": "Phase 1 mapping only; read-only; no shell; no edits",
     "max_after_pilot": 3
   },
