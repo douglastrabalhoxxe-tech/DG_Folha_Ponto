@@ -136,30 +136,37 @@ function batidaDetailsButtons(item) {
     </div>`;
 }
 
-function mostrarFotoBatida(fotoUrl, btnId) {
+function _batidaPopover(btnId, html, isImage) {
     const container = document.getElementById(btnId);
     if (!container) return;
-    const existente = container.querySelector('.batida-detail-popover');
-    if (existente) { existente.remove(); return; }
+    const anterior = container.querySelector('.batida-detail-popover');
+    if (anterior) { anterior.remove(); return; } // clique novamente fecha
+    // Remove popovers de outras linhas para nao acumular
+    document.querySelectorAll('.batida-detail-popover').forEach((p) => p.remove());
     const pop = document.createElement('div');
     pop.className = 'batida-detail-popover';
-    pop.style.cssText = 'position:absolute;z-index:1000;background:#fff;padding:6px;border:1px solid #ccc;border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,.2);';
-    pop.innerHTML = `<img src="${escHtml(fotoUrl)}" alt="Foto do funcionário" style="max-width:180px;max-height:180px;display:block">`;
+    // Posicionado ACIMA dos botoes: nao intercepta cliques nos controles.
+    pop.style.cssText = 'position:absolute;bottom:calc(100% + 4px);right:0;z-index:1000;background:#fff;color:#222;padding:6px;border:1px solid #ccc;border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,.2);max-width:280px;font-size:.85rem;white-space:normal;';
+    if (isImage) {
+        const img = document.createElement('img');
+        img.src = html;
+        img.alt = 'Foto do funcionário';
+        img.style.cssText = 'max-width:180px;max-height:180px;display:block';
+        pop.appendChild(img);
+    } else {
+        pop.style.whiteSpace = 'pre-wrap';
+        pop.textContent = html;
+    }
     container.style.position = 'relative';
     container.appendChild(pop);
 }
 
+function mostrarFotoBatida(fotoUrl, btnId) {
+    _batidaPopover(btnId, fotoUrl, true);
+}
+
 function mostrarLocalBatida(localTexto, btnId) {
-    const container = document.getElementById(btnId);
-    if (!container) return;
-    const existente = container.querySelector('.batida-detail-popover');
-    if (existente) { existente.remove(); return; }
-    const pop = document.createElement('div');
-    pop.className = 'batida-detail-popover';
-    pop.style.cssText = 'position:absolute;z-index:1000;background:#fff;padding:6px;border:1px solid #ccc;border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,.2);max-width:260px;font-size:.85rem;';
-    pop.textContent = localTexto;
-    container.style.position = 'relative';
-    container.appendChild(pop);
+    _batidaPopover(btnId, localTexto, false);
 }
 
 function locationCell(item) {

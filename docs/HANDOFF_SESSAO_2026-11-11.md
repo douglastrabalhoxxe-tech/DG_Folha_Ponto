@@ -1,6 +1,34 @@
 # Handoff de sessão — DG Folha Ponto (2026-11-11)
 
-## Nota operacional (2026-11-27) — correção de 502 e PWA
+## Análise completa de UI com navegador real (2026-11-27)
+
+**Implementado**: Playwright + Chromium instalados no `.venv` (`pip install playwright`,
+`playwright install chromium`). Varredura com sessão admin real (cookie `session`
+obtido via login HTTP) cobrindo 20 páginas: dashboard, ponto, pendências,
+funcionários, vales, relatórios, relatórios/fechamento, analytics, tablet/piloto,
+batidas, configurações, auditoria, logs, saúde, suporte, trabalho, contingência,
+aceites-eletrônicos, conta/segurança, conta/sessões.
+
+**Testado (efeitos reais, não só ausência de erro)**:
+- 20/20 páginas: **0** erros de console, **0** pageerrors, **0** HTTP 4xx/5xx.
+- Auditoria: 100 linhas renderizadas, sem "Carregando"; botão Filtrar mantém 100.
+- Batidas (submenu Ponto Facial): 2 linhas; botão Foto abre popover com `<img>`
+  da biometria; botão Local abre popover "MF Balanças · coords"; segundo clique
+  fecha (toggle). Popovers reposicionados acima dos botões para não interceptar cliques.
+- Configurações: `FOLHA_PONTO_ENABLE_ONLINE_FEATURES = true` no navegador.
+
+**Corrigido nesta etapa** (skills carregadas: flask-security-audit, code-review,
+folha-ponto-testing, pytest-coverage-audit, handoff-documentation, browser):
+- `SyntaxError: Identifier 'escHtml' has already been declared` em auditoria.js e
+  usuarios.js (conflito com `function escHtml` global do layout__main.js).
+- CSP: nonce injetado no script inline de configuracoes.html; `csp_nonce` registrado
+  como Jinja global e context processor.
+- Acessibilidade (Lighthouse): labels associados em contingência, vales, aceites;
+  campos com name em fechamento guiado; password em form em funcionários.
+- `Cache-Control: no-store` em HTML/JS; `TEMPLATES_AUTO_RELOAD=True`;
+  script `reiniciar_servico_admin.bat` (UAC) para reiniciar o serviço Windows.
+
+**Nota operacional (2026-11-27) — correção de 502 e PWA
 
 - **502 em `ponto.tail4df93c.ts.net`**: processo Python órfão (PID 8552) travado na porta 5000 bloqueava o serviço Windows `FolhaPontoService`; inconsistência de porta no wrapper (`APP_PORT = 5000` vs `.env`/Funnel em 5001). Corrigido `APP_PORT` para 5001 em `scripts/windows/windows_service.py` e `LocalPort`/`LocalServiceUrl` para 5001 em `scripts/windows/Configurar_Servidor_FolhaPonto.ps1`. Backups em `.opencode/safety/502-fix-20261127/`.
 - **Instalação PWA no Chrome Android**: `display: fullscreen` → `standalone` em `static/dg_projetos_manifest.webmanifest`. Manifest, SW, ícones e assetlinks verificados (todos 200).
