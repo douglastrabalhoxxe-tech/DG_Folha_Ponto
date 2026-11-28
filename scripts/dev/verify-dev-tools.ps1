@@ -50,10 +50,20 @@ if (Test-Path (Join-Path $root 'node_modules\.bin\eslint.cmd')) {
 }
 
 $pwsh = (Get-Command pwsh -ErrorAction SilentlyContinue).Source
+if (-not $pwsh) {
+    foreach ($candidate in @(
+        (Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps\pwsh.exe'),
+        'C:\Program Files\PowerShell\7\pwsh.exe'
+    )) {
+        if (Test-Path $candidate) { $pwsh = $candidate; break }
+    }
+}
 if ($pwsh) {
     Write-Host '=== PSScriptAnalyzer ===' -ForegroundColor Cyan
     & $pwsh -NoProfile -Command 'Import-Module PSScriptAnalyzer -ErrorAction Stop; Write-Output (Get-Module PSScriptAnalyzer).Version.ToString()' 2>&1 |
         ForEach-Object { Write-Host $_ }
+} else {
+    Write-Host 'NAO ENCONTRADO: pwsh (PowerShell 7). Instale com: winget install --id Microsoft.PowerShell --exact --scope user' -ForegroundColor Red
 }
 
 foreach ($project in @('android\folha-ponto-apk', 'android\folha-ponto-terminal-apk')) {

@@ -26,6 +26,14 @@ $eslint = Join-Path $root 'node_modules\.bin\eslint.cmd'
 if (Test-Path $eslint) { Run-Step 'ESLint' $eslint @('static', '--config', 'eslint.config.mjs') }
 
 $pwsh = (Get-Command pwsh -ErrorAction SilentlyContinue).Source
+if (-not $pwsh) {
+    foreach ($candidate in @(
+        (Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps\pwsh.exe'),
+        'C:\Program Files\PowerShell\7\pwsh.exe'
+    )) {
+        if (Test-Path $candidate) { $pwsh = $candidate; break }
+    }
+}
 if ($pwsh) {
     $psCmd = "Invoke-ScriptAnalyzer -Path '$root\scripts\windows' -Recurse -Settings '$root\PSScriptAnalyzerSettings.psd1' | Format-Table -AutoSize | Out-String -Width 200"
     Run-Step 'PSScriptAnalyzer' $pwsh @('-NoProfile', '-Command', $psCmd)
