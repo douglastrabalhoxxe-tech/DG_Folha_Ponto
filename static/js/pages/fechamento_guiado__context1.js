@@ -62,7 +62,7 @@ function renderFechamento(snapshot) {
             </td>
             <td>
                 <div class="d-flex gap-2">
-                    <select class="form-select form-select-sm js-step-status">
+                    <select class="form-select form-select-sm js-step-status" name="status_manual" aria-label="Status manual da etapa">
                         ${['pendente', 'conferido', 'dispensado'].map(status => `<option value="${status}" ${etapa.status_manual === status ? 'selected' : ''}>${status}</option>`).join('')}
                     </select>
                     <button class="btn btn-sm btn-outline-primary js-save-step" type="button" title="Salvar etapa">

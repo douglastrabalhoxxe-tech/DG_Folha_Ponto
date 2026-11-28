@@ -200,17 +200,18 @@
                                 <input class="form-check-input" type="checkbox" id="mf-criar-login">
                                 <label class="form-check-label fw-semibold" for="mf-criar-login">Criar acesso ao sistema</label>
                             </div>
+                            <form id="mf-login-form" autocomplete="off">
                             <div id="mf-login-fields" class="row g-2" hidden>
                                 <div class="col-md-4">
-                                    <label class="form-label fw-semibold">Usuário *</label>
+                                    <label class="form-label fw-semibold" for="mf-login-username">Usuário *</label>
                                     <input type="text" class="form-control form-control-sm" id="mf-login-username" autocomplete="off">
                                 </div>
                                 <div class="col-md-4">
-                                    <label class="form-label fw-semibold">Senha *</label>
+                                    <label class="form-label fw-semibold" for="mf-login-password">Senha *</label>
                                     <input type="password" class="form-control form-control-sm" id="mf-login-password" autocomplete="new-password">
                                 </div>
                                 <div class="col-md-4">
-                                    <label class="form-label fw-semibold">Perfil</label>
+                                    <label class="form-label fw-semibold" for="mf-login-role">Perfil</label>
                                     <select class="form-select form-select-sm" id="mf-login-role">
                                         <option value="padrao">Padrão</option>
                                         <option value="admin">Administrador</option>
@@ -220,6 +221,7 @@
                                     <div class="form-text text-muted">O acesso será vinculado automaticamente a este funcionário.</div>
                                 </div>
                             </div>
+                            </form>
                         </div>
                         <!-- Modo: editar funcionário -->
                         <div id="mf-login-editar" hidden>

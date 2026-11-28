@@ -861,6 +861,22 @@ def create_app(config_overrides: ConfigOverrides = None) -> Flask:
 
     app.context_processor(inject_demo_mode)
 
+    def inject_csp_nonce() -> ContextValues:
+        try:
+            from nucleo.security_headers import csp_nonce
+
+            return {"csp_nonce": csp_nonce}
+        except Exception:
+            return {"csp_nonce": lambda: ""}
+
+    app.context_processor(inject_csp_nonce)
+    try:
+        from nucleo.security_headers import csp_nonce as _csp_nonce_global
+
+        app.jinja_env.globals.setdefault("csp_nonce", _csp_nonce_global)
+    except Exception:
+        pass
+
     def inject_config() -> ContextValues:
         try:
             cfg = _load_runtime_config()

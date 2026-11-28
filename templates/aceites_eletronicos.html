@@ -19,7 +19,7 @@
     </div>
     <form class="d-flex flex-wrap gap-2 align-items-end" id="form-filtros-aceites" data-app-event="submit" data-app-action="appPreventDefault">
         <div>
-            <label class="form-label small mb-0 fw-semibold">Mês</label>
+            <label class="form-label small mb-0 fw-semibold" for="filtro-mes">Mês</label>
             <select class="form-select form-select-sm control-min-w-7rem" id="filtro-mes">
                 {% for m in range(1, 13) %}
                 <option value="{{ m }}" {% if m == mes %}selected{% endif %}>{{ '%02d'|format(m) }}</option>
@@ -27,7 +27,7 @@
             </select>
         </div>
         <div>
-            <label class="form-label small mb-0 fw-semibold">Ano</label>
+            <label class="form-label small mb-0 fw-semibold" for="filtro-ano">Ano</label>
             <input type="number" class="form-control form-control-sm control-w-6rem" id="filtro-ano" value="{{ ano }}" min="2000" max="2100">
         </div>
         <div class="form-check mb-1">
@@ -35,7 +35,7 @@
             <label class="form-check-label small" for="filtro-obrigatorios">Só com ciência obrigatória</label>
         </div>
         <div>
-            <label class="form-label small mb-0 fw-semibold">Status</label>
+            <label class="form-label small mb-0 fw-semibold" for="filtro-status">Status</label>
             <select class="form-select form-select-sm control-min-w-9rem" id="filtro-status">
                 <option value="">Todos</option>
                 <option value="bloqueado">Aguardando liberação RH</option>
@@ -45,7 +45,7 @@
             </select>
         </div>
         <div>
-            <label class="form-label small mb-0 fw-semibold">Biometria</label>
+            <label class="form-label small mb-0 fw-semibold" for="filtro-biometria">Biometria</label>
             <select class="form-select form-select-sm control-min-w-9rem" id="filtro-biometria">
                 <option value="">Todas</option>
                 <option value="ok">Com biometria</option>

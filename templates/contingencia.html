@@ -34,8 +34,8 @@
                 <div class="card-body">
                     <form id="contingencia-form" class="d-flex flex-column gap-3">
                         <div>
-                            <label class="form-label small fw-semibold">Cenário</label>
-                            <select class="form-select" name="cenario" required>
+                            <label class="form-label small fw-semibold" for="cont-cenario">Cenário</label>
+                            <select class="form-select" name="cenario" id="cont-cenario" required>
                                 {% for item in catalogo.cenarios %}
                                 <option value="{{ item.key }}">{{ item.label }}</option>
                                 {% endfor %}
@@ -43,8 +43,8 @@
                         </div>
                         <div class="row g-2">
                             <div class="col-6">
-                                <label class="form-label small fw-semibold">Severidade</label>
-                                <select class="form-select" name="severidade">
+                                <label class="form-label small fw-semibold" for="cont-severidade">Severidade</label>
+                                <select class="form-select" name="severidade" id="cont-severidade">
                                     <option value="media">Média</option>
                                     <option value="alta">Alta</option>
                                     <option value="critica">Crítica</option>
@@ -52,8 +52,8 @@
                                 </select>
                             </div>
                             <div class="col-6">
-                                <label class="form-label small fw-semibold">Direção</label>
-                                <select class="form-select" name="direcao">
+                                <label class="form-label small fw-semibold" for="cont-direcao">Direção</label>
+                                <select class="form-select" name="direcao" id="cont-direcao">
                                     <option value="nao_aplicavel">Não aplicável</option>
                                     <option value="entrada">Entrada</option>
                                     <option value="saida">Saída</option>
@@ -63,8 +63,8 @@
                             </div>
                         </div>
                         <div>
-                            <label class="form-label small fw-semibold">Funcionário</label>
-                            <select class="form-select" name="funcionario_id">
+                            <label class="form-label small fw-semibold" for="cont-funcionario">Funcionário</label>
+                            <select class="form-select" name="funcionario_id" id="cont-funcionario">
                                 <option value="">Sem vínculo individual</option>
                                 {% for func in funcionarios %}
                                 <option value="{{ func.id }}">{{ func.nome }}</option>
@@ -73,21 +73,21 @@
                         </div>
                         <div class="row g-2">
                             <div class="col-7">
-                                <label class="form-label small fw-semibold">Data</label>
-                                <input class="form-control" type="date" name="data_ocorrencia" value="{{ hoje }}">
+                                <label class="form-label small fw-semibold" for="cont-data">Data</label>
+                                <input class="form-control" type="date" name="data_ocorrencia" id="cont-data" value="{{ hoje }}">
                             </div>
                             <div class="col-5">
-                                <label class="form-label small fw-semibold">Hora</label>
-                                <input class="form-control" type="time" name="hora_ocorrencia">
+                                <label class="form-label small fw-semibold" for="cont-hora">Hora</label>
+                                <input class="form-control" type="time" name="hora_ocorrencia" id="cont-hora">
                             </div>
                         </div>
                         <div>
-                            <label class="form-label small fw-semibold">Descrição</label>
-                            <textarea class="form-control" name="descricao" rows="4" required minlength="10"></textarea>
+                            <label class="form-label small fw-semibold" for="cont-descricao">Descrição</label>
+                            <textarea class="form-control" name="descricao" id="cont-descricao" rows="4" required minlength="10"></textarea>
                         </div>
                         <div>
-                            <label class="form-label small fw-semibold">Ação tomada</label>
-                            <textarea class="form-control" name="acao_tomada" rows="3"></textarea>
+                            <label class="form-label small fw-semibold" for="cont-acao">Ação tomada</label>
+                            <textarea class="form-control" name="acao_tomada" id="cont-acao" rows="3"></textarea>
                         </div>
                         <button class="btn btn-primary" type="submit">
                             <i class="bi bi-plus-circle me-1"></i>Registrar ocorrência

@@ -123,7 +123,7 @@
                             </td>
                             <td>
                                 <div class="d-flex gap-2">
-                                    <select class="form-select form-select-sm js-step-status">
+                                    <select class="form-select form-select-sm js-step-status" name="status_manual" aria-label="Status manual da etapa">
                                         <option value="pendente" {% if etapa.status_manual == 'pendente' %}selected{% endif %}>Pendente</option>
                                         <option value="conferido" {% if etapa.status_manual == 'conferido' %}selected{% endif %}>Conferido</option>
                                         <option value="dispensado" {% if etapa.status_manual == 'dispensado' %}selected{% endif %}>Dispensado</option>

@@ -528,7 +528,7 @@
 {% endblock %}
 
 {% block page_scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
     // Configuração global para funcionalidades online
     window.FOLHA_PONTO_ENABLE_ONLINE_FEATURES = {{ 'true' if config.ENABLE_ONLINE_FEATURES else 'false' }};
 </script>
