@@ -31,6 +31,12 @@ COPY --from=builder /root/.local /home/folha/.local
 # Copia código + dados de produção (dados/ entra por causa do .dockerignore)
 COPY . .
 
+# Cópia de semente para Kiri/K8s: quando o PVC nascer vazio, o initContainer
+# copia /app/seed/dados para o volume (sem sobrescrever dados existentes).
+RUN mkdir -p /app/seed \
+    && cp -a /app/dados /app/seed/dados \
+    && chown -R folha:folha /app /home/folha
+
 # Diretórios de runtime e permissões
 RUN mkdir -p dados/backup runtime documentacao \
     && chown -R folha:folha /app /home/folha

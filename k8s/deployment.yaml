@@ -1,0 +1,228 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: folha-ponto
+  namespace: folha-ponto
+  labels:
+    app: folha-ponto
+    app.kubernetes.io/name: folha-ponto
+    app.kubernetes.io/part-of: folha-ponto
+    app.kubernetes.io/version: "1.0.0"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: folha-ponto
+  template:
+    metadata:
+      labels:
+        app: folha-ponto
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "5000"
+        prometheus.io/path: "/metrics"
+    spec:
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+      serviceAccountName: folha-ponto
+      initContainers:
+      - name: seed-dados
+        image: folha-ponto:latest
+        imagePullPolicy: IfNotPresent
+        command: ["/bin/sh", "-c"]
+        args:
+          - |
+            if [ ! -f /app/dados/folha_ponto.db ]; then
+              echo "PVC vazio: semeando dados de produção a partir da imagem...";
+              mkdir -p /app/dados;
+              cp -a /app/seed/dados/. /app/dados/;
+            else
+              echo "PVC já possui dados: mantendo estado existente.";
+            fi
+        volumeMounts:
+        - name: dados
+          mountPath: /app/dados
+      containers:
+      - name: folha-ponto
+        image: folha-ponto:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 5000
+          name: http
+        env:
+        - name: FLASK_ENV
+          value: "production"
+        - name: FLASK_APP
+          value: "app.py"
+        - name: FOLHA_PONTO_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: folha-ponto-secrets
+              key: FOLHA_PONTO_SECRET
+        - name: FOLHA_PONTO_BACKUP_KEY
+          valueFrom:
+            secretKeyRef:
+              name: folha-ponto-secrets
+              key: FOLHA_PONTO_BACKUP_KEY
+        - name: FOLHA_PONTO_BACKUP_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: folha-ponto-secrets
+              key: FOLHA_PONTO_BACKUP_PASSWORD
+        - name: FOLHA_PONTO_AUDIT_KEY
+          valueFrom:
+            secretKeyRef:
+              name: folha-ponto-secrets
+              key: FOLHA_PONTO_AUDIT_KEY
+        - name: FOLHA_PONTO_FIELD_KEY
+          valueFrom:
+            secretKeyRef:
+              name: folha-ponto-secrets
+              key: FOLHA_PONTO_FIELD_KEY
+              optional: true
+        - name: FOLHA_PONTO_TRUST_PROXY
+          value: "1"
+        - name: FOLHA_PONTO_TRUSTED_HOSTS
+          value: "ponto.tail4df93c.ts.net,localhost,127.0.0.1"
+        - name: FOLHA_PONTO_COOKIE_SECURE
+          value: "1"
+        - name: FOLHA_PONTO_FORCE_HSTS
+          value: "1"
+        - name: REDIS_URL
+          value: "redis://redis:6379/0"
+        - name: RATELIMIT_STORAGE_URI
+          value: "redis://redis:6379/1"
+        - name: FOLHA_PONTO_DB
+          value: "/app/dados/folha_ponto.db"
+        - name: WAITRESS_THREADS
+          value: "4"
+        - name: FOLHA_PONTO_ENABLE_JOBS
+          value: "1"
+        - name: FOLHA_PONTO_ENABLE_SCHEDULER
+          value: "1"
+        - name: FOLHA_PONTO_JOB_POLL_SECONDS
+          value: "5"
+        - name: EXTERNAL_HEALTHCHECK_URLS
+          valueFrom:
+            secretKeyRef:
+              name: folha-ponto-secrets
+              key: EXTERNAL_HEALTHCHECK_URLS
+              optional: true
+        - name: FOLHA_PONTO_COOKIE_SECURE
+          value: "1"
+        - name: FOLHA_PONTO_FORCE_HSTS
+          value: "1"
+        - name: WAITRESS_THREADS
+          value: "4"
+        - name: FOLHA_PONTO_ENABLE_JOBS
+          value: "1"
+        - name: FOLHA_PONTO_ENABLE_SCHEDULER
+          value: "1"
+        - name: FOLHA_PONTO_JOB_POLL_SECONDS
+          value: "5"
+        - name: PYTHONUNBUFFERED
+          value: "1"
+        - name: FLASK_APP
+          value: "app.py"
+        - name: FLASK_ENV
+          value: "production"
+        volumeMounts:
+        - name: dados
+          mountPath: /app/dados
+        - name: config
+          mountPath: /app/config.ini
+          subPath: config.ini
+          readOnly: true
+        - name: backup
+          mountPath: /app/backup
+        - name: runtime
+          mountPath: /app/runtime
+        - name: documentacao
+          mountPath: /app/documentação
+        resources:
+          requests:
+            memory: "512Mi"
+            cpu: "250m"
+          limits:
+            memory: "1Gi"
+            cpu: "1000m"
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 5000
+          initialDelaySeconds: 40
+          periodSeconds: 30
+          timeoutSeconds: 10
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 5000
+          initialDelaySeconds: 10
+          periodSeconds: 15
+          timeoutSeconds: 5
+          failureThreshold: 3
+      volumes:
+      - name: dados
+        persistentVolumeClaim:
+          claimName: folha-ponto-data
+      - name: config
+        configMap:
+          name: folha-ponto-config
+          items:
+          - key: config.ini
+            path: config.ini
+      - name: backup
+        persistentVolumeClaim:
+          claimName: folha-ponto-backup
+      - name: runtime
+        emptyDir: {}
+      - name: documentacao
+        emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: folha-ponto
+  namespace: folha-ponto
+  labels:
+    app: folha-ponto
+    app.kubernetes.io/name: folha-ponto
+    app.kubernetes.io/part-of: folha-ponto
+spec:
+  type: ClusterIP
+  ports:
+  - port: 5000
+    targetPort: 5000
+    protocol: TCP
+    name: http
+  selector:
+    app: folha-ponto
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: folha-ponto-data
+  namespace: folha-ponto
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi
+  storageClassName: local-path
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: folha-ponto-backup
+  namespace: folha-ponto
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 10Gi
+  storageClassName: local-path
