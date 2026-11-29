@@ -31,10 +31,14 @@ COPY . .
 # Instala modelos YuNet/SFace e runtime ORT Web com hashes fixados. O diretorio
 # dados/ nao entra no contexto para evitar dados reais, portanto os artefatos
 # oficiais precisam ser preparados dentro da imagem.
-RUN python scripts/dev/instalar_modelos_reconhecimento_facial.py
+RUN python scripts/dev/instalar_modelos_reconhecimento_facial.py \
+    && mkdir -p /opt/modelos_face \
+    && cp -a dados/modelos_face/. /opt/modelos_face/ \
+    && find /opt/modelos_face -type f -exec chmod 0644 {} +
 
 # Define PATH para encontrar as dependências instaladas
 ENV PATH=/home/folha/.local/bin:$PATH \
+    HOME=/home/folha \
     PYTHONUNBUFFERED=1 \
     FLASK_APP=app.py \
     FLASK_ENV=production

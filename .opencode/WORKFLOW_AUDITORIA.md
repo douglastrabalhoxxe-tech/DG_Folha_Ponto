@@ -31,8 +31,10 @@ executa diretamente.
   em arquivo não elimina uma proibição ativa de paralelismo na sessão.
 - Git/GitHub foram **reautorizados em 2026-11-16** por decisão escrita do
   usuário, exclusivamente para PRs e merges (ver `docs/GITHUB_CONFIG_2026-11-16.md`
-  e a seção 2026-11-16 de `AGENTS.md`). Permanecem proibidos: deploy, serviços
-  operacionais, dados reais, fotos pessoais, credenciais, `git push --force`,
+  e a seção 2026-11-16 de `AGENTS.md`). **Atualizado (2026-11-28, autorização do
+  dono)**: deploy local no Kiri (Docker/Kubernetes local em WSL2) e execução de
+  testes estão **autorizados**. Permanecem proibidos: serviços operacionais de
+  produção, dados reais, fotos pessoais, credenciais, `git push --force`,
   `git reset --hard` e push direto em `main` sem PR.
 
 ## Reservas e cópias de segurança

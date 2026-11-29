@@ -168,8 +168,11 @@ unidade diretamente.
   ou usar `gh auth refresh -h github.com -s repo,workflow` no terminal (ação do usuário).
 - CI continua bloqueado até o token ter escopo `workflow`
   (`gh auth refresh -h github.com -s workflow`).
-- Permanecem proibidos: deploy, serviços operacionais, dados reais, fotos
-  pessoais, credenciais, push forçado e `git reset --hard`.
+- **Atualizado (2026-11-28, autorização do dono)**: deploy local no Kiri
+  (Docker/Kubernetes local, WSL2) está **autorizado**, incluindo build de imagem
+  e deploy do DG Folha Ponto no cluster local. Permanecem proibidos: serviços
+  operacionais de produção, dados reais, fotos pessoais, credenciais,
+  push forçado e `git reset --hard`.
 - Escopo aprovado pelo usuário (2026-11-16): **mergear os PRs em aberto e
   subir todo o trabalho local pós-v24 para `main`, em commits por lote e PRs
   separados.** A campanha de cobertura 100% **não** é retomada neste ciclo.
@@ -1000,7 +1003,8 @@ Reduzir risco de regressão, melhorar manutenibilidade e padronizar validação 
 ## Regras de execução
 
 - Trabalhar em uma tarefa por vez.
-- Não executar testes sem autorização explícita.
+- **Atualizado (2026-11-28)**: execução de testes está autorizada (o coordenador
+  executa pytest/ruff/compileall livremente; sem afrouxar assertions).
 - Não alterar dados reais, segredos, ACLs ou infraestrutura sem etapa separada.
 - Registrar evidências em arquivo e linha quando aplicável.
 
@@ -1018,7 +1022,7 @@ Comandos oficiais e reproduzíveis (executar a partir da raiz do projeto):
   - `.venv/bin/pip check`
 
 Observações:
-- Não executar testes sem autorização explícita (ver Regras de execução).
+- **Atualizado (2026-11-28)**: testes podem ser executados pelo coordenador sem autorização adicional.
 - Escopo de verificação estática exclui `.venv/`, `tools/`, `android/`, `dist/`, `dados/` e artefatos gerados.
 - Configuração do ruff está em `pyproject.toml` (`[tool.ruff]`).
 

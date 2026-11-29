@@ -1,0 +1,33 @@
+apiVersion: v2
+name: folha-ponto
+version: 1.0.0
+appVersion: "3.0.0"
+description: |
+  Helm Chart para DG Folha Ponto - Sistema de registro de ponto com reconhecimento facial
+  Deploy via Kiri Desktop / Kubernetes
+home: https://github.com/douglastrabalhoxxe-tech/DG_Folha_Ponto
+sources:
+  - https://github.com/douglastrabalhoxxe-tech/DG_Folha_Ponto
+maintainers:
+  - name: Douglas Trabalho
+    email: contato@douglas-trabalho.com
+    github: https://github.com/douglastrabalhoxxe-tech
+
+keywords:
+  - folha-ponto
+  - ponto
+  - facial-recognition
+  - time-tracking
+  - kubernetes
+  - helm
+
+type: application
+
+# Dependencies
+dependencies: []
+
+# Kiri Desktop specific annotations
+annotations:
+  kiri.dev/description: "DG Folha Ponto - Sistema completo de controle de ponto com reconhecimento facial"
+  kiri.dev/category: "Business"
+  kiri.dev/license: "MIT"

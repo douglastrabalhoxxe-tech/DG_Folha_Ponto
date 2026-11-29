@@ -1,0 +1,71 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ include "folha-ponto.fullname" . }}-monitoring
+  labels:
+    {{- include "folha-ponto.labels" . | nindent 4 }}
+    app.kubernetes.io/component: monitoring
+spec:
+  schedule: "0 * * * *"  # A cada hora (era 5 min: gerava pods demais)
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      template:
+        metadata:
+          labels:
+            {{- include "folha-ponto.selectorLabels" . | nindent 12 }}
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: monitoring
+              image: {{ .Values.image.repository }}:{{ .Values.image.tag }}
+              imagePullPolicy: {{ .Values.image.pullPolicy }}
+              env:
+                - name: FOLHA_PONTO_DB
+                  value: /app/dados/folha_ponto.db
+              command:
+                - python
+                - -c
+                - |
+                  import os
+                  import sqlite3
+                  import sys
+                  from pathlib import Path
+
+                  db_path = os.environ.get('FOLHA_PONTO_DB', '/app/dados/folha_ponto.db')
+                  if not Path(db_path).exists():
+                      print(f"Database not found at {db_path}")
+                      sys.exit(0)
+
+                  conn = sqlite3.connect(db_path)
+                  try:
+                      integrity = conn.execute("PRAGMA integrity_check").fetchone()[0]
+                      registros = conn.execute("SELECT COUNT(*) FROM registros_ponto").fetchone()[0]
+                      funcionarios = conn.execute("SELECT COUNT(*) FROM funcionarios").fetchone()[0]
+                      auditoria = conn.execute("SELECT COUNT(*) FROM auditoria_log").fetchone()[0]
+                  finally:
+                      conn.close()
+
+                  print(
+                      f"DB integrity: {integrity} | registros_ponto: {registros} | "
+                      f"funcionarios: {funcionarios} | auditoria_log: {auditoria}"
+                  )
+                  if integrity != "ok":
+                      print("INTEGRITY CHECK FAILED")
+                      sys.exit(1)
+              volumeMounts:
+                - name: data
+                  mountPath: /app/dados
+              resources:
+                limits:
+                  cpu: "100m"
+                  memory: "128Mi"
+                requests:
+                  cpu: "50m"
+                  memory: "64Mi"
+          volumes:
+            - name: data
+              persistentVolumeClaim:
+                claimName: {{ include "folha-ponto.fullname" . }}-data

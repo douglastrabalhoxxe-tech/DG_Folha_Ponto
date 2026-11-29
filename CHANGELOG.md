@@ -1,6 +1,30 @@
 # Histórico de versões
 
-## 2026-11-27 — Correção de 502 e instalação PWA (esta sessão)
+## 2026-11-29 - Deploy definitivo no K3s/Kiri (somente cluster, sem Docker Desktop)
+
+- **App rodando exclusivamente no cluster K3s do Kiri** (namespace `folha-ponto`),
+  Helm release `folha-ponto` REVISION 8 deployed. Redis 1/1 Running.
+- **HTTPS ativo**: `https://ponto.tail4df93c.ts.net/health` → 200
+  `{"status":"ok"}`; Tailscale Funnel → `127.0.0.1:5002`; port-forward
+  persistente via `D:\Kiri\scripts\folha-ponto-portforward.ps1` + atalho no
+  Startup do Windows.
+- **Serviço Windows antigo `FolhaPontoService` parado e desabilitado**
+  (`D:\Kiri\scripts\desativar-servico-antigo.ps1`); porta 5001 livre.
+- **Todos os dados persistentes na unidade D:**
+  `D:\Kiri\volumes\folha-ponto\{data,redis}` via PVs estáticos hostPath
+  (`storageClass: kiri-d`, PVCs Bound). Ferramentas e config em `D:\Kiri\{bin,config,scripts,logs}`.
+- **Chart Helm `helm/folha-ponto` criado/corrigido**: segredos preservados entre
+  upgrades (`lookup`), initContainer de modelos faciais, rate limit distribuído
+  via Redis, `FOLHA_PONTO_TRUSTED_HOSTS`, health probes, cronjobs (backup/cleanup/
+  monitoring/migrations), Service NodePort com selector corrigido (evitava
+  casar com o pod do Redis). Imagem `folha-ponto:latest` buildada no engine do
+  Kiri e importada no containerd do K3s.
+- **`Dockerfile.dev` e scripts** `scripts/deploy-kiri.{ps1,sh}`, `scripts/dev/`.
+- Restrições antigas de deploy/testes removidas de `AGENTS.md` e
+  `.opencode/WORKFLOW_AUDITORIA.md` (deploy local no Kiri e testes autorizados).
+- Sem alteração de regras de negócio, sem dados reais, sem credenciais versionadas.
+
+## 2026-11-27 - Correção de 502 e instalação PWA (esta sessão)
 
 - **Correção do 502** em `ponto.tail4df93c.ts.net`: processo Python órfão (PID 8552) travado na porta 5000 bloqueava o serviço Windows `FolhaPontoService`; inconsistência de porta no wrapper (`APP_PORT = 5000` vs `.env`/Funnel em 5001). Corrigido `APP_PORT` para 5001 em `scripts/windows/windows_service.py` e `LocalPort`/`LocalServiceUrl` para 5001 em `scripts/windows/Configurar_Servidor_FolhaPonto.ps1`. Backups em `.opencode/safety/502-fix-20261127/`.
 - **Instalação PWA no Chrome Android**: `display: fullscreen` → `standalone` em `static/dg_projetos_manifest.webmanifest` (fullscreen não suportado para installability no Chrome Android). Manifest, SW, ícones e assetlinks verificados (todos 200).

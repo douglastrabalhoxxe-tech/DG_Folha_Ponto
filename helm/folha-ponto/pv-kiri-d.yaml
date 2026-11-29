@@ -1,0 +1,45 @@
+# PersistentVolumes estaticos apontando para a unidade D: do Windows.
+#
+# O cluster K3s roda no WSL (container kiri-k8s) com /mnt/d montado,
+# entao os dados persistentes do DG Folha Ponto ficam fisicamente em
+# D:\Kiri\volumes\folha-ponto\*.
+#
+# Aplicar antes do helm install/upgrade:
+#   kubectl apply -f helm/folha-ponto/pv-kiri-d.yaml
+#
+# Nao fazem parte do release Helm (sao cluster-scoped e Retain).
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: folha-ponto-data-pv
+  labels:
+    app.kubernetes.io/name: folha-ponto
+    app.kubernetes.io/component: data
+spec:
+  capacity:
+    storage: 20Gi
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: kiri-d
+  hostPath:
+    path: /mnt/d/Kiri/volumes/folha-ponto/data
+    type: DirectoryOrCreate
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: folha-ponto-redis-pv
+  labels:
+    app.kubernetes.io/name: folha-ponto
+    app.kubernetes.io/component: redis
+spec:
+  capacity:
+    storage: 2Gi
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: kiri-d
+  hostPath:
+    path: /mnt/d/Kiri/volumes/folha-ponto/redis
+    type: DirectoryOrCreate

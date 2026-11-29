@@ -1,0 +1,18 @@
+{{- if .Values.redis.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "folha-ponto.fullname" . }}-redis
+  labels:
+    {{- include "folha-ponto.labels" . | nindent 4 }}
+    app.kubernetes.io/component: redis
+spec:
+  type: ClusterIP
+  ports:
+    - name: redis
+      port: 6379
+      targetPort: redis
+  selector:
+    {{- include "folha-ponto.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: redis
+{{- end }}

@@ -1,0 +1,62 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ include "folha-ponto.fullname" . }}-cleanup
+  labels:
+    {{- include "folha-ponto.labels" . | nindent 4 }}
+    app.kubernetes.io/component: cleanup
+spec:
+  schedule: "0 3 * * *"  # Daily at 3 AM
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      template:
+        metadata:
+          labels:
+            {{- include "folha-ponto.selectorLabels" . | nindent 12 }}
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: cleanup
+              image: {{ .Values.image.repository }}:{{ .Values.image.tag }}
+              imagePullPolicy: {{ .Values.image.pullPolicy }}
+              command:
+                - python
+                - -c
+                - |
+                  import os
+                  import time
+                  from datetime import datetime, timedelta
+                  from pathlib import Path
+                  
+                  backup_dir = Path('/app/dados/backup')
+                  retention_days = {{ .Values.backup.retention }}
+                  
+                  if not backup_dir.exists():
+                      print("No backup directory found")
+                      return
+                  
+                  cutoff = datetime.now() - timedelta(days=retention_days)
+                  deleted = 0
+                  
+                  for backup_file in backup_dir.glob('backup_*.zip'):
+                      mtime = datetime.fromtimestamp(backup_file.stat().st_mtime)
+                      if mtime < cutoff:
+                          backup_file.unlink()
+                          print(f"Deleted old backup: {backup_file.name}")
+                          deleted += 1
+                  
+                  print(f"Cleanup complete. Deleted {deleted} old backups.")
+              resources:
+                limits:
+                  cpu: "100m"
+                  memory: "128Mi"
+                requests:
+                  cpu: "50m"
+                  memory: "64Mi"
+          volumes:
+            - name: data
+              persistentVolumeClaim:
+                claimName: {{ include "folha-ponto.fullname" . }}-data

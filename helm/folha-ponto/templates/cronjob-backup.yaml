@@ -1,0 +1,51 @@
+{{- if .Values.backup.enabled }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ include "folha-ponto.fullname" . }}-backup
+  labels:
+    {{- include "folha-ponto.labels" . | nindent 4 }}
+    app.kubernetes.io/component: backup
+spec:
+  schedule: {{ .Values.backup.schedule | quote }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      template:
+        metadata:
+          labels:
+            {{- include "folha-ponto.selectorLabels" . | nindent 12 }}
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: backup
+              image: {{ .Values.image.repository }}:{{ .Values.image.tag }}
+              imagePullPolicy: {{ .Values.image.pullPolicy }}
+              command:
+                - python
+                - -c
+                - |
+                  import sys
+                  sys.path.insert(0, '/app')
+                  from scripts.full_backup_package import create_backup
+                  import os
+                  backup_dir = os.environ.get('BACKUP_DIR', '/app/dados/backup')
+                  retention = int(os.environ.get('BACKUP_RETENTION_DAYS', {{ .Values.backup.retention }}))
+                  create_backup(backup_dir, retention)
+              resources:
+                {{- toYaml .Values.deployment.resources | nindent 16 }}
+              volumeMounts:
+                - name: data
+                  mountPath: /app/dados
+                - name: backup-scripts
+                  mountPath: /app/scripts
+          volumes:
+            - name: data
+              persistentVolumeClaim:
+                claimName: {{ include "folha-ponto.fullname" . }}-data
+            - name: backup-scripts
+              configMap:
+                name: {{ include "folha-ponto.fullname" . }}-scripts
+{{- end }}

@@ -1,0 +1,153 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "folha-ponto.fullname" . }}
+  labels:
+    {{- include "folha-ponto.labels" . | nindent 4 }}
+    app.kubernetes.io/component: app
+spec:
+  replicas: {{ .Values.deployment.replicas }}
+  strategy:
+    type: {{ .Values.deployment.strategy.type }}
+    {{- with .Values.deployment.strategy.rollingUpdate }}
+    rollingUpdate:
+      maxSurge: {{ .maxSurge }}
+      maxUnavailable: {{ .maxUnavailable }}
+    {{- end }}
+  selector:
+    matchLabels:
+      {{- include "folha-ponto.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "folha-ponto.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: app
+      {{- with .Values.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      {{- if .Values.deployment.securityContext }}
+      securityContext:
+        {{- toYaml .Values.deployment.securityContext | nindent 8 }}
+      {{- end }}
+      initContainers:
+        - name: copy-models
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["sh", "-c", "cp -r /opt/modelos_face/. /work/models/ && ls -la /work/models"]
+          volumeMounts:
+            - name: models
+              mountPath: /work/models
+      containers:
+        - name: {{ .Chart.Name }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: false
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.service.targetPort }}
+              protocol: TCP
+          env:
+            - name: FLASK_ENV
+              value: {{ .Values.config.env.FLASK_ENV | quote }}
+            - name: FLASK_APP
+              value: {{ .Values.config.env.FLASK_APP | quote }}
+            - name: PYTHONUNBUFFERED
+              value: {{ .Values.config.env.PYTHONUNBUFFERED | quote }}
+            - name: FOLHA_PONTO_PORT
+              value: {{ .Values.config.env.FOLHA_PONTO_PORT | quote }}
+            - name: WAITRESS_THREADS
+              value: {{ .Values.config.env.WAITRESS_THREADS | quote }}
+            - name: FOLHA_PONTO_ENABLE_JOBS
+              value: {{ .Values.config.env.FOLHA_PONTO_ENABLE_JOBS | quote }}
+            - name: FOLHA_PONTO_ENABLE_SCHEDULER
+              value: {{ .Values.config.env.FOLHA_PONTO_ENABLE_SCHEDULER | quote }}
+            - name: FOLHA_PONTO_JOB_POLL_SECONDS
+              value: {{ .Values.config.env.FOLHA_PONTO_JOB_POLL_SECONDS | quote }}
+            - name: FOLHA_PONTO_DISABLE_REDIS
+              value: {{ .Values.config.env.FOLHA_PONTO_DISABLE_REDIS | quote }}
+            - name: FOLHA_PONTO_COOKIE_SECURE
+              value: {{ .Values.config.env.FOLHA_PONTO_COOKIE_SECURE | quote }}
+            - name: FOLHA_PONTO_FORCE_HSTS
+              value: {{ .Values.config.env.FOLHA_PONTO_FORCE_HSTS | quote }}
+            - name: FOLHA_PONTO_TRUST_PROXY
+              value: "1"
+            - name: FOLHA_PONTO_TRUSTED_HOSTS
+              value: {{ .Values.config.env.FOLHA_PONTO_TRUSTED_HOSTS | quote }}
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "folha-ponto.fullname" . }}-secrets
+                  key: REDIS_PASSWORD
+            - name: REDIS_URL
+              value: "redis://:$(REDIS_PASSWORD)@{{ include "folha-ponto.fullname" . }}-redis:6379/0"
+            - name: RATELIMIT_STORAGE_URI
+              value: "redis://:$(REDIS_PASSWORD)@{{ include "folha-ponto.fullname" . }}-redis:6379/1"
+            {{- with .Values.config.env.EXTERNAL_HEALTHCHECK_URLS }}
+            - name: EXTERNAL_HEALTHCHECK_URLS
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.deployment.envFrom }}
+          envFrom:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          resources:
+            {{- toYaml .Values.deployment.resources | nindent 12 }}
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: {{ .Values.livenessProbe.initialDelaySeconds }}
+            periodSeconds: {{ .Values.livenessProbe.periodSeconds }}
+            timeoutSeconds: {{ .Values.livenessProbe.timeoutSeconds }}
+            failureThreshold: {{ .Values.livenessProbe.failureThreshold }}
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: {{ .Values.readinessProbe.initialDelaySeconds }}
+            periodSeconds: {{ .Values.readinessProbe.periodSeconds }}
+            timeoutSeconds: {{ .Values.readinessProbe.timeoutSeconds }}
+            failureThreshold: {{ .Values.readinessProbe.failureThreshold }}
+          volumeMounts:
+            - name: data
+              mountPath: /app/dados
+            - name: config
+              mountPath: /app/config.ini
+              subPath: config.ini
+              readOnly: true
+            - name: models
+              mountPath: /app/dados/modelos_face
+              readOnly: true
+            - name: runtime
+              mountPath: /app/runtime
+      {{- with .Values.deployment.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.deployment.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.deployment.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ include "folha-ponto.fullname" . }}-data
+        - name: config
+          configMap:
+            name: {{ include "folha-ponto.fullname" . }}-config
+        - name: models
+          emptyDir: {}
+        - name: runtime
+          emptyDir: {}

@@ -1,0 +1,66 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "folha-ponto.fullname" . }}-migrations
+  labels:
+    {{- include "folha-ponto.labels" . | nindent 4 }}
+    app.kubernetes.io/component: migration
+  annotations:
+    "helm.sh/hook": post-install,post-upgrade
+    "helm.sh/hook-delete-policy": before-hook-creation
+    "helm.sh/hook-weight": "-1"
+spec:
+  template:
+    metadata:
+      name: {{ include "folha-ponto.fullname" . }}-migrations
+      labels:
+        {{- include "folha-ponto.selectorLabels" . | nindent 8 }}
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: migrations
+          image: {{ .Values.image.repository }}:{{ .Values.image.tag }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          env:
+            - name: FOLHA_PONTO_DB
+              value: /app/dados/folha_ponto.db
+          envFrom:
+            - secretRef:
+                name: {{ include "folha-ponto.fullname" . }}-secrets
+          command:
+            - python
+            - -c
+            - |
+              import os
+              import sqlite3
+              import sys
+              sys.path.insert(0, '/app')
+              from nucleo import migrations
+              
+              db_path = os.environ.get('FOLHA_PONTO_DB', '/app/dados/folha_ponto.db')
+              print(f"Running database migrations on {db_path}...")
+              conn = sqlite3.connect(db_path)
+              try:
+                  results = migrations.run_migrations(conn)
+                  conn.commit()
+                  status = migrations.migration_status(conn)
+              finally:
+                  conn.close()
+              print(f"Migrations complete: {len(results)} applied; pending={status['pending']}")
+              if status['pending']:
+                  print(f"PENDING MIGRATIONS: {status['pending_versions']}")
+                  sys.exit(1)
+          resources:
+            limits:
+              cpu: "200m"
+              memory: "256Mi"
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+          volumeMounts:
+            - name: data
+              mountPath: /app/dados
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ include "folha-ponto.fullname" . }}-data

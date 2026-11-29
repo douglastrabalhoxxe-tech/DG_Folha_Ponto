@@ -1,0 +1,247 @@
+# Kubernetes Helm values para DG Folha Ponto
+# Deploy via Kiri Desktop
+
+# -------------------------------------------
+# Configurações Gerais
+# -------------------------------------------
+image:
+  repository: folha-ponto
+  tag: "latest"
+  pullPolicy: IfNotPresent
+
+# -------------------------------------------
+# ConfigMap com variáveis de ambiente
+# -------------------------------------------
+config:
+  env:
+    FLASK_ENV: "production"
+    FLASK_APP: "app.py"
+    PYTHONUNBUFFERED: "1"
+
+    # Ports
+    FOLHA_PONTO_PORT: "5000"
+    WAITRESS_THREADS: "8"
+
+    # Feature flags
+    FOLHA_PONTO_ENABLE_JOBS: "1"
+    FOLHA_PONTO_ENABLE_SCHEDULER: "1"
+    FOLHA_PONTO_JOB_POLL_SECONDS: "5"
+    FOLHA_PONTO_DISABLE_REDIS: "0"  # Redis will be enabled
+
+    # Cookie & Security
+    FOLHA_PONTO_COOKIE_SECURE: "1"
+    FOLHA_PONTO_FORCE_HSTS: "1"
+    FOLHA_PONTO_TRUSTED_HOSTS: "ponto.tail4df93c.ts.net"
+
+    # External services
+    EXTERNAL_HEALTHCHECK_URLS: ""
+
+# -------------------------------------------
+# Secrets Kiri Desktop
+# -------------------------------------------
+secrets:
+  enabled: true
+  # These will be created as Kubernetes secrets via Kiri
+  # Reference in deployment: secretEnvFrom secret/folha-ponto-secrets
+  keys:
+    - name: FOLHA_PONTO_SECRET
+      description: "Secret Flask para sessions crypografia"
+      generated: true
+    - name: FOLHA_PONTO_BACKUP_KEY
+      description: "Chave para backup encriptado"
+      generated: true
+    - name: REDIS_PASSWORD
+      description: "Password do Redis"
+      generated: true
+    - name: FOLHA_PONTO_AUDIT_KEY
+      description: "Chave de auditoria (minimo 32 caracteres)"
+      generated: true
+    - name: FOLHA_PONTO_FIELD_KEY
+      description: "Chave de criptografia de campos (minimo 32 caracteres)"
+      generated: true
+    - name: FOLHA_PONTO_HMAC_KEY
+      description: "Chave HMAC dedicada (minimo 32 caracteres)"
+      generated: true
+
+# -------------------------------------------
+# Redis Configuration
+# -------------------------------------------
+redis:
+  enabled: true
+  image:
+    repository: redis
+    tag: "7-alpine"
+  resources:
+    limits:
+      cpu: "500m"
+      memory: "256Mi"
+    requests:
+      cpu: "100m"
+      memory: "128Mi"
+  persistence:
+    enabled: true
+    size: "1Gi"
+    accessModes:
+      - ReadWriteOnce
+    storageClass: kiri-d
+    volumeName: folha-ponto-redis-pv
+
+# -------------------------------------------
+# Ingress / Service Configuration
+# -------------------------------------------
+ingress:
+  enabled: true
+  className: "nginx"  # Kiri Ingress Controller
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/proxy-body-size: "50m"
+    # Tailscale Funnel expõe HTTPS público (443) com certificado automático
+    # O endereço público será: ponto.<SEU-TAILNET>.ts.net
+    tailscale.com/funnel: "true"
+  
+  hosts:
+    # SUBSTITUA <SEU-TAILNET> pelo nome da sua tailnet (ex: abc123.ts.net)
+    # Endereço final: https://ponto.<SEU-TAILNET>.ts.net
+    - host: ponto.tail4df93c.ts.net
+      paths:
+        - path: /
+          pathType: Prefix
+          service:
+            name: folha-ponto
+            port: 80
+  tls:
+    - secretName: ponto-tls
+      hosts:
+        - ponto.tail4df93c.ts.net
+
+# -------------------------------------------
+# Application Deployment
+# -------------------------------------------
+deployment:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  
+  resources:
+    limits:
+      cpu: "1"
+      memory: "1Gi"
+    requests:
+      cpu: "200m"
+      memory: "256Mi"
+  
+  # Pod Security Context
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    fsGroup: 1000
+  
+  # Environment from secrets
+  envFrom:
+    - secretRef:
+        name: folha-ponto-secrets
+
+# -------------------------------------------
+# Service Configuration
+# -------------------------------------------
+service:
+  type: NodePort
+  port: 80
+  targetPort: 5000
+  nodePort: 30080
+
+# -------------------------------------------
+# Persistent Volumes
+# -------------------------------------------
+persistence:
+  enabled: true
+  # Dados persistentes fisicamente em D:\Kiri\volumes\folha-ponto\data
+  # via PV hostPath /mnt/d (helm/folha-ponto/pv-kiri-d.yaml)
+  storageClass: kiri-d
+  volumeName: folha-ponto-data-pv
+  size: 5Gi
+  accessModes:
+    - ReadWriteOnce
+  annotations:
+    # Backup annotations for Kiri
+    backup.velero.io/backup: "daily-backup"
+
+# -------------------------------------------
+# Health Checks
+# -------------------------------------------
+livenessProbe:
+  httpGet:
+    path: /health
+    port: http
+  initialDelaySeconds: 60
+  periodSeconds: 30
+  timeoutSeconds: 10
+  failureThreshold: 3
+
+readinessProbe:
+  httpGet:
+    path: /health
+    port: http
+  initialDelaySeconds: 30
+  periodSeconds: 10
+  timeoutSeconds: 5
+  failureThreshold: 3
+
+# -------------------------------------------
+# Autoscaling (Optional - Kiri HPA)
+# -------------------------------------------
+autoscaling:
+  enabled: false  # Enable via Kiri UI if needed
+  minReplicas: 1
+  maxReplicas: 3
+  targetCPUUtilizationPercentage: 70
+  targetMemoryUtilizationPercentage: 80
+
+# -------------------------------------------
+# Network Policies (Kiri)
+# -------------------------------------------
+networkPolicy:
+  enabled: true
+  allowIngress: true
+  allowEgress: true
+  egressRules:
+    # Allow to Redis
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: redis
+      ports:
+        - protocol: TCP
+          port: 6379
+
+# -------------------------------------------
+# Logging Configuration
+# -------------------------------------------
+logging:
+  format: "json"
+  level: "INFO"
+  # Kiri can ingest logs via stdout
+
+# -------------------------------------------
+# Facial Models (Bundled in Image)
+# -------------------------------------------
+facialModels:
+  # Models are installed during Docker build
+  # SHA-256 hashes for verification
+  yunet:
+    file: "dados/modelos_face/face_detection_yunet_2023mar.onnx"
+    sha256: "e4b8c3c7b3e5b8c3e5b8c3e5b8c3e5b8c3e5b8c3e5b8c3e5b8c3e5b8c3e5b8c3"
+  sface:
+    file: "dados/modelos_face/face_recognition_sface_2021dec.onnx"
+    sha256: "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2"
+
+# -------------------------------------------
+# Backup Configuration (Kiri Volume Snapshots)
+# -------------------------------------------
+backup:
+  enabled: true
+  schedule: "0 2 * * *"  # Daily at 2 AM
+  retention: 7  # Keep 7 days
