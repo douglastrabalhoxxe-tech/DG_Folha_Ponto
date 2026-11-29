@@ -1,0 +1,77 @@
+# .dockerignore — DG Folha Ponto
+# Objetivo: embutir dados/produção na imagem (banco, fotos, biometria, modelos)
+# mas NUNCA embutir segredos/chaves nem lixo de dev.
+
+# Segredos e configuração sensível (NUNCA na imagem publicável)
+.env
+.env.*
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+secrets/
+secrets*/
+config.ini
+config.local.ini
+config.*.ini
+!config.ini.example
+dados/vapid_keys.json
+dados/*.keys.json
+
+# Dados transitórios (WAL/shm) — o volume recria
+dados/*.db-wal
+dados/*.db-shm
+dados/*.db-journal
+
+# Backups operacionais (grandes; mantidos fora da imagem por padrão)
+dados/backup/
+dados/backup_dg_projetos/
+
+# Ambientes e dependências locais
+.venv/
+.ci-venv/
+venv/
+node_modules/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# Ferramentas/toolchains pesados (não precisam na imagem)
+tools/
+tools/python/
+android/
+build/
+dist/
+*.egg-info/
+
+# Logs, temporários, artefatos de medição
+logs/
+log/
+*.log
+tmp/
+temp/
+docs/coverage_*
+docs/pytest_*
+docs/tmp_diag/
+.opencode/
+.pytest_cache/
+
+# Documentos pessoais / operacionais
+documentação/
+*.pdf
+
+# Git
+.git/
+.gitignore
+
+# Mantém: app.py, nucleo/, modelos/, servicos/, rotas/, templates/, static/,
+# scripts/, requirements.txt, dados/ (exceto o que foi excluído acima),
+# config.ini.example, .env.example, VERSION, README.md
