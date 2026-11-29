@@ -1,4 +1,4 @@
-# Dockerfile — DG Folha Ponto (Kiri)
+# Dockerfile — DG Folha Ponto
 #
 # Empacota a aplicação JUNTO com os dados de produção (banco SQLite, fotos,
 # biometria e modelos faciais). Os segredos (vapid_keys.json, .env, config.ini)

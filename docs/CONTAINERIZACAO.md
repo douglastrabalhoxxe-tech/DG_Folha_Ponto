@@ -1,4 +1,4 @@
-# Containerização — DG Folha Ponto (Kiri)
+# Containerização — DG Folha Ponto
 
 Guia passo a passo para um usuário sem experiência em Docker. A imagem final
 contém a aplicação **e** os dados de produção (banco SQLite, fotos, biometria e
@@ -74,6 +74,25 @@ docker compose logs -f folha-ponto
 ```
 
 Acesse: http://localhost:5000
+
+### Publicar em https://ponto.tail4df93c.ts.net/ (Tailscale Funnel)
+
+O container escuta em `0.0.0.0:5000` e confia nos cabeçalhos `X-Forwarded-*`
+(`FOLHA_PONTO_TRUST_PROXY=1`), portanto o Tailscale Funnel pode terminar o HTTPS
+na frente dele, como antes:
+
+```powershell
+tailscale funnel --bg 5000
+```
+
+Depois disso o sistema fica disponível em `https://ponto.tail4df93c.ts.net/`
+com cookie `Secure`, HSTS e redirecionamento HTTPS já configurados pelo compose.
+
+Se a porta 5000 estiver ocupada (ex.: serviço Windows antigo), altere
+`FOLHA_PONTO_PORT` no `.env` (ex.: 5001) e ajuste o Funnel:
+```powershell
+tailscale funnel --bg 5001
+```
 
 ## 5. Como os dados persistem
 

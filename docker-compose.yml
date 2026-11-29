@@ -10,8 +10,8 @@
 services:
   folha-ponto:
     build: .
-    image: dg-folha-ponto:kiri
-    container_name: folha_ponto_app
+    image: dg-folha-ponto:latest
+    container_name: dg_folha_ponto
     ports:
       - "${FOLHA_PONTO_PORT:-5000}:5000"
     volumes:
@@ -25,9 +25,10 @@ services:
       - FOLHA_PONTO_DB=/app/dados/folha_ponto.db
       - FOLHA_PONTO_DISABLE_REDIS=1
       - FOLHA_PONTO_ALLOW_MEMORY_RATELIMIT=1
-      - FOLHA_PONTO_COOKIE_SECURE=${FOLHA_PONTO_COOKIE_SECURE:-1}
-      - FOLHA_PONTO_FORCE_HSTS=${FOLHA_PONTO_FORCE_HSTS:-0}
-      - FOLHA_PONTO_TRUST_PROXY=${FOLHA_PONTO_TRUST_PROXY:-0}
+      - FOLHA_PONTO_COOKIE_SECURE=1
+      - FOLHA_PONTO_FORCE_HSTS=1
+      - FOLHA_PONTO_TRUST_PROXY=1
+      - FOLHA_PONTO_TRUSTED_HOSTS=ponto.tail4df93c.ts.net,localhost,127.0.0.1
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=5)"]
