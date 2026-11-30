@@ -120,6 +120,7 @@ def test_view_ponto_post_direta():
         session["username"] = "admin"
         session["role"] = "admin"
         session["permissions"] = ["ponto.view", "ponto.import"]
+
         import datetime
 
         session["sid"] = sessao_admin(app)["sid"]

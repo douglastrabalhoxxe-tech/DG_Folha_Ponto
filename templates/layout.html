@@ -90,6 +90,14 @@
                     <span>Ponto Facial</span>
                 </a>
             </li>
+            <li class="sidebar-item">
+                <a href="{{ url_for('batidas') }}"
+                   id="sidebar-batidas"
+                   class="sidebar-link {% if active=='batidas' %}active{% endif %}">
+                    <i class="bi bi-clock-history"></i>
+                    <span>Batidas</span>
+                </a>
+            </li>
             {% endif %}
             {% if session.get('role') == 'admin' or has_permission('config.manage') or has_permission('logs.view') or has_permission('system.metrics') %}
             <li class="sidebar-item">
