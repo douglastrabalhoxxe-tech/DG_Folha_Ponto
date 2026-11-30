@@ -1,0 +1,54 @@
+# Execução do plano — RELATORIO_CONSOLIDADO_AUDITORIA.md (28/11/2026)
+
+Acompanhamento da execução dos lotes A–G, aprovada pelo usuário em 2026-11-30
+("Plano inteiro A–G, em sequência"). Um PR por etapa, com evidência real
+(navegador + pytest). Regra do próprio relatório: **baseline verde antes de
+aplicar correções**.
+
+## Estado por etapa
+
+| Etapa | Conteúdo | Estado | Evidência |
+|---|---|---|---|
+| **1. Baseline + N-01 (JS-01)** | 13 falhas do baseline de 28/11 verificadas no código atual: **todas passam**. `escHtml` unificado e escapando aspas | ✅ CONCLUÍDA | 13/13 testes do baseline OK (1 skip legítimo: symlink exige admin no Windows). **208 passed** no recorte. Prova em navegador: o payload `" autofocus onfocus="alert(1)" x="` gera **apenas** o atributo `title` |
+| 2. Lote A — Testes | Tautologias, conversão dos `!= 500`, `sid_real()`/`_chamar()` | PENDENTE | — |
+| 3. Lote B — Segurança (deploy/kiosque/backup) | J-01 (ponte nativa HTTP), política de confiança, KDF de backup, hash em downloads PS | PENDENTE | — |
+| 4. Lote C — Sessão e integridade | `last_seen_at` (P-05py), triggers de validação numérica | PENDENTE | — |
+| 5. Lote D — Arquitetura | Teste de camadas (já existe `test_arquitetura_camadas.py`), `get_db()` sem gestão | PENDENTE (parcial) | — |
+| 6. Lote E — Frontend/JS/UX | N-01 já resolvido na Etapa 1; restam listeners/timers, `setInterval`, acessibilidade | PENDENTE (parcial) | — |
+| 7. Lote F — Desempenho | `EXPLAIN QUERY PLAN`, N+1 em analytics | PENDENTE | — |
+| 8. Lote G — Manutenibilidade pesada | Decomposição de `tablet_piloto_service.py` (5.691 L) e `analytics_service.py` (~7.000 L) | PENDENTE | — |
+
+## Etapa 1 — detalhes
+
+**Baseline.** As 13 falhas registradas em
+`AUDITORIA/evidencias/resultados_testes/baseline_junit.xml` foram reexecutadas
+no código atual (pós-merge com `origin/main` v31 + correções desta sessão):
+**13/13 passam** (`test_origem_orfa_redirecionada_por_symlink_e_recusada`
+permanece *skipped* por exigir privilégio de administrador no Windows —
+limitação de ambiente, não afrouxamento).
+
+**N-01 (escHtml em atributos).** O scanner do relatório encontrou **38 usos em
+atributo**. A variante global `textContent -> innerHTML` não escapava aspas e
+permitia fechar o atributo e injetar outros (XSS). Correção:
+
+- `core/dom-safe.js::htmlEscape` passa a usar **sempre** o mapa `[&<>"']`
+  (sem depender de `document`) e expõe a **global canônica `escHtml`**.
+- Removidas as **6 redeclarações** (`layout__main.js`,
+  `funcionario_app_home__context1.js`, `contingencia__context1.js`,
+  `fechamento_guiado__context1.js`, `tablet_piloto_admin__context1.js`,
+  `ponto_pendencias.js` — esta usava `escHtmlLocal`, agora `escHtml`).
+- `app-core.js::escapeText` também migrado para o mapa.
+- `tests/test_escape_html_ratchet.py` (unificação) e o novo
+  `tests/test_esc_html_atributos.py` (5 casos, execução real em Node) **passam**.
+
+**Verificação real (Playwright)**: o payload do relatório gera apenas o
+atributo `title` (nada de `autofocus`/`onfocus`/`x`). Páginas `usuarios`,
+`ponto/pendencias`, `configuracoes`, `auditoria` e `logs` **sem erros de
+console** e com as listas renderizadas (88–100 linhas).
+
+## Regras de continuação
+
+- Um lote por vez, com PR próprio; nunca acumular alterações sem commit.
+- Nenhum teste removido/afrouxado; dados sempre sintéticos; sem tocar dados
+  operacionais fora do que o usuário autorizar.
+- Toda alegação de correção precisa de evidência de execução (não só estática).

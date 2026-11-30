@@ -1,8 +1,4 @@
-function escHtmlLocal(value) {
-    return String(value ?? '').replace(/[&<>"']/g, ch => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    }[ch]));
-}
+// escHtmlLocal foi substituído pela global canônica escHtml (core/dom-safe.js).
 
 function formatDateBr(value) {
     const parts = String(value || '').split('-');
@@ -38,15 +34,15 @@ async function carregarPendencias() {
     tbody.innerHTML = itens.map(item => {
         const obs = String(item.observacao || '').trim();
         return `<tr>
-            <td data-label="Data">${escHtmlLocal(formatDateBr(item.data))}</td>
-            <td class="fw-semibold app-card-title" data-label="Funcionário">${escHtmlLocal(item.funcionario_nome)}</td>
+            <td data-label="Data">${escHtml(formatDateBr(item.data))}</td>
+            <td class="fw-semibold app-card-title" data-label="Funcionário">${escHtml(item.funcionario_nome)}</td>
             <td data-label="Pendência">
-                <span class="badge text-bg-warning">${escHtmlLocal(item.descricao)}</span>
+                <span class="badge text-bg-warning">${escHtml(item.descricao)}</span>
             </td>
-            <td data-label="Marcação"><code>${escHtmlLocal(item.marcacao || '-')}</code></td>
-            <td data-label="Justificativa">${obs ? escHtmlLocal(obs) : '<span class="text-danger fw-semibold">Sem justificativa</span>'}</td>
+            <td data-label="Marcação"><code>${escHtml(item.marcacao || '-')}</code></td>
+            <td data-label="Justificativa">${obs ? escHtml(obs) : '<span class="text-danger fw-semibold">Sem justificativa</span>'}</td>
             <td class="text-end app-card-actions" data-label="Ação">
-                <a class="btn btn-sm btn-primary" href="${escHtmlLocal(item.href)}">
+                <a class="btn btn-sm btn-primary" href="${escHtml(item.href)}">
                     Corrigir
                 </a>
             </td>

@@ -3,11 +3,7 @@ const __context_value_fechamento_guiado__context1 = (index) => __page_context_fe
 
 let fechamentoAtual = __context_value_fechamento_guiado__context1(0);
 
-function escHtml(value) {
-    return String(value ?? '').replace(/[&<>"']/g, ch => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    }[ch]));
-}
+// escHtml: global canônica de core/dom-safe.js (não redeclarar — ratchet).
 
 function badgeClass(status) {
     if (status === 'ok' || status === 'conferido') return 'success';
