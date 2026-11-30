@@ -120,10 +120,9 @@ def test_view_ponto_post_direta():
         session["username"] = "admin"
         session["role"] = "admin"
         session["permissions"] = ["ponto.view", "ponto.import"]
-        session["sid"] = sessao_admin(app)["sid"]
-        session["last_activity"] = datetime.now().isoformat()
         import datetime
 
+        session["sid"] = sessao_admin(app)["sid"]
         session["last_activity"] = datetime.datetime.now().isoformat()
         with contextlib.suppress(Exception):
             view()

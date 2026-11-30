@@ -220,3 +220,10 @@ def caminhos_sinteticos(tmp_path, monkeypatch):
     monkeypatch.setenv("FOLHA_PONTO_DOCUMENTACAO_DIR", str(tmp_path / "documentacao"))
     monkeypatch.setenv("FOLHA_PONTO_BACKUP_DIR", str(tmp_path / "backup"))
     monkeypatch.setenv("FOLHA_PONTO_BRANDING_DIR", str(tmp_path / "branding"))
+
+
+@pytest.fixture(scope="function")
+def app():
+    """Fixture padrão create_app(TESTING=True) para testes que precisam do app Flask."""
+    from app import create_app
+    return create_app({"TESTING": True})

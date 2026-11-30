@@ -9,9 +9,9 @@ metadata:
 data:
   config.ini: |
     [server]
-    field_key = d0a037b4d042886ee2c1f54312b5138785a9d1bbb1781ad8c454d8c7976a3985
-    secret_key = 3-d9XKZhWhl7BWxcJiOfb2zHHBUO26P-GmpSVFE0tAupblYH9E0uX-lx9RXvR5If
-    backup_key = rw5-VJgE_yUsA69WsCPOpd1AOAbkJlSI7hB2siMQiFTIhQSl7ovwFdu_0FUdh2pH
+    field_key = SUBSTITUA_PELA_CHAVE_REAL_FORA_DO_REPOSITORIO
+    secret_key = SUBSTITUA_PELA_CHAVE_REAL_FORA_DO_REPOSITORIO
+    backup_key = SUBSTITUA_PELA_CHAVE_REAL_FORA_DO_REPOSITORIO
     port = 5000
     backup_hora = 12
     session_timeout_minutes = 10

@@ -426,9 +426,14 @@ function renderAlertasPonto(alertas) {
                     </div>
                     <div class="fw-semibold">Favor corrigir o ponto do funcionário. Este aviso só desaparece quando os turnos incompletos forem corrigidos.</div>
                 </div>
-                <a class="btn btn-danger fw-bold flex-shrink-0" href="${escAttr(alertas[0].href || '/ponto')}">
-                    <i class="bi bi-calendar2-check me-1"></i>Corrigir agora
-                </a>
+                <div class="d-flex gap-2 flex-shrink-0 flex-wrap">
+                    <a class="btn btn-danger fw-bold" href="${escAttr(alertas[0].href || '/ponto')}">
+                        <i class="bi bi-calendar2-check me-1"></i>Corrigir agora
+                    </a>
+                    <button type="button" class="btn btn-outline-secondary" onclick="dispensarAlertaPonto()" aria-label="Marcar como ciente">
+                        <i class="bi bi-check-circle me-1"></i>Ciente
+                    </button>
+                </div>
             </div>
             <div class="mt-3">
                 ${alertas.slice(0, 6).map(item => `
@@ -445,6 +450,14 @@ function renderAlertasPonto(alertas) {
             </div>
         </div>
     `;
+}
+
+// Dispensar alerta de integridade de ponto (botão "Ciente")
+function dispensarAlertaPonto() {
+    const wrap = document.getElementById('ponto-alertas-wrap');
+    if (!wrap) return;
+    wrap.classList.add('d-none');
+    wrap.innerHTML = '';
 }
 
 function renderAlertasBatidasExternas(alertas) {

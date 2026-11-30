@@ -184,6 +184,8 @@ def create(base_dir: Path, output_dir: Path) -> Path:
                 tar.addfile(info, io.BytesIO(content))
             encrypt_archive(archive, partial, key)
             os.replace(partial, final)
+            # Regra de retencao vale para toda criacao (UI, job diario e CLI).
+            enforce_retention(output_dir)
             return final
         finally:
             if partial.exists():
@@ -226,6 +228,184 @@ def restore(package: Path, destination: Path) -> Path:
         finally:
             if staging.exists():
                 shutil.rmtree(staging)
+
+
+FULL_BACKUP_RETENTION_COUNT = max(
+    1, int(os.getenv("FOLHA_PONTO_BACKUP_RETENTION_COUNT", "3"))
+)
+FULL_BACKUP_RETENTION_DAYS = max(
+    1, int(os.getenv("FOLHA_PONTO_BACKUP_RETENTION_DAYS", "3"))
+)
+
+
+def enforce_retention(output_dir: Path) -> list[str]:
+    """Mantem apenas os pacotes recentes: no maximo N arquivos e D dias.
+
+    Mesma regra do backup simples: evita encher o disco com pacotes grandes.
+    So' considera arquivos gerados pelo proprio sistema; envios do operador
+    ficam em outra pasta e nao sao apagados aqui.
+    """
+    directory = Path(output_dir)
+    if not directory.is_dir():
+        return []
+    cutoff = datetime.now().timestamp() - FULL_BACKUP_RETENTION_DAYS * 86400
+    candidates = []
+    for item in directory.glob("backup_sistema_*.tar.gz.aesgcm"):
+        try:
+            candidates.append((item, item.stat().st_mtime))
+        except OSError:
+            continue
+    candidates.sort(key=lambda entry: entry[1], reverse=True)
+
+    removed: list[str] = []
+    for index, (item, mtime) in enumerate(candidates):
+        if index == 0:
+            continue  # nunca fica sem nenhum pacote, mesmo vencido
+        if index < FULL_BACKUP_RETENTION_COUNT and mtime >= cutoff:
+            continue
+        try:
+            item.unlink()
+            removed.append(item.name)
+        except OSError:
+            continue
+    return removed
+
+
+PENDING_RESTORE_DIRNAME = "restore_pending"
+
+# A restauracao cobre apenas DADOS e SEGREDOS. Codigo de aplicacao
+# (nucleo, rotas, servicos, modelos, templates, static, scripts, app.py...)
+# nunca e' sobrescrito: um pacote antigo nao pode reverter correcoes ja
+# instaladas nem reintroduzir a incompatibilidade de chaves que derrubou o
+# sistema no passado.
+RESTORE_ROOTS = (
+    "dados",
+    "config/segredos",
+    "config/cloudflared",
+    "config/android_assetlinks.json",
+    "runtime/apk",
+    "runtime/keys",
+    ".env",
+    "config.ini",
+)
+# Raizes de seguranca: copiadas antes de qualquer sobrescrita para permitir
+# voltar atras manualmente se algo der errado.
+SAFETY_ROOTS = RESTORE_ROOTS
+
+
+def _copy_tree(source: Path, destination: Path) -> None:
+    if source.is_dir():
+        shutil.copytree(source, destination, dirs_exist_ok=True)
+    elif source.is_file():
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, destination)
+
+
+def pending_restore_dir(base_dir: Path) -> Path:
+    return Path(base_dir).resolve(strict=False) / "runtime" / PENDING_RESTORE_DIRNAME
+
+
+def stage_restore(package: Path, base_dir: Path) -> Path:
+    """Extrai o pacote para runtime/restore_pending sem tocar na base viva.
+
+    A extracao e validada pelo mesmo caminho de ``restore`` (destino novo,
+    protecao contra traversal e arquivos especiais). A aplicacao efetiva fica
+    para o proximo start do servico, quando nenhuma conexao SQLite esta aberta.
+    """
+    key_from_environment()  # falha cedo se a chave estiver ausente/invalida
+    base = Path(base_dir).resolve(strict=True)
+    pending = pending_restore_dir(base)
+    runtime = pending.parent
+    runtime.mkdir(parents=True, exist_ok=True)
+    if pending.exists():
+        shutil.rmtree(pending)
+    staging_parent = runtime / "restore_staging"
+    staging_parent.mkdir(parents=True, exist_ok=True)
+    staging = staging_parent / f"restore_{uuid.uuid4().hex}"
+    try:
+        restore(package, staging)
+        os.replace(staging, pending)
+    finally:
+        if staging.exists():
+            shutil.rmtree(staging)
+    return pending
+
+
+def discard_pending_restore(base_dir: Path) -> bool:
+    """Cancela uma restauracao preparada, antes de ela ser aplicada.
+
+    Sem este caminho, um pacote preparado por engano seria aplicado na
+    proxima reinicializacao do servico. Retorna True se havia algo para
+    descartar. Nao toca no banco nem em nenhum dado vivo.
+    """
+    base = Path(base_dir).resolve(strict=False)
+    pending = pending_restore_dir(base)
+    staging = base / "runtime" / "restore_staging"
+    discarded = False
+    for path in (pending, staging):
+        if path.exists():
+            shutil.rmtree(path, ignore_errors=False)
+            discarded = True
+    return discarded
+
+
+def pending_restore_info(base_dir: Path) -> dict[str, object] | None:
+    """Descreve a restauracao pendente para a UI, se houver."""
+    pending = pending_restore_dir(base_dir)
+    if not pending.is_dir():
+        return None
+    info: dict[str, object] = {
+        "path": str(pending),
+        "created": datetime.fromtimestamp(pending.stat().st_mtime).isoformat(),
+    }
+    try:
+        info["databases"] = [
+            relative for relative in DATABASES if (pending / relative).is_file()
+        ]
+        info["env"] = (pending / ".env").is_file()
+    except OSError:
+        # ACL privada: quem consulta pode nao ter acesso ao conteudo.
+        info["databases"] = []
+    return info
+
+
+def apply_pending_restore(base_dir: Path) -> Path | None:
+    """Aplica um restore preparado. Deve rodar antes de abrir o banco.
+
+    Somente dados e segredos (``RESTORE_ROOTS``) sao aplicados; o codigo da
+    aplicacao permanece o da versao instalada. O estado atual dos mesmos itens
+    e' copiado para ``runtime/restore_safety/<timestamp>/`` antes de qualquer
+    sobrescrita. Retorna o diretorio de seguranca criado, ou ``None`` se nao
+    havia restauracao pendente.
+    """
+    base = Path(base_dir).resolve(strict=False)
+    pending = pending_restore_dir(base)
+    if not pending.is_dir():
+        return None
+
+    stamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+    safety = base / "runtime" / "restore_safety" / stamp
+    safety.mkdir(parents=True, exist_ok=True)
+
+    for relative in SAFETY_ROOTS:
+        source = base / relative
+        if source.exists():
+            _copy_tree(source, safety / relative)
+
+    for relative in RESTORE_ROOTS:
+        source = pending / relative
+        if source.exists():
+            _copy_tree(source, base / relative)
+
+    # Banco restaurado e um snapshot consistente: WAL/SHM antigos nao valem.
+    for relative in DATABASES:
+        for suffix in ("-wal", "-shm"):
+            stale = base / f"{relative}{suffix}"
+            if stale.exists():
+                stale.unlink()
+
+    shutil.rmtree(pending)
+    return safety
 
 
 def main() -> None:

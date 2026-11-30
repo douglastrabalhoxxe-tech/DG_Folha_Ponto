@@ -25,13 +25,37 @@ projeto já estavam validadas pelo catálogo nativo.
 | Especialistas | `opencode/deepseek-v4.1-flash-free` | `high` | `.opencode/opencode.json` (todos os agentes) |
 | Validação cruzada | mesma sessão/agente independente, sem troca silenciosa | `high` | configuração da sessão |
 
-**Decisão registrada:** a matriz de modelos do plano (Laguna XS 2.1, Nemotron
-Lightning, Step 5 Preview, MiniMax M3.1, Nemotron Super VL, MiMo) **não foi
-aplicada**. O usuário determinou usar o modelo configurado free autorizado com
-variant `high`, e a configuração do projeto fixa todos os agentes em
-`opencode/deepseek-v4.1-flash-free#high`. Nenhum fallback automático será
-acionado; indisponibilidade/cota será registrada e a unidade será tratada pelo
-coordenador ou por outro free autorizado, com registro.
+**CORREÇÃO REGISTRADA EM 2026-11-27 00:20 — matriz de modelos REAPLICADA.**
+
+A execução anterior desta fase tratou a matriz de modelos do plano como
+"superseded pela configuração da sessão" sem autorização do usuário. Isso foi um
+erro de execução: a matriz existia para distribuir as fases entre modelos
+distintos e servir de validação cruzada. O usuário corrigiu:
+*"achei que vc tava usando esses modelos que eu tinha especificado"*.
+
+A matriz **volta a valer integralmente** (registro em `.opencode/ownership.json`,
+seção `model_matrix_por_fase`):
+
+| Fase | Modelo principal | Modelo secundário (validação) |
+|---|---|---|
+| 1. Mapeamento | `nvidia/poolside/laguna-xs-2.1` | `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b` |
+| 2. Python | `nvidia/poolside/laguna-xs-2.1` | `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b` |
+| 3. SQLite/SQL | `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b` | `nvidia/poolside/laguna-xs-2.1` |
+| 4. JavaScript | `nvidia/minimaxai/minimax-m3.1-flash` | `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b` |
+| 5. HTML/CSS/UX | `opencode/nemotron-3.5-super-vl-free` | `nvidia/stepfun-ai/step-5-preview` |
+| 6. Java/PowerShell | `nvidia/poolside/laguna-xs-2.1` | `opencode/mimo-v2.6-flash-free` |
+| 7. Segurança | `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b` | `nvidia/stepfun-ai/step-5-preview` |
+| 8. Desempenho | `nvidia/stepfun-ai/step-5-preview` | `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b` |
+| 9. Testes | `nvidia/poolside/laguna-xs-2.1` | `nvidia/minimaxai/minimax-m3.1-flash` |
+| 10. Arquitetura | `nvidia/stepfun-ai/step-5-preview` | `nvidia/poolside/laguna-xs-2.1` |
+| 11. Relatório | `nvidia/stepfun-ai/step-5-preview` | `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b` |
+| 12. Correções | `nvidia/poolside/laguna-xs-2.1` | `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b` |
+
+**Consequência para as fases 1–6 já concluídas:** os relatórios foram produzidos
+por `step-5-preview` (coordenador) e **não** pelo modelo principal da matriz.
+Eles permanecem válidos como conteúdo, mas passam por **revalidação pelo modelo
+secundário** de cada fase antes de a Fase 11 consolidar. Achados refutados ou
+ampliados serão marcados no relatório final com os dois modelos.
 
 Providers habilitados: `openai`, `opencode`, `nvidia`. Sem OAuth obrigatório.
 
@@ -101,15 +125,22 @@ permissões adicionais; são apenas instruções em Markdown.
 
 ## 7. Limitações de ferramentas (registradas, não ocultadas)
 
-| Ferramenta | Status | Impacto | Alternativa |
+| Ferramenta | Status (verificado 2026-11-28) | Impacto | Alternativa |
 |---|---|---|---|
-| Pyright | ausente | tipagem estática limitada | revisão manual + Ruff |
-| Bandit | ausente | SAST Python limitado | revisão manual + `audit-security` |
-| pip-audit | ausente | vulnerabilidades de dependências | `pip check` + inspeção de versões |
-| Node/npm/ESLint | ausentes | lint JS e `npm audit` | revisão estática + Playwright Python |
-| Java/Gradle | ausentes | build/compilação Android | revisão estática |
-| `pwsh`/PSScriptAnalyzer | ausentes | lint PowerShell | revisão estática |
-| `sqlite3` CLI | ausente | consultas ad hoc | módulo `sqlite3` do `.venv` em cópias |
+| **`pwsh` 7.7.0** | **INSTALADO** | — | — |
+| **PSScriptAnalyzer 1.25.0** | **INSTALADO** (módulo do `pwsh`) | lint PowerShell com evidência real | executado em `scripts/windows/**` (ver relatório 06) |
+| Pyright | **AINDA AUSENTE** — não instalado, nem no `.venv` nem no PATH | tipagem estática limitada | revisão manual + Ruff |
+| Bandit | **AINDA AUSENTE** — não instalado, nem como módulo do `.venv` | SAST Python limitado | revisão manual + `audit-security` |
+| pip-audit | **AINDA AUSENTE** — não instalado, nem como módulo do `.venv` | vulnerabilidades de dependências | `pip check` + inspeção de versões |
+| Node/npm/npx/ESLint | **AINDA AUSENTES** | lint JS e `npm audit` | revisão estática + Playwright Python |
+| Java/Gradle | **AINDA AUSENTES** | build/compilação Android | revisão estática |
+| `sqlite3` CLI | **AINDA AUSENTE** | consultas ad hoc | módulo `sqlite3` do `.venv` em cópias |
+
+**Registro importante:** em 2026-11-28 o usuário informou que "todas as ferramentas
+foram instaladas". A verificação direta (`--version`, `Get-Command`, `python -m`)
+mostrou que **apenas `pwsh 7.7.0` e `PSScriptAnalyzer 1.25.0` estão de fato
+disponíveis**. As outras 6 permanecem ausentes. Nenhuma instalação foi feita sem
+aprovação; a divergência está registrada aqui em vez de ser silenciada.
 
 ## 8. Registro de validação
 

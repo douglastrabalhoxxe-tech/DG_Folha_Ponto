@@ -1,0 +1,1033 @@
+{
+  "totals": {
+    "status_ne_500": 144,
+    "bool_tautology": 21
+  },
+  "by_file": {
+    "test_analytics_config_http.py": {
+      "status_ne_500": 12,
+      "bool_tautology": 0
+    },
+    "test_cob_aceite_eletronico.py": {
+      "status_ne_500": 1,
+      "bool_tautology": 0
+    },
+    "test_cob_analytics_rotas.py": {
+      "status_ne_500": 8,
+      "bool_tautology": 0
+    },
+    "test_cob_analytics_tablet_rotas.py": {
+      "status_ne_500": 12,
+      "bool_tautology": 0
+    },
+    "test_cob_app_auth.py": {
+      "status_ne_500": 0,
+      "bool_tautology": 7
+    },
+    "test_cob_banco_horas_dashboard.py": {
+      "status_ne_500": 6,
+      "bool_tautology": 0
+    },
+    "test_cob_cadastros_v1.py": {
+      "status_ne_500": 2,
+      "bool_tautology": 0
+    },
+    "test_cob_config_acoes.py": {
+      "status_ne_500": 3,
+      "bool_tautology": 0
+    },
+    "test_cob_config_corpo.py": {
+      "status_ne_500": 1,
+      "bool_tautology": 0
+    },
+    "test_cob_exports_analytics.py": {
+      "status_ne_500": 1,
+      "bool_tautology": 0
+    },
+    "test_cob_funcionarios_rotas.py": {
+      "status_ne_500": 9,
+      "bool_tautology": 0
+    },
+    "test_cob_migracao_fotos.py": {
+      "status_ne_500": 1,
+      "bool_tautology": 0
+    },
+    "test_cob_modelos_nucleo.py": {
+      "status_ne_500": 0,
+      "bool_tautology": 1
+    },
+    "test_cob_monitoring_auth.py": {
+      "status_ne_500": 0,
+      "bool_tautology": 3
+    },
+    "test_cob_permissoes_v1.py": {
+      "status_ne_500": 4,
+      "bool_tautology": 0
+    },
+    "test_cob_ponto_config_monitor.py": {
+      "status_ne_500": 13,
+      "bool_tautology": 0
+    },
+    "test_cob_ponto_notif_jobs.py": {
+      "status_ne_500": 9,
+      "bool_tautology": 2
+    },
+    "test_cob_portal_funcionario.py": {
+      "status_ne_500": 4,
+      "bool_tautology": 0
+    },
+    "test_cob_portal_funcionario2.py": {
+      "status_ne_500": 3,
+      "bool_tautology": 0
+    },
+    "test_cob_portal_legado.py": {
+      "status_ne_500": 2,
+      "bool_tautology": 0
+    },
+    "test_cob_push_timeline_cache.py": {
+      "status_ne_500": 0,
+      "bool_tautology": 3
+    },
+    "test_cob_relatorios.py": {
+      "status_ne_500": 9,
+      "bool_tautology": 0
+    },
+    "test_cob_servicos_auxiliares.py": {
+      "status_ne_500": 0,
+      "bool_tautology": 1
+    },
+    "test_cob_tablet_http.py": {
+      "status_ne_500": 7,
+      "bool_tautology": 0
+    },
+    "test_cob_vales_v1.py": {
+      "status_ne_500": 3,
+      "bool_tautology": 0
+    },
+    "test_dominio.py": {
+      "status_ne_500": 0,
+      "bool_tautology": 2
+    },
+    "test_funcionarios_crud_http.py": {
+      "status_ne_500": 7,
+      "bool_tautology": 0
+    },
+    "test_portal_funcionario_http.py": {
+      "status_ne_500": 7,
+      "bool_tautology": 0
+    },
+    "test_relatorios_rotas_cobertura.py": {
+      "status_ne_500": 1,
+      "bool_tautology": 0
+    },
+    "test_rotas_abrangentes.py": {
+      "status_ne_500": 2,
+      "bool_tautology": 0
+    },
+    "test_rotas_negocio_http.py": {
+      "status_ne_500": 10,
+      "bool_tautology": 0
+    },
+    "test_tablet_piloto_unitario.py": {
+      "status_ne_500": 0,
+      "bool_tautology": 2
+    },
+    "test_tablet_relatorios_http.py": {
+      "status_ne_500": 7,
+      "bool_tautology": 0
+    }
+  },
+  "files": {
+    "tests/test_analytics_config_http.py": [
+      {
+        "kind": "status_ne_500",
+        "line": 69,
+        "test": "test_configuracao_empresa"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 78,
+        "test": "test_configuracao_feriados"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 84,
+        "test": "test_configuracao_feriados"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 86,
+        "test": "test_configuracao_feriados"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 95,
+        "test": "test_configuracao_geral_e_jornada"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 97,
+        "test": "test_configuracao_geral_e_jornada"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 106,
+        "test": "test_configuracao_backups"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 108,
+        "test": "test_configuracao_backups"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 121,
+        "test": "test_configuracao_atalhos"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 130,
+        "test": "test_analytics_alertas"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 136,
+        "test": "test_analytics_alertas"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 54,
+        "test": "test_analytics_html_e_api"
+      }
+    ],
+    "tests/test_cob_aceite_eletronico.py": [
+      {
+        "kind": "status_ne_500",
+        "line": 118,
+        "test": "test_aceite_completo"
+      }
+    ],
+    "tests/test_cob_analytics_rotas.py": [
+      {
+        "kind": "status_ne_500",
+        "line": 91,
+        "test": "test_mutacoes_analytics"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 93,
+        "test": "test_mutacoes_analytics"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 95,
+        "test": "test_mutacoes_analytics"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 97,
+        "test": "test_mutacoes_analytics"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 103,
+        "test": "test_mutacoes_analytics"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 116,
+        "test": "test_escalas_formais_analytics"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 118,
+        "test": "test_escalas_formais_analytics"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 82,
+        "test": "test_exportacoes_analytics"
+      }
+    ],
+    "tests/test_cob_analytics_tablet_rotas.py": [
+      {
+        "kind": "status_ne_500",
+        "line": 71,
+        "test": "test_revenue_clients_e_contracts"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 96,
+        "test": "test_revenue_clients_e_contracts"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 122,
+        "test": "test_alert_decisions"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 129,
+        "test": "test_alert_decisions"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 192,
+        "test": "test_analytics_parse_filters_e_escalas"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 205,
+        "test": "test_analytics_parse_filters_e_escalas"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 82,
+        "test": "test_revenue_clients_e_contracts"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 84,
+        "test": "test_revenue_clients_e_contracts"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 107,
+        "test": "test_revenue_clients_e_contracts"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 109,
+        "test": "test_revenue_clients_e_contracts"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 144,
+        "test": "test_dossie_funcionario_export"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 179,
+        "test": "test_tablet_batidas_e_revisao"
+      }
+    ],
+    "tests/test_cob_app_auth.py": [
+      {
+        "kind": "bool_tautology",
+        "line": 36,
+        "test": "test_app_helpers"
+      },
+      {
+        "kind": "bool_tautology",
+        "line": 67,
+        "test": "test_request_is_direct_lan"
+      },
+      {
+        "kind": "bool_tautology",
+        "line": 68,
+        "test": "test_request_is_direct_lan"
+      },
+      {
+        "kind": "bool_tautology",
+        "line": 78,
+        "test": "test_auth_guards"
+      },
+      {
+        "kind": "bool_tautology",
+        "line": 79,
+        "test": "test_auth_guards"
+      },
+      {
+        "kind": "bool_tautology",
+        "line": 80,
+        "test": "test_auth_guards"
+      },
+      {
+        "kind": "bool_tautology",
+        "line": 83,
+        "test": "test_auth_guards"
+      }
+    ],
+    "tests/test_cob_banco_horas_dashboard.py": [
+      {
+        "kind": "status_ne_500",
+        "line": 126,
+        "test": "test_dashboard_notificacao_dispensar"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 146,
+        "test": "test_config_rotas_get_e_mutacoes"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 152,
+        "test": "test_config_rotas_get_e_mutacoes"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 154,
+        "test": "test_config_rotas_get_e_mutacoes"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 114,
+        "test": "test_dashboard_rotas"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 143,
+        "test": "test_config_rotas_get_e_mutacoes"
+      }
+    ],
+    "tests/test_cob_cadastros_v1.py": [
+      {
+        "kind": "status_ne_500",
+        "line": 165,
+        "test": "test_banco_horas_ajustes"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 171,
+        "test": "test_banco_horas_ajustes"
+      }
+    ],
+    "tests/test_cob_config_acoes.py": [
+      {
+        "kind": "status_ne_500",
+        "line": 109,
+        "test": "test_enviar_logo_e_empresa"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 128,
+        "test": "test_enviar_logo_e_empresa"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 146,
+        "test": "test_enviar_logo_e_empresa"
+      }
+    ],
+    "tests/test_cob_config_corpo.py": [
+      {
+        "kind": "status_ne_500",
+        "line": 127,
+        "test": "test_jobs_http"
+      }
+    ],
+    "tests/test_cob_exports_analytics.py": [
+      {
+        "kind": "status_ne_500",
+        "line": 87,
+        "test": "test_exports_e_paineis"
+      }
+    ],
+    "tests/test_cob_funcionarios_rotas.py": [
+      {
+        "kind": "status_ne_500",
+        "line": 133,
+        "test": "test_foto_funcionario_v1"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 135,
+        "test": "test_foto_funcionario_v1"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 137,
+        "test": "test_foto_funcionario_v1"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 198,
+        "test": "test_avisos_portal_crud"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 214,
+        "test": "test_avisos_portal_crud"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 168,
+        "test": "test_espelho_e_contexto_portal"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 181,
+        "test": "test_espelho_e_contexto_portal"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 209,
+        "test": "test_avisos_portal_crud"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 211,
+        "test": "test_avisos_portal_crud"
+      }
+    ],
+    "tests/test_cob_migracao_fotos.py": [
+      {
+        "kind": "status_ne_500",
+        "line": 183,
+        "test": "test_relatorios_rotas"
+      }
+    ],
+    "tests/test_cob_modelos_nucleo.py": [
+      {
+        "kind": "bool_tautology",
+        "line": 48,
+        "test": "test_field_crypto"
+      }
+    ],
+    "tests/test_cob_monitoring_auth.py": [
+      {
+        "kind": "bool_tautology",
+        "line": 88,
+        "test": "test_auth_guards_e_helpers"
+      },
+      {
+        "kind": "bool_tautology",
+        "line": 89,
+        "test": "test_auth_guards_e_helpers"
+      },
+      {
+        "kind": "bool_tautology",
+        "line": 92,
+        "test": "test_auth_guards_e_helpers"
+      }
+    ],
+    "tests/test_cob_permissoes_v1.py": [
+      {
+        "kind": "status_ne_500",
+        "line": 98,
+        "test": "test_permissoes_e_perfil_v1"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 107,
+        "test": "test_permissoes_e_perfil_v1"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 132,
+        "test": "test_permissoes_e_perfil_v1"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 151,
+        "test": "test_usuarios_v1_recurso"
+      }
+    ],
+    "tests/test_cob_ponto_config_monitor.py": [
+      {
+        "kind": "status_ne_500",
+        "line": 69,
+        "test": "test_rotas_ponto"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 82,
+        "test": "test_rotas_ponto"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 89,
+        "test": "test_rotas_ponto"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 102,
+        "test": "test_notificacoes_dashboard"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 104,
+        "test": "test_notificacoes_dashboard"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 110,
+        "test": "test_notificacoes_dashboard"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 123,
+        "test": "test_backup_e_restore_config"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 126,
+        "test": "test_backup_e_restore_config"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 134,
+        "test": "test_backup_e_restore_config"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 157,
+        "test": "test_empresa_e_config_crud"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 160,
+        "test": "test_empresa_e_config_crud"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 66,
+        "test": "test_rotas_ponto"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 174,
+        "test": "test_jobs_config"
+      }
+    ],
+    "tests/test_cob_ponto_notif_jobs.py": [
+      {
+        "kind": "status_ne_500",
+        "line": 81,
+        "test": "test_api_ponto_post_e_import"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 88,
+        "test": "test_api_ponto_post_e_import"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 95,
+        "test": "test_api_ponto_post_e_import"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 142,
+        "test": "test_notificacoes_e_alertas"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 145,
+        "test": "test_notificacoes_e_alertas"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 148,
+        "test": "test_notificacoes_e_alertas"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 165,
+        "test": "test_jobs_e_backups_config"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 168,
+        "test": "test_jobs_e_backups_config"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 162,
+        "test": "test_jobs_e_backups_config"
+      },
+      {
+        "kind": "bool_tautology",
+        "line": 184,
+        "test": "test_auth_helpers_portal"
+      },
+      {
+        "kind": "bool_tautology",
+        "line": 185,
+        "test": "test_auth_helpers_portal"
+      }
+    ],
+    "tests/test_cob_portal_funcionario.py": [
+      {
+        "kind": "status_ne_500",
+        "line": 133,
+        "test": "test_portal_funcionario_sem_funcionario_vinculado"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 78,
+        "test": "test_portal_funcionario_paginas"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 101,
+        "test": "test_portal_funcionario_apis"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 117,
+        "test": "test_portal_funcionario_apis_post"
+      }
+    ],
+    "tests/test_cob_portal_funcionario2.py": [
+      {
+        "kind": "status_ne_500",
+        "line": 164,
+        "test": "test_portal_justificativas_clt"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 179,
+        "test": "test_portal_justificativas_clt"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 232,
+        "test": "test_portal_vales_ciencia"
+      }
+    ],
+    "tests/test_cob_portal_legado.py": [
+      {
+        "kind": "status_ne_500",
+        "line": 70,
+        "test": "test_portal_push_e_contestacao"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 77,
+        "test": "test_portal_push_e_contestacao"
+      }
+    ],
+    "tests/test_cob_push_timeline_cache.py": [
+      {
+        "kind": "bool_tautology",
+        "line": 92,
+        "test": "test_push_subscription_e_notificacoes"
+      },
+      {
+        "kind": "bool_tautology",
+        "line": 133,
+        "test": "test_cache_service_local"
+      },
+      {
+        "kind": "bool_tautology",
+        "line": 135,
+        "test": "test_cache_service_local"
+      }
+    ],
+    "tests/test_cob_relatorios.py": [
+      {
+        "kind": "status_ne_500",
+        "line": 80,
+        "test": "test_rotas_relatorio_fechamento"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 82,
+        "test": "test_rotas_relatorio_fechamento"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 84,
+        "test": "test_rotas_relatorio_fechamento"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 96,
+        "test": "test_rotas_aceites_eletronicos"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 141,
+        "test": "test_assinatura_foto_e_jornada"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 148,
+        "test": "test_assinatura_foto_e_jornada"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 73,
+        "test": "test_rotas_relatorio_fechamento"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 104,
+        "test": "test_rotas_aceites_eletronicos"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 128,
+        "test": "test_assinar_e_liberar_aceite"
+      }
+    ],
+    "tests/test_cob_servicos_auxiliares.py": [
+      {
+        "kind": "bool_tautology",
+        "line": 87,
+        "test": "test_tablet_data_migration"
+      }
+    ],
+    "tests/test_cob_tablet_http.py": [
+      {
+        "kind": "status_ne_500",
+        "line": 143,
+        "test": "test_pareamento_http"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 154,
+        "test": "test_pareamento_http"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 167,
+        "test": "test_biometrias_tablet_http"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 173,
+        "test": "test_biometrias_tablet_http"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 175,
+        "test": "test_biometrias_tablet_http"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 192,
+        "test": "test_offline_provisionar_http"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 198,
+        "test": "test_offline_provisionar_http"
+      }
+    ],
+    "tests/test_cob_vales_v1.py": [
+      {
+        "kind": "status_ne_500",
+        "line": 110,
+        "test": "test_crud_completo_vales_v1"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 154,
+        "test": "test_crud_completo_vales_v1"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 168,
+        "test": "test_vales_recibo_e_pagina"
+      }
+    ],
+    "tests/test_dominio.py": [
+      {
+        "kind": "bool_tautology",
+        "line": 50,
+        "test": "test_jornada_flags"
+      },
+      {
+        "kind": "bool_tautology",
+        "line": 110,
+        "test": "test_access_scope"
+      }
+    ],
+    "tests/test_funcionarios_crud_http.py": [
+      {
+        "kind": "status_ne_500",
+        "line": 113,
+        "test": "test_portal_avisos_crud"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 119,
+        "test": "test_portal_avisos_crud"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 64,
+        "test": "test_funcionarios_post_crud"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 68,
+        "test": "test_funcionarios_post_crud"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 148,
+        "test": "test_funcionarios_listagem_variacoes"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 137,
+        "test": "test_avisos_put_delete"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 139,
+        "test": "test_avisos_put_delete"
+      }
+    ],
+    "tests/test_portal_funcionario_http.py": [
+      {
+        "kind": "status_ne_500",
+        "line": 91,
+        "test": "test_post_portal_justificativa_sem_funcionario"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 104,
+        "test": "test_portal_push_subscribe_unsubscribe"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 110,
+        "test": "test_portal_push_subscribe_unsubscribe"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 119,
+        "test": "test_portal_notificacao_lida"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 132,
+        "test": "test_portal_espelho_contestar"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 61,
+        "test": "test_rotas_portal_apos_login_admin"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 78,
+        "test": "test_rotas_app_funcionario"
+      }
+    ],
+    "tests/test_relatorios_rotas_cobertura.py": [
+      {
+        "kind": "status_ne_500",
+        "line": 322,
+        "test": "test_pacote_fechamento_admin_200"
+      }
+    ],
+    "tests/test_rotas_abrangentes.py": [
+      {
+        "kind": "status_ne_500",
+        "line": 28,
+        "test": "test_no_500_on_public_gets"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 44,
+        "test": "test_no_500_on_authenticated_admin_routes"
+      }
+    ],
+    "tests/test_rotas_negocio_http.py": [
+      {
+        "kind": "status_ne_500",
+        "line": 55,
+        "test": "test_api_ponto_registros"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 64,
+        "test": "test_api_analytics_dashboard"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 73,
+        "test": "test_api_relatorios"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 82,
+        "test": "test_api_config"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 91,
+        "test": "test_api_v1_cadastros"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 100,
+        "test": "test_api_v1_relatorios"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 109,
+        "test": "test_api_dashboard_rotas"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 118,
+        "test": "test_api_logs_e_auditoria"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 127,
+        "test": "test_api_vales"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 136,
+        "test": "test_api_trabalho"
+      }
+    ],
+    "tests/test_tablet_piloto_unitario.py": [
+      {
+        "kind": "bool_tautology",
+        "line": 88,
+        "test": "test_validacao_facial_aprovada"
+      },
+      {
+        "kind": "bool_tautology",
+        "line": 89,
+        "test": "test_validacao_facial_aprovada"
+      }
+    ],
+    "tests/test_tablet_relatorios_http.py": [
+      {
+        "kind": "status_ne_500",
+        "line": 72,
+        "test": "test_rotas_tablet_api_post"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 78,
+        "test": "test_rotas_tablet_api_post"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 95,
+        "test": "test_relatorio_imprimir"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 41,
+        "test": "test_rotas_tablet_html"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 55,
+        "test": "test_rotas_tablet_api_get"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 87,
+        "test": "test_relatorios_html"
+      },
+      {
+        "kind": "status_ne_500",
+        "line": 110,
+        "test": "test_relatorios_api"
+      }
+    ]
+  }
+}

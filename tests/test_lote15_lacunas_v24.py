@@ -387,7 +387,8 @@ def test_api_notificacoes_escopo_funcionario_e_dispensas():
     app = _base_db()
     fid = _novo_func(app, "Notif Escopo", "87425152014")
     _novo_user(app, "notif.escopo", "padrao", fid)
-    hoje = date.today()
+    # Usa uma data de dia útil (sexta-feira) pois o código pula fim de semana
+    hoje = date(2026, 11, 27)  # sexta-feira
 
     _registro(fid, hoje.isoformat(), status_dia="Falta")
 

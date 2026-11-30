@@ -1,351 +1,207 @@
 # 01 — Mapeamento Completo do Projeto
 
-> **Status:** em andamento (Fase 1).  
-> **Skills:** `audit-architecture`, `code-review`.  
-> **Modelo:** `opencode/deepseek-v4.1-flash-free#high`.  
-> **Validação:** segunda leitura independente (especialista somente-leitura).  
-> **Nota:** Dois especialistas atingiram limite de quota free em 2026-11-27 22:30; a continuação usa o modelo configurado do coordenador.
+> **Status:** concluído (Fase 1) — **versão independente substituiu a original**.
+> **Modelo principal (matriz):** `nvidia/poolside/laguna-xs-2.1`.
+> **Verificação de métricas e consolidação:** `nvidia/stepfun-ai/step-5-preview` (coordenador).
+> **Secundário (validação):** `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b` — pendente.
+> **Skills:** `audit-architecture`, `code-review`.
 
-## 1. Tecnologias identificadas
+## 0. Controle de qualidade desta reexecução
 
-| Tecnologia | Versão | Arquivos afetados |
-|---|---|---|
-| Python | 3.x (implícito) | todo o projeto |
-| Flask | 3.1.3 | `app.py`, `flask` em imports |
-| Werkzeug | 3.1.9 | `werkzeug.exceptions`, `werkzeug.middleware` |
-| SQLite | WAL mode | `nucleo/database.py`, `modelos/*.py` |
-| Jinja2 | integrado ao Flask | `templates/` (61 arquivos) |
-| JavaScript | vanilla + Playwright | `static/js/` (65 arquivos) |
-| CSS | vanilla | `static/css/` (30 arquivos) |
-| HTML | Jinja2 | `templates/` (61 arquivos) |
-| Java | 5 arquivos | `android/` (APK/TWA) |
-| PowerShell | 25 arquivos | `scripts/windows/` |
+A Fase 1 foi **refeita** por `nvidia/poolside/laguna-xs-2.1` (a versão original era de
+`step-5-preview`, fora da matriz). O coordenador reverificou todas as métricas por
+script e **corrigiu divergências**:
 
-## 2. Estrutura de diretórios (núcleo)
+| Métrica | Afirmação do especialista | Verificado (script) | Decisão |
+|---|---|---|---|
+| `app.py` | 1434 linhas | **1474** | corrigido |
+| `nucleo/*.py` | 31 arquivos | **30** | corrigido |
+| `modelos/*.py` | 18 arquivos | **17** | corrigido |
+| `servicos/*.py` | 63 arquivos | **57** | corrigido |
+| `rotas/*.py` | 23 arquivos | **23** | confirmado (**a versão anterior do coordenador dizia 22 — erro corrigido**) |
+| `templates/**/*.html` | 65 | **61** (48 no nível raiz) | corrigido |
+| `static/**/*.js` | — | **65** | acrescentado |
+| `static/**/*.css` | — | **30** | acrescentado |
+| `scripts/**/*.ps1` | 25 | **14** (40 arquivos no total, incl. `.bat`/`.sh`) | corrigido |
+| `.github/` | "não existe" | **existe**: `workflows/ci.yml` + `pull_request_template.md` | **REFUTADO** — CI existe |
+| `deploy/**/*` | 18 | **16** | corrigido |
+| `android/**/*` | 44 | **175** | corrigido |
+| migrações | "22 (001-023)" | **23** | corrigido (inconsistente no próprio texto) |
 
-```
-DG_Folha_Ponto/
-├── app.py                    (ponto de entrada principal)
-├── VERSION
-├── requirements.txt
-├── requirements-dev.txt
-├── .env                      (proibido para leitura automática)
-├── config.ini
-├── config.yml.backup-*
-│
-├── nucleo/                   (30 files, ~9.6k linhas)
-│   ├── auth.py               (autenticação, permissões)
-│   ├── database.py           (conexão, init_db, WAL)
-│   ├── migrations.py         (schema versions)
-│   ├── security_headers.py   (CSP, headers)
-│   └── ...
-│
-├── modelos/                    (17 files, ~6.6k linhas)
-│   ├── sessoes_model.py        (sessions)
-│   ├── auditoria_model.py      (audit keys)
-│   ├── usuarios_model.py       (auth users)
-│   └── ...
-│
-├── servicos/                   (57 files, ~37.6k linhas)
-│   ├── ponto_service.py        (core ponto)
-│   ├── tablet_piloto_service.py (batidas, offline)
-│   ├── analytics_*.py          (analytics, forecast, profitabilidade)
-│   ├── jobs_service.py         (celery-like jobs)
-│   ├── monitoring_service.py   (metrics, health)
-│   └── ...
-│
-├── rotas/                       (22 files, ~16.5k linhas)
-│   ├── __init__.py            (registro de todos os blueprints)
-│   ├── ponto_rotas.py
-│   ├── auth_rotas.py
-│   ├── tablet_rotas.py
-│   ├── portal_ponto_rotas.py
-│   ├── api_v1_*.py
-│   └── ...
-│
-├── templates/                   (61 files, ~12k linhas)
-├── static/                      (97 files, ~33.8k linhas)
-├── tests/                       (233 files, ~71.5k linhas)
-├── scripts/                     (25 files, ~4.9k linhas)
-├── android/                     (22 files, ~17.1k linhas)
-├── tools/                       (excluído do build)
-├── deploy/                      (3 files, ~726 linhas)
-├── .github/                     (CI/CD)
-└── docs/                        (documentação)
-```
-
-Excluídos (pelo `shell-counts` anterior): `.git`, `.venv`, `dados/`, `build/`, `dist/`, `__pycache__/`, `node_modules/`, `.pytest_cache/`, `.ruff_cache/`, `runtime/`, `backups/`, `tools/`.
-
-## 3. Módulos e responsabilidades
-
-### 3.1 Camada de infraestrutura (`nucleo/`)
-
-| Arquivo | Responsabilidade |
-|---|---|
-| `auth.py` | `has_permission()`, `permission_required()`, `create_session()`, login/logout |
-| `database.py` | `get_conn()`, `init_db()`, `init_app_routes()`, WAL, transações |
-| `migrations.py` | versões, `run_migrations()`, `migration_status()` |
-| `security_headers.py` | CSP, segurança HTTP |
-| `api_retirement.py` | allowlist de probes, rota deprecated |
-| `openapi_schemas.py` | definições Swagger automáticas |
-| `maintenance.py` | health check, manutenção |
-| `time_utils.py` | fuso horário, UTC |
-| `crypto.py` | AES-GCM, assinatura |
-| `signature_photo_crypto.py` | foto facial |
-
-### 3.2 Domínio (`servicos/`)
-
-Principais:
-
-| Arquivo | Linhas | Responsabilidade |
-|---|---|---|
-| `ponto_service.py` | ~850 | cálculo, marcações, batidas |
-| `tablet_piloto_service.py` | ~1500 | offline facial, ECDSA P-256, nonce, GPS |
-| `analytics_service.py` | ~180 | estatísticas, dashboards |
-| `analytics_profitability.py` | ~315 | lucratividade |
-| `jobs_service.py` | ~400 | workers, retry, backup jobs |
-| `monitoring_service.py` | ~430 | métricas Prometheus, snapshots |
-| `portal_ponto_service.py` | ~100 | API portal funcionário |
-| `reconhecimento_facial_service.py` | ~390 | YuNet/SFace via OpenCV |
-| `tablet_piloto_db.py` | ~550 | schema tablet, migração |
-| `backup_service.py` | ~170 | backup/restore SQLite |
-| `cache_service.py` | ~55 | Redis cache |
-| `push_notification_service.py` | ~170 | Web Push VAPID |
-| `android_apk_service.py` | ~120 | APK versionamento |
-| `apk_release_service.py` | ~170 | tablet APK sync |
-
-Total: 57 arquivos, ~37.6k linhas
-
-### 3.3 Rotas/Endpoints
-
-Blueprints identificados em `rotas/__init__.py::init_app_routes()`:
-
-| Blueprint | Arquivo | Finalidade |
-|---|---|---|
-| auth | `auth_rotas.py` | login, logout, CSRF |
-| tablet | `tablet_rotas.py` | API tablet (batidas, APK, reconhecimento) |
-| ponto | `ponto_rotas.py` | registrar_batida, espelho, histórico |
-| portal_ponto | `portal_ponto_rotas.py` | API funcionário |
-| api_v1_cadastros | `api_v1_cadastros_rotas.py` | CRUD admin |
-| api_v1_ponto | `api_v1_ponto_rotas.py` | ponto via Bearer |
-| api_v1_relatorios | `api_v1_relatorios_rotas.py` | exports |
-| api_v1_portal | `api_v1_portal_rotas.py` | portal funcionário |
-| api_v1_dispositivos | `api_v1_dispositivos_rotas.py` | tablet dispositivos |
-| api_v1_ui | `api_v1_ui_rotas.py` | UI endpoints |
-| dashboard | `dashboard_rotas.py` | painel admin |
-| funcionarios | `funcionarios_rotas.py` | cadastro, espelho, contexto |
-| vales | `vales_rotas.py` | vales, aceites |
-| relatorios | `relatorios_rotas.py` | relatórios |
-| config | `config_rotas.py` | configuração admin |
-| branding | `branding_rotas.py` | logo, versão |
-| tenant_provisioning | `tenant_provisioning_rotas.py` | provisionamento |
-| auditoria | `auditoria_rotas.py` | logs, auditoria |
-| logs | `logs_rotas.py` | visualização logs |
-| analytics | `analytics_rotas.py` | dados analytics |
-| system | `system_rotas.py` | health, live, ready |
-| trabalho | `trabalho_rotas.py` | feriados, calendário |
-
-Total: 22 arquivos, ~16.5k linhas
-
-## 4. Pontos de entrada
-
-1. **`app.py:380` — `create_app()`** (1474 linhas)
-   - Load config, secret, cookies, session
-   - Register rotas, CSRF, errors
-   - Init DB, tablet DB, demo data
-   - Start workers, telemetry, backup scheduler
-   - Return Flask app factory
-
-2. **Workers em background** (`app.py:1332`+)
-   - `_start_background_services()` → `jobs_service.start_worker()`, `telemetry`, backup/sessões
-
-3. **Models de dados** (`modelos/`)
-   - SQLite schemas via SQLAlchemy-like pattern
-
-4. **Rotas principais** (`init_app_routes()`)
-   - Auth, Tablet, Dashboard, Pontos, Vales, Relatórios, Config, Branding, Tenant
-
-## 5. Dependências e bibliotecas
-
-### 5.1 Runtime (requirements.txt)
-
-Flask==3.1.3, Werkzeug==3.1.9, Flask-WTF==1.2.2, ReportLab==4.4.10,
-waitress==3.0.2, Flask-Limiter==4.1.1, cryptography==50.0.0,
-pywebpush==2.0.1, numpy==2.5.0, Pillow==13.0.0,
-opencv-contrib-python-headless==4.13.0.92, flasgger==0.9.7.1,
-redis==5.0.1, pywin32==311, python-json-logger==2.0.7,
-tzdata==2026.3, prometheus-client==0.21.1
-
-### 5.2 Dev (requirements-dev.txt)
-
-pytest==9.2.0, pytest-cov==7.1.0, coverage==7.17.2, ruff==0.17.4
-
-### 5.3 Import graph de app.py → outros módulos
-
-```
-app.py
-├── nucleo/*
-│   ├── api_response
-│   ├── api_retirement
-│   ├── auth
-│   ├── database
-│   ├── maintenance
-│   ├── migrations
-│   ├── openapi_inventory
-│   ├── openapi_schemas
-│   ├── security_headers
-│   └── time_utils
-├── modelos/*
-│   ├── auditoria_model
-│   ├── empresa_model
-│   └── sessoes_model
-├── rotas/*
-│   ├── __init__ (init_app_routes)
-│   ├── auth_rotas
-│   ├── tablet_rotas
-│   ├── ponto_rotas
-│   └── ...
-├── servicos/*
-│   ├── branding_service
-│   ├── demo_service
-│   ├── jobs_service
-│   ├── monitoring_service
-│   ├── security_monitor
-│   ├── tablet_piloto_db
-│   └── telemetry_service
-└── terceiros
-    ├── flasgger
-    ├── prometheus_client
-    ├── psutil
-    └── waitress
-```
-
-## 6. APIs e integrações
-
-### 6.1 Internas
-- `/health`, `/live`, `/ready` — liveness/readiness probes
-- `/metrics` — Prometheus (requer `system.metrics` permission)
-- `/api/docs`, `/apispec.json` — Swagger UI
-- Workers jobs: analytics refresh, backup, session cleanup
-
-### 6.2 Web Push
-- VAPID: `servicos/push_notification_service.py`
-- `FOLHA_PONTO_VAPID_PATH` default → `dados/vapid_keys.json` (não inspecionado)
-
-### 6.3 Tablet/Kiosque
-- ECDSA P-256, SHA-256, nonce anti-replay
-- GPS fixo, YuNet/SFace via cv2
-- SQLite local (`tablet_piloto_db.py`)
-
-### 6.4 Android APK
-- TWA + Play/App Management
-- `runtime/apk/` → `app.pontoflota.com.br`
-- Asset Links: `config/android_assetlinks.json`
-
-## 7. Bancos SQLite
-
-**NÃO ABEROS (proibido dados reais)**
-
-| Local | Uso | Módulo |
-|---|---|---|
-| `dados/folha_ponto.db` | principal | `nucleo/database.py` |
-| `dados/ponto_tablet_piloto.db` | tablet | `servicos/tablet_piloto_db.py` |
-| `runtime/apk/` | APK metadata | `servicos/android_apk_service.py` |
-
-## 8. Configuração e variáveis de ambiente
-
-Referenciadas em `app.py`, `servicos/` e `rotas/`:
-
-| Variável | Uso | Padrão |
-|---|---|---|
-| `FOLHA_PONTO_SECRET` | Flask secret | obrigatório |
-| `FOLHA_PONTO_AUDIT_KEY` | integridade | obrigatório em prod |
-| `FOLHA_PONTO_PORT` | porta server | 5000 |
-| `FOLHA_PONTO_HOST` | bind address | 0.0.0.0 |
-| `FOLHA_PONTO_COOKIE_SECURE` | cookie Secure | auto |
-| `FOLHA_PONTO_TRUST_PROXY` | ProxyFix | False |
-| `FOLHA_PONTO_ENABLE_ONLINE_FEATURES` | API online | True |
-| `FOLHA_PONTO_DISABLE_REDIS` | cache Redis | False |
-| `FOLHA_PONTO_VAPID_PATH` | Web Push keys | `dados/vapid_keys.json` |
-| `FOLHA_PONTO_USE_SSL` | HTTPS | False |
-| `FOLHA_PONTO_USE_WAITRESS` | WSGI server | auto |
-| `FOLHA_PONTO_ENABLE_SCHEDULER` | backup scheduler | 1 |
-
-## 9. Comunicação frontend ↔ backend ↔ banco
-
-- **HTML**: Jinja2 em `templates/`, `TEMPLATES_AUTO_RELOAD=True`, CSP nonce injectado
-- **JS**: vanilla em `static/js/`, fetch/XMLHttpRequest, CSRF token via meta ou cookie
-- **CSS**: vanilla, `Cache-Control: no-store` para HTML/JS
-- **API**: Flask + Flasgger (Swagger UI em `/api/docs`)
-- **SSE**: `EventSource` em `static/sw.js` (service worker), endpoint não listado
-- **PNG/WebP**: fotos perfis, assinatura, tablet (base64 em JSON)
-
-## 10. Funcionalidades e fluxos principais
-
-| Área | Arquivos principais | Fluxo |
-|---|---|---|
-| Registro de ponto | `ponto_service.py`, `ponto_rotas.py` | cliente → API → gravar → auditoria → outbox |
-| Portal funcionário | `portal_ponto_service.py`, `api_v1_portal_rotas.py` | login → sessão → dados pessoais |
-| Tablet offline | `tablet_piloto_service.py`, `tablet_rotas.py` | pareamento → prova ECDSA → GPS → batida → sync |
-| Analytics | `analytics_service.py`, `analytics_*.py` | dados → processamento → dashboards |
-| Backup | `backup_service.py`, jobs | SQLite WAL → copy → compress → upload |
-
-## 11. Arquivos críticos
-
-| Arquivo | Linhas | Motivo |
-|---|---|---|
-| `app.py` | 1474 | factory principal, middlewares, workers |
-| `servicos/ponto_service.py` | ~850 | cálculo salário, regras de ponto |
-| `servicos/tablet_piloto_service.py` | ~1500 | offline facial, ECDSA, nonce, GPS |
-| `modelos/sessoes_model.py` | ~250 | sessões, CSRF, tokens |
-| `nucleo/database.py` | ~300 | conexão, transações, WAL |
-| `servicos/jobs_service.py` | ~400 | workers, retry, backup jobs |
-| `nucleo/auth.py` | ~450 | permissões, escopo |
-
-## 12. Diagrama de comunicação (descrição)
-
-```
-[Cliente Web] --HTTPS--> [Flask/Werkzeug] --SQLite--> [folha_ponto.db]
-       |                     |                        |
-       |--SSE--> [service-worker]                     |
-       |                                          [WAL Mode]
-       |
-[tablet] <--WiFi/Network--> [Flask]
-       |            (sem WebSocket)  |
-       |--Offline ECDSA/GPS--> [tablet_piloto.db]
-       |--Sync--> [folha_ponto.db] (migração 16+)
-
-[Prometheus] <--/metrics (admin)--> [Flask]
-[Android APK] <--/apk/*--> [Flask]
-```
-
-## 13. Limitações
-
-- **Ferramentas ausentes:** Pyright, Bandit, pip-audit, ESLint, Node, Java/Gradle, PSScriptAnalyzer, CLI `sqlite3`. Substituições por revisão manual documentadas.
-- **Dados operacionais:** `dados/`, `backups/`, `.env`, `config.ini` NÃO foram abertos.
-- **Fotos pessoais:** NÃO usadas. Imagem e vetores sintéticos apenas.
-- **Tablet Kiosque:** não testado hardware real.
-- **Web Push:** assetlinks não inspecionado além de metadados.
-- **Especialistas:** quota free esgotada; continuação pelo coordenador.
-
-## 14. Evidências
-
-- `docs/coverage.json` (v30: 100% linhas, v31: baseline anterior)
-- `shell output` (data/hora, file counts, pip check OK, Playwright 1.65.2)
-- `app.py` imports análise
-- `rotas/__init__.py` blueprints list
-- Arquivos inventariados (contagem)
+**Tamanhos reais descobertos nesta verificação** (as leituras anteriores do coordenador
+foram parciais): `nucleo/database.py` **1886 L** (lia 1255),
+`servicos/tablet_piloto_service.py` **5691 L** (lia 1639),
+`nucleo/migrations.py` **1246 L**, `modelos/sessoes_model.py` **592 L**.
 
 ---
 
-**Próximos passos:** 
-- Fase 2: auditoria Python (`audit-python`) com Ruff, revisão de segurança, testes críticos.
-- Fase 3: auditoria SQLite (`audit-sqlite`) usando cópias sintéticas.
-- Fase 4-5: JavaScript/HTML/CSS/UX.
-- Fase 6: Java/PowerShell (revisão estática).
-- Fase 7: segurança geral (`audit-security`).
-- Fase 8: desempenho (`audit-performance`).
-- Fase 9: testes (`folha-ponto-testing`, `pytest-coverage-audit`).
-- Fase 10: arquitetura (`audit-architecture`).
-- Fase 11: relatório consolidado (`audit-reporting`), só após validação.
-- Fase 12: correções (após aprovação).
+## 1. Tecnologias identificadas
+
+| Tecnologia | Versão | Onde |
+|---|---|---|
+| Python | 3.12 (alvo `pyproject.toml`) | todo o projeto |
+| Flask | 3.1.3 | `requirements.txt:3`, `app.py` |
+| Werkzeug | 3.1.9 | `requirements.txt:6`, `app.py:32` |
+| SQLite | WAL | `nucleo/database.py:577-578` |
+| Jinja2 | integrado ao Flask | `templates/` (61 HTML) |
+| JavaScript | vanilla + Playwright 1.65.2 | `static/js/` (65 JS) |
+| CSS | vanilla + Bootstrap 5 | `static/css/` (30 CSS) |
+| Java | 5 arquivos | `android/*/app/src/main/java/` |
+| PowerShell | 14 `.ps1` | `scripts/windows/` |
+| Android SDK/Gradle | wrapper | `android/*/gradle/wrapper/` |
+
+## 2. Estrutura de diretórios
+
+```
+DG_Folha_Ponto/
+├── app.py                    (1474 L — factory, middlewares, workers, CLI)
+├── VERSION, requirements.txt, requirements-dev.txt, pyproject.toml
+├── config.ini                (NÃO lido — proibido)
+├── nucleo/                   (30 .py — infra)
+├── modelos/                  (17 .py — persistência)
+├── servicos/                 (57 .py — domínio)
+├── rotas/                    (23 .py — HTTP/blueprints)
+├── templates/                (61 .html)
+├── static/                   js 65 / css 30 / vendor / img
+├── tests/                    (233 .py)
+├── scripts/                  windows 14 .ps1 / linux / android (40 arquivos)
+├── android/                  175 arquivos — 2 projetos (TWA portal + kiosque)
+├── tools/                    (excluído do build)
+├── deploy/                   (16 arquivos)
+├── .github/                  workflows/ci.yml + pull_request_template.md
+├── docs/ e AUDITORIA/
+```
+
+Excluídos da contagem: `.git`, `.venv`, `dados`, `build`, `dist`, `__pycache__`,
+caches, `node_modules`.
+
+## 3. Módulos e responsabilidades
+
+### 3.1 `nucleo/` (infraestrutura)
+`auth.py` (1021 L) autenticação/autorização/isolamento do portal;
+`database.py` (**1886 L**) conexão, PRAGMAs, DDL bootstrap, migração, validação de
+caminho/identificador; `migrations.py` (1246 L) 23 migrações + retry;
+`security_headers.py` CSP/headers; `security_integrity.py` assinaturas e política de
+senha; `field_crypto.py`, `signature_photo_crypto.py`, `tablet_data_crypto.py`
+criptografia; `access_scope.py` escopo; `ponto_integrity.py` integridade do ponto;
+`api_response.py`, `api_contract.py`, `api_retirement.py`, `openapi_schemas.py`,
+`openapi_inventory.py`; `maintenance.py`, `time_utils.py`, `jornada.py`,
+`jornada_legal.py`, `limite_pareamento.py`, `money.py`, `structured_logger.py`,
+`documentos_vinculo.py`, `domain_outbox.py`, `anexos_seguranca.py`, `path_utils.py`,
+`application_handlers.py`.
+
+### 3.2 `servicos/` (domínio)
+`ponto_service.py` (536 L) espelho; `tablet_piloto_service.py` (**5691 L**) offline,
+ECDSA, nonce, GPS, cripto, idempotência; `tablet_piloto_db.py` schema do tablet;
+`kiosk_offline_facial_service.py`, `ponto_import_service.py`, `backup_service.py`,
+`jobs_service.py`, `monitoring_service.py`, `security_monitor.py`,
+`reconhecimento_facial_service.py`, família `analytics_*`, `cache_service.py` (578 L),
+`push_notification_service.py`, `android_apk_service.py`, `apk_release_service.py`,
+`demo_service.py`, `tenant_provisioning_service.py`, `system_events_service.py`,
+`contingencia_service.py`, `fechamento_guiado_service.py`, etc.
+
+### 3.3 `rotas/` — 23 arquivos, 22+ blueprints
+`auth`, `tablet`, `ponto`, `portal_ponto`, `api_v1_cadastros`, `api_v1_ponto`,
+`api_v1_relatorios`, `api_v1_portal`, `api_v1_dispositivos`, `api_v1_ui`, `dashboard`,
+`funcionarios`, `vales`, `relatorios`, `config`, `branding`, `tenant_provisioning`,
+`auditoria`, `logs`, `analytics`, `system`, `trabalho` — registrados em
+`rotas/__init__.py`.
+
+## 4. Pontos de entrada
+1. `app.py:380` `create_app()` — factory (config, secret, cookies, CSRF, blueprints,
+   error handlers, OpenAPI, métricas, contexto, workers).
+2. `app.py:1332` `_start_background_services()` — jobs, telemetry, scheduler de backup
+   e limpeza de sessões.
+3. `app.py:1228-1240` `get_app()` — singleton.
+4. `static/tablet_piloto_sw.js` — service worker do quiosque.
+5. `android/folha-ponto-apk/` (TWA do portal) e
+   `android/folha-ponto-terminal-apk/` (kiosque WebView nativo).
+6. `scripts/windows/*.ps1` — serviço Windows, configuração de servidor, backup,
+   dependências, Cloudflare.
+
+## 5. Dependências
+**Runtime** (17 pinadas): Flask 3.1.3, Flask-WTF 1.2.2, ReportLab 4.4.10,
+Werkzeug 3.1.9, waitress 3.0.2, Flask-Limiter 4.1.1, cryptography 50.0.0,
+pywebpush 2.0.1, numpy 2.5.0, Pillow 13.0.0,
+opencv-contrib-python-headless 4.13.0.92, flasgger 0.9.7.1, redis 5.0.1,
+pywin32 311, python-json-logger 2.0.7, tzdata 2026.3, prometheus-client 0.21.1.
+**Dev**: pytest 9.2.0, pytest-cov 7.1.0, coverage 7.17.2, ruff 0.17.4.
+`pip check` → sem dependências quebradas.
+
+## 6. APIs e integrações
+- `/health`, `/live`, `/ready` (probes), `/metrics` (Prometheus, requer permissão),
+  `/api/docs` + `/apispec.json` (Swagger).
+- **SSE confirmado:** `rotas/tablet_rotas.py:1042` (`mimetype="text/event-stream"`) e
+  `rotas/system_rotas.py:232-233` (`/api/system/events`, `/api/v1/system/events`).
+- Web Push (VAPID); Google Maps (`frame-src` na CSP); Cloudflare (túnel via PS1);
+  APK para o kiosque; ECDSA P-256 + nonce para provas offline.
+
+## 7. Bancos SQLite
+| Banco | Papel | Módulo |
+|---|---|---|
+| `dados/folha_ponto.db` | principal | `nucleo/database.py:22` |
+| `dados/ponto_tablet_piloto.db` | tablet | `servicos/tablet_piloto_db.py` |
+| `runtime/demo/*.db` | demo | `nucleo/database.py` |
+| `:memory:` | testes | `set_db_path_for_testing` |
+| base anexada `tablet_store` | biometria separada | `tablet_piloto_service.py:5471-5475` |
+
+**Nenhum banco foi aberto.** 23 migrações versionadas.
+
+## 8. Variáveis de ambiente (apenas nomes)
+`FOLHA_PONTO_SECRET`, `FOLHA_PONTO_AUDIT_KEY`, `FOLHA_PONTO_PORT`, `FOLHA_PONTO_HOST`,
+`FOLHA_PONTO_COOKIE_SECURE`, `FOLHA_PONTO_TRUST_PROXY`,
+`FOLHA_PONTO_ENABLE_ONLINE_FEATURES`, `FOLHA_PONTO_DISABLE_REDIS`,
+`FOLHA_PONTO_VAPID_PATH`, `FOLHA_PONTO_USE_SSL`, `FOLHA_PONTO_USE_WAITRESS`,
+`FOLHA_PONTO_ENABLE_SCHEDULER`, `FOLHA_PONTO_DEMO_MODE`, `FOLHA_PONTO_DB`,
+`FOLHA_PONTO_DEMO_DB`, `FOLHA_PONTO_BACKUP_DIR`, `FOLHA_PONTO_ALLOWED_PATH_ROOTS`,
+`FOLHA_PONTO_FORCE_HSTS`, `FOLHA_PONTO_SLOW_QUERY_MS`,
+`FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD`, `FOLHA_PONTO_API_ACCESS_TTL`,
+`FOLHA_PONTO_API_REFRESH_TTL`, `FOLHA_PONTO_LOGIN_RATE`, `REDIS_URL`,
+`RATELIMIT_STORAGE_URI`, `FOLHA_PONTO_ALLOW_MEMORY_RATELIMIT`, `NOTIFY_SOCKET`,
+`WERKZEUG_RUN_MAIN`, `WAITRESS_THREADS`.
+
+## 9. Comunicação frontend ↔ backend ↔ banco
+Jinja2 com `TEMPLATES_AUTO_RELOAD` e CSP nonce (`app.py:864-876`); JS vanilla com
+`fetch` (wrapper `app-core.js` injeta CSRF); `Cache-Control: no-store` em HTML/JS
+(`app.py:832-839`); SSE; fotos em base64/JSON; service worker do quiosque;
+`config/android_assetlinks.json` confirma package `com.example.folhaponto` e
+fingerprint SHA-256 (metadado lido, sem execução).
+
+## 10. Arquivos críticos ("god modules")
+| Arquivo | Linhas reais | Motivo |
+|---|---:|---|
+| `servicos/tablet_piloto_service.py` | **5691** | offline, ECDSA, nonce, GPS, cripto, APK, sync |
+| `nucleo/database.py` | **1886** | conexão, DDL, migração, validação, logging |
+| `app.py` | 1474 | factory + middlewares + workers + CLI |
+| `nucleo/migrations.py` | 1246 | 23 migrações + retry |
+| `nucleo/auth.py` | 1021 | sessão, autorização, isolamento |
+| `servicos/analytics_service.py` | ~7000 | múltiplos dashboards e cache |
+| `android/.../LauncherActivity.java` | 107 KB | kiosque completo em uma Activity |
+
+## 11. Diagrama
+```
+[Web] --HTTPS--> [Flask/Waitress] --SQLite WAL--> [folha_ponto.db]
+   |--fetch+CSRF--|        |--SSE (/api/*/events)--> [Web]
+   |--Web Push--> [VAPID]
+[Kiosque Android] --WebView--> [Flask]
+   |--offline ECDSA/GPS/nonce--> [tablet_piloto.db]
+   |--sync--> [folha_ponto.db]
+[Prometheus] <--/metrics--> [Flask]
+[Flasgger] <--/api/docs--> [Flask]
+[Workers jobs/telemetry/backup/limpeza]
+```
+
+## 12. Limitações
+- **Leituras parciais:** o coordenador leu `database.py` até 1255 (arquivo tem 1886) e
+  `tablet_piloto_service.py` até 1639 (arquivo tem 5691). Achados desses arquivos nas
+  Fases 2, 3, 7, 8 e 10 baseiam-se em **leitura parcial** — limitação real, registrada.
+- Sem execução; sem Pyright/Bandit/pip-audit/Node/Java/pwsh/sqlite3 CLI.
+- `dados/`, `backups/`, `.env`, `config.ini`, chaves e fotos nunca acessados.
+- TWA/kiosque não testados em dispositivo.
+
+## 13. Evidências
+- Script de contagem (arquivos/linhas por diretório e por arquivo).
+- grep `events|EventSource|text/event-stream` → SSE confirmado em 2 módulos.
+- Leitura de `config/android_assetlinks.json` (metadados: package + fingerprint).
+- Listagem de `.github/` → `workflows/ci.yml`, `pull_request_template.md`.
+- Retorno independente do especialista `laguna-xs-2.1` (com correções do coordenador).

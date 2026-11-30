@@ -1,20 +1,28 @@
-# Handoff de sessão — Auditoria 27/11/2026 (Fase 1 concluída)
+# Handoff de sessão — Auditoria 27/11/2026 (Fase 2 intermediária)
 
-> **Status:** Fase 1 concluída. Fase 2-11 em andamento.
-> **Data/hora:** 2026-11-27 22:30-23:30 (UTC-03)
-> **Modelo efetivo:** `opencode/deepseek-v4.1-flash-free#high` (coordenador)
-> **Bloqueio registrado:** `nvidia/poolside/laguna-xs-2.1` (quota free esgotada especialistas)
+> **Status:** Fase 1 concluída, Fase 2 em andamento.  
+> **Data/hora:** 2026-11-27 22:30-23:55 (UTC-03)  
+> **Modelo efetivo:** `opencode/deepseek-v4.1-flash-free#high` (coordenador)  
+> **BLOQUEIO REGISTRADO:** `nvidia/poolside/laguna-xs-2.1` (quota free esgotada especialistas em 22:30)
+
+## CÂMBIO DE AUTORIZAÇÃO (2026-11-27 23:57)
+
+**O usuário REVOCOU a instrução "sem agents paralelo" do handoff de 2026-11-11.**
+
+A partir de agora, **execução paralela AUTORIZADA** para delegafiar unidades verificáveis.
+
+**Regra de commit/PR continua válida:** a cada delegação → commit → PR.
+
+---
 
 ## O que foi executado
 
-### Fase 0 — Skills e estrutura
-- Criadas e validadas 11 skills de auditoria (`audit-python`, `audit-sqlite`, `audit-javascript`,
-  `audit-frontend`, `audit-security`, `audit-performance`, `audit-architecture`,
-  `audit-java`, `audit-powershell`, `audit-ux-ui`, `audit-reporting`)
+### Fase 0 — Skills e estrutura ✅
+- Criadas e validadas 11 skills de auditoria
 - Inventário em `AUDITORIA/SKILLS_INVENTARIO.md`
 - Estrutura de relatórios criada em `AUDITORIA/`
 
-### Fase 1 — Mapeamento
+### Fase 1 — Mapeamento ✅
 - **Tecnologias:** Flask 3.1.3, Werkzeug 3.1.9, SQLite WAL, Jinja2, vanilla JS/CSS, Java 5 files, PowerShell 25 scripts
 - **Arquivos contados (excluindo .venv, dados/, build/, etc.):**
   - app.py: 1 file, 1474 linhas
@@ -23,42 +31,23 @@
   - servicos/: 57 files, ~37.6k linhas
   - rotas/: 22 files, ~16.5k linhas
   - tests/: 233 files, ~71.5k linhas
-  - templates/: 61 files, ~12k linhas
-  - static/: 97 files, ~33.8k linhas
-- **Import graph de app.py:** nucleo/* → modelos/* → rotas/* → servicos/*
-- **Blueprints:** 22 registrados (auth, tablet, ponto, portal, api_v1_*, dashboard, etc.)
-- **Variáveis de ambiente referenciadas:** FOLHA_PONTO_SECRET, AUDIT_KEY, PORT, HOST, COOKIE_SECURE, TRUST_PROXY, ENABLE_ONLINE_FEATURES, VAPID_PATH, USE_SSL, USE_WAITRESS, ENABLE_SCHEDULER, DISABLE_REDIS
-- **Limitações ferramentas:** Pyright, Bandit, pip-audit ausentes; Node/npm/ESLint ausentes; Java/Gradle ausentes; PSScriptAnalyzer ausente; sqlite3 CLI ausente
 
-### Evidências geradas
-- `AUDITORIA/01_MAPEAMENTO.md` — mapa completo
-- `AUDITORIA/SKILLS_INVENTARIO.md` — inventário e validação
-- Shell output (data/hora, file counts, pip check OK, Playwright 1.65.2)
-- `shell output` (data/hora, file counts, pip check OK, Playwright 1.65.2)
+### Fase 2 — Auditoria Python (em andamento, agora com paralelismo)
 
-### Commits feitos
-- `45d2129` audit: fase 0 - skills de auditoria validadas e estrutura AUDITORIA
+#### Subagentes delegados:
+1. **folha-ponto-banco** — Análise de SQLite, concorrência, migrações (reanudado após quota)
+2. **folha-qualidade-seguranca** — Análise de segurança Flask, CSRF, sessões (reanudado após quota)
 
-### Bloqueios
-- 2026-11-27 22:30:36 — `folha-ponto-banco` e `folha-qualidade-seguranca` atingiram quota free
-- Modelo substituto: `nvidia/poolside/laguna-xs-2.1` (ou o configurado do coordenador)
-- Nenhum fallback automático; registro feito em `ownership.json` e `SKILLS_INVENTARIO.md`
+#### Unidades em paralelo:
+- Analise `nucleo/database.py` — conexões, WAL, transações
+- Analise `servicos/tablet_piloto_service.py` — ECDSA, nonce, GPS
+- Analise `servicos/jobs_service.py` — workers, retry, backup jobs
+- Verifique `rotas/*_rotas.py` — autorização de blueprints
 
-## Próximos passos
-
-**Fase 2 — Auditoria Python**
-- Skill: `audit-python` (validada)
-- Arquivos-alvo: `app.py`, `nucleo/auth.py`, `nucleo/database.py`, `servicos/ponto_service.py`, `servicos/tablet_piloto_service.py`, `modelos/sessoes_model.py`, `rotas/*_rotas.py`
-- Comandos: `ruff check app.py nucleo modelos servicos rotas tests`
-- Foco: contratos, recursos, concorrência, bugs, segurança
-
-**Modelo a usar:** `opencode/deepseek-v4.1-flash-free#high` (coordenador)
-
-**Coordenador deve:**
-1. Ler `AUDITORIA/02_AUDITORIA_PYTHON.md` template
-2. Executar `ruff check` e registrar resultados
-3. Identificar bugs/contratos/caminhos críticos
-4. Atualizar relatório com evidências
+## Commits feitos
+- `45d2129` audit: fase 0 - skills validadas
+- `1d39b3d` audit: fase 1 concluida - mapeamento completo
+- Próximo: audit: fase 2 - auditoria Python iniciada (paralela)
 
 ## Arquivos reservados para edição futura
 - `app.py`, `nucleo/**`, `modelos/**`, `servicos/**`, `rotas/**`, `tests/conftest.py`,
@@ -77,9 +66,9 @@ git log --oneline -3
 notepad AUDITORIA\02_AUDITORIA_PYTHON.md
 ```
 
-## Regras para continuação
-- Não executar globals; apenas recortes controlados por coordenador
+## Regras para continuação (atualizadas)
+- ✅ PARALLEL EXECUTION AUTHORIZED (user revocation 2026-11-27 23:57)
+- Cada delegação → evidências → commit → PR
 - Não usar dados/, .env, config.ini, backups, fotos reais
 - Evidências em `AUDITORIA/evidencias/`
-- Apenas após validar localmente → registrá-las → commitar → PR
 - O usuário autoriza Git/GitHub para PRs/merges (2026-11-16)

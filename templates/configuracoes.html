@@ -396,6 +396,7 @@
                     <div>
                         <h6 class="fw-bold mb-1"><i class="bi bi-shield-check text-success me-2"></i>Backup de Segurança</h6>
                         <div class="text-muted small">Os backups são salvos automaticamente na pasta <code>backup/</code> e agora podem ser enfileirados sem travar a interface.</div>
+                        <div class="text-muted small">Retenção automática: são mantidos apenas os <strong>3 backups mais recentes</strong>, com no máximo <strong>3 dias</strong>.</div>
                         <div id="backup-summary" class="small mt-2 text-muted">Último backup: carregando...</div>
                     </div>
                     <button class="btn btn-info text-white fw-bold px-4" id="btn-fazer-backup">
@@ -403,7 +404,99 @@
                     </button>
                 </div>
 
-                <h6 class="fw-semibold mb-3">Arquivos de Backup:</h6>
+                <!-- Restaurar backup simples a partir de um arquivo escolhido -->
+                <div class="mb-4 p-3 border rounded app-surface-panel">
+                    <h6 class="fw-bold mb-1"><i class="bi bi-folder2-open text-info me-2"></i>Restaurar backup de um arquivo</h6>
+                    <div class="text-muted small mb-2">
+                        Use um backup feito manualmente, inclusive de outro computador.
+                        Envie o arquivo (<code>.db</code> ou <code>.db.enc</code>) <strong>ou</strong> informe o caminho dele no servidor.
+                        O arquivo é validado antes de qualquer alteração.
+                        <br>Se o Windows disser que você "não tem permissão" ao escolher um arquivo dentro de <code>dados\</code>, use o botão de <strong>baixar</strong> da lista para obter uma cópia em Downloads ou preencha o <strong>caminho no servidor</strong> — nesse caso quem lê o arquivo é o serviço.
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-lg-6">
+                            <label class="form-label small mb-1" for="backup-file">Arquivo do seu computador</label>
+                            <input type="file" class="form-control form-control-sm" id="backup-file" accept=".db,.enc">
+                        </div>
+                        <div class="col-lg-6">
+                            <label class="form-label small mb-1" for="backup-server-path">Ou caminho no servidor</label>
+                            <input type="text" class="form-control form-control-sm" id="backup-server-path" placeholder="D:\backups\backup_folha_....db" autocomplete="off">
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center gap-2 mt-2 flex-wrap">
+                        <button type="button" class="btn btn-sm btn-outline-info" id="btn-upload-backup">
+                            <i class="bi bi-upload me-1"></i>Enviar e restaurar este backup
+                        </button>
+                        <span id="backup-upload-status" class="small text-muted"></span>
+                    </div>
+                </div>
+
+                <!-- Full Backup (completo com chaves) -->
+                <div class="mb-4 p-3 border rounded d-flex justify-content-between align-items-center app-surface-panel">
+                    <div>
+                        <h6 class="fw-bold mb-1"><i class="bi bi-box-seam text-primary me-2"></i>Backup Completo (com chaves)</h6>
+                        <div class="text-muted small">Inclui banco + <strong>todas as chaves</strong> (FIELD_KEY, SECRET, etc.) + configs. Para instalar em outro PC: baixe, restaure e pronto.</div>
+                        <div class="text-muted small">Retenção automática: apenas os <strong>3 pacotes mais recentes</strong>, com no máximo <strong>3 dias</strong>. Arquivos que você enviar não são apagados.</div>
+                        <div id="full-backup-summary" class="small mt-2 text-muted">Último full backup: carregando...</div>
+                    </div>
+                    <button class="btn btn-primary text-white fw-bold px-4" id="btn-fazer-full-backup">
+                        <i class="bi bi-box-seam me-2"></i>Criar Full Backup
+                    </button>
+                </div>
+
+                <!-- Restaurar full backup a partir de um arquivo escolhido -->
+                <div class="mb-4 p-3 border rounded app-surface-panel">
+                    <h6 class="fw-bold mb-1"><i class="bi bi-folder2-open text-primary me-2"></i>Restaurar full backup de um arquivo</h6>
+                    <div class="text-muted small mb-2">
+                        Serve para pacotes gerados em outro computador ou copiados manualmente.
+                        Envie o pacote (<code>.tar.gz.aesgcm</code>) <strong>ou</strong> informe o caminho dele no servidor.
+                        É preciso usar a mesma <code>FOLHA_PONTO_FULL_BACKUP_KEY</code> com que o pacote foi criado.
+                        <br>Os pacotes ficam em <code>dados\full_backups</code>. Se o Windows bloquear a seleção de um arquivo protegido para a conta do serviço, baixe pela lista ou use o <strong>caminho no servidor</strong>.
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-lg-6">
+                            <label class="form-label small mb-1" for="full-backup-file">Arquivo do seu computador</label>
+                            <input type="file" class="form-control form-control-sm" id="full-backup-file" accept=".aesgcm">
+                        </div>
+                        <div class="col-lg-6">
+                            <label class="form-label small mb-1" for="full-backup-server-path">Ou caminho no servidor</label>
+                            <input type="text" class="form-control form-control-sm" id="full-backup-server-path" placeholder="D:\backups\backup_sistema_....tar.gz.aesgcm" autocomplete="off">
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center gap-2 mt-2 flex-wrap">
+                        <button type="button" class="btn btn-sm btn-outline-primary" id="btn-upload-full-backup">
+                            <i class="bi bi-upload me-1"></i>Enviar e preparar restauração
+                        </button>
+                        <span id="full-backup-upload-status" class="small text-muted"></span>
+                    </div>
+                </div>
+
+                <div id="full-backup-pending" class="alert alert-warning d-none" role="alert">
+                    <div class="fw-bold mb-1"><i class="bi bi-exclamation-triangle-fill me-2"></i>Restauração preparada (ainda não aplicada)</div>
+                    <div class="small mb-2">
+                        Ela só será aplicada quando a aplicação reiniciar. São restaurados
+                        <strong>dados, chaves e configurações</strong>; o código do sistema não muda.
+                        O estado atual fica guardado em <code>runtime/restore_safety/</code>.
+                    </div>
+                    <div id="full-backup-pending-detail" class="small text-muted mb-2"></div>
+                    <div class="d-flex gap-2 flex-wrap">
+                        <button type="button" class="btn btn-sm btn-warning" id="btn-aplicar-restore">
+                            <i class="bi bi-arrow-repeat me-1"></i>Reiniciar e aplicar agora
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-cancelar-restore">
+                            <i class="bi bi-x-circle me-1"></i>Cancelar restauração
+                        </button>
+                    </div>
+                </div>
+
+                <h6 class="fw-semibold mb-3">Arquivos de Full Backup:</h6>
+                <div id="full-backup-list" class="pe-2 scroll-y-300">
+                    <div class="text-center text-muted py-3">
+                        <i class="bi bi-hourglass-split"></i> Carregando full backups...
+                    </div>
+                </div>
+
+                <h6 class="fw-semibold mt-4 mb-3">Arquivos de Backup:</h6>
                 <div id="backup-list" class="pe-2 scroll-y-300">
                     <div class="text-center text-muted py-3">
                         <i class="bi bi-hourglass-split"></i> Carregando backups...

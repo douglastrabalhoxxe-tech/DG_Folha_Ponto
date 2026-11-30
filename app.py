@@ -377,6 +377,40 @@ class _AdaptiveSecureCookieSessionInterface(SecureCookieSessionInterface):
         return bool(app.config.get("SESSION_COOKIE_SECURE", False))
 
 
+# Rotas administrativas que aceitam pacotes de backup grandes (upload real de
+# restauracao). Todas as demais continuam limitadas a 16 MB pelo Flask.
+LARGE_RESTORE_UPLOAD_PATHS = frozenset(
+    {
+        "/api/v1/configuracao/backup/upload",
+        "/api/v1/configuracao/full-backup/upload",
+    }
+)
+
+
+def restore_upload_max_bytes() -> int:
+    """Teto de upload para restauracao (padrao 2 GiB, limitado a 4 GiB)."""
+    default = 2 * 1024 * 1024 * 1024
+    try:
+        value = int(os.getenv("FOLHA_PONTO_RESTORE_UPLOAD_MAX_BYTES", str(default)))
+    except (TypeError, ValueError):
+        value = default
+    return max(16 * 1024 * 1024, min(value, 4 * 1024 * 1024 * 1024))
+
+
+def waitress_serve_kwargs() -> dict[str, object]:
+    """Opcoes do servidor de producao (isoladas para teste unitario).
+
+    O padrao do waitress (1 GiB) tambem bloquearia pacotes de restauracao
+    grandes. As demais rotas seguem limitadas pelo MAX_CONTENT_LENGTH do Flask.
+    """
+    kwargs: dict[str, object] = {"max_request_body_size": restore_upload_max_bytes()}
+    if _env_bool("FOLHA_PONTO_TRUST_PROXY", False):
+        # waitress 3.x descarta X-Forwarded-* por padrao quando nao ha
+        # "trusted_proxy" configurado; sem isso o ProxyFix e o HSTS se perdem.
+        kwargs["clear_untrusted_proxy_headers"] = False
+    return kwargs
+
+
 def create_app(config_overrides: ConfigOverrides = None) -> Flask:
     cfg = _load_runtime_config()
     app = Flask(__name__)
@@ -500,6 +534,15 @@ def create_app(config_overrides: ConfigOverrides = None) -> Flask:
             raise RuntimeError("Teste de tratamento de erro 500")
 
         app.add_url_rule("/__test__/raise-error", view_func=_test_error_route)
+
+    # Uploads de restauracao (pacotes de backup com centenas de MB) precisam de
+    # um teto maior que o MAX_CONTENT_LENGTH global de 16 MB. O ajuste tem de
+    # acontecer ANTES do CSRFProtect: o CSRF le request.form para validar o
+    # token e disparava 413 antes da view poder elevar o limite da rota.
+    @app.before_request
+    def _allow_large_restore_uploads():
+        if request.path in LARGE_RESTORE_UPLOAD_PATHS:
+            request.max_content_length = restore_upload_max_bytes()
 
     csrf = CSRFProtect(app)
     # Isentar arquivos estáticos do CSRF (evita acesso à session → Vary: Cookie)
@@ -785,6 +828,16 @@ def create_app(config_overrides: ConfigOverrides = None) -> Flask:
         return None
 
     app.before_request(sync_db_session)
+
+    # S-01: proteger /apidocs - exige permissão system.docs
+    DOC_PREFIXES = ("/apidocs", "/api/docs", "/apispec")
+
+    @app.before_request
+    def _proteger_documentacao():
+        from flask import abort, request
+        from nucleo.auth import has_current_permission
+        if request.path.startswith(DOC_PREFIXES) and not has_current_permission("system.docs"):
+            abort(403)
 
     def release_maintenance_request(_exc: BaseException | None) -> None:
         if getattr(g, "maintenance_request_registered", False):
@@ -1431,15 +1484,9 @@ def main() -> None:
             bind_host = (
                 os.getenv("FOLHA_PONTO_HOST", "0.0.0.0").strip() or "0.0.0.0"
             )
-        # waitress 3.x descarta X-Forwarded-* por padrao quando nao ha
-        # "trusted_proxy" configurado; isso anula o ProxyFix e impede o HSTS
-        # atras de um tunnel local. O gate de origem confiavel em create_app
-        # ainda valida o REMOTE_ADDR original contra TRUSTED_PROXY_IPS e
-        # recusa com 400 qualquer proxy nao confiavel antes de consumir os
-        # cabecalhos.
-        serve_kwargs: dict[str, object] = {}
-        if _env_bool("FOLHA_PONTO_TRUST_PROXY", False):
-            serve_kwargs["clear_untrusted_proxy_headers"] = False
+        # O gate de origem confiavel em create_app valida o REMOTE_ADDR
+        # original contra TRUSTED_PROXY_IPS antes de consumir os cabecalhos.
+        serve_kwargs = waitress_serve_kwargs()
 
         app_instance = get_app()
         # Notifica systemd que o app esta pronto

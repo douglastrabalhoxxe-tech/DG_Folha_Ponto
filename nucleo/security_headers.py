@@ -173,8 +173,6 @@ def apply_security_headers(response: Response) -> Response:
         # (csp_nonce()/trusted_types_shim); preserva Google Maps no frame-src.
         nonce = csp_nonce()
         script_policy = f"script-src 'self' 'nonce-{nonce}'"
-        if request.path.startswith("/apidocs"):
-            script_policy += " 'unsafe-inline'"
         if request.path == "/tablet/ponto":
             script_policy += " 'wasm-unsafe-eval'"
         response.headers.setdefault(

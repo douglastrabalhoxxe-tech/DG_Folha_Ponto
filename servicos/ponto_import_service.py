@@ -310,8 +310,9 @@ def _apply_import_item(
     seen_times = set()
     times = []
     tipos = []
-    for time_value, tipo in zip(raw_times, raw_tipos, strict=False):
+    for idx, time_value in enumerate(raw_times):
         t = str(time_value).strip()[:8]
+        tipo = raw_tipos[idx] if idx < len(raw_tipos) else ""
         tp = str(tipo).strip().upper()
         if t and t not in seen_times:
             seen_times.add(t)

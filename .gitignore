@@ -138,3 +138,16 @@ docs/coverage_*
 !docs/coverage.json
 
 docs/tmp_diag/
+
+# ---- Manifests locais com valores reais (versionar apenas os .example) ----
+k8s/configmap.yaml
+k8s/secrets.yaml
+
+# ---- Arquivos locais de sincronizacao/verificacao manual (podem conter credenciais) ----
+sync.ffs_db
+sync.ffs_lock
+sync.ffs_*
+manual_verify.py
+final_test.py
+fix_js_encoding.py
+reset_*.py

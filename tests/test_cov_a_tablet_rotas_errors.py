@@ -477,7 +477,14 @@ def test_unique_exception_idempotente_and_portal_sessions(monkeypatch):
         from tests._cob_helpers import sid_real
 
         session.clear()
-        session.update({"logged_in": True, "username": "sem.tablet", "role": "padrao", "permissions": [], "sid": sid_real("sem.tablet")})
+        session.update({
+            "logged_in": True,
+            "username": "sem.tablet",
+            "role": "padrao",
+            "permissions": [],
+            "sid": sid_real("sem.tablet"),
+            "last_activity": datetime.now().isoformat()
+        })
         assert _status(vf["api_tablet_resumo"]()) == 403
 
     chamadas = []

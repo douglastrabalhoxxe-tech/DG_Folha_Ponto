@@ -1,0 +1,20 @@
+rota,metodos,endpoint,usa_cookie,usa_cred_dispositivo,parecer
+/api/v1/dispositivos/apks/atualizacoes,POST,api_v1_dispositivos_43,False,False,SEM AUTH VISÍVEL
+/api/v1/dispositivos/apks/atualizacoes/download,POST,api_v1_dispositivos_44,False,False,SEM AUTH VISÍVEL
+/api/v1/dispositivos/batidas,POST,api_v1_dispositivos_24,False,False,SEM AUTH VISÍVEL
+/api/v1/dispositivos/batidas/lote,POST,api_v1_dispositivos_25,False,False,SEM AUTH VISÍVEL
+/api/v1/dispositivos/batidas/recibos,POST,api_v1_dispositivos_26,False,False,SEM AUTH VISÍVEL
+/api/v1/dispositivos/biometrias/cadastro-quiosque,POST,api_v1_dispositivos_21,False,False,SEM AUTH VISÍVEL
+/api/v1/dispositivos/comandos/sincronizacao/<token>/resultado,POST,api_v1_dispositivos_9,False,False,SEM AUTH VISÍVEL
+/api/v1/dispositivos/comandos/sincronizacao/proximo,POST,api_v1_dispositivos_8,False,False,SEM AUTH VISÍVEL
+/api/v1/dispositivos/diagnosticos,POST,api_v1_dispositivos_28,False,False,SEM AUTH VISÍVEL
+/api/v1/dispositivos/offline/modelos/<model_id>,POST,api_v1_dispositivos_19,False,False,SEM AUTH VISÍVEL
+/api/v1/dispositivos/offline/provisionamentos,POST,api_v1_dispositivos_18,False,False,SEM AUTH VISÍVEL
+/api/v1/dispositivos/pareamentos,POST,api_v1_dispositivos_17,False,False,SEM AUTH VISÍVEL
+/api/v1/dispositivos/reconhecimento,POST,api_v1_dispositivos_33,False,False,SEM AUTH VISÍVEL
+/api/v1/dispositivos/sincronizacoes,POST,api_v1_dispositivos_36,False,False,SEM AUTH VISÍVEL
+/api/v1/dispositivos/sincronizacoes/comandos,POST,api_v1_dispositivos_11,False,False,SEM AUTH VISÍVEL
+/api/v1/dispositivos/sincronizacoes/comandos/<int:comando_id>/resultado,POST,api_v1_dispositivos_12,False,False,SEM AUTH VISÍVEL
+/api/v1/auth/login,POST,api_auth_login,False,True,ok?
+/api/v1/auth/logout,POST,api_auth_logout,True,True,ok?
+/api/v1/auth/refresh,POST,api_auth_refresh,False,True,ok?

@@ -24,7 +24,15 @@ def _prepare_old_db():
     set_db_path_for_testing(source)
     init_db()
     init_tablet_piloto_db()
-    shutil.copy2(source, migration)
+    
+    # Use SQLite backup to properly handle WAL mode
+    src_conn = sqlite3.connect(source)
+    dst_conn = sqlite3.connect(migration)
+    try:
+        src_conn.backup(dst_conn)
+    finally:
+        src_conn.close()
+        dst_conn.close()
 
     conn = sqlite3.connect(migration)
     try:

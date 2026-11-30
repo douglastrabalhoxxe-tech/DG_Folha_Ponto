@@ -401,6 +401,189 @@ async function loadBackups() {
     }
 }
 
+function renderPendingRestore(pending) {
+    const box = document.getElementById('full-backup-pending');
+    if (!box) return;
+    if (!pending) {
+        box.classList.add('d-none');
+        return;
+    }
+    const detail = document.getElementById('full-backup-pending-detail');
+    if (detail) {
+        const bases = (pending.databases || []).join(', ') || 'banco principal';
+        detail.textContent = `Preparada em ${pending.created || '-'} • inclui: ${bases}${pending.env ? ' + .env (chaves)' : ''}`;
+    }
+    box.classList.remove('d-none');
+}
+
+async function restartService() {
+    const r = await fetch('/api/v1/configuracao/servico/reiniciar', {
+        method: 'POST',
+        headers: {'X-CSRFToken': window.csrfToken}
+    });
+    if (!r.ok) throw new Error('Não foi possível solicitar o reinício.');
+    showToast('Reiniciando... aguarde alguns segundos e recarregue a página.', 'info');
+}
+
+async function applyPendingRestoreNow() {
+    const ok = await showConfirm('Reiniciar a aplicação agora para aplicar a restauração preparada?\n\nA página ficará indisponível por alguns segundos.');
+    if (!ok) return;
+    try {
+        await restartService();
+    } catch (e) {
+        showToast(e.message, 'danger');
+    }
+}
+
+async function cancelPendingRestore() {
+    const ok = await showConfirm('Cancelar a restauração preparada?\n\nNenhum dado será alterado e o pacote continuará disponível na lista.');
+    if (!ok) return;
+    try {
+        const r = await fetch('/api/v1/configuracao/full-backup/restore/cancel', {
+            method: 'POST',
+            headers: {'X-CSRFToken': window.csrfToken}
+        });
+        const payload = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(payload.error?.message || 'Erro ao cancelar restauração');
+        showToast(payload.message || 'Restauração cancelada.', 'success');
+        renderPendingRestore(null);
+        loadFullBackups();
+    } catch (e) {
+        showToast(e.message, 'danger');
+    }
+}
+
+async function loadFullBackups() {
+    try {
+        const r = await fetch('/api/v1/configuracao/full-backup/list');
+        if (!r.ok) throw new Error('Erro ao carregar full backups');
+        const payload = await r.json();
+        const backups = payload.data || [];
+        renderPendingRestore(payload.meta ? payload.meta.pending : null);
+        const container = document.getElementById('full-backup-list');
+        if (!container) return;
+
+        if (backups.length === 0) {
+            container.innerHTML = '<div class="text-center text-muted py-3"><i class="bi bi-info-circle me-1"></i>Nenhum full backup encontrado</div>';
+            document.getElementById('full-backup-summary').textContent = 'Último full backup: nenhum encontrado.';
+            return;
+        }
+
+        let html = '';
+        backups.forEach(b => {
+            html += `
+            <div class="backup-item">
+                <div class="backup-info">
+                    <div class="backup-name">${escHtml(b.filename)}${b.uploaded ? ' <span class="badge text-bg-info ms-1">enviado por você</span>' : ''}</div>
+                    <div class="backup-meta">${escHtml(b.mtime)} • ${escHtml(b.size_mb)} MB</div>
+                </div>
+                <div class="backup-actions d-flex gap-2">
+                    <a class="btn btn-sm btn-outline-secondary" href="/api/v1/configuracao/full-backup/download/${encodeURIComponent(b.filename)}" title="Baixar full backup">
+                        <i class="bi bi-download"></i>
+                    </a>
+                    <button class="btn-restore-full" data-filename="${escHtml(b.filename)}">
+                        <i class="bi bi-arrow-counterclockwise"></i> Restaurar
+                    </button>
+                </div>
+            </div>`;
+        });
+        container.innerHTML = html;
+        const latest = backups[0];
+        document.getElementById('full-backup-summary').innerHTML =
+            `Último full backup: <strong>${escHtml(latest.mtime)}</strong> • ${escHtml(latest.size_mb)} MB • <code>${escHtml(latest.filename)}</code>`;
+        container.querySelectorAll('.btn-restore-full').forEach(btn => {
+            btn.addEventListener('click', () => restoreFullBackup(btn.dataset.filename || ''));
+        });
+    } catch (e) {
+        console.error(e);
+        const container = document.getElementById('full-backup-list');
+        if (container) container.innerHTML = '<div class="alert alert-danger">Erro ao carregar full backups</div>';
+    }
+}
+
+async function createFullBackup() {
+    const btn = document.getElementById('btn-fazer-full-backup');
+    if (!btn) return;
+    btn.disabled = true;
+    btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Criando...';
+
+    try {
+        const r = await fetch('/api/v1/configuracao/full-backup/create', {
+            method: 'POST',
+            headers: {'X-CSRFToken': window.csrfToken}
+        });
+        if (!r.ok) throw new Error('Erro ao criar full backup');
+        const payload = await r.json();
+        const d = {...(payload.data || {}), message: payload.message || ''};
+
+        const alert = document.getElementById('alert-backup');
+        alert.className = 'alert alert-success';
+        alert.innerHTML = `<i class="bi bi-check-circle-fill me-2"></i>${escHtml(d.message)}<br><small>Arquivo: <code>${escHtml(d.filename)}</code></small>`;
+        alert.classList.remove('d-none');
+
+        setTimeout(() => {
+            alert.classList.add('d-none');
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-box-seam me-2"></i>Criar Full Backup';
+        }, 5000);
+
+        loadFullBackups();
+    } catch (e) {
+        const alert = document.getElementById('alert-backup');
+        alert.className = 'alert alert-danger';
+        alert.innerHTML = `<i class="bi bi-exclamation-circle-fill me-2"></i>${escHtml(e.message)}`;
+        alert.classList.remove('d-none');
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-box-seam me-2"></i>Criar Full Backup';
+    }
+}
+
+async function restoreFullBackup(filename) {
+    const ok = await showConfirm(`Deseja preparar a restauração do FULL BACKUP "${filename}"?\n\nSerão restaurados banco, chaves e configurações.\nO código do sistema NÃO é alterado.\nO estado atual será guardado em runtime/restore_safety/.\n\nNada muda até você confirmar o reinício (e você pode cancelar depois).`);
+    if (!ok) return;
+
+    try {
+        const r = await fetch('/api/v1/configuracao/full-backup/restore', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json', 'X-CSRFToken': window.csrfToken},
+            body: JSON.stringify({filename})
+        });
+
+        const payload = await r.json().catch(() => ({}));
+        if (!r.ok) {
+            throw new Error(payload.error?.message || payload.error || 'Erro ao restaurar full backup');
+        }
+
+        const alert = document.getElementById('alert-backup');
+        alert.className = 'alert alert-success';
+        alert.innerHTML = `<i class="bi bi-check-circle-fill me-2"></i>${escHtml(payload.message || 'Restauração preparada. Reinicie o serviço para aplicar.')}`;
+        alert.classList.remove('d-none');
+
+        setTimeout(() => alert.classList.add('d-none'), 8000);
+        loadFullBackups();
+
+        if (payload.data && payload.data.pending) {
+            const reiniciar = await showConfirm(
+                'Restauração preparada. Reiniciar a aplicação agora para aplicar?\n\nA página ficará indisponível por alguns segundos.\nSe escolher "não", ela ficará pendente e poderá ser cancelada.'
+            );
+            if (reiniciar) {
+                await restartService();
+            }
+        }
+    } catch (e) {
+        const alert = document.getElementById('alert-backup');
+        alert.className = 'alert alert-danger';
+        alert.innerHTML = `<i class="bi bi-exclamation-circle-fill me-2"></i>${escHtml(e.message)}`;
+        alert.classList.remove('d-none');
+    }
+}
+
+document.getElementById('btn-fazer-full-backup')?.addEventListener('click', createFullBackup);
+document.getElementById('btn-aplicar-restore')?.addEventListener('click', applyPendingRestoreNow);
+document.getElementById('btn-cancelar-restore')?.addEventListener('click', cancelPendingRestore);
+document.getElementById('btn-upload-backup')?.addEventListener('click', () => submitBackupUpload('db'));
+document.getElementById('btn-upload-full-backup')?.addEventListener('click', () => submitBackupUpload('full'));
+
 async function loadBackupEvents() {
     try {
         const r = await fetch('/api/v1/configuracao/backup-events?limit=30');
@@ -516,6 +699,66 @@ document.getElementById('btn-fazer-backup').addEventListener('click', async () =
         btn.innerHTML = '<i class="bi bi-cloud-plus-fill me-2"></i>Enfileirar Backup';
     }
 });
+
+async function submitBackupUpload(kind) {
+    const isFull = kind === 'full';
+    const prefix = isFull ? 'full-backup' : 'backup';
+    const fileInput = document.getElementById(`${prefix}-file`);
+    const pathInput = document.getElementById(`${prefix}-server-path`);
+    const status = document.getElementById(`${prefix}-upload-status`);
+    const btn = document.getElementById(isFull ? 'btn-upload-full-backup' : 'btn-upload-backup');
+    const file = fileInput && fileInput.files ? fileInput.files[0] : null;
+    const serverPath = pathInput ? pathInput.value.trim() : '';
+
+    if (!file && !serverPath) {
+        status.textContent = 'Escolha um arquivo do computador ou informe o caminho no servidor.';
+        status.className = 'small mt-0 text-warning';
+        return;
+    }
+
+    const form = new FormData();
+    if (file) form.append('file', file);
+    else form.append('server_path', serverPath);
+
+    btn.disabled = true;
+    status.className = 'small mt-0 text-muted';
+    status.textContent = file
+        ? `Enviando ${file.name} (${(file.size / (1024 * 1024)).toFixed(1)} MB)... aguarde.`
+        : 'Copiando e validando o arquivo informado...';
+
+    try {
+        const url = isFull
+            ? '/api/v1/configuracao/full-backup/upload'
+            : '/api/v1/configuracao/backup/upload';
+        const r = await fetch(url, {
+            method: 'POST',
+            headers: {'X-CSRFToken': window.csrfToken},
+            body: form
+        });
+        const payload = await r.json().catch(() => ({}));
+        if (!r.ok) {
+            throw new Error((payload.error && payload.error.message) || 'Falha ao enviar o backup.');
+        }
+        const filename = payload.data && payload.data.filename;
+        status.className = 'small mt-0 text-success';
+        status.textContent = `Arquivo validado: ${filename}`;
+        if (fileInput) fileInput.value = '';
+        if (pathInput) pathInput.value = '';
+
+        if (isFull) {
+            await restoreFullBackup(filename);
+        } else {
+            await restoreBackup(filename);
+        }
+        loadBackups();
+        loadFullBackups();
+    } catch (e) {
+        status.className = 'small mt-0 text-danger';
+        status.textContent = e.message;
+    } finally {
+        btn.disabled = false;
+    }
+}
 
 async function restoreBackup(filename) {
     { const _ok = await showConfirm(`Deseja restaurar o backup "${filename}"?\n\nBanco de dados atual será mantido como backup de segurança.`); if (!_ok) return; }
@@ -876,6 +1119,7 @@ loadJornadaConfig();
 loadPoliticaBancoHoras();
 loadBackups();
 loadBackupEvents();
+loadFullBackups();
 loadFeriados();
 loadJobs();
 loadOperationalStatus();
@@ -933,5 +1177,12 @@ Object.assign(window, {
     enqueueJob,
     loadBackups,
     loadBackupEvents,
-    restoreBackup
+    restoreBackup,
+    loadFullBackups,
+    createFullBackup,
+    restoreFullBackup,
+    cancelPendingRestore,
+    applyPendingRestoreNow,
+    restartService,
+    submitBackupUpload
 });

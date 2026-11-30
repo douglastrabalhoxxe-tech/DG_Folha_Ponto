@@ -1,0 +1,2173 @@
+Run started:2026-11-28 20:15:16.980921+00:00
+
+Test results:
+>> Issue: [B104:hardcoded_bind_all_interfaces] Possible binding to all interfaces.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-605 (https://cwe.mitre.org/data/definitions/605.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b104_hardcoded_bind_all_interfaces.html
+   Location: .\app.py:1400:42
+1399	        bind_host = (
+1400	            os.getenv("FOLHA_PONTO_HOST", "0.0.0.0").strip() or "0.0.0.0"
+1401	        )
+
+--------------------------------------------------
+>> Issue: [B104:hardcoded_bind_all_interfaces] Possible binding to all interfaces.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-605 (https://cwe.mitre.org/data/definitions/605.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b104_hardcoded_bind_all_interfaces.html
+   Location: .\app.py:1400:64
+1399	        bind_host = (
+1400	            os.getenv("FOLHA_PONTO_HOST", "0.0.0.0").strip() or "0.0.0.0"
+1401	        )
+
+--------------------------------------------------
+>> Issue: [B104:hardcoded_bind_all_interfaces] Possible binding to all interfaces.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-605 (https://cwe.mitre.org/data/definitions/605.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b104_hardcoded_bind_all_interfaces.html
+   Location: .\app.py:1432:46
+1431	            bind_host = (
+1432	                os.getenv("FOLHA_PONTO_HOST", "0.0.0.0").strip() or "0.0.0.0"
+1433	            )
+
+--------------------------------------------------
+>> Issue: [B104:hardcoded_bind_all_interfaces] Possible binding to all interfaces.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-605 (https://cwe.mitre.org/data/definitions/605.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b104_hardcoded_bind_all_interfaces.html
+   Location: .\app.py:1432:68
+1431	            bind_host = (
+1432	                os.getenv("FOLHA_PONTO_HOST", "0.0.0.0").strip() or "0.0.0.0"
+1433	            )
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: modelos\analytics_model.py:440:16
+439	        return cursor.execute(
+440	            f"""
+441	            SELECT
+442	                rp.funcionario_id,
+443	                rp.data,
+444	                rp.entrada1,
+445	                rp.saida1,
+446	                rp.entrada2,
+447	                rp.saida2,
+448	                rp.entrada3,
+449	                rp.saida3,
+450	                rp.total_horas,
+451	                rp.status_dia,
+452	                rp.horas_extras,
+453	                rp.horas_extras_100,
+454	                rp.horas_falta,
+455	                COALESCE(f.carga_horaria, 8.0) AS carga_horaria,
+456	                f.tipo_pagamento,
+457	                f.cnpj_terceirizado_hash,
+458	                esc.hora_entrada AS hora_entrada_escala,
+459	                esc.carga_diaria_horas AS carga_diaria_escala,
+460	                COALESCE((
+461	                    SELECT tolerancia_atraso_min
+462	                    FROM analytics_regras_trabalhistas
+463	                    WHERE id=1
+464	                ), 0) AS tolerancia_atraso_min
+465	            FROM registros_ponto rp
+466	            JOIN funcionarios f ON f.id = rp.funcionario_id
+467	            LEFT JOIN escalas_funcionarios esc ON esc.id = (
+468	                SELECT e.id
+469	                FROM escalas_funcionarios e
+470	                WHERE e.funcionario_id = f.id
+471	                  AND e.ativo = 1
+472	                  AND instr(
+473	                      ',' || replace(COALESCE(e.dias_semana, ''), ' ', '') || ',',
+474	                      ',' || (((CAST(strftime('%w', rp.data) AS INTEGER) + 6) % 7)) || ','
+475	                  ) > 0
+476	                ORDER BY e.atualizado_em DESC, e.id DESC
+477	                LIMIT 1
+478	            )
+479	            {where_sql}
+480	            ORDER BY rp.data, rp.funcionario_id
+481	            """,
+482	            params,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: modelos\analytics_model.py:508:16
+507	        return cursor.execute(
+508	            f"""
+509	            SELECT funcionario_id, data, valor, mes_desconto, ano_desconto
+510	            FROM vales
+511	            {where_sql}
+512	            ORDER BY data, funcionario_id
+513	            """,
+514	            params,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: modelos\analytics_model.py:1110:16
+1109	        cursor.execute(
+1110	            f"""
+1111	            UPDATE alertas_analytics
+1112	            SET resolvido=1, data_resolucao=CURRENT_TIMESTAMP
+1113	            WHERE resolvido=0
+1114	              AND tipo_alerta IN ({placeholders})
+1115	              AND (mes IS NULL OR ano IS NULL OR chave_alerta IS NULL)
+1116	            """,
+1117	            tipos,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: modelos\analytics_model.py:1128:16
+1127	        cursor.execute(
+1128	            f"""
+1129	            UPDATE alertas_analytics
+1130	            SET resolvido=1, data_resolucao=CURRENT_TIMESTAMP
+1131	            WHERE resolvido=0
+1132	              AND tipo_alerta IN ({placeholders})
+1133	              AND mes=? AND ano=?
+1134	              {where_chaves}
+1135	            """,
+1136	            params,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: modelos\assinatura_model.py:409:12
+408	        funcs = conn.execute(
+409	            """
+410	            SELECT id, nome, cargo, departamento, ativo,
+411	                   COALESCE(assinatura_digital_ativa, 0) AS assinatura_digital_ativa
+412	            FROM funcionarios
+413	            WHERE COALESCE(ativo, 1)=1
+414	            """
+415	            + scope_clause
+416	            + """
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: modelos\assinatura_model.py:578:12
+577	        row = conn.execute(
+578	            """
+579	            SELECT a.id, a.funcionario_id, a.mes, a.ano, a.foto_hash, a.foto_path
+580	            FROM assinaturas_espelho_ponto a
+581	            JOIN funcionarios f ON f.id=a.funcionario_id
+582	            WHERE a.funcionario_id=? AND a.mes=? AND a.ano=?
+583	            """
+584	            + scope_clause,
+585	            [int(funcionario_id), int(mes), int(ano), *scope_params],
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Low
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: modelos\auditoria_model.py:271:12
+270	        query = (
+271	            "SELECT id, usuario, acao, tabela, registro_id, detalhes, "
+272	            "data_hora, hash_anterior, hash_registro FROM auditoria_log "
+273	            "WHERE " + where + " ORDER BY id"
+274	            + ("" if unlimited else " LIMIT ?")
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: modelos\auditoria_model.py:436:26
+435	                    for row in conn.execute(
+436	                        f"SELECT id, departamento FROM funcionarios WHERE id IN ({placeholders})",
+437	                        list(employee_ids),
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: modelos\ciencia_vales_model.py:54:20
+53	            rows = conn.execute(
+54	                f"""
+55	                SELECT *
+56	                FROM ciencia_vales_itens
+57	                WHERE vale_id IN ({placeholders})
+58	                ORDER BY vale_id, id DESC
+59	                """,
+60	                ids,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: modelos\financeiro_model.py:57:16
+56	        rows = conn.execute(
+57	            f"""
+58	            SELECT *
+59	            FROM ajustes_financeiros
+60	            WHERE funcionario_id IN ({placeholders}) AND mes=? AND ano=?
+61	            ORDER BY funcionario_id, criado_em, id
+62	            """,
+63	            [*lote, mes, ano],
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: modelos\usuarios_model.py:62:16
+61	        conn.execute(
+62	            f"""
+63	            UPDATE sessoes_refresh
+64	            SET revoked_at=?
+65	            WHERE session_id IN ({placeholders})
+66	              AND COALESCE(revoked_at, '')=''
+67	            """,
+68	            [revoked_at, *(int(row["id"]) for row in session_rows)],
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: nucleo\field_crypto.py:454:14
+453	        rows = conn.execute(
+454	            f"SELECT id, {safe_column} FROM {safe_table} WHERE {safe_column} IS NOT NULL AND {safe_column} != ''"
+455	        ).fetchall()
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: nucleo\field_crypto.py:460:18
+459	            conn.execute(
+460	                f"UPDATE {safe_table} SET {safe_column}=? WHERE id=?",
+461	                (encrypt_json(row[column]), row["id"]),
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: rotas\analytics_rotas.py:273:20
+272	                for row in conn.execute(
+273	                    """
+274	                    SELECT DISTINCT departamento
+275	                    FROM funcionarios
+276	                    WHERE ativo = 1 AND departamento IS NOT NULL AND departamento != ''
+277	                    """
+278	                    + scope_clause
+279	                    + """
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: rotas\analytics_rotas.py:296:20
+295	                for row in conn.execute(
+296	                    """
+297	                    SELECT id, nome, tipo_pagamento, cnpj_terceirizado_hash
+298	                    FROM funcionarios
+299	                    WHERE ativo = 1
+300	                    """
+301	                    + scope_clause
+302	                    + """
+
+--------------------------------------------------
+>> Issue: [B310:blacklist] Audit url open for permitted schemes. Allowing use of file:/ or custom schemes is often unexpected.
+   Severity: Medium   Confidence: High
+   CWE: CWE-22 (https://cwe.mitre.org/data/definitions/22.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/blacklists/blacklist_calls.html#b310-urllib-urlopen
+   Location: rotas\config_rotas.py:520:17
+519	            req = _urllib.Request(url, headers={"User-Agent": "DG-Folha-Ponto/1.0"})
+520	            with _urllib.urlopen(req, timeout=15) as resp:
+521	                dados = _json.loads(resp.read().decode("utf-8"))
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\alerts_service.py:87:14
+86	        rows = db.execute(
+87	            f"SELECT id, funcionario_id, departamento FROM alertas_analytics "
+88	            f"WHERE id IN ({placeholders})",
+89	            ids,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\analytics_anomalias_service.py:121:24
+120	            rows = conn.execute(
+121	                    f"""
+122	                SELECT b.funcionario_id_sistema AS funcionario_id,
+123	                       b.uuid_batida, b.id AS batida_id,
+124	                       b.data_hora_local AS data_hora,
+125	                       b.latitude, b.longitude, b.precisao_metros,
+126	                       b.dispositivo_id, b.obra_local,
+127	                       d.nome AS dispositivo_nome,
+128	                       d.gps_latitude_fixa, d.gps_longitude_fixa
+129	                       {protected_select}
+130	                FROM tablet_batidas b
+131	                LEFT JOIN tablet_dispositivos d ON d.id=b.dispositivo_id
+132	                WHERE substr(b.data_hora_local, 1, 7)=?
+133	                  AND b.funcionario_id_sistema IN ({placeholders})
+134	                  {location_filter}
+135	                """,
+136	                    params,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\analytics_anomalias_service.py:240:20
+239	            get_db().execute(
+240	                f"""
+241	            SELECT * FROM ponto_marcacao_origens
+242	            WHERE substr(data, 1, 7)=? AND funcionario_id IN ({placeholders})
+243	            """,
+244	                params,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\analytics_cockpit.py:41:12
+40	    rows = get_db().execute(
+41	        f"""
+42	        SELECT o.origem, o.dispositivo_id, o.dispositivo_nome, o.detalhes_json
+43	        FROM ponto_marcacao_origens o
+44	        JOIN funcionarios f ON f.id=o.funcionario_id
+45	        WHERE {' AND '.join(clauses)}
+46	        """,
+47	        params,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\analytics_dashboard_financeiro.py:87:23
+86	
+87	    cursor.execute(f"""
+88	        SELECT SUM(COALESCE(fp.horas_extras, 0)) as total_he
+89	        FROM fato_ponto_dia fp
+90	        JOIN funcionarios f ON fp.funcionario_id = f.id
+91	        {jornada_join_sql}
+92	        WHERE {jornada_where_sql}
+93	    """, jornada_params)
+94	    total_he = cursor.fetchone()[0] or 0
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\analytics_dashboard_financeiro.py:96:23
+95	
+96	    cursor.execute(f"""
+97	        SELECT f.id, f.nome, SUM(COALESCE(fp.horas_extras, 0)) as he_total
+98	             , SUM({custo_he_sql}) as custo_total
+99	        FROM fato_ponto_dia fp
+100	        JOIN funcionarios f ON fp.funcionario_id = f.id
+101	        {jornada_join_sql}
+102	        WHERE {jornada_where_sql}
+103	        GROUP BY f.id, f.nome
+104	        HAVING SUM(COALESCE(fp.horas_extras, 0)) > 0
+105	        ORDER BY he_total DESC
+106	        LIMIT 10
+107	    """, jornada_params)
+108	    top_he: list[dict[str, object]] = [
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\analytics_dashboard_financeiro.py:118:23
+117	
+118	    cursor.execute(f"""
+119	        SELECT
+120	            f.departamento,
+121	            SUM(COALESCE(fp.horas_extras, 0)) as he_total,
+122	            COUNT(DISTINCT f.id) as func,
+123	            SUM({custo_he_sql}) as custo_total
+124	        FROM fato_ponto_dia fp
+125	        JOIN funcionarios f ON fp.funcionario_id = f.id
+126	        {jornada_join_sql}
+127	        WHERE {jornada_where_sql}
+128	        GROUP BY f.departamento
+129	        HAVING SUM(COALESCE(fp.horas_extras, 0)) > 0
+130	        ORDER BY he_total DESC
+131	    """, jornada_params)
+132	    he_por_departamento: list[dict[str, object]] = [
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\analytics_dashboard_financeiro.py:142:23
+141	
+142	    cursor.execute(f"""
+143	        SELECT valor_concedido, valor_utilizado, saldo_restante
+144	        FROM fato_vales fv
+145	        {vale_join_sql}
+146	        WHERE {vale_where_sql}
+147	    """, vale_params)
+148	    resultado_vales = cursor.fetchall()
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\analytics_dashboard_financeiro.py:155:23
+154	
+155	    cursor.execute(f"""
+156	        SELECT SUM({custo_he_sql})
+157	        FROM fato_ponto_dia fp
+158	        JOIN funcionarios f ON fp.funcionario_id = f.id
+159	        {jornada_join_sql}
+160	        WHERE {jornada_where_sql}
+161	    """, jornada_params)
+162	    custo_he = cursor.fetchone()[0] or 0
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\analytics_dashboard_financeiro.py:164:23
+163	
+164	    cursor.execute(f"""
+165	        SELECT COUNT(DISTINCT fp.funcionario_id)
+166	        FROM fato_ponto_dia fp
+167	        {join_sql}
+168	        WHERE {where_sql}
+169	    """, params)
+170	    funcionarios_contexto = cursor.fetchone()[0] or 0
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\analytics_dashboard_financeiro.py:172:23
+171	
+172	    cursor.execute(f"""
+173	        SELECT COUNT(DISTINCT fp.funcionario_id)
+174	        FROM fato_ponto_dia fp
+175	        JOIN funcionarios f ON fp.funcionario_id = f.id
+176	        {jornada_join_sql}
+177	        WHERE {jornada_where_sql}
+178	          AND COALESCE(fp.horas_extras, 0) > 0
+179	    """, jornada_params)
+180	    funcionarios_com_he = cursor.fetchone()[0] or 0
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\analytics_dashboard_financeiro.py:182:23
+181	
+182	    cursor.execute(f"""
+183	        SELECT SUM(COALESCE(f.carga_horaria, 8) * ({valor_hora_base_sql}))
+184	        FROM fato_ponto_dia fp
+185	        JOIN funcionarios f ON fp.funcionario_id = f.id
+186	        {jornada_join_sql}
+187	        WHERE {jornada_where_sql}
+188	          AND fp.presente = 0 AND fp.tipo_dia = 'normal'
+189	          AND CAST(strftime('%w', fp.data_registro) AS INTEGER) BETWEEN 1 AND 5
+190	          AND NOT EXISTS (
+191	              SELECT 1 FROM feriados fer
+192	              WHERE date(fer.data) = date(fp.data_registro)
+193	          )
+194	    """, jornada_params)
+195	    impacto_absenteismo = cursor.fetchone()[0] or 0
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\analytics_forecast_freshness.py:122:14
+121	        current = db.execute(
+122	            f"SELECT {name} FROM analytics_scenario_assumptions WHERE chave=?",
+123	            (key,),
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\analytics_profitability.py:409:16
+408	        .execute(
+409	            f"""
+410	        SELECT f.id, f.nome, f.departamento, f.tipo_pagamento, f.valor_hora,
+411	               f.salario_mensal, f.carga_horaria_mensal,
+412	               f.cnpj_terceirizado_hash,
+413	               COUNT(rp.id) AS dias,
+414	               SUM(COALESCE(rp.total_horas, 0)) AS horas,
+415	               SUM(COALESCE(rp.horas_extras, 0)) AS extras_50,
+416	               SUM(COALESCE(rp.horas_extras_100, 0)) AS extras_100,
+417	               SUM(CASE WHEN f.tipo_pagamento='mensal'
+418	                         AND rp.id IS NOT NULL
+419	                         AND COALESCE(rp.total_horas, 0) <= 0
+420	                        THEN 1 ELSE 0 END) AS faltas
+421	        FROM funcionarios f
+422	        LEFT JOIN registros_ponto rp
+423	          ON rp.funcionario_id=f.id
+424	         AND CAST(strftime('%m', rp.data) AS INTEGER)=?
+425	         AND CAST(strftime('%Y', rp.data) AS INTEGER)=?
+426	        WHERE {' AND '.join(clauses)}
+427	        GROUP BY f.id
+428	        ORDER BY f.departamento, f.nome
+429	        """,
+430	            params,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\analytics_projecao_pagamento.py:195:12
+194	    rows = cursor.execute(
+195	        f"""
+196	        SELECT f.*
+197	        FROM funcionarios f
+198	        WHERE {where_sql}
+199	        ORDER BY f.nome
+200	        """,
+201	        params,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\analytics_projecao_pagamento.py:212:16
+211	        turno_rows = cursor.execute(
+212	            f"""
+213	            SELECT DISTINCT funcionario_id
+214	            FROM fato_ponto_dia
+215	            WHERE mes = ? AND ano = ? AND turno = ?
+216	              AND funcionario_id IN ({placeholders})
+217	            """,
+218	            [referencia_mes, referencia_ano, filtros["turno"], *funcionarios.keys()],
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\analytics_projecao_pagamento.py:243:12
+242	    registros_rows = cursor.execute(
+243	        f"""
+244	        SELECT
+245	            rp.funcionario_id,
+246	            CAST(strftime('%Y', rp.data) AS INTEGER) AS ano,
+247	            CAST(strftime('%m', rp.data) AS INTEGER) AS mes,
+248	            ROUND(SUM(COALESCE(rp.total_horas, 0)), 2) AS total_horas,
+249	            ROUND(SUM(COALESCE(rp.horas_extras, 0)), 2) AS extras_50,
+250	            ROUND(SUM(COALESCE(rp.horas_extras_100, 0)), 2) AS extras_100,
+251	            ROUND(SUM(COALESCE(rp.horas_falta, 0)), 2) AS faltas
+252	        FROM registros_ponto rp
+253	        WHERE (
+254	                CAST(strftime('%Y', rp.data) AS INTEGER) < ?
+255	             OR (
+256	                    CAST(strftime('%Y', rp.data) AS INTEGER) = ?
+257	                AND CAST(strftime('%m', rp.data) AS INTEGER) < ?
+258	             )
+259	        )
+260	          AND rp.funcionario_id IN ({placeholders})
+261	        GROUP BY rp.funcionario_id, ano, mes
+262	        ORDER BY ano, mes
+263	        """,
+264	        [alvo_ano, alvo_ano, alvo_mes, *funcionario_ids],
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\analytics_projecao_pagamento.py:268:12
+267	    vales_rows = cursor.execute(
+268	        f"""
+269	        SELECT
+270	            funcionario_id,
+271	            CAST(COALESCE(NULLIF(mes_desconto, ''), strftime('%m', data)) AS INTEGER) AS mes,
+272	            CAST(COALESCE(NULLIF(ano_desconto, ''), strftime('%Y', data)) AS INTEGER) AS ano,
+273	            valor
+274	        FROM vales
+275	        WHERE (
+276	                CAST(COALESCE(NULLIF(ano_desconto, ''), strftime('%Y', data)) AS INTEGER) < ?
+277	             OR (
+278	                    CAST(COALESCE(NULLIF(ano_desconto, ''), strftime('%Y', data)) AS INTEGER) = ?
+279	                AND CAST(COALESCE(NULLIF(mes_desconto, ''), strftime('%m', data)) AS INTEGER) < ?
+280	             )
+281	        )
+282	          AND funcionario_id IN ({placeholders})
+283	        ORDER BY ano, mes
+284	        """,
+285	        [alvo_ano, alvo_ano, alvo_mes, *funcionario_ids],
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\analytics_risco_trabalhista.py:192:12
+191	    rows = cursor.execute(
+192	        f"""
+193	        SELECT
+194	            rp.funcionario_id,
+195	            rp.data,
+196	            rp.entrada1,
+197	            rp.saida1,
+198	            rp.entrada2,
+199	            rp.saida2,
+200	            rp.entrada3,
+201	            rp.saida3,
+202	            COALESCE(rp.total_horas, 0) AS total_horas,
+203	            COALESCE(rp.horas_extras, 0) AS horas_extras_50,
+204	            COALESCE(rp.horas_extras_100, 0) AS horas_extras_100,
+205	            COALESCE(rp.status_dia, 'Trabalho') AS status_dia,
+206	            f.nome,
+207	            f.departamento,
+208	            f.tipo_pagamento,
+209	            f.valor_hora,
+210	            f.salario_mensal,
+211	            f.carga_horaria,
+212	            f.carga_horaria_mensal,
+213	            f.cnpj_terceirizado_hash
+214	        FROM registros_ponto rp
+215	        JOIN funcionarios f ON f.id = rp.funcionario_id
+216	        WHERE {" AND ".join(clauses)}
+217	        ORDER BY rp.funcionario_id, rp.data
+218	        """,
+219	        params,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\analytics_service.py:612:16
+611	        cursor.execute(
+612	            f"""
+613	            SELECT f.departamento, COUNT(DISTINCT f.id) as func, COUNT(*) as dias_presentes
+614	            FROM fato_ponto_dia fp
+615	            JOIN funcionarios f ON fp.funcionario_id = f.id
+616	            {join_jornada_sql}
+617	            WHERE {where_jornada_sql} AND fp.presente = 1
+618	            GROUP BY f.departamento
+619	        """,
+620	            params_jornada,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Low
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\analytics_service.py:646:16
+645	        cursor.execute(
+646	            f"""
+647	            SELECT hora_entrada, COUNT(*) as total
+648	            FROM fato_ponto_dia
+649	            {join_sql}
+650	            WHERE {where_sql} AND presente = 1 AND hora_entrada IS NOT NULL
+651	            GROUP BY hora_entrada
+652	            ORDER BY hora_entrada
+653	        """.replace("FROM fato_ponto_dia", "FROM fato_ponto_dia fp"),
+654	            params,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\analytics_service.py:763:16
+762	        cursor.execute(
+763	            f"""
+764	            SELECT
+765	                fp.ano,
+766	                fp.mes,
+767	                COUNT(DISTINCT CASE
+768	                    WHEN {jornada_valida_sql}
+769	                    THEN fp.funcionario_id END
+770	                ) as funcionarios_contexto,
+771	                SUM(CASE
+772	                    WHEN {jornada_valida_sql}
+773	                     AND fp.presente = 1
+774	                     AND CAST(strftime('%w', fp.data_registro) AS INTEGER) BETWEEN 1 AND 5
+775	                     AND NOT EXISTS (
+776	                         SELECT 1 FROM feriados fer
+777	                         WHERE date(fer.data) = date(fp.data_registro)
+778	                     )
+779	                    THEN 1 ELSE 0 END
+780	                ) as presentes,
+781	                SUM(CASE
+782	                    WHEN {jornada_valida_sql}
+783	                     AND fp.presente = 0 AND fp.tipo_dia = 'normal'
+784	                     AND CAST(strftime('%w', fp.data_registro) AS INTEGER) BETWEEN 1 AND 5
+785	                     AND NOT EXISTS (
+786	                         SELECT 1 FROM feriados fer
+787	                         WHERE date(fer.data) = date(fp.data_registro)
+788	                     )
+789	                    THEN 1 ELSE 0 END
+790	                ) as faltas,
+791	                SUM(CASE
+792	                    WHEN {jornada_valida_sql}
+793	                     AND COALESCE(f.cnpj_terceirizado_hash, '') = ''
+794	                     AND fp.atraso_minutos > 0
+795	                     AND CAST(strftime('%w', fp.data_registro) AS INTEGER) BETWEEN 1 AND 5
+796	                     AND NOT EXISTS (
+797	                         SELECT 1 FROM feriados fer
+798	                         WHERE date(fer.data) = date(fp.data_registro)
+799	                     )
+800	                    THEN 1 ELSE 0 END
+801	                ) as atrasos,
+802	                SUM(
+803	                    CASE
+804	                        WHEN {jornada_valida_sql}
+805	                        THEN COALESCE(fp.horas_extras, 0)
+806	                        ELSE 0
+807	                    END
+808	                ) as horas_extras,
+809	                SUM(CASE
+810	                    WHEN {jornada_valida_sql} THEN ({custo_he_sql})
+811	                    ELSE 0
+812	                END) as custo_horas_extras,
+813	                SUM(
+814	                    CASE
+815	                        WHEN {jornada_valida_sql}
+816	                         AND fp.presente = 0 AND fp.tipo_dia = 'normal'
+817	                         AND CAST(strftime('%w', fp.data_registro) AS INTEGER) BETWEEN 1 AND 5
+818	                         AND NOT EXISTS (
+819	                             SELECT 1 FROM feriados fer
+820	                             WHERE date(fer.data) = date(fp.data_registro)
+821	                         )
+822	                        THEN COALESCE(f.carga_horaria, 8) * ({valor_hora_base_sql})
+823	                        ELSE 0
+824	                    END
+825	                ) as impacto_absenteismo
+826	            FROM fato_ponto_dia fp
+827	            JOIN funcionarios f ON fp.funcionario_id = f.id
+828	            WHERE {" AND ".join(where_clause)}
+829	            GROUP BY fp.ano, fp.mes
+830	            ORDER BY fp.ano DESC, fp.mes DESC
+831	            LIMIT ?
+832	        """,
+833	            [*where_params, limite_meses],
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\analytics_service.py:844:16
+843	        cursor.execute(
+844	            f"""
+845	            SELECT fv.ano, fv.mes, fv.valor_utilizado
+846	            FROM fato_vales fv
+847	            {vale_join_sql}
+848	            WHERE (fv.ano < ? OR (fv.ano = ? AND fv.mes <= ?))
+849	              AND {vale_where_sql}
+850	        """,
+851	            [referencia_ano, referencia_ano, referencia_mes, *vale_params],
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\analytics_service.py:1205:16
+1204	        rows = db.execute(
+1205	            f"""
+1206	            SELECT dc.*
+1207	            FROM documentos_conferencias dc
+1208	            JOIN funcionarios f ON f.id = dc.funcionario_id
+1209	            WHERE {" AND ".join(clauses)}
+1210	            """,
+1211	            params,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\analytics_service.py:1348:16
+1347	        rows = cursor.execute(
+1348	            f"""
+1349	            SELECT
+1350	                rp.*,
+1351	                f.nome,
+1352	                f.departamento,
+1353	                f.tipo_pagamento,
+1354	                f.valor_hora,
+1355	                f.salario_mensal,
+1356	                f.carga_horaria,
+1357	                f.carga_horaria_mensal,
+1358	                f.cnpj_terceirizado_hash,
+1359	                f.assinatura_digital_ativa,
+1360	                f.banco_horas_ativo
+1361	            FROM registros_ponto rp
+1362	            JOIN funcionarios f ON f.id = rp.funcionario_id
+1363	            WHERE {" AND ".join(clauses)}
+1364	            ORDER BY rp.data, rp.funcionario_id
+1365	            """,
+1366	            params,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\analytics_service.py:1517:16
+1516	        rows = cursor.execute(
+1517	            f"""
+1518	            SELECT id, nome, departamento, tipo_pagamento, banco_horas_ativo, cnpj_terceirizado_hash
+1519	            FROM funcionarios f
+1520	            WHERE {where_sql}
+1521	            ORDER BY nome
+1522	            """,
+1523	            params,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\analytics_service.py:1653:16
+1652	        funcionarios = cursor.execute(
+1653	            f"""
+1654	            SELECT f.id, f.nome, f.tipo_pagamento, f.assinatura_digital_ativa, f.cnpj_terceirizado_hash
+1655	            FROM funcionarios f
+1656	            WHERE {where_sql}
+1657	            """,
+1658	            params,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\analytics_service.py:1786:16
+1785	        rows = cursor.execute(
+1786	            f"""
+1787	            SELECT e.*, f.nome AS funcionario_nome, f.departamento
+1788	            FROM escalas_funcionarios e
+1789	            JOIN funcionarios f ON f.id = e.funcionario_id
+1790	            WHERE {" AND ".join(clauses)}
+1791	            ORDER BY f.nome, e.ativo DESC, e.nome
+1792	            """,
+1793	            params,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\analytics_service.py:1909:16
+1908	        rows = cursor.execute(
+1909	            f"""
+1910	            SELECT j.*, f.nome AS funcionario_nome, f.departamento
+1911	            FROM justificativas_ponto j
+1912	            JOIN funcionarios f ON f.id = j.funcionario_id
+1913	            WHERE {" AND ".join(clauses)}
+1914	            ORDER BY j.data DESC, j.id DESC
+1915	            """,
+1916	            params,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\analytics_service.py:2155:16
+2154	        rows = cursor.execute(
+2155	            f"""
+2156	            SELECT
+2157	                f.id,
+2158	                f.nome,
+2159	                f.cargo,
+2160	                f.departamento,
+2161	                f.tipo_pagamento,
+2162	                f.valor_hora,
+2163	                f.salario_mensal,
+2164	                f.carga_horaria,
+2165	                f.cnpj_terceirizado_hash,
+2166	                COUNT(rp.id) AS dias_com_ponto,
+2167	                ROUND(SUM(COALESCE(rp.total_horas, 0)), 2) AS horas_mes,
+2168	                ROUND(SUM(COALESCE(rp.horas_extras, 0) + COALESCE(rp.horas_extras_100, 0)), 2) AS horas_extras
+2169	            FROM funcionarios f
+2170	            LEFT JOIN registros_ponto rp
+2171	                ON rp.funcionario_id = f.id
+2172	               AND CAST(strftime('%m', rp.data) AS INTEGER) = ?
+2173	               AND CAST(strftime('%Y', rp.data) AS INTEGER) = ?
+2174	            WHERE {where_sql}
+2175	            GROUP BY f.id
+2176	            ORDER BY f.departamento, f.nome
+2177	            """,
+2178	            [mes, ano, *params],
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\analytics_service.py:2377:16
+2376	        funcionarios = cursor.execute(
+2377	            f"""
+2378	            SELECT f.id, f.nome, f.departamento, f.tipo_pagamento,
+2379	                   f.assinatura_digital_ativa, f.cnpj_terceirizado_hash
+2380	            FROM funcionarios f
+2381	            WHERE {where_sql}
+2382	            ORDER BY f.nome
+2383	            """,
+2384	            params,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\analytics_service.py:3543:16
+3542	        funcionarios = db.execute(
+3543	            f"""
+3544	            SELECT id, nome, cargo, departamento, tipo_pagamento, valor_hora, salario_mensal,
+3545	                   carga_horaria_mensal, cpf_hash, cnpj_terceirizado_hash, data_admissao
+3546	            FROM funcionarios f
+3547	            WHERE {where_func}
+3548	            """,
+3549	            params_func,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\analytics_service.py:3763:16
+3762	        for row in db.execute(
+3763	            f"""
+3764	            SELECT fm.*, f.nome
+3765	            FROM fechamentos_mensais fm
+3766	            JOIN funcionarios f ON f.id = fm.funcionario_id
+3767	            WHERE {" AND ".join(fechamento_where)}
+3768	            ORDER BY fm.atualizado_em DESC
+3769	            """,
+3770	            fechamento_params,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\analytics_service.py:3793:16
+3792	        for row in db.execute(
+3793	            f"""
+3794	            SELECT af.*, f.nome
+3795	            FROM ajustes_financeiros af
+3796	            JOIN funcionarios f ON f.id = af.funcionario_id
+3797	            WHERE {" AND ".join(ajuste_where)}
+3798	            ORDER BY af.criado_em DESC
+3799	            """,
+3800	            ajuste_params,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\analytics_service.py:3838:16
+3837	        for row in db.execute(
+3838	            f"""
+3839	            SELECT usuario, acao, tabela, registro_id, data_hora
+3840	            FROM auditoria_log
+3841	            WHERE {" AND ".join(auditoria_where)}
+3842	            ORDER BY data_hora DESC
+3843	            LIMIT 25
+3844	            """,
+3845	            auditoria_params,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\analytics_service.py:5341:16
+5340	        funcionarios = db.execute(
+5341	            f"""
+5342	            SELECT id, nome, cargo, departamento, tipo_pagamento, cnpj_terceirizado_hash
+5343	            FROM funcionarios f
+5344	            WHERE {where_func}
+5345	            ORDER BY nome
+5346	            """,
+5347	            params_func,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\analytics_service.py:5950:16
+5949	        rows = cursor.execute(
+5950	            f"""
+5951	            SELECT
+5952	                fp.funcionario_id,
+5953	                f.nome,
+5954	                COUNT(*) AS dias,
+5955	                SUM(CASE
+5956	                    WHEN fp.presente = 0 AND fp.tipo_dia = 'normal'
+5957	                     AND CAST(strftime('%w', fp.data_registro) AS INTEGER) BETWEEN 1 AND 5
+5958	                     AND NOT EXISTS (
+5959	                         SELECT 1 FROM feriados fer
+5960	                         WHERE date(fer.data) = date(fp.data_registro)
+5961	                     )
+5962	                    THEN 1 ELSE 0 END
+5963	                ) AS faltas,
+5964	                SUM(CASE
+5965	                    WHEN COALESCE(f.cnpj_terceirizado_hash, '') = ''
+5966	                     AND fp.atraso_minutos > 0
+5967	                     AND CAST(strftime('%w', fp.data_registro) AS INTEGER) BETWEEN 1 AND 5
+5968	                     AND NOT EXISTS (
+5969	                         SELECT 1 FROM feriados fer
+5970	                         WHERE date(fer.data) = date(fp.data_registro)
+5971	                     )
+5972	                    THEN 1 ELSE 0 END
+5973	                ) AS atrasos,
+5974	                SUM(CASE
+5975	                    WHEN COALESCE(f.cnpj_terceirizado_hash, '') = ''
+5976	                     AND CAST(strftime('%w', fp.data_registro) AS INTEGER) BETWEEN 1 AND 5
+5977	                     AND NOT EXISTS (
+5978	                         SELECT 1 FROM feriados fer
+5979	                         WHERE date(fer.data) = date(fp.data_registro)
+5980	                     )
+5981	                    THEN COALESCE(fp.atraso_minutos, 0) ELSE 0 END
+5982	                ) AS minutos_atraso,
+5983	                SUM(COALESCE(fp.horas_extras, 0)) AS horas_extras,
+5984	                SUM(CASE WHEN COALESCE(fp.duracao_horas, 0) > 10 THEN 1 ELSE 0 END) AS jornadas_longas,
+5985	                SUM(CASE WHEN fp.saida_antecipada > 0 THEN 1 ELSE 0 END) AS saidas_antecipadas
+5986	            FROM fato_ponto_dia fp
+5987	            {join_sql}
+5988	            JOIN funcionarios f ON fp.funcionario_id = f.id
+5989	            WHERE {where_sql}
+5990	              AND f.tipo_pagamento = 'mensal'
+5991	            GROUP BY fp.funcionario_id, f.nome
+5992	            """,
+5993	            params,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\analytics_service.py:6067:16
+6066	        incompletos = cursor.execute(
+6067	            f"""
+6068	            SELECT
+6069	                rp.funcionario_id,
+6070	                f.nome,
+6071	                COUNT(*) AS total,
+6072	                MAX(rp.data) AS ultima_data
+6073	            FROM registros_ponto rp
+6074	            JOIN funcionarios f ON f.id = rp.funcionario_id
+6075	            WHERE {" AND ".join(reg_where)}
+6076	              AND COALESCE(rp.status_dia, 'Trabalho') = 'Trabalho'
+6077	              AND (
+6078	                    (COALESCE(rp.entrada1, '') != '' AND COALESCE(rp.saida1, '') = '')
+6079	                 OR (COALESCE(rp.entrada1, '') = '' AND COALESCE(rp.saida1, '') != '')
+6080	                 OR (COALESCE(rp.entrada2, '') != '' AND COALESCE(rp.saida2, '') = '')
+6081	                 OR (COALESCE(rp.entrada2, '') = '' AND COALESCE(rp.saida2, '') != '')
+6082	                 OR (COALESCE(rp.entrada3, '') != '' AND COALESCE(rp.saida3, '') = '')
+6083	                 OR (COALESCE(rp.entrada3, '') = '' AND COALESCE(rp.saida3, '') != '')
+6084	              )
+6085	            GROUP BY rp.funcionario_id, f.nome
+6086	            ORDER BY total DESC, ultima_data DESC
+6087	            """,
+6088	            reg_params,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\analytics_service.py:6168:16
+6167	        rows = cursor.execute(
+6168	            f"""
+6169	            SELECT
+6170	                fv.funcionario_id,
+6171	                f.nome,
+6172	                f.tipo_pagamento,
+6173	                f.salario_mensal,
+6174	                f.valor_hora,
+6175	                f.carga_horaria_mensal,
+6176	                fv.valor_utilizado
+6177	            FROM fato_vales fv
+6178	            {vale_join_sql}
+6179	            JOIN funcionarios f ON f.id = fv.funcionario_id
+6180	            WHERE {vale_where_sql}
+6181	            """,
+6182	            vale_params,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\analytics_service.py:6218:16
+6217	        rows = cursor.execute(
+6218	            f"""
+6219	            SELECT
+6220	                fp.funcionario_id,
+6221	                f.nome,
+6222	                f.departamento,
+6223	                f.data_admissao,
+6224	                f.cnpj_terceirizado_hash,
+6225	                COUNT(*) AS dias_com_registro,
+6226	                SUM(CASE
+6227	                    WHEN fp.presente = 1
+6228	                     AND CAST(strftime('%w', fp.data_registro) AS INTEGER) BETWEEN 1 AND 5
+6229	                     AND NOT EXISTS (
+6230	                         SELECT 1 FROM feriados fer
+6231	                         WHERE date(fer.data) = date(fp.data_registro)
+6232	                     )
+6233	                    THEN 1 ELSE 0 END
+6234	                ) AS presentes,
+6235	                SUM(CASE
+6236	                    WHEN fp.presente = 0 AND fp.tipo_dia = 'normal'
+6237	                     AND CAST(strftime('%w', fp.data_registro) AS INTEGER) BETWEEN 1 AND 5
+6238	                     AND NOT EXISTS (
+6239	                         SELECT 1 FROM feriados fer
+6240	                         WHERE date(fer.data) = date(fp.data_registro)
+6241	                     )
+6242	                    THEN 1 ELSE 0 END
+6243	                ) AS faltas,
+6244	                SUM(CASE
+6245	                    WHEN COALESCE(f.cnpj_terceirizado_hash, '') = ''
+6246	                     AND fp.atraso_minutos > 0
+6247	                     AND CAST(strftime('%w', fp.data_registro) AS INTEGER) BETWEEN 1 AND 5
+6248	                     AND NOT EXISTS (
+6249	                         SELECT 1 FROM feriados fer
+6250	                         WHERE date(fer.data) = date(fp.data_registro)
+6251	                     )
+6252	                    THEN 1 ELSE 0 END
+6253	                ) AS atrasos,
+6254	                SUM(CASE
+6255	                    WHEN COALESCE(f.cnpj_terceirizado_hash, '') = ''
+6256	                    THEN COALESCE(fp.atraso_minutos, 0) ELSE 0 END
+6257	                ) AS minutos_atraso,
+6258	                SUM(COALESCE(fp.horas_extras, 0)) AS horas_extras,
+6259	                SUM(COALESCE(fp.duracao_horas, 0)) AS horas
+6260	            FROM fato_ponto_dia fp
+6261	            {join_sql}
+6262	            JOIN funcionarios f ON fp.funcionario_id = f.id
+6263	            WHERE {where_sql}
+6264	              AND f.tipo_pagamento = 'mensal'
+6265	            GROUP BY fp.funcionario_id, f.nome, f.departamento,
+6266	                     f.data_admissao, f.cnpj_terceirizado_hash
+6267	            """,
+6268	            params,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\analytics_service.py:6358:16
+6357	        rows = cursor.execute(
+6358	            f"""
+6359	            SELECT
+6360	                fp.funcionario_id,
+6361	                f.nome,
+6362	                SUM(CASE WHEN {jornada_valida_sql}
+6363	                         THEN COALESCE(fp.horas_extras, 0) ELSE 0 END) AS horas_extras,
+6364	                SUM(CASE WHEN {jornada_valida_sql}
+6365	                         THEN ({custo_he_sql}) ELSE 0 END) AS custo_he,
+6366	                SUM(CASE
+6367	                    WHEN {jornada_valida_sql}
+6368	                     AND fp.presente = 0 AND fp.tipo_dia = 'normal'
+6369	                     AND CAST(strftime('%w', fp.data_registro) AS INTEGER) BETWEEN 1 AND 5
+6370	                     AND NOT EXISTS (
+6371	                         SELECT 1 FROM feriados fer
+6372	                         WHERE date(fer.data) = date(fp.data_registro)
+6373	                     )
+6374	                    THEN COALESCE(fp.duracao_horas, 0) ELSE 0 END
+6375	                ) AS faltas_horas,
+6376	                SUM(CASE
+6377	                    WHEN {jornada_valida_sql}
+6378	                     AND fp.presente = 0 AND fp.tipo_dia = 'normal'
+6379	                     AND CAST(strftime('%w', fp.data_registro) AS INTEGER) BETWEEN 1 AND 5
+6380	                     AND NOT EXISTS (
+6381	                         SELECT 1 FROM feriados fer
+6382	                         WHERE date(fer.data) = date(fp.data_registro)
+6383	                     )
+6384	                    THEN 1 ELSE 0 END
+6385	                ) AS faltas_dias
+6386	            FROM fato_ponto_dia fp
+6387	            {join_sql}
+6388	            JOIN funcionarios f ON fp.funcionario_id = f.id
+6389	            WHERE {where_sql}
+6390	            GROUP BY fp.funcionario_id, f.nome
+6391	            """,
+6392	            params,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\analytics_service.py:6571:16
+6570	        rows = cursor.execute(
+6571	            f"""
+6572	            SELECT id, usuario, acao, registro_id, detalhes, data_hora
+6573	            FROM auditoria_log
+6574	            WHERE {" AND ".join(clauses)}
+6575	            ORDER BY data_hora DESC
+6576	            """,
+6577	            params,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\analytics_service.py:6722:18
+6721	            cursor.execute(
+6722	                f"SELECT COUNT(*) FROM funcionarios f WHERE {where_func}",
+6723	                params_func,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\analytics_service.py:6729:20
+6728	            cursor.execute(
+6729	                f"""
+6730	            SELECT COUNT(DISTINCT fp.funcionario_id)
+6731	            FROM fato_ponto_dia fp
+6732	            {join_sql}
+6733	            WHERE {where_sql}
+6734	            """,
+6735	                params,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\analytics_service.py:6741:20
+6740	            cursor.execute(
+6741	                f"""
+6742	            SELECT COUNT(*)
+6743	            FROM fato_ponto_dia fp
+6744	            {join_sql}
+6745	            WHERE {where_sql}
+6746	            """,
+6747	                params,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\analytics_workflow_service.py:99:14
+98	        rows = db.execute(
+99	            f"SELECT * FROM analytics_metas WHERE {' AND '.join(filtros)} "
+100	            "ORDER BY indicador, CASE WHEN escopo_tipo='geral' THEN 1 ELSE 0 END, "
+101	            "CASE WHEN escopo_valor='' THEN 1 ELSE 0 END, "
+102	            "CASE WHEN vigencia_inicio='' THEN 1 ELSE 0 END, "
+103	            "vigencia_inicio DESC, atualizado_em DESC, id DESC",
+104	            params,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\central_trabalho_service.py:493:12
+492	    conn.execute(
+493	        f"""
+494	        UPDATE central_trabalho_itens
+495	        SET ativo_na_origem=0,
+496	            status='resolvida',
+497	            concluido_em=CASE WHEN concluido_em='' THEN ? ELSE concluido_em END,
+498	            concluido_por=CASE
+499	                WHEN concluido_por='' THEN 'sistema:corte_operacional'
+500	                ELSE concluido_por
+501	            END,
+502	            atualizado_em=?
+503	        WHERE id IN ({placeholders}) AND status<>'resolvida'
+504	        """,
+505	        (now, now, *ids),
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\contingencia_service.py:162:16
+161	        rows = conn.execute(
+162	            f"""
+163	            SELECT c.*,
+164	                   f.nome AS funcionario_nome,
+165	                   f.departamento AS funcionario_departamento
+166	            FROM contingencia_operacional c
+167	            LEFT JOIN funcionarios f ON f.id = c.funcionario_id
+168	            {where}
+169	            ORDER BY c.data_ocorrencia DESC, c.criado_em DESC, c.id DESC
+170	            LIMIT ?
+171	            """,
+172	            params,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\contingencia_service.py:185:16
+184	        rows = conn.execute(
+185	            f"""
+186	            SELECT c.status, COUNT(*) AS total
+187	            FROM contingencia_operacional c
+188	            LEFT JOIN funcionarios f ON f.id=c.funcionario_id
+189	            WHERE 1=1 {scope_clause}
+190	            GROUP BY c.status
+191	            """,
+192	            params,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\contingencia_service.py:195:16
+194	        recentes = conn.execute(
+195	            f"""
+196	            SELECT COUNT(*) AS total
+197	            FROM contingencia_operacional c
+198	            LEFT JOIN funcionarios f ON f.id=c.funcionario_id
+199	            WHERE c.data_ocorrencia >= date('now', '-7 day') {scope_clause}
+200	            """,
+201	            params,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\demo_service.py:224:27
+223	        with contextlib.suppress(Exception):
+224	            conn.execute(f"DELETE FROM {table}")
+225	    import sqlite3 as _sqlite3
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\fechamento_pacote_service.py:146:16
+145	        rows = conn.execute(
+146	            f"""
+147	            SELECT id, usuario, acao, tabela, registro_id, detalhes, data_hora
+148	            FROM auditoria_log
+149	            WHERE data_hora >= ?
+150	              AND data_hora < ?
+151	              AND COALESCE(tabela, '') IN ({placeholders})
+152	            ORDER BY data_hora DESC, id DESC
+153	            LIMIT 1000
+154	            """,
+155	            (inicio, fim, *tabelas),
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\funcionario_timeline_service.py:673:20
+672	            return conn.execute(
+673	                f"""
+674	                SELECT {columns}
+675	                FROM {table}
+676	                WHERE funcionario_id=? AND (
+677	                    (mes=? AND ano=?) OR (date({date_column})>=? AND date({date_column})<?)
+678	                )
+679	                ORDER BY {date_column} DESC, id DESC
+680	                """,
+681	                (fid, int(mes), int(ano), inicio.isoformat(), fim.isoformat()),
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\funcionario_timeline_service.py:684:16
+683	        return conn.execute(
+684	            f"""
+685	            SELECT {columns}
+686	            FROM {table}
+687	            WHERE funcionario_id=?
+688	              AND printf('%04d-%02d-01', ano, mes)>=?
+689	              AND printf('%04d-%02d-01', ano, mes)<?
+690	            ORDER BY {date_column} DESC, id DESC
+691	            """,
+692	            (fid, inicio.isoformat(), fim.isoformat()),
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\jornada_service.py:170:12
+169	        rows = conn.execute(
+170	            """
+171	            SELECT
+172	                f.id,
+173	                f.nome,
+174	                COALESCE(f.tipo_pagamento, 'hora') AS tipo_pagamento,
+175	                COALESCE(f.carga_horaria, 8) AS carga_horaria,
+176	                COALESCE(SUM(fp.duracao_horas), 0) AS trabalhado_horas,
+177	                COALESCE(SUM(fp.horas_extras_50), 0) AS extras_50_horas,
+178	                COALESCE(SUM(fp.horas_extras_100), 0) AS extras_100_horas,
+179	                COALESCE(SUM(fp.saida_antecipada), 0) AS faltas_min
+180	            FROM funcionarios f
+181	            LEFT JOIN fato_ponto_dia fp
+182	                ON fp.funcionario_id=f.id AND fp.mes=? AND fp.ano=?
+183	            WHERE f.ativo=1 AND COALESCE(f.banco_horas_ativo, 0)=1
+184	            """
+185	            + scope_clause
+186	            + """
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\kpi_service.py:308:20
+307	            rows = db.execute(
+308	                f"""
+309	                SELECT DISTINCT f_filter.id, f_filter.data_admissao
+310	                FROM fato_ponto_dia fp
+311	                {joins}
+312	                WHERE {where_sql}
+313	                """,
+314	                params,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\kpi_service.py:323:18
+322	            rows = db.execute(
+323	                f"SELECT f.id, f.data_admissao FROM funcionarios f WHERE {where_sql}",
+324	                params,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\kpi_service.py:661:20
+660	            cursor.execute(
+661	                f'''
+662	                SELECT COUNT(DISTINCT fp.funcionario_id)
+663	                FROM fato_ponto_dia fp
+664	                {join_sql}
+665	                WHERE {where_sql}
+666	                ''',
+667	                params,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\kpi_service.py:679:20
+678	            total_funcionarios_jornada = cursor.execute(
+679	                f"""
+680	                SELECT COUNT(DISTINCT fp.funcionario_id)
+681	                FROM fato_ponto_dia fp
+682	                {join_jornada_sql}
+683	                WHERE {where_jornada_sql}
+684	                """,
+685	                params_jornada,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\kpi_service.py:689:29
+688	            where_func, params_func = KPIService._build_funcionario_filter_sql(filtros)
+689	            cursor.execute(f'SELECT COUNT(*) FROM funcionarios f WHERE {where_func}', params_func)
+690	            total_funcionarios = cursor.fetchone()[0] or 0
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\kpi_service.py:696:18
+695	            total_funcionarios_jornada = cursor.execute(
+696	                f'SELECT COUNT(*) FROM funcionarios f WHERE {where_jornada_func}',
+697	                params_jornada_func,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Low
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\kpi_service.py:719:27
+718	        # Dias presentes totais
+719	        cursor.execute(f'''
+720	            SELECT COUNT(*) as total_presentes
+721	            FROM fato_ponto_dia
+722	            {join_sql}
+723	            WHERE {where_sql} AND fp.presente = 1
+724	        '''.replace('FROM fato_ponto_dia', 'FROM fato_ponto_dia fp'), params)
+725	        total_presentes = cursor.fetchone()[0] or 0
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\kpi_service.py:728:16
+727	        total_presentes_jornada = cursor.execute(
+728	            f'''
+729	            SELECT COUNT(*)
+730	            FROM fato_ponto_dia fp
+731	            {join_jornada_sql}
+732	            LEFT JOIN feriados fer ON date(fer.data) = date(fp.data_registro)
+733	            WHERE {where_jornada_sql} AND fp.presente = 1
+734	              AND CAST(strftime('%w', fp.data_registro) AS INTEGER) BETWEEN 1 AND 5
+735	              AND fer.data IS NULL
+736	            ''',
+737	            params_jornada,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\kpi_service.py:741:27
+740	        # Dias faltados - usando LEFT JOIN
+741	        cursor.execute(f'''
+742	            SELECT COUNT(*) as total_faltas
+743	            FROM fato_ponto_dia fp
+744	            {join_jornada_sql}
+745	            LEFT JOIN feriados fer ON date(fer.data) = date(fp.data_registro)
+746	            WHERE {where_jornada_sql} AND fp.presente = 0 AND fp.tipo_dia = 'normal'
+747	              AND CAST(strftime('%w', fp.data_registro) AS INTEGER) BETWEEN 1 AND 5
+748	              AND fer.data IS NULL
+749	        ''', params_jornada)
+750	        total_faltas = cursor.fetchone()[0] or 0
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\kpi_service.py:753:27
+752	        # Total de atrasos - usando LEFT JOIN
+753	        cursor.execute(f'''
+754	            SELECT COUNT(*) as total_atrasos
+755	            FROM fato_ponto_dia fp
+756	            {join_horario_sql}
+757	            LEFT JOIN feriados fer ON date(fer.data) = date(fp.data_registro)
+758	            WHERE {where_horario_sql} AND fp.atraso_minutos > 0
+759	              AND CAST(strftime('%w', fp.data_registro) AS INTEGER) BETWEEN 1 AND 5
+760	              AND fer.data IS NULL
+761	        ''', params_horario)
+762	        total_atrasos = cursor.fetchone()[0] or 0
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\kpi_service.py:765:27
+764	        # Total de horas extras
+765	        cursor.execute(f'''
+766	            SELECT SUM(horas_extras) as total_he
+767	            FROM fato_ponto_dia fp
+768	            {join_jornada_sql}
+769	            WHERE {where_jornada_sql}
+770	        ''', params_jornada)
+771	        total_he = cursor.fetchone()[0] or 0
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\kpi_service.py:825:27
+824	        where_func, params_func = KPIService._build_funcionario_filter_sql(filtros)
+825	        cursor.execute(f'''
+826	            SELECT COUNT(*) FROM funcionarios f
+827	            WHERE {where_func}
+828	        ''', params_func)
+829	        total_func = cursor.fetchone()[0] or 0
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\kpi_service.py:839:14
+838	        total_func_jornada = cursor.execute(
+839	            f'SELECT COUNT(*) FROM funcionarios f WHERE {where_func_jornada}',
+840	            params_func_jornada,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\kpi_service.py:862:27
+861	        # Presentes
+862	        cursor.execute(f'''
+863	            SELECT COUNT(DISTINCT f.id) as presentes
+864	            FROM fato_ponto_dia fp
+865	            JOIN funcionarios f ON fp.funcionario_id = f.id
+866	            {join_sql}
+867	            WHERE {where_sql} AND fp.presente = 1
+868	        ''', params)
+869	        presentes = cursor.fetchone()[0] or 0
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\kpi_service.py:872:16
+871	        presentes_jornada = cursor.execute(
+872	            f'''
+873	            SELECT COUNT(*)
+874	            FROM fato_ponto_dia fp
+875	            {join_jornada_sql}
+876	            LEFT JOIN feriados fer ON date(fer.data) = date(fp.data_registro)
+877	            WHERE {where_jornada_sql} AND fp.presente = 1
+878	              AND CAST(strftime('%w', fp.data_registro) AS INTEGER) BETWEEN 1 AND 5
+879	              AND fer.data IS NULL
+880	            ''',
+881	            params_jornada,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\kpi_service.py:885:27
+884	        # Faltas - usando LEFT JOIN
+885	        cursor.execute(f'''
+886	            SELECT COUNT(*) as faltas
+887	            FROM fato_ponto_dia fp
+888	            JOIN funcionarios f ON fp.funcionario_id = f.id
+889	            {join_jornada_sql}
+890	            LEFT JOIN feriados fer ON date(fer.data) = date(fp.data_registro)
+891	            WHERE {where_jornada_sql} AND fp.presente = 0 AND fp.tipo_dia = 'normal'
+892	              AND CAST(strftime('%w', fp.data_registro) AS INTEGER) BETWEEN 1 AND 5
+893	              AND fer.data IS NULL
+894	        ''', params_jornada)
+895	        faltas = cursor.fetchone()[0] or 0
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\kpi_service.py:898:27
+897	        # Atrasos - usando LEFT JOIN
+898	        cursor.execute(f'''
+899	            SELECT COUNT(*) as atrasos
+900	            FROM fato_ponto_dia fp
+901	            JOIN funcionarios f ON fp.funcionario_id = f.id
+902	            {join_horario_sql}
+903	            LEFT JOIN feriados fer ON date(fer.data) = date(fp.data_registro)
+904	            WHERE {where_horario_sql} AND fp.atraso_minutos > 0
+905	              AND CAST(strftime('%w', fp.data_registro) AS INTEGER) BETWEEN 1 AND 5
+906	              AND fer.data IS NULL
+907	        ''', params_horario)
+908	        atrasos = cursor.fetchone()[0] or 0
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\kpi_service.py:911:27
+910	        # Horas extras
+911	        cursor.execute(f'''
+912	            SELECT SUM(horas_extras) as he
+913	            FROM fato_ponto_dia fp
+914	            JOIN funcionarios f ON fp.funcionario_id = f.id
+915	            {join_jornada_sql}
+916	            WHERE {where_jornada_sql}
+917	        ''', params_jornada)
+918	        horas_extras = cursor.fetchone()[0] or 0
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\kpi_service.py:968:27
+967	
+968	        cursor.execute(f'''
+969	            SELECT f.id, f.nome, COUNT(*) as total_atrasos, SUM(fp.atraso_minutos) as total_minutos
+970	            FROM fato_ponto_dia fp
+971	            JOIN funcionarios f ON fp.funcionario_id = f.id
+972	            {join_sql}
+973	            LEFT JOIN feriados fer ON date(fer.data) = date(fp.data_registro)
+974	            WHERE {where_sql} AND fp.atraso_minutos > 0
+975	              AND CAST(strftime('%w', fp.data_registro) AS INTEGER) BETWEEN 1 AND 5
+976	              AND fer.data IS NULL
+977	            GROUP BY f.id, f.nome
+978	            ORDER BY total_atrasos DESC
+979	            LIMIT ?
+980	        ''', [*params, limite])
+981	
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\kpi_service.py:1014:27
+1013	
+1014	        cursor.execute(f'''
+1015	            SELECT f.id, f.nome, COUNT(*) as total_faltas
+1016	            FROM fato_ponto_dia fp
+1017	            JOIN funcionarios f ON fp.funcionario_id = f.id
+1018	            {join_sql}
+1019	            LEFT JOIN feriados fer ON date(fer.data) = date(fp.data_registro)
+1020	            WHERE {where_sql} AND fp.presente = 0 AND fp.tipo_dia = 'normal'
+1021	              AND CAST(strftime('%w', fp.data_registro) AS INTEGER) BETWEEN 1 AND 5
+1022	              AND fer.data IS NULL
+1023	            GROUP BY f.id, f.nome
+1024	            ORDER BY total_faltas DESC
+1025	            LIMIT ?
+1026	        ''', [*params, limite])
+1027	
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Low
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\kpi_service.py:1047:27
+1046	
+1047	        cursor.execute(f'''
+1048	            SELECT turno, COUNT(DISTINCT funcionario_id) as total
+1049	            FROM fato_ponto_dia
+1050	            {join_sql}
+1051	            WHERE {where_sql} AND presente = 1
+1052	            GROUP BY turno
+1053	        '''.replace('FROM fato_ponto_dia', 'FROM fato_ponto_dia fp'), params)
+1054	
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\kpi_service.py:1076:27
+1075	
+1076	        cursor.execute(f'''
+1077	            SELECT 
+1078	                DATE(fp.data_registro) as data,
+1079	                COUNT(DISTINCT fp.funcionario_id) as presentes
+1080	            FROM fato_ponto_dia fp
+1081	            {join_sql}
+1082	            WHERE {where_sql} AND fp.presente = 1
+1083	            GROUP BY DATE(fp.data_registro)
+1084	            ORDER BY data
+1085	        ''', params)
+1086	
+
+--------------------------------------------------
+>> Issue: [B310:blacklist] Audit url open for permitted schemes. Allowing use of file:/ or custom schemes is often unexpected.
+   Severity: Medium   Confidence: High
+   CWE: CWE-22 (https://cwe.mitre.org/data/definitions/22.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/blacklists/blacklist_calls.html#b310-urllib-urlopen
+   Location: servicos\monitoring_service.py:507:21
+506	                )
+507	                with urllib.request.urlopen(
+508	                    request, timeout=timeout_seconds
+509	                ) as response:
+510	                    status["http_status"] = response.status
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\portal_solicitacoes_service.py:243:12
+242	    conn.execute(
+243	        f"""
+244	        UPDATE funcionario_dados_cadastrais
+245	        SET {field}=?, atualizado_em=?, atualizado_por=?
+246	        WHERE funcionario_id=?
+247	        """,
+248	        (encrypt_text(value), now, actor, funcionario_id),
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\push_notification_service.py:420:14
+419	        cur = conn.execute(
+420	            f"DELETE FROM notificacoes_portal WHERE id IN ({placeholders})",
+421	            ids_remover,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\push_notification_service.py:491:18
+490	            cur = conn.execute(
+491	                f"DELETE FROM notificacoes_portal WHERE id IN ({placeholders})",
+492	                ids,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\push_notification_service.py:517:22
+516	                cur = conn.execute(
+517	                    f"DELETE FROM notificacoes_portal WHERE id IN ({placeholders})",
+518	                    legacy_ids,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\security_monitor.py:260:14
+259	        row = conn.execute(
+260	            f"SELECT COUNT(*) AS n, COALESCE(MAX(id),0) AS max_id FROM {table}"
+261	        ).fetchone()
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\security_monitor.py:275:14
+274	        row = conn.execute(
+275	            f"SELECT COUNT(*) AS n, COALESCE(MAX(id),0) AS max_id, "
+276	            f"COALESCE(MAX(integridade_atualizada_em),'') AS max_updated "
+277	            f"FROM {table} WHERE id <= ?",
+278	            (last_id,),
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\security_monitor.py:294:22
+293	                conn.execute(
+294	                    f"SELECT * FROM {table} WHERE id IN ({placeholders})", chunk
+295	                ).fetchall()
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\security_monitor.py:365:38
+364	            if table_full:
+365	                rows = conn.execute(f"SELECT * FROM {table}").fetchall()
+366	                violations = _verify_rows(rows, verify_fn, build)
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\security_monitor.py:385:22
+384	                new_rows = conn.execute(
+385	                    f"SELECT * FROM {table} WHERE id > ? ORDER BY id", (last_id,)
+386	                ).fetchall()
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\security_monitor.py:392:26
+391	                    for r in conn.execute(
+392	                        f"SELECT id FROM {table} WHERE id <= ? ORDER BY id", (last_id,)
+393	                    ).fetchall()
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\tablet_data_migration_service.py:227:26
+226	    migrated = 0
+227	    rows = conn.execute(f"SELECT *, {record_expression} AS _record FROM {table} ORDER BY id").fetchall()
+228	    for raw in rows:
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\tablet_data_migration_service.py:242:14
+241	        conn.execute(
+242	            f"UPDATE {table} SET detalhes_criptografados=?, {source_column}='{{}}' WHERE id=?",
+243	            (token, row["id"]),
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\tablet_data_migration_service.py:297:30
+296	        column = "dados_sensiveis_criptografados" if table in {"tablet_dispositivos", "tablet_batidas"} else "detalhes_criptografados"
+297	        rows = conn.execute(f"SELECT {record_expr} AS record, {column} AS token FROM {table}").fetchall()
+298	        for row in rows:
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\tablet_piloto_db.py:858:53
+857	                        continue
+858	                    for row in source_conn.execute(f"SELECT * FROM {table_name}"):
+859	                        copied[table_name] = (
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\tablet_piloto_service.py:1115:12
+1114	    cur = conn.execute(
+1115	        f"""
+1116	        INSERT INTO {table} (
+1117	            entidade, entidade_id, acao, detalhes_json, origem
+1118	        ) VALUES (?, ?, ?, ?, ?)
+1119	        """,
+1120	        (
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\tablet_piloto_service.py:1140:14
+1139	        conn.execute(
+1140	            f"UPDATE {table} SET detalhes_criptografados=? WHERE id=?",
+1141	            (token, cur.lastrowid),
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\tablet_piloto_service.py:1471:40
+1470	        )
+1471	        ultimos_sync = conn.execute(f"""
+1472	            SELECT log.id, log.dispositivo_id, log.fim_em, log.inicio_em,
+1473	                   log.total_enviado, log.total_aceito, log.total_rejeitado,
+1474	                   log.erro {sync_extra}
+1475	            FROM tablet_sync_log log
+1476	            INNER JOIN (
+1477	                SELECT dispositivo_id, MAX(id) AS id
+1478	                FROM tablet_sync_log
+1479	                GROUP BY dispositivo_id
+1480	            ) ultimo ON ultimo.id = log.id
+1481	            """).fetchall()
+1482	        error_predicate = "COALESCE(log.tem_erro, 0)=1" if protected_sync else "COALESCE(log.erro, '') <> ''"
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\tablet_piloto_service.py:1484:39
+1483	        success_predicate = "COALESCE(ok.tem_erro, 0)=0" if protected_sync else "COALESCE(ok.erro, '')=''"
+1484	        falhas_sync = conn.execute(f"""
+1485	            SELECT log.dispositivo_id, COUNT(*) AS total
+1486	            FROM tablet_sync_log log
+1487	            WHERE {error_predicate}
+1488	              AND log.id > COALESCE((
+1489	                  SELECT MAX(ok.id)
+1490	                  FROM tablet_sync_log ok
+1491	                  WHERE ok.dispositivo_id=log.dispositivo_id
+1492	                    AND {success_predicate}
+1493	              ), 0)
+1494	            GROUP BY log.dispositivo_id
+1495	            """).fetchall()
+1496	    ultimo_por_dispositivo = {
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\tablet_piloto_service.py:4322:16
+4321	        rows = conn.execute(
+4322	            f"""
+4323	            SELECT b.*, f.nome AS funcionario_nome, f.cargo AS funcionario_cargo,
+4324	                   d.nome AS dispositivo_nome, d.identificador_unico, d.modo_kiosk
+4325	            FROM tablet_batidas b
+4326	            LEFT JOIN tablet_funcionarios f
+4327	              ON f.funcionario_id_sistema = b.funcionario_id_sistema
+4328	            JOIN tablet_dispositivos d
+4329	              ON d.id = b.dispositivo_id
+4330	            {filtro}
+4331	            ORDER BY b.id DESC
+4332	            LIMIT ?
+4333	            """,
+4334	            tuple(params),
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\tablet_piloto_service.py:4715:16
+4714	        rows = conn.execute(
+4715	            f"""
+4716	            SELECT h.*, d.nome AS dispositivo_nome, d.identificador_unico
+4717	            FROM tablet_apk_historico h
+4718	            LEFT JOIN tablet_dispositivos d
+4719	              ON d.id = h.dispositivo_id
+4720	            {where_sql}
+4721	            ORDER BY h.id DESC
+4722	            LIMIT ?
+4723	            """,
+4724	            params,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\tablet_piloto_service.py:4954:20
+4953	            rows = conn.execute(
+4954	                f"""
+4955	                SELECT *
+4956	                FROM registros_ponto
+4957	                WHERE funcionario_id=?
+4958	                  AND data IN ({placeholders})
+4959	                """,
+4960	                [funcionario_id, *datas],
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\tablet_piloto_service.py:5478:20
+5477	            row = conn.execute(
+5478	                f"""
+5479	                SELECT id, foto_cadastro_path
+5480	                FROM {table_prefix}tablet_biometrias
+5481	                WHERE funcionario_id_sistema=?
+5482	                """,
+5483	                (fid,),
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\tablet_piloto_service.py:5507:20
+5506	            cur = conn.execute(
+5507	                f"""
+5508	                UPDATE {table_prefix}tablet_biometrias
+5509	                SET status='excluido',
+5510	                    embedding_criptografado='',
+5511	                    foto_cadastro_path='',
+5512	                    foto_cadastro_hash='',
+5513	                    prova_vida_status='eliminada',
+5514	                    prova_vida_motivo='',
+5515	                    prova_vida_acao='',
+5516	                    prova_vida_confianca=NULL,
+5517	                    prova_vida_movimento=NULL,
+5518	                    excluido_em=?, atualizado_em=?
+5519	                WHERE funcionario_id_sistema=?
+5520	                """,
+5521	                (now, now, fid),
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\tenant_provisioning_service.py:179:16
+178	        rows = conn.execute(
+179	            f"""
+180	            SELECT {_SELECT_COLUMNS}
+181	            FROM tenant_provisioning_requests
+182	            ORDER BY id DESC
+183	            LIMIT ?
+184	            """,
+185	            (limit,),
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: servicos\tenant_provisioning_service.py:193:16
+192	        row = conn.execute(
+193	            f"""
+194	            SELECT {_SELECT_COLUMNS}
+195	            FROM tenant_provisioning_requests
+196	            WHERE id = ?
+197	            """,
+198	            (request_id,),
+
+--------------------------------------------------
+
+Code scanned:
+	Total lines of code: 65006
+	Total lines skipped (#nosec): 0
+	Total potential issues skipped due to specifically being disabled (e.g., #nosec BXXX): 0
+
+Run metrics:
+	Total issues (by severity):
+		Undefined: 0
+		Low: 33
+		Medium: 123
+		High: 0
+	Total issues (by confidence):
+		Undefined: 0
+		Low: 4
+		Medium: 126
+		High: 26
+Files skipped (0):
