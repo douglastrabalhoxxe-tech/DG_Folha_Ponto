@@ -6,7 +6,8 @@ const FolhaDomSafe = window.FolhaDomSafe || (function () {
     const marcados = new WeakSet();
     const escape = (value) => {
         if (value === null || value === undefined) return '';
-        if (typeof escHtml === 'function') return escHtml(value);
+        // Nao delegar a escHtml aqui: escHtml e alias desta funcao (htmlEscape),
+        // o que causaria recursao infinita quando o helper canonical nao foi carregado.
         const mapa = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
         return String(value).replace(/[&<>"']/g, (char) => mapa[char]);
     };
@@ -28,7 +29,9 @@ const FolhaDomSafe = window.FolhaDomSafe || (function () {
     return { htmlEscape: escape, setText: (el, value) => { if (el) el.textContent = value === null || value === undefined ? '' : String(value); return el; }, safeHtml: tag, trust };
 })();
 const { htmlEscape, setText, safeHtml, trust } = FolhaDomSafe;
-const escHtml = htmlEscape;
+// escHtml ja e definido globalmente por layout__main.js (carregado antes).
+// Nao redeclarar aqui: 'const escHtml' colidiria com essa declaracao global
+// e causaria SyntaxError, impedindo a definicao de carregarLogs.
 
 async function carregarLogs(pagina = 1) {
     paginaAtual = pagina;
@@ -495,6 +498,9 @@ function resumirLista(lista, limite) {
     if (itens.length <= limite) return itens.join(', ');
     return `${itens.slice(0, limite).join(', ')} +${itens.length - limite}`;
 }
+
+// Expor explicitamente ao window para o despachante de data-app-action (app-events.js)
+window.carregarLogs = carregarLogs;
 
 // Carregar logs ao abrir a página
 carregarLogs();

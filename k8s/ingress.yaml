@@ -1,0 +1,52 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: folha-ponto
+  namespace: folha-ponto
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/proxy-body-size: "50m"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "300"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "300"
+  labels:
+    app.kubernetes.io/name: folha-ponto
+    app.kubernetes.io/part-of: folha-ponto
+spec:
+  ingressClassName: nginx
+  tls:
+  - hosts:
+    - folha-ponto.kiri.local
+    - "*.folha-ponto.kiri.local"
+    secretName: folha-ponto-tls
+  rules:
+  - host: folha-ponto.kiri.local
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: folha-ponto
+            port:
+              number: 5000
+  - host: api.folha-ponto.kiri.local
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: folha-ponto
+            port:
+              number: 5000
+  - host: tablet.folha-ponto.kiri.local
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: folha-ponto
+            port:
+              number: 5000

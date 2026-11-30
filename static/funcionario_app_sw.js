@@ -14,7 +14,7 @@ const CORE_ASSETS = [
   '/static/vendor/bootstrap/bootstrap.min.css',
   '/static/vendor/bootstrap-icons/bootstrap-icons.min.css',
   '/static/vendor/bootstrap/bootstrap.bundle.min.js',
-  '/static/ponto_tec_corte_manifest.webmanifest',
+  '/static/dg_projetos_manifest.webmanifest',
   '/static/funcionario_offline.html',
   '/static/css/pages/funcionario_offline.css',
   '/static/js/pages/funcionario_offline.js'

@@ -27,10 +27,24 @@
     font-size: 12px;
     color: var(--text-secondary);
     text-transform: uppercase;
+    white-space: nowrap;
 }
 .piloto-table {
     width: 100%;
     table-layout: auto !important;
+}
+/* Tabela de batidas: 10 colunas — evitar quebra de cabecalho e colunas estreitas */
+.piloto-table:has(#tbody-batidas) {
+    min-width: 1080px;
+}
+.piloto-table:has(#tbody-batidas) th,
+.piloto-table:has(#tbody-batidas) td {
+    white-space: nowrap;
+}
+.piloto-table:has(#tbody-batidas) td[data-label="Localização GPS"] {
+    white-space: normal;
+    min-width: 260px;
+    max-width: 340px;
 }
 .piloto-empty { color: var(--text-secondary); text-align: center; padding: 22px; }
 .piloto-operational-alert {

@@ -377,9 +377,46 @@ class _AdaptiveSecureCookieSessionInterface(SecureCookieSessionInterface):
         return bool(app.config.get("SESSION_COOKIE_SECURE", False))
 
 
+# Rotas administrativas que aceitam pacotes de backup grandes (upload real de
+# restauracao). Todas as demais continuam limitadas a 16 MB pelo Flask.
+LARGE_RESTORE_UPLOAD_PATHS = frozenset(
+    {
+        "/api/v1/configuracao/backup/upload",
+        "/api/v1/configuracao/full-backup/upload",
+    }
+)
+
+
+def restore_upload_max_bytes() -> int:
+    """Teto de upload para restauracao (padrao 2 GiB, limitado a 4 GiB)."""
+    default = 2 * 1024 * 1024 * 1024
+    try:
+        value = int(os.getenv("FOLHA_PONTO_RESTORE_UPLOAD_MAX_BYTES", str(default)))
+    except (TypeError, ValueError):
+        value = default
+    return max(16 * 1024 * 1024, min(value, 4 * 1024 * 1024 * 1024))
+
+
+def waitress_serve_kwargs() -> dict[str, object]:
+    """Opcoes do servidor de producao (isoladas para teste unitario).
+
+    O padrao do waitress (1 GiB) tambem bloquearia pacotes de restauracao
+    grandes. As demais rotas seguem limitadas pelo MAX_CONTENT_LENGTH do Flask.
+    """
+    kwargs: dict[str, object] = {"max_request_body_size": restore_upload_max_bytes()}
+    if _env_bool("FOLHA_PONTO_TRUST_PROXY", False):
+        # waitress 3.x descarta X-Forwarded-* por padrao quando nao ha
+        # "trusted_proxy" configurado; sem isso o ProxyFix e o HSTS se perdem.
+        kwargs["clear_untrusted_proxy_headers"] = False
+    return kwargs
+
+
 def create_app(config_overrides: ConfigOverrides = None) -> Flask:
     cfg = _load_runtime_config()
     app = Flask(__name__)
+    # Em servidor local de producao, refletir edicoes de template sem exigir
+    # restart do servico Windows (custo operacional). Sem impacto em seguranca.
+    app.config["TEMPLATES_AUTO_RELOAD"] = True
     trust_proxy = _env_bool("FOLHA_PONTO_TRUST_PROXY", False)
     if trust_proxy:
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_port=1)
@@ -497,6 +534,15 @@ def create_app(config_overrides: ConfigOverrides = None) -> Flask:
             raise RuntimeError("Teste de tratamento de erro 500")
 
         app.add_url_rule("/__test__/raise-error", view_func=_test_error_route)
+
+    # Uploads de restauracao (pacotes de backup com centenas de MB) precisam de
+    # um teto maior que o MAX_CONTENT_LENGTH global de 16 MB. O ajuste tem de
+    # acontecer ANTES do CSRFProtect: o CSRF le request.form para validar o
+    # token e disparava 413 antes da view poder elevar o limite da rota.
+    @app.before_request
+    def _allow_large_restore_uploads():
+        if request.path in LARGE_RESTORE_UPLOAD_PATHS:
+            request.max_content_length = restore_upload_max_bytes()
 
     csrf = CSRFProtect(app)
     # Isentar arquivos estáticos do CSRF (evita acesso à session → Vary: Cookie)
@@ -783,6 +829,16 @@ def create_app(config_overrides: ConfigOverrides = None) -> Flask:
 
     app.before_request(sync_db_session)
 
+    # S-01: proteger /apidocs - exige permissão system.docs
+    DOC_PREFIXES = ("/apidocs", "/api/docs", "/apispec")
+
+    @app.before_request
+    def _proteger_documentacao():
+        from flask import abort, request
+        from nucleo.auth import has_current_permission
+        if request.path.startswith(DOC_PREFIXES) and not has_current_permission("system.docs"):
+            abort(403)
+
     def release_maintenance_request(_exc: BaseException | None) -> None:
         if getattr(g, "maintenance_request_registered", False):
             from nucleo.maintenance import unregister_request
@@ -825,6 +881,16 @@ def create_app(config_overrides: ConfigOverrides = None) -> Flask:
 
     app.after_request(capture_request_metrics)
 
+    @app.after_request
+    def _no_cache_html(response):
+        # Paginas HTML e JS sempre frescos: evita que o navegador sirva versoes
+        # antigas apos correcoes (causa de erros "acao de pagina nao encontrada").
+        ctype = response.headers.get("Content-Type", "")
+        if "text/html" in ctype or "javascript" in ctype:
+            response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+            response.headers["Pragma"] = "no-cache"
+        return response
+
     def inject_security_helpers() -> ContextValues:
         return {"has_permission": has_permission}
 
@@ -847,6 +913,38 @@ def create_app(config_overrides: ConfigOverrides = None) -> Flask:
         return {"demo_mode": is_demo_mode_enabled()}
 
     app.context_processor(inject_demo_mode)
+
+    def inject_csp_nonce() -> ContextValues:
+        try:
+            from nucleo.security_headers import csp_nonce
+
+            return {"csp_nonce": csp_nonce}
+        except Exception:
+            return {"csp_nonce": lambda: ""}
+
+    app.context_processor(inject_csp_nonce)
+    try:
+        from nucleo.security_headers import csp_nonce as _csp_nonce_global
+
+        app.jinja_env.globals.setdefault("csp_nonce", _csp_nonce_global)
+    except Exception:
+        pass
+
+    def inject_config() -> ContextValues:
+        try:
+            cfg = _load_runtime_config()
+            return {
+                "config": {
+                    "ENABLE_ONLINE_FEATURES": _env_bool(
+                        "FOLHA_PONTO_ENABLE_ONLINE_FEATURES",
+                        _cfg_bool(cfg, "server", "enable_online_features", True),
+                    ),
+                },
+            }
+        except Exception:
+            return {"config": {"ENABLE_ONLINE_FEATURES": True}}
+
+    app.context_processor(inject_config)
 
     def horas_hm(valor: object) -> str:
         try:
@@ -1319,6 +1417,23 @@ def _start_background_services(app: Flask) -> None:
 app = get_app() if _should_eager_load_app() else None
 
 
+def _ssl_context() -> tuple[str, str] | None:
+    """Retorna (cert, key) para HTTPS se os arquivos existirem e SSL estiver
+    habilitado via FOLHA_PONTO_USE_SSL=1. Retorna None caso contrario."""
+    if not _env_bool("FOLHA_PONTO_USE_SSL", False):
+        return None
+    cert_dir = os.path.join(_BASE_DIR, "config", "ssl")
+    cert_path = os.path.join(cert_dir, "folha_ponto.crt")
+    key_path = os.path.join(cert_dir, "folha_ponto.key")
+    if not (os.path.exists(cert_path) and os.path.exists(key_path)):
+        logger.warning(
+            "FOLHA_PONTO_USE_SSL=1 mas certificados nao encontrados em %s",
+            cert_dir,
+        )
+        return None
+    return cert_path, key_path
+
+
 def main() -> None:
     cfg = _load_runtime_config()
     port = int(
@@ -1328,6 +1443,29 @@ def main() -> None:
 
     # systemd watchdog: inicia ping periodico e avisa READY=1
     _start_watchdog_ping(interval_seconds=10)
+
+    ssl_ctx = _ssl_context()
+    if ssl_ctx is not None:
+        # Waitress nao suporta SSL nativamente; use o servidor de desenvolvimento
+        # do Flask (que aceita ssl_context) quando HTTPS estiver habilitado.
+        app_instance = get_app()
+        bind_host = (
+            os.getenv("FOLHA_PONTO_HOST", "0.0.0.0").strip() or "0.0.0.0"
+        )
+        logger.info(
+            "Servidor iniciando em HTTPS na porta %s (cert=%s)",
+            port,
+            ssl_ctx[0],
+        )
+        _sd_notify("READY=1")
+        app_instance.run(
+            host=bind_host,
+            port=port,
+            debug=False,
+            use_reloader=False,
+            ssl_context=ssl_ctx,
+        )
+        return
 
     if _should_use_waitress():
         from waitress import serve
@@ -1346,15 +1484,9 @@ def main() -> None:
             bind_host = (
                 os.getenv("FOLHA_PONTO_HOST", "0.0.0.0").strip() or "0.0.0.0"
             )
-        # waitress 3.x descarta X-Forwarded-* por padrao quando nao ha
-        # "trusted_proxy" configurado; isso anula o ProxyFix e impede o HSTS
-        # atras de um tunnel local. O gate de origem confiavel em create_app
-        # ainda valida o REMOTE_ADDR original contra TRUSTED_PROXY_IPS e
-        # recusa com 400 qualquer proxy nao confiavel antes de consumir os
-        # cabecalhos.
-        serve_kwargs: dict[str, object] = {}
-        if _env_bool("FOLHA_PONTO_TRUST_PROXY", False):
-            serve_kwargs["clear_untrusted_proxy_headers"] = False
+        # O gate de origem confiavel em create_app valida o REMOTE_ADDR
+        # original contra TRUSTED_PROXY_IPS antes de consumir os cabecalhos.
+        serve_kwargs = waitress_serve_kwargs()
 
         app_instance = get_app()
         # Notifica systemd que o app esta pronto

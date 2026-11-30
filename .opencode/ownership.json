@@ -1,30 +1,64 @@
 {
-  "version": 1,
-  "phase": "paused-user-urgent-reboot-2026-11-12",
-  "runtime_parallel_pilot": "forbidden-by-user-decision (sem agents paralelo)",
-  "model": "opencode/deepseek-v4.1-flash-free",
-  "variant": "high",
+  "version": 7,
+  "phase": "auditoria-2026-11-27-reexecucao-fases-1-6",
+  "plan_model_matrix": "APLICADA — reexecucao das Fases 1-6 pelos modelos principais da matriz (solicitacao do usuario em 2026-11-27 00:30)",
+  "reexecucao": {
+    "motivo": "Fases 1-6 foram produzidas somente por step-5-preview (coordenador) porque a matriz foi tratada como 'superseded' sem autorizacao. Usuario pediu refacao com os modelos corretos.",
+    "estado": {
+      "fase_1_mapeamento":  {"modelo": "nvidia/poolside/laguna-xs-2.1", "status": "em_execucao", "session": "ses_ddffff7ebffeJoXWQy2pVzQdbE"},
+      "fase_2_python":      {"modelo": "nvidia/poolside/laguna-xs-2.1", "status": "em_execucao", "session": "ses_ddffef479ffe2ipmfex8EshEwA"},
+      "fase_3_sqlite":      {"modelo": "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b", "status": "em_execucao", "session": "ses_ddffff7daffe7EQryLISEGEsv8"},
+      "fase_4_javascript":  {"modelo": "nvidia/minimaxai/minimax-m3.1-flash", "status": "pendente"},
+      "fase_5_html_css_ux": {"modelo": "opencode/nemotron-3.5-super-vl-free", "status": "pendente"},
+      "fase_6_java_ps1":    {"modelo": "nvidia/poolside/laguna-xs-2.1", "status": "pendente"}
+    },
+    "max_paralelos": 3,
+    "regra": "cada versao nova substitui o relatorio anterior; comparativo confirma/refuta/amplia deve constar no relatorio"
+  },
+  "model_matrix_por_fase": {
+    "1_mapeamento":  {"principal": "nvidia/poolside/laguna-xs-2.1",            "secundario": "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b"},
+    "2_python":      {"principal": "nvidia/poolside/laguna-xs-2.1",            "secundario": "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b"},
+    "3_sqlite":      {"principal": "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b", "secundario": "nvidia/poolside/laguna-xs-2.1"},
+    "4_javascript":  {"principal": "nvidia/minimaxai/minimax-m3.1-flash",     "secundario": "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b"},
+    "5_html_css_ux": {"principal": "opencode/nemotron-3.5-super-vl-free",      "secundario": "nvidia/stepfun-ai/step-5-preview"},
+    "6_java_ps1":    {"principal": "nvidia/poolside/laguna-xs-2.1",            "secundario": "opencode/mimo-v2.6-flash-free"},
+    "7_seguranca":   {"principal": "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b", "secundario": "nvidia/stepfun-ai/step-5-preview"},
+    "8_desempenho":  {"principal": "nvidia/stepfun-ai/step-5-preview",         "secundario": "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b"},
+    "9_testes":      {"principal": "nvidia/poolside/laguna-xs-2.1",            "secundario": "nvidia/minimaxai/minimax-m3.1-flash"},
+    "10_arquitetura":{"principal": "nvidia/stepfun-ai/step-5-preview",         "secundario": "nvidia/poolside/laguna-xs-2.1"},
+    "11_relatorio":  {"principal": "nvidia/stepfun-ai/step-5-preview",         "secundario": "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b"},
+    "12_correcoes":  {"principal": "nvidia/poolside/laguna-xs-2.1",            "secundario": "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b"}
+  },
+  "execucao_original_fases_1_6": {
+    "modelo": "nvidia/stepfun-ai/step-5-preview (coordenador)",
+    "observacao": "matriz NAO aplicada; versoes originais preservadas em AUDITORIA/ e serao substituidas pelas versoes dos modelos principais"
+  },
+  "fases_ja_na_matriz": {
+    "7_seguranca": "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b + revisao do coordenador",
+    "8_desempenho": "nvidia/stepfun-ai/step-5-preview",
+    "9_testes": "nvidia/poolside/laguna-xs-2.1 + revisao do coordenador",
+    "10_arquitetura": "nvidia/stepfun-ai/step-5-preview",
+    "11_relatorio": "nvidia/stepfun-ai/step-5-preview"
+  },
+  "runtime_parallel_pilot": "authorized: max 3 especialistas ativos, sem subdelegacao",
   "active_edit_leases": {},
   "coordinator_only": [
-    "app.py",
-    "nucleo/**",
-    "modelos/**",
-    "servicos/**",
-    "rotas/**",
-    "tests/conftest.py",
-    "tests/_cob_helpers.py",
-    "docs/**",
-    ".opencode/**"
+    "app.py", "nucleo/**", "modelos/**", "servicos/**", "rotas/**",
+    "tests/conftest.py", "tests/_cob_helpers.py",
+    "AUDITORIA/**", ".opencode/**"
   ],
-  "candidate_test_families": {
-    "folha-facial": "tests/test_multi_facial_*.py",
-    "folha-ponto-banco": "tests/test_multi_ponto_*.py",
-    "folha-portal-analytics": "tests/test_multi_portal_*.py"
-  },
-  "pilot_readonly": {
-    "status": "ENCERRADO sem execucao: cota free dos especialistas esgotada no primeiro lancamento; folha-qualidade-seguranca nao lancarada; o usuario determinou \"sem agents paralelo\".",
-    "note": "Nenhum fallback/troca de modelo. Trabalho da auditoria segue coordenador-sequencial, como nos lotes anteriores."
-  },
-  "note": "Pausa urgente: usuário reiniciará o PC. Somente rotas/auth_rotas.py trabalhado (60 testes; 59/60 no run 012; falha de assert corrigida sem re-executar). metrics do recorte para o retomar: 387/434 linhas, 82/110 branches. Combinado desatualizado. Demais sete módulos nunca iniciados.",
-  "stale_evidence": "docs/EVIDENCIAS_AUTH_ROTAS_2026-11-12/"
+  "blockage_records": [
+    {"timestamp":"2026-11-27T22:30:36-03:00","agents":["folha-ponto-banco","folha-qualidade-seguranca"],"reason":"Free usage limit reached (opencode/deepseek-v4.1-flash-free)","acao":"matriz do plano passou a definir modelos nvidia/opencode dedicados"},
+    {"timestamp":"2026-11-27T23:55:00-03:00","agents":["folha-ponto-banco"],"reason":"Free usage limit reached","acao":"substituido por modelo da matriz"},
+    {"timestamp":"2026-11-27T23:58:00-03:00","agents":["folha-qualidade-seguranca"],"reason":"Free usage limit reached","acao":"substituido por modelo da matriz"}
+  ],
+  "audit_skills_created": [
+    "audit-python","audit-sqlite","audit-javascript","audit-frontend",
+    "audit-security","audit-performance","audit-architecture",
+    "audit-java","audit-powershell","audit-ux-ui","audit-reporting"
+  ],
+  "audit_skills_mapped": {
+    "audit-code-review": "code-review",
+    "audit-testing": ["folha-ponto-testing","pytest-coverage-audit","test-performance"]
+  }
 }

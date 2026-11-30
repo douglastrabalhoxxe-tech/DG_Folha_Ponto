@@ -24,7 +24,7 @@
   "appVersionCode": 8,
   "shortcuts": [],
   "generatorApp": "bubblewrap-cli",
-  "webManifestUrl": "https://ponto.example.com/static/ponto_tec_corte_manifest.webmanifest",
+  "webManifestUrl": "https://ponto.example.com/static/dg_projetos_manifest.webmanifest",
   "fallbackType": "customtabs",
   "features": {
     "locationDelegation": {

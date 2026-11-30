@@ -310,8 +310,9 @@ def _apply_import_item(
     seen_times = set()
     times = []
     tipos = []
-    for time_value, tipo in zip(raw_times, raw_tipos, strict=False):
+    for idx, time_value in enumerate(raw_times):
         t = str(time_value).strip()[:8]
+        tipo = raw_tipos[idx] if idx < len(raw_tipos) else ""
         tp = str(tipo).strip().upper()
         if t and t not in seen_times:
             seen_times.add(t)
@@ -704,6 +705,15 @@ def _slot_accepts_mark(
     lunch_boundary: int,
     afternoon_exit_boundary: int,
 ) -> bool:
+    # Regra de negocio: se o campo de entrada correspondente ja esta preenchido
+    # e este campo de saida esta vazio, aceita a marcacao como saida,
+    # independente do limite de horario do almoço. Isso evita que uma saida1
+    # seja "escorregada" para saida2 quando o lunch_boundary esta mal configurado
+    # (ex.: jornada com todos os campos em 08:00 no config.ini).
+    if index in (1, 3, 5):
+        entrada_index = index - 1
+        if slots[entrada_index] and not slots[index]:
+            return True
     if index in (0, 1):
         return mark_seconds < lunch_boundary
     if index == 2:

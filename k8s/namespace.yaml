@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: folha-ponto
+  labels:
+    app.kubernetes.io/name: folha-ponto
+    app.kubernetes.io/part-of: folha-ponto

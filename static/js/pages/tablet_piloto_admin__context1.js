@@ -3,6 +3,8 @@ const __context_value_tablet_piloto_admin__context1 = (index) => __page_context_
 
 // 0 = hoje (dias=1), 1 = 3 dias, 2 = histórico completo
 let mobileHistoryMode = 0;
+let filtroDataBatidas = '';
+let filtroFuncionarioBatidas = '';
 let showPendingPunches = new URLSearchParams(window.location.search).get('pendentes') === '1';
 let deviceCache = [];
 let apkReleaseCache = null;
@@ -117,6 +119,54 @@ function reviewCell(item) {
         ? `${reviewType === 'automatica_kiosque_fixo' ? 'Automática' : 'Por'} ${reviewer}${reviewedAt ? ` · ${reviewedAt}` : ''}`
         : '';
     return `${statusBadge(item.status_revisao)}${detail ? `<div class="small text-muted mt-1">${escHtml(detail)}</div>` : ''}`;
+}
+
+function batidaDetailsButtons(item) {
+    const fotoUrl = `/api/v1/dispositivos/biometrias/${Number(item.funcionario_id_sistema)}/foto`;
+    const lat = Number(item.latitude);
+    const lon = Number(item.longitude);
+    const temGps = Number.isFinite(lat) && Number.isFinite(lon) && item.localizacao_status === 'obtida';
+    const btnId = `batida-detail-${Number(item.id)}`;
+    const localTexto = temGps
+        ? `${escHtml(item.obra_local || 'Local informado')} · ${lat.toFixed(5)}, ${lon.toFixed(5)}`
+        : escHtml(String(item.localizacao_status || 'sem localização').replaceAll('_', ' '));
+    return `<div class="piloto-actions" id="${btnId}">
+        <button type="button" class="btn btn-sm btn-outline-primary" ${appActionAttrs('mostrarFotoBatida', [fotoUrl, btnId])} title="Mostrar foto do funcionário"><i class="bi bi-camera me-1"></i>Foto</button>
+        <button type="button" class="btn btn-sm btn-outline-info" ${appActionAttrs('mostrarLocalBatida', [localTexto, btnId])} title="Mostrar localização da batida"><i class="bi bi-geo-alt me-1"></i>Local</button>
+    </div>`;
+}
+
+function _batidaPopover(btnId, html, isImage) {
+    const container = document.getElementById(btnId);
+    if (!container) return;
+    const anterior = container.querySelector('.batida-detail-popover');
+    if (anterior) { anterior.remove(); return; } // clique novamente fecha
+    // Remove popovers de outras linhas para nao acumular
+    document.querySelectorAll('.batida-detail-popover').forEach((p) => p.remove());
+    const pop = document.createElement('div');
+    pop.className = 'batida-detail-popover';
+    // Posicionado ACIMA dos botoes: nao intercepta cliques nos controles.
+    pop.style.cssText = 'position:absolute;bottom:calc(100% + 4px);right:0;z-index:1000;background:#fff;color:#222;padding:6px;border:1px solid #ccc;border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,.2);max-width:280px;font-size:.85rem;white-space:normal;';
+    if (isImage) {
+        const img = document.createElement('img');
+        img.src = html;
+        img.alt = 'Foto do funcionário';
+        img.style.cssText = 'max-width:180px;max-height:180px;display:block';
+        pop.appendChild(img);
+    } else {
+        pop.style.whiteSpace = 'pre-wrap';
+        pop.textContent = html;
+    }
+    container.style.position = 'relative';
+    container.appendChild(pop);
+}
+
+function mostrarFotoBatida(fotoUrl, btnId) {
+    _batidaPopover(btnId, fotoUrl, true);
+}
+
+function mostrarLocalBatida(localTexto, btnId) {
+    _batidaPopover(btnId, localTexto, false);
 }
 
 function locationCell(item) {
@@ -507,9 +557,48 @@ function isPendingPunch(item) {
 }
 
 function batidasHistoryUrl() {
-    if (mobileHistoryMode === 2) return '/api/v1/dispositivos/batidas?limit=200';
-    if (mobileHistoryMode === 1) return '/api/v1/dispositivos/batidas?limit=100&dias=3';
-    return '/api/v1/dispositivos/batidas?limit=100&dias=1';
+    const params = new URLSearchParams();
+    // filtros explícitos (dia + funcionário) têm prioridade sobre o modo de histórico
+    if (filtroDataBatidas) {
+        params.append('data', filtroDataBatidas);
+        params.append('limit', '200');
+    } else if (mobileHistoryMode === 2) {
+        params.append('limit', '200');
+    } else if (mobileHistoryMode === 1) {
+        params.append('limit', '100');
+        params.append('dias', '3');
+    } else {
+        params.append('limit', '100');
+        params.append('dias', '1');
+    }
+    if (filtroFuncionarioBatidas) params.append('funcionario_id', filtroFuncionarioBatidas);
+    return '/api/v1/dispositivos/batidas?' + params.toString();
+}
+
+async function filtrarBatidasPiloto() {
+    const dataInput = document.getElementById('piloto-filtro-data');
+    const funcSelect = document.getElementById('piloto-filtro-funcionario');
+    filtroDataBatidas = dataInput ? dataInput.value : '';
+    filtroFuncionarioBatidas = funcSelect ? funcSelect.value : '';
+    await loadPiloto();
+    const title = document.getElementById('batidas-title');
+    if (title) {
+        title.textContent = filtroDataBatidas
+            ? `Batidas de ${filtroDataBatidas}${filtroFuncionarioBatidas ? ' (filtrado)' : ''}`
+            : 'Batidas de hoje';
+    }
+}
+
+async function limparFiltroBatidasPiloto() {
+    const dataInput = document.getElementById('piloto-filtro-data');
+    const funcSelect = document.getElementById('piloto-filtro-funcionario');
+    if (dataInput) dataInput.value = '';
+    if (funcSelect) funcSelect.value = '';
+    filtroDataBatidas = '';
+    filtroFuncionarioBatidas = '';
+    await loadPiloto();
+    const title = document.getElementById('batidas-title');
+    if (title) title.textContent = 'Batidas de hoje';
 }
 
 function batidasHistoryTitle(pending) {
@@ -762,6 +851,17 @@ async function loadPiloto() {
     );
     deviceCache = deviceList;
     const funcList = funcs.funcionarios || [];
+    // Popular o filtro de funcionário do painel de batidas
+    const filtroFunc = document.getElementById('piloto-filtro-funcionario');
+    if (filtroFunc) {
+        const atual = filtroFunc.value;
+        filtroFunc.innerHTML = '<option value="">Todos os funcionários</option>' + funcList.map(item => {
+            const fid = Number(item.funcionario_id_sistema);
+            if (!fid) return '';
+            return `<option value="${fid}">${escHtml(item.nome || `ID ${fid}`)}</option>`;
+        }).join('');
+        filtroFunc.value = atual;
+    }
     const batidaListRaw = batidas.batidas || [];
     const batidaList = showPendingPunches ? batidaListRaw.filter(isPendingPunch) : batidaListRaw;
     const biometriaListRaw = biometrias.biometrias || [];
@@ -914,6 +1014,7 @@ async function loadPiloto() {
                 <td data-label="GPS">${locationCell(item)}</td>
                 <td data-label="Revisão">${reviewCell(item)}</td>
                 <td data-label="Aplicação">${statusBadge(item.status_aplicacao)}</td>
+                <td data-label="Detalhes" class="text-end text-nowrap">${batidaDetailsButtons(item)}</td>
                 <td data-label="Ação" class="text-end text-nowrap">
                     <div class="piloto-actions">
                         <button class="btn btn-sm btn-outline-success" ${appActionAttrs('reviewBatida', [Number(item.id), 'aprovada'])} title="Aprovar e aplicar no ponto" aria-label="Aprovar e aplicar no ponto"><i class="bi bi-check2"></i></button>
@@ -1542,6 +1643,19 @@ document.getElementById('btn-save-face').addEventListener('click', (event) => {
     const el = document.getElementById(id);
     if (el) el.addEventListener('change', updateFaceFileLabels);
 });
+// Expor ao window para o despachante de data-app-action (app-events.js)
+Object.assign(window, {
+    filtrarBatidasPiloto,
+    limparFiltroBatidasPiloto,
+    mostrarFotoBatida,
+    mostrarLocalBatida,
+    loadPiloto,
+    togglePendingPunches,
+    toggleMobileHistory,
+    reviewBatida,
+    deleteBatida
+});
+
 initPilotoSubnav();
 updateFaceFileLabels();
 loadPiloto().catch(error => showPilotoAlert(error.message, 'danger'));

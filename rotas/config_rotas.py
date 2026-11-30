@@ -1,7 +1,9 @@
 import configparser as _cp
+import contextlib
 import logging
 import os
 import platform
+import shutil
 import subprocess
 import time
 from datetime import datetime
@@ -29,7 +31,11 @@ from nucleo.database import (
 )
 from nucleo.utils import rows_to_list
 from servicos.analytics_service import AnalyticsService
-from servicos.backup_service import list_backups, restore_db
+from servicos.backup_service import list_backups, register_external_backup, restore_db
+from scripts.full_backup_package import create as full_backup_create
+from scripts.full_backup_package import discard_pending_restore as full_backup_discard_pending
+from scripts.full_backup_package import pending_restore_info as full_backup_pending_info
+from scripts.full_backup_package import stage_restore as full_backup_stage_restore
 from servicos.jobs_service import jobs_service
 from servicos.ponto_import_service import (
     expected_schedule_config,
@@ -221,10 +227,97 @@ def _run_windows_script(args: Any) -> tuple[dict[str, object], int]:
     }, (200 if result.returncode == 0 else 500)
 
 
+RESTORE_UPLOAD_DIRNAME = "restore_upload"
+# O limite global de 16 MB do Flask impediria enviar um full backup real.
+# Somente estas duas rotas de upload aceitam arquivos grandes.
+RESTORE_UPLOAD_MAX_BYTES = 2 * 1024 * 1024 * 1024  # 2 GiB
+DB_BACKUP_SUFFIXES = (".db", ".db.enc")
+FULL_BACKUP_SUFFIXES = (".tar.gz.aesgcm", ".aesgcm")
+
+
+def _restore_upload_dir() -> Path:
+    directory = BASE_DIR / "runtime" / RESTORE_UPLOAD_DIRNAME
+    directory.mkdir(parents=True, exist_ok=True)
+    return directory
+
+
+def _full_backup_dir() -> Path:
+    """Pacotes completos ficam junto dos demais dados, em dados/full_backups.
+
+    Antes ficavam em runtime/full_backups; a migracao dos arquivos existentes
+    e' feita na primeira chamada para nao perder pacotes ja gerados.
+    """
+    directory = BASE_DIR / "dados" / "full_backups"
+    directory.mkdir(parents=True, exist_ok=True)
+    legacy = BASE_DIR / "runtime" / "full_backups"
+    if legacy.is_dir() and legacy.resolve() != directory.resolve():
+        for item in legacy.glob("backup_sistema_*.tar.gz.aesgcm"):
+            destino = directory / item.name
+            if not destino.exists():
+                with contextlib.suppress(OSError):
+                    shutil.move(str(item), str(destino))
+    return directory
+
+
+def _resolve_uploaded_backup(filename: Any) -> Path | None:
+    """Resolve um arquivo previamente enviado para restauracao (sem traversal)."""
+    raw = str(filename or "").strip()
+    if not raw or "/" in raw or "\\" in raw or raw != Path(raw).name:
+        return None
+    root = _restore_upload_dir().resolve()
+    candidate = (root / raw).resolve()
+    try:
+        candidate.relative_to(root)
+    except ValueError:
+        return None
+    return candidate if candidate.is_file() else None
+
+
+def _store_restore_file(source: Any, allowed_suffixes: tuple[str, ...]) -> Path:
+    """Copia o backup escolhido (upload ou caminho do servidor) para staging.
+
+    O arquivo original nunca e' modificado e nao entra na retencao automatica.
+    """
+    if hasattr(source, "save"):  # arquivo enviado pelo navegador
+        original = secure_filename(source.filename or "")
+        if not original:
+            raise ValueError("Selecione um arquivo de backup.")
+        if not original.lower().endswith(allowed_suffixes):
+            raise ValueError(
+                "Formato nao aceito. Envie " + " ou ".join(allowed_suffixes) + "."
+            )
+        name = original
+        writer = source.save
+    else:  # caminho ja existente no servidor
+        raw = str(source or "").strip().strip('"')
+        if not raw:
+            raise ValueError("Informe o caminho do backup no servidor.")
+        origin = Path(raw).expanduser()
+        if not origin.is_file():
+            raise ValueError(f"Arquivo nao encontrado no servidor: {origin}")
+        name = secure_filename(origin.name)
+        if not name.lower().endswith(allowed_suffixes):
+            raise ValueError(
+                "Formato nao aceito. Informe " + " ou ".join(allowed_suffixes) + "."
+            )
+
+        def writer(target: Any) -> None:
+            shutil.copy2(origin, target)
+
+    stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    destination = _restore_upload_dir() / f"{stamp}_{os.urandom(4).hex()}_{name}"
+    writer(str(destination))
+    return destination
+
+
 def _resolve_backup_restore_path(filename: Any):
     raw = str(filename or "").strip()
     if not raw or "/" in raw or "\\" in raw or raw != Path(raw).name:
         return None
+
+    uploaded = _resolve_uploaded_backup(raw)
+    if uploaded is not None and uploaded.name.lower().endswith(DB_BACKUP_SUFFIXES):
+        return uploaded
 
     known_backups = {backup.get("filename") for backup in list_backups()}
     if raw not in known_backups:
@@ -242,6 +335,50 @@ def _resolve_backup_restore_path(filename: Any):
     if not (name.endswith(".db") or name.endswith(".db.enc")):
         return None
     return candidate
+
+
+def _list_uploaded_backups(suffixes: tuple[str, ...]) -> list[dict[str, Any]]:
+    """Arquivos enviados pelo operador, fora da retencao automatica."""
+    items: list[dict[str, Any]] = []
+    for item in _restore_upload_dir().iterdir():
+        if not item.is_file() or item.name.endswith(".manifest.json"):
+            continue
+        if not item.name.lower().endswith(suffixes):
+            continue
+        stat = item.stat()
+        items.append(
+            {
+                "filename": item.name,
+                "size": stat.st_size,
+                "mtime": stat.st_mtime,
+                "uploaded": True,
+            }
+        )
+    items.sort(key=lambda entry: entry["mtime"], reverse=True)
+    return items
+
+
+def _resolve_full_backup_package(filename: Any) -> Path | None:
+    """Localiza o pacote entre os gerados pelo sistema e os enviados.
+
+    O nome precisa ser um basename simples e o caminho resolvido tem de ficar
+    dentro de uma das duas pastas permitidas.
+    """
+    raw = str(filename or "").strip()
+    if not raw or "/" in raw or "\\" in raw or raw != Path(raw).name:
+        return None
+    uploaded = _resolve_uploaded_backup(raw)
+    if uploaded is not None and uploaded.name.lower().endswith(FULL_BACKUP_SUFFIXES):
+        return uploaded
+    root = _full_backup_dir().resolve()
+    candidate = (root / raw).resolve()
+    try:
+        candidate.relative_to(root)
+    except ValueError:
+        return None
+    if not candidate.is_file() or not candidate.name.startswith("backup_sistema_"):
+        return None
+    return candidate if candidate.name.lower().endswith(FULL_BACKUP_SUFFIXES) else None
 
 
 def init_config_routes(app: Any):
@@ -300,7 +437,7 @@ def init_config_routes(app: Any):
         return render_template("configuracoes.html", active="configuracoes")
 
     @app.route("/api/empresa", methods=["GET", "POST"])
-    @app.route("/api/v1/configuracao/empresa", methods=["GET", "PUT"])
+    @app.route("/api/v1/configuracao/empresa", methods=["GET", "POST", "PUT"])
     @login_required
     def api_empresa():
         if request.method == "GET":
@@ -498,6 +635,56 @@ def init_config_routes(app: Any):
         _sincronizar_feriado(data)
         return api_v1_ok({"data": data}, message="Feriado excluído.")
 
+    @app.route("/api/v1/configuracao/feriados-importar", methods=["POST"])
+    @login_required
+    def api_v1_feriados_importar():
+        if not _can_manage_config():
+            return access_denied()
+        payload = cast(dict[str, Any], request.get_json(silent=True) or {})
+        try:
+            ano = int(payload.get("ano") or 0)
+        except (TypeError, ValueError):
+            ano = 0
+        if ano < 2000 or ano > 2100:
+            return api_v1_error(
+                "ano_invalido", "Ano invalido (2000-2100).", status=400
+            )
+        try:
+            import json as _json
+            import urllib.request as _urllib
+            url = f"https://brasilapi.com.br/api/feriados/v1/{ano}"
+            req = _urllib.Request(url, headers={"User-Agent": "DG-Folha-Ponto/1.0"})
+            with _urllib.urlopen(req, timeout=15) as resp:
+                dados = _json.loads(resp.read().decode("utf-8"))
+        except Exception as exc:
+            return api_v1_error(
+                "falha_importacao",
+                f"Nao foi possivel obter feriados online: {exc}",
+                status=502,
+            )
+        if not isinstance(dados, list):
+            return api_v1_error(
+                "resposta_invalida", "Resposta da API invalida.", status=502
+            )
+        importados = 0
+        for item in dados:
+            if not isinstance(item, dict):
+                continue
+            data = str(item.get("date") or "").strip()
+            descricao = str(item.get("name") or "").strip()
+            if not data or not descricao:
+                continue
+            try:
+                add_feriado(data, descricao)
+                _sincronizar_feriado(data)
+                importados += 1
+            except Exception:
+                continue
+        return api_v1_ok(
+            {"ano": ano, "importados": importados, "total": len(dados)},
+            message=f"{importados} feriado(s) importado(s).",
+        )
+
     @app.route("/api/backup", methods=["POST"])
     @app.route("/api/v1/configuracao/backups", methods=["POST"])
     @login_required
@@ -567,6 +754,22 @@ def init_config_routes(app: Any):
                         "datetime": dt.strftime("%d/%m/%Y %H:%M:%S"),
                         "filepath": b["filepath"],
                         "encrypted": b.get("encrypted", False),
+                    }
+                )
+            for upload in _list_uploaded_backups(DB_BACKUP_SUFFIXES):
+                result.append(
+                    {
+                        "filename": upload["filename"],
+                        "size_kb": round(float(upload["size"]) / 1024, 2),
+                        "size_bytes": upload["size"],
+                        "datetime": datetime.fromtimestamp(
+                            float(upload["mtime"])
+                        ).strftime("%d/%m/%Y %H:%M:%S"),
+                        "filepath": str(
+                            _restore_upload_dir() / str(upload["filename"])
+                        ),
+                        "encrypted": str(upload["filename"]).endswith(".db.enc"),
+                        "uploaded": True,
                     }
                 )
             if request.path.startswith("/api/v1/"):
@@ -888,6 +1091,252 @@ def init_config_routes(app: Any):
         if request.path.startswith("/api/v1/"):
             return api_v1_ok(items, meta={"count": len(items), "limit": limit})
         return jsonify(items)
+
+    # ==================== FULL BACKUP (completo com chaves) ====================
+
+    @app.route("/api/full_backup/create", methods=["POST"])
+    @app.route("/api/v1/configuracao/full-backup/create", methods=["POST"])
+    @login_required
+    def api_full_backup_create():
+        if not _can_manage_config():
+            return access_denied()
+        try:
+            output_dir = _full_backup_dir()
+            result = full_backup_create(BASE_DIR, output_dir)
+            filename = result.name
+            if request.path.startswith("/api/v1/"):
+                return api_v1_ok(
+                    {"filename": filename, "path": str(result)},
+                    message="Full backup criado com sucesso."
+                )
+            return jsonify({"ok": True, "filename": filename, "path": str(result)})
+        except RuntimeError as e:
+            if request.path.startswith("/api/v1/"):
+                return api_v1_error("full_backup_create_failed", str(e), status=500)
+            return jsonify({"error": str(e)}), 500
+        except Exception:
+            logger.exception("Erro ao criar full backup")
+            if request.path.startswith("/api/v1/"):
+                return api_v1_error("full_backup_create_error", "Erro interno.", status=500)
+            return jsonify({"error": "Erro interno."}), 500
+
+    @app.route("/api/full_backup/restore", methods=["POST"])
+    @app.route("/api/v1/configuracao/full-backup/restore", methods=["POST"])
+    @login_required
+    def api_full_backup_restore():
+        if not _can_manage_config():
+            return access_denied()
+        payload = request.get_json(silent=True) or {}
+        filename = str(payload.get("filename") or "").strip()
+        if not filename:
+            if request.path.startswith("/api/v1/"):
+                return api_v1_error("filename_required", "Nome do arquivo é obrigatório.", status=400)
+            return jsonify({"error": "Nome do arquivo é obrigatório."}), 400
+        try:
+            package_path = _resolve_full_backup_package(filename)
+            if package_path is None:
+                if request.path.startswith("/api/v1/"):
+                    return api_v1_error("package_not_found", "Pacote não encontrado.", status=404)
+                return jsonify({"error": "Pacote não encontrado."}), 404
+            destination = BASE_DIR
+            pending = full_backup_stage_restore(package_path, destination)
+            if request.path.startswith("/api/v1/"):
+                return api_v1_ok(
+                    {"pending": str(pending)},
+                    message=(
+                        "Restauração preparada. O serviço aplicará o pacote ao "
+                        "reiniciar; o estado atual será salvo em runtime/restore_safety/."
+                    ),
+                )
+            return jsonify(
+                {
+                    "ok": True,
+                    "pending": str(pending),
+                    "message": "Restauração preparada. Reinicie o serviço para aplicar.",
+                }
+            )
+        except FileExistsError as e:
+            if request.path.startswith("/api/v1/"):
+                return api_v1_error("destination_exists", str(e), status=400)
+            return jsonify({"error": str(e)}), 400
+        except Exception as e:
+            logger.exception("Erro ao restaurar full backup")
+            if request.path.startswith("/api/v1/"):
+                return api_v1_error("full_backup_restore_error", str(e), status=500)
+            return jsonify({"error": "Erro ao restaurar full backup."}), 500
+
+    @app.route("/api/full_backup/download/<path:filename>", methods=["GET"])
+    @app.route("/api/v1/configuracao/full-backup/download/<path:filename>", methods=["GET"])
+    @login_required
+    def api_full_backup_download(filename: Any):
+        if not _can_manage_config():
+            return access_denied()
+        filepath = _resolve_full_backup_package(filename)
+        if filepath is None:
+            if request.path.startswith("/api/v1/"):
+                return api_v1_error("file_not_found", "Arquivo não encontrado.", status=404)
+            return jsonify({"error": "Arquivo não encontrado."}), 404
+        response = send_file(str(filepath), as_attachment=True, download_name=filepath.name)
+        if request.path.startswith("/api/v1/"):
+            response.headers["X-API-Version"] = "1"
+        return response
+
+    @app.route("/api/v1/configuracao/backup/upload", methods=["POST"])
+    @login_required
+    def api_backup_upload():
+        """Recebe um backup simples escolhido pelo operador e o valida.
+
+        Aceita ``file`` (arquivo do computador) ou ``server_path`` (caminho de
+        um backup feito manualmente no servidor). O arquivo so' fica apto a
+        restaurar depois das validacoes de integridade do SQLite.
+        """
+        if not _can_manage_config():
+            return access_denied()
+        request.max_content_length = RESTORE_UPLOAD_MAX_BYTES
+        source = request.files.get("file") or request.form.get("server_path")
+        if source is None:
+            source = (request.get_json(silent=True) or {}).get("server_path")
+        try:
+            stored = _store_restore_file(source, DB_BACKUP_SUFFIXES)
+        except ValueError as exc:
+            return api_v1_error("backup_upload_invalid", str(exc), status=400)
+        try:
+            result = register_external_backup(str(stored))
+        except Exception as exc:
+            logger.warning("Backup enviado reprovado na validacao: %s", exc)
+            for artifact in (stored, Path(f"{stored}.manifest.json")):
+                if artifact.exists():
+                    artifact.unlink()
+            return api_v1_error(
+                "backup_upload_rejected",
+                f"Backup invalido ou incompativel: {exc}",
+                status=400,
+            )
+        return api_v1_ok(
+            {
+                "filename": stored.name,
+                "size": stored.stat().st_size,
+                "validation": result["validation"],
+            },
+            message="Backup recebido e validado. Confirme a restauracao.",
+        )
+
+    @app.route("/api/v1/configuracao/full-backup/upload", methods=["POST"])
+    @login_required
+    def api_full_backup_upload():
+        """Recebe um pacote de full backup (.tar.gz.aesgcm) para restaurar."""
+        if not _can_manage_config():
+            return access_denied()
+        request.max_content_length = RESTORE_UPLOAD_MAX_BYTES
+        source = request.files.get("file") or request.form.get("server_path")
+        if source is None:
+            source = (request.get_json(silent=True) or {}).get("server_path")
+        try:
+            stored = _store_restore_file(source, FULL_BACKUP_SUFFIXES)
+        except ValueError as exc:
+            return api_v1_error("full_backup_upload_invalid", str(exc), status=400)
+        try:
+            with stored.open("rb") as handle:
+                if handle.read(8) != b"FPFULL1\0":
+                    raise ValueError("Arquivo nao e' um pacote de full backup.")
+        except Exception as exc:
+            stored.unlink(missing_ok=True)
+            return api_v1_error(
+                "full_backup_upload_rejected",
+                f"Pacote invalido: {exc}",
+                status=400,
+            )
+        return api_v1_ok(
+            {"filename": stored.name, "size": stored.stat().st_size},
+            message="Pacote recebido. Confirme a restauracao.",
+        )
+
+    @app.route("/api/full_backup/list", methods=["GET"])
+    @app.route("/api/v1/configuracao/full-backup/list", methods=["GET"])
+    @login_required
+    def api_full_backup_list():
+        if not _can_manage_config():
+            return access_denied()
+        backup_dir = _full_backup_dir()
+        files = []
+        for f in sorted(backup_dir.glob("backup_sistema_*.tar.gz.aesgcm"), key=lambda x: x.stat().st_mtime, reverse=True):
+            stat = f.stat()
+            files.append({
+                "filename": f.name,
+                "size": stat.st_size,
+                "mtime": datetime.fromtimestamp(stat.st_mtime).isoformat(),
+                "size_mb": round(stat.st_size / (1024 * 1024), 2),
+            })
+        for upload in _list_uploaded_backups(FULL_BACKUP_SUFFIXES):
+            files.append({
+                "filename": upload["filename"],
+                "size": upload["size"],
+                "mtime": datetime.fromtimestamp(upload["mtime"]).isoformat(),
+                "size_mb": round(upload["size"] / (1024 * 1024), 2),
+                "uploaded": True,
+            })
+        pending = full_backup_pending_info(BASE_DIR)
+        if request.path.startswith("/api/v1/"):
+            return api_v1_ok(files, meta={"count": len(files), "pending": pending})
+        return jsonify(files)
+
+    @app.route("/api/v1/configuracao/full-backup/restore/cancel", methods=["POST"])
+    @login_required
+    def api_full_backup_restore_cancel():
+        """Cancela uma restauracao preparada, antes de ser aplicada."""
+        if not _can_manage_config():
+            return access_denied()
+        try:
+            discarded = full_backup_discard_pending(BASE_DIR)
+        except OSError as exc:
+            logger.exception("Falha ao cancelar restauracao pendente")
+            return api_v1_error(
+                "full_backup_cancel_failed",
+                f"Nao foi possivel cancelar a restauracao: {exc}",
+                status=500,
+            )
+        return api_v1_ok(
+            {"discarded": discarded},
+            message=(
+                "Restauracao pendente cancelada."
+                if discarded
+                else "Nao havia restauracao pendente."
+            ),
+        )
+
+    @app.route("/api/v1/configuracao/servico/reiniciar", methods=["POST"])
+    @login_required
+    def api_servico_reiniciar():
+        """Pede ao supervisor do servico que reinicie a aplicacao.
+
+        O supervisor roda em outro processo e e' o unico que pode encerrar e
+        religar a aplicacao com seguranca: ele tambem aplica uma restauracao
+        de full backup preparada. Aqui apenas registramos o pedido em um
+        arquivo-sinal dentro de ``runtime/``; o supervisor o consome em ate
+        alguns segundos. Nao tentamos reiniciar o proprio servico Windows de
+        dentro dele (isso deixava o servico parado).
+        """
+        if not _can_manage_config():
+            return access_denied()
+        runtime_dir = BASE_DIR / "runtime"
+        try:
+            runtime_dir.mkdir(parents=True, exist_ok=True)
+            (runtime_dir / "restart_requested").write_text(
+                datetime.now().isoformat(), encoding="utf-8"
+            )
+        except OSError as exc:
+            logger.exception("Falha ao registrar pedido de reinicio")
+            return api_v1_error(
+                "reinicio_falhou",
+                f"Nao foi possivel registrar o pedido de reinicio: {exc}",
+                status=500,
+            )
+        return api_v1_ok(
+            message=(
+                "Reinicio solicitado. A aplicacao sera reiniciada pelo servico "
+                "em alguns segundos."
+            )
+        )
 
     @app.route("/api/jobs", methods=["GET", "POST"])
     @app.route("/api/v1/configuracao/jobs", methods=["GET", "POST"])

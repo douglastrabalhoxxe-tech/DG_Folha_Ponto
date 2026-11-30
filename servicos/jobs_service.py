@@ -10,6 +10,7 @@ import threading
 import uuid
 from collections.abc import Mapping
 from datetime import timedelta
+from pathlib import Path
 from typing import Any, cast
 
 from modelos.backup_model import registrar_backup_evento
@@ -20,6 +21,8 @@ from servicos.analytics_service import AnalyticsService
 from servicos.backup_service import backup_db, clean_old_backups
 
 logger = logging.getLogger(__name__)
+
+BASE_DIR = Path(__file__).resolve().parents[1]
 
 SECURITY_SCAN_JOB_TYPE = "security.scan_integrity"
 AUDIT_CHAIN_JOB_TYPE = "audit.verify_chain"
@@ -133,7 +136,7 @@ class JobsService:
         self, created_by: Any="system", source: Any="manual"
     ) -> tuple[int, bool, str]:
         retention_days = max(
-            1, int(os.getenv("FOLHA_PONTO_BACKUP_RETENTION_DAYS", "30"))
+            1, int(os.getenv("FOLHA_PONTO_BACKUP_RETENTION_DAYS", "3"))
         )
         source_name = str(source or "manual").strip() or "manual"
         payload = {"source": source_name, "retention_days": retention_days}
@@ -886,7 +889,13 @@ class JobsService:
 
         if job_type == "backup.generate":
             backup_path = backup_db()
-            clean_old_backups(int(payload.get("retention_days", 30)))
+            # Retencao fixa curta (padrao 3 dias / 3 arquivos) para nao
+            # acumular dados; o payload antigo so pode encurtar esse prazo.
+            try:
+                requested_days = int(payload.get("retention_days", 3))
+            except (TypeError, ValueError):
+                requested_days = 3
+            clean_old_backups(min(max(requested_days, 1), 3), preserve_latest=True)
             registrar_backup_evento(
                 "geracao",
                 arquivo=backup_path,
@@ -894,6 +903,21 @@ class JobsService:
                 origem=payload.get("source", "manual"),
                 detalhes={"job_type": job_type},
             )
+            # Full backup também (com chaves completas)
+            try:
+                from scripts.full_backup_package import create as full_backup_create
+                full_output_dir = BASE_DIR / "dados" / "full_backups"
+                full_output_dir.mkdir(parents=True, exist_ok=True)
+                full_backup_path = full_backup_create(BASE_DIR, full_output_dir)
+                registrar_backup_evento(
+                    "full_backup_geracao",
+                    arquivo=os.path.basename(str(full_backup_path)),
+                    usuario="job",
+                    origem=payload.get("source", "manual"),
+                    detalhes={"job_type": job_type, "full_backup": True},
+                )
+            except Exception as exc:
+                logger.warning("Falha ao gerar full backup: %s", exc)
             return {
                 "backup_file": os.path.basename(backup_path),
                 "source": payload.get("source", "manual"),

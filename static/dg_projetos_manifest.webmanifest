@@ -1,16 +1,16 @@
 {
-  "name": "Portal do Funcionario",
-  "short_name": "Portal",
+  "name": "DG Folha Ponto - DG Projetos Mecânicos",
+  "short_name": "DG Folha Ponto",
   "id": "/app/funcionario/",
   "start_url": "/app/funcionario/login",
   "scope": "/",
-  "display": "fullscreen",
+  "display": "standalone",
   "display_override": ["fullscreen", "standalone"],
   "orientation": "portrait-primary",
   "lang": "pt-BR",
   "background_color": "#050507",
   "theme_color": "#050507",
-  "description": "Portal do funcionario para consulta e registro de ponto com GPS.",
+  "description": "Portal do funcionário da DG Projetos Mecânicos para consulta e registro de ponto com GPS.",
   "icons": [
     {
       "src": "/branding/icon-192.png",

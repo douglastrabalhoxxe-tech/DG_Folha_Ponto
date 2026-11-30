@@ -1,35 +1,35 @@
-version: '3.8'
+# docker-compose — DG Folha Ponto (Kiri)
+#
+# A imagem já contém o banco de produção e as fotos/biometria/modelos.
+# O volume nomeado "folha_data" é semeado automaticamente pelo Docker a partir
+# dos dados da imagem na PRIMEIRA execução (se o volume estiver vazio). Nas
+# execuções seguintes, o volume PERSISTE as alterações (novas marcações, fotos).
+#
+# Segredos NÃO estão na imagem: vêm do arquivo .env (copie de .env.example).
 
 services:
   folha-ponto:
     build: .
-    container_name: folha_ponto_app
+    image: dg-folha-ponto:latest
+    container_name: dg_folha_ponto
     ports:
       - "${FOLHA_PONTO_PORT:-5000}:5000"
     volumes:
+      # Persistência: semeado pela imagem na 1a execução, depois mantém dados.
       - folha_data:/app/dados
-      - ./config.ini:/app/config.ini
+    env_file:
+      - .env
     environment:
       - FLASK_ENV=production
       - FLASK_APP=app.py
-      - FOLHA_PONTO_SECRET=${FOLHA_PONTO_SECRET}
-      - FOLHA_PONTO_BACKUP_KEY=${FOLHA_PONTO_BACKUP_KEY}
-      - FOLHA_PONTO_DB=${FOLHA_PONTO_DB:-/app/dados/folha_ponto.db}
-      - REDIS_URL=${REDIS_URL:-redis://:${REDIS_PASSWORD}@redis:6379/0}
-      - RATELIMIT_STORAGE_URI=${RATELIMIT_STORAGE_URI:-redis://:${REDIS_PASSWORD}@redis:6379/1}
-      - WAITRESS_THREADS=${WAITRESS_THREADS:-4}
-      - FOLHA_PONTO_ENABLE_JOBS=${FOLHA_PONTO_ENABLE_JOBS:-1}
-      - FOLHA_PONTO_ENABLE_SCHEDULER=${FOLHA_PONTO_ENABLE_SCHEDULER:-1}
-      - FOLHA_PONTO_JOB_POLL_SECONDS=${FOLHA_PONTO_JOB_POLL_SECONDS:-5}
-      - EXTERNAL_HEALTHCHECK_URLS=${EXTERNAL_HEALTHCHECK_URLS:-}
-      - FOLHA_PONTO_COOKIE_SECURE=${FOLHA_PONTO_COOKIE_SECURE:-1}
-      - FOLHA_PONTO_FORCE_HSTS=${FOLHA_PONTO_FORCE_HSTS:-1}
-    networks:
-      - folha-network
+      - FOLHA_PONTO_DB=/app/dados/folha_ponto.db
+      - FOLHA_PONTO_DISABLE_REDIS=1
+      - FOLHA_PONTO_ALLOW_MEMORY_RATELIMIT=1
+      - FOLHA_PONTO_COOKIE_SECURE=1
+      - FOLHA_PONTO_FORCE_HSTS=1
+      - FOLHA_PONTO_TRUST_PROXY=1
+      - FOLHA_PONTO_TRUSTED_HOSTS=ponto.tail4df93c.ts.net,localhost,127.0.0.1
     restart: unless-stopped
-    depends_on:
-      redis:
-        condition: service_healthy
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=5)"]
       interval: 30s
@@ -37,29 +37,6 @@ services:
       retries: 5
       start_period: 40s
 
-  redis:
-    image: redis:7-alpine
-    container_name: folha_ponto_redis
-    volumes:
-      - redis_data:/data
-    environment:
-      - REDIS_PASSWORD=${REDIS_PASSWORD}
-    networks:
-      - folha-network
-    restart: unless-stopped
-    command: >
-      sh -c 'redis-server --appendonly yes --protected-mode yes
-      --requirepass "$${REDIS_PASSWORD:?REDIS_PASSWORD required}"'
-    healthcheck:
-      test: ["CMD-SHELL", "redis-cli -a \"$${REDIS_PASSWORD}\" ping | grep PONG"]
-      interval: 15s
-      timeout: 5s
-      retries: 5
-
-networks:
-  folha-network:
-    driver: bridge
-
 volumes:
   folha_data:
-  redis_data:
+    name: folha_ponto_data

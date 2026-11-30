@@ -1,4 +1,5 @@
 from typing import Any, cast
+import contextlib
 import json
 import logging
 from logging.handlers import RotatingFileHandler
@@ -17,12 +18,15 @@ import win32service
 import win32serviceutil
 
 BASE_DIR = Path(__file__).resolve().parents[2]
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
 RUNTIME_DIR = BASE_DIR / "runtime"
 APP_LOG = RUNTIME_DIR / "service-app.log"
 REDIS_LOG = RUNTIME_DIR / "service-redis.log"
 REDIS_ERR_LOG = RUNTIME_DIR / "service-redis.err.log"
 SERVICE_LOG = RUNTIME_DIR / "windows-service.log"
-APP_PORT = 5000
+RESTART_FLAG = RUNTIME_DIR / "restart_requested"
+APP_PORT = 5001
 REDIS_PORT = 6379
 LOGIN_URL = f"http://127.0.0.1:{APP_PORT}/login"
 HEALTH_URLS = (
@@ -108,6 +112,14 @@ def is_port_listening(port: Any, host: Any="127.0.0.1", timeout: Any=1.0):
 def wait_port(port: Any, attempts: Any=20, delay_seconds: Any=1.0):
     for _ in range(attempts):
         if is_port_listening(port):
+            return True
+        time.sleep(delay_seconds)
+    return False
+
+
+def wait_port_free(port: Any, attempts: Any=15, delay_seconds: Any=1.0):
+    for _ in range(attempts):
+        if not is_port_listening(port):
             return True
         time.sleep(delay_seconds)
     return False
@@ -366,7 +378,43 @@ class ServiceSupervisor:
             )
             raise RuntimeError("Aplicacao nao iniciou corretamente no servico Windows.")
 
+    def apply_pending_restore(self):
+        """Aplica full backup preparado pela UI antes de abrir banco/app.
+
+        Um arquivo ``runtime/discard_restore_requested`` cancela a restauracao
+        pendente em vez de aplica-la. E' a saida de emergencia quando a
+        interface nao esta acessivel: o staging fica com ACL privada do
+        servico, entao so' o proprio supervisor consegue remove-lo.
+        """
+        try:
+            from scripts.full_backup_package import (
+                apply_pending_restore,
+                discard_pending_restore,
+            )
+
+            discard_flag = RUNTIME_DIR / "discard_restore_requested"
+            if discard_flag.exists():
+                with contextlib.suppress(OSError):
+                    discard_flag.unlink()
+                discarded = discard_pending_restore(BASE_DIR)
+                self.logger.warning(
+                    "Restauracao pendente cancelada por arquivo de emergencia "
+                    "(descartado=%s). Nenhum dado foi alterado.",
+                    discarded,
+                )
+                return
+
+            safety = apply_pending_restore(BASE_DIR)
+        except Exception as exc:  # noqa: BLE001 - servico deve subir e registrar
+            self.logger.exception("Falha ao aplicar restauracao pendente: %s", exc)
+            return
+        if safety:
+            self.logger.info(
+                "Restauracao de full backup aplicada. Estado anterior em %s", safety
+            )
+
     def start(self):
+        self.apply_pending_restore()
         service_env = load_local_env(os.environ.copy())
         redis_disabled = str(
             service_env.get("FOLHA_PONTO_DISABLE_REDIS", "0")
@@ -387,6 +435,24 @@ class ServiceSupervisor:
         self.start_app()
 
     def ensure_running(self):
+        if RESTART_FLAG.exists():
+            with contextlib.suppress(OSError):
+                RESTART_FLAG.unlink()
+            self.logger.info("Reinicio da aplicacao solicitado pela interface.")
+            if self.owns_app and self.app_process:
+                self._kill_tree(self.app_process.pid, "aplicacao")
+                self.app_process = None
+                self.owns_app = False
+            if not wait_port_free(APP_PORT):
+                self.logger.warning(
+                    "Porta %s ainda ocupada apos parada; nova tentativa no proximo ciclo.",
+                    APP_PORT,
+                )
+                return
+            self.apply_pending_restore()
+            self.start_app()
+            return
+
         if (
             self.owns_redis
             and self.redis_process
@@ -474,13 +540,35 @@ def run_console(duration_seconds: Any=None):
         logger.info("Supervisor em modo console finalizado.")
 
 
+def run_service():
+    """Roda o supervisor como serviço Windows (para WinSW) - sem win32serviceutil."""
+    logger = build_logger("folha-ponto-service")
+    supervisor = ServiceSupervisor(logger)
+    logger.info("Iniciando supervisor como servico Windows (WinSW).")
+    supervisor.start()
+    try:
+        while True:
+            supervisor.ensure_running()
+            time.sleep(5)
+    except KeyboardInterrupt:
+        logger.info("Recebido sinal de interrupcao (Ctrl+C).")
+    finally:
+        supervisor.stop()
+        logger.info("Supervisor finalizado.")
+
+
 def main():
-    if len(sys.argv) >= 2 and sys.argv[1] == "console":
-        duration = None
-        if len(sys.argv) >= 3:
-            duration = int(sys.argv[2])
-        run_console(duration_seconds=duration)
-        return
+    if len(sys.argv) >= 2:
+        cmd = sys.argv[1]
+        if cmd == "console":
+            duration = None
+            if len(sys.argv) >= 3:
+                duration = int(sys.argv[2])
+            run_console(duration_seconds=duration)
+            return
+        if cmd == "service":
+            run_service()
+            return
 
     cast(Any, win32serviceutil).HandleCommandLine(FolhaPontoWindowsService)
 

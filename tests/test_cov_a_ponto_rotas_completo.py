@@ -329,15 +329,36 @@ def test_importacao_preview_apply():
 
 
 def _sessao_funcionario(app, fid):
-    from _cob_helpers import sid_real
+    """Cria sessão de funcionário do portal SEM permissão ponto.view (para testar _is_employee_self_access)."""
+    from modelos.sessoes_model import create_session
+    from modelos.usuarios_model import add_usuario, revoke_permission, get_usuario_by_id
     from flask import session
 
+    # Usa username único por teste para evitar conflito de UNIQUE
+    import uuid
+    username = f"portal.sem_ponto_view_{uuid.uuid4().hex[:8]}"
+    
+    # Cria usuário sem permissão ponto.view
+    add_usuario(username, "senha123", "padrao", funcionario_id=fid)
+    # Garante que não tem ponto.view
+    try:
+        revoke_permission(username, "ponto.view")
+    except Exception:
+        pass
+
     session["logged_in"] = True
-    session["username"] = "ponto.empregado"
+    session["username"] = username
     session["role"] = "padrao"
-    session["permissions"] = []
+    session["permissions"] = []  # SEM ponto.view
     session["funcionario_id"] = fid
-    session["sid"] = sid_real("ponto.empregado")
+    sid = create_session(
+        username,
+        funcionario_id=fid,
+        ip="127.0.0.1",
+        user_agent="teste-cob",
+        channel="web",
+    )
+    session["sid"] = sid
     session["last_activity"] = __import__("datetime").datetime.now().isoformat()
 
 

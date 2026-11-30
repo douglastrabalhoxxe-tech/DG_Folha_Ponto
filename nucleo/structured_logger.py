@@ -392,8 +392,18 @@ def get_logs_recent(
             logs: list[dict[str, object]] = []
             for row in rows:
                 log_dict = dict(zip(cols, row, strict=False))
-                # Tentar desserializar details
-                log_dict['details'] = decrypt_json(log_dict.get('details'), default={})
+                # Tentar desserializar details. Uma linha legada cifrada com
+                # chave antiga nao pode derrubar a listagem inteira: cai para
+                # detalhes vazios e mantem os demais registros visiveis.
+                try:
+                    log_dict['details'] = decrypt_json(log_dict.get('details'), default={})
+                except Exception as exc:
+                    logger.warning(
+                        "Falha ao descriptografar details do log %s: %s",
+                        log_dict.get('id'),
+                        exc,
+                    )
+                    log_dict['details'] = {}
                 logs.append(log_dict)
 
             return logs

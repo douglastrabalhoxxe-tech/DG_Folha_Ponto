@@ -260,23 +260,67 @@ def backup_db(destino: Any=None):
                     )
 
 
-def clean_old_backups(days: Any=30):
+# Politica de retencao pedida pelo operador: poucos backups recentes, sem
+# acumular historico indefinido no disco. Pode ser ajustada por ambiente, mas
+# nunca fica sem nenhum backup (o mais recente e sempre preservado).
+BACKUP_RETENTION_COUNT = max(1, int(os.getenv("FOLHA_PONTO_BACKUP_RETENTION_COUNT", "3")))
+BACKUP_RETENTION_DAYS = max(1, int(os.getenv("FOLHA_PONTO_BACKUP_RETENTION_DAYS", "3")))
+
+
+def clean_old_backups(days: Any = None, keep: Any = None, preserve_latest: bool = False) -> list[str]:
+    """Remove backups excedentes por IDADE e por QUANTIDADE.
+
+    Um arquivo sai quando tem mais de ``days`` dias OU quando esta alem dos
+    ``keep`` mais recentes. Os manifestos acompanham o arquivo removido.
+    Com ``preserve_latest=True`` (politica de retencao do agendamento), o backup
+    MAIS RECENTE nunca sai, mesmo vencido: ficar sem nenhuma copia seria pior
+    do que manter uma copia antiga. O padrao historico e' preservado.
+    Retorna os nomes removidos (apenas log/auditoria; falhas nao interrompem).
+    """
     _ensure_backup_dir()
-    cutoff = datetime.now() - timedelta(days=days)
+    max_days = BACKUP_RETENTION_DAYS if days is None else max(1, int(days))
+    max_keep = BACKUP_RETENTION_COUNT if keep is None else max(1, int(keep))
+    cutoff = datetime.now() - timedelta(days=max_days)
     backup_dir = _current_backup_dir()
+
+    candidates = []
     for filename in os.listdir(backup_dir):
         if filename.startswith("backup_") and (
             filename.endswith(".db") or filename.endswith(".db.enc")
         ):
             filepath = os.path.join(backup_dir, filename)
-            if datetime.fromtimestamp(os.stat(filepath).st_mtime) < cutoff:
-                try:
-                    os.remove(filepath)
-                    manifest_path = _manifest_path(filepath)
-                    if os.path.exists(manifest_path):
-                        os.remove(manifest_path)
-                except OSError:
-                    logger.exception("Falha ao remover backup expirado: %s", filepath)
+            try:
+                mtime = os.stat(filepath).st_mtime
+            except OSError:
+                logger.exception("Falha ao inspecionar backup: %s", filepath)
+                continue
+            candidates.append((filepath, mtime))
+
+    candidates.sort(key=lambda item: item[1], reverse=True)
+    removed: list[str] = []
+    for index, (filepath, mtime) in enumerate(candidates):
+        if preserve_latest and index == 0:
+            continue  # retencao do agendamento nunca deixa sem copia alguma
+        expired = datetime.fromtimestamp(mtime) < cutoff
+        overflow = index >= max_keep
+        if not (expired or overflow):
+            continue
+        try:
+            os.remove(filepath)
+            manifest_path = _manifest_path(filepath)
+            if os.path.exists(manifest_path):
+                os.remove(manifest_path)
+            removed.append(os.path.basename(filepath))
+        except OSError:
+            logger.exception("Falha ao remover backup excedente: %s", filepath)
+    if removed:
+        logger.info(
+            "Retencao de backups (%s dias, %s arquivos): removidos %s",
+            max_days,
+            max_keep,
+            ", ".join(removed),
+        )
+    return removed
 
 
 def list_backups() -> list[dict[str, object]]:
@@ -378,6 +422,19 @@ def validate_backup(backup_filepath: Any) -> dict[str, object]:
     finally:
         if temp_plain and os.path.exists(temp_plain):
             os.remove(temp_plain)
+
+
+def register_external_backup(backup_filepath: Any) -> dict[str, object]:
+    """Valida um backup trazido de fora e emite o manifesto de restauracao.
+
+    Usado quando o operador escolhe um arquivo do proprio computador ou um
+    caminho do servidor (backup feito manualmente). A exigencia de manifesto
+    do restore NAO e' afrouxada: o arquivo so' entra depois de passar pelo
+    integrity_check, foreign_key_check e verificacao das tabelas obrigatorias.
+    """
+    validation = validate_backup(backup_filepath)
+    manifest = _write_backup_manifest(backup_filepath, validation)
+    return {"validation": validation, "manifest": manifest}
 
 
 def validate_backup_manifest(backup_filepath: Any):

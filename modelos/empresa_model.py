@@ -5,9 +5,13 @@ from nucleo.field_crypto import decrypt_empresa, encrypt_empresa_payload
 
 
 def get_empresa():
-    with get_conn() as conn:
-        row = conn.execute("SELECT * FROM empresa WHERE id=1").fetchone()
-        return decrypt_empresa(row) if row else {}
+    try:
+        with get_conn() as conn:
+            row = conn.execute("SELECT * FROM empresa WHERE id=1").fetchone()
+            return decrypt_empresa(row) if row else {}
+    except RuntimeError:
+        # Falha na descriptografia (FIELD_KEY divergente) - retorna vazio para não quebrar login
+        return {}
 
 def save_empresa(nome: Any, cnpj: Any, endereco: Any, cidade: Any, estado: Any, cep: Any, telefone: Any, email: Any, logo_path: Any,
                  cor_cabecalho: Any='#1A252F', tamanho_fonte: Any=11,

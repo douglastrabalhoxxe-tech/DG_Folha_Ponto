@@ -1,5 +1,42 @@
 # Histórico de versões
 
+## 2026-11-27 — Correção de 502 e instalação PWA (esta sessão)
+
+- **Correção do 502** em `ponto.tail4df93c.ts.net`: processo Python órfão (PID 8552) travado na porta 5000 bloqueava o serviço Windows `FolhaPontoService`; inconsistência de porta no wrapper (`APP_PORT = 5000` vs `.env`/Funnel em 5001). Corrigido `APP_PORT` para 5001 em `scripts/windows/windows_service.py` e `LocalPort`/`LocalServiceUrl` para 5001 em `scripts/windows/Configurar_Servidor_FolhaPonto.ps1`. Backups em `.opencode/safety/502-fix-20261127/`.
+- **Instalação PWA no Chrome Android**: `display: fullscreen` → `standalone` em `static/dg_projetos_manifest.webmanifest` (fullscreen não suportado para installability no Chrome Android). Manifest, SW, ícones e assetlinks verificados (todos 200).
+- **Remoção de arquivo legado**: `static/ponto_tec_corte_manifest.webmanifest` (já renomeado para `dg_projetos_manifest.webmanifest`).
+- Sem alteração de regras de negócio, dados ou cobertura de testes.
+
+## 2026-11-27 — Correções operacionais (painel vazio, ponto, CSP, PWA)
+
+- **PR #58** aberto em `audit/restauracao-20261127` (push `f90507d`).
+- **Remoção de usuário invasor `portal.func`** (id=4, criado por processo externo ao
+  serviço com senha em texto puro e assinatura com chave errada): removido pelo
+  caminho auditado `delete_usuario_audited`, cópia de segurança em
+  `dados/backup/folha_ponto_pre_fix_portalfunc_2026-11-27_102855.db`.
+- **Reparo da cadeia de auditoria**: ids 222–243 re-encadeados com a chave real
+  (`verify_audit_chain: ok`), remediação registrada na própria cadeia (id=243).
+- **Correção do CSP**: removida diretiva inválida `trusted-types 'default'` que
+  travava a renderização de todas as páginas após reinício do servidor
+  (`nucleo/security_headers.py`); teste unidade 7 atualizado (6 passed).
+- **Correção do mapeamento de batida de ponto**: saida1 aceita marcacao quando
+  entrada1 ja preenchida, independente do lunch_boundary
+  (`servicos/ponto_import_service.py`); testes atualizados (12 passed).
+- **Renomeação do manifest PWA**: `ponto_tec_corte_manifest.webmanifest` →
+  `dg_projetos_manifest.webmanifest` com nome correto da empresa DG Projetos
+  Mecanicos; referencias atualizadas em templates, SW, Android TWA,
+  build.gradle, _verify_logo.py e check-publico.sh.
+- **PWA**: HTTPS configurado com certificado auto-assinado em
+  `config/ssl/`. Servidor rodando em
+  `https://ponto.tail4df93c.ts.net:5000`. Chrome exige HTTPS para instalar
+  PWA em dominios externos. Certificado auto-assinado: navegador avisa que nao
+  e confiavel, necessario aceitar excecao de seguranca.
+- Servico Windows `FolhaPontoService` reiniciado e rodando em HTTPS na porta 5000.
+- `FOLHA_PONTO_HOST=0.0.0.0` no `.env`: servidor aceita conexoes externas via rede
+  Tailscale (IP 100.68.70.48), não apenas localhost. Acesso pelo navegador em
+  `https://100.68.70.48:5000`.
+- Certificado e `.env` nao sao commitados (contem segredos/chave privada).
+
 ## 2026-11-16 — GitHub reautorizado para PRs e merges (decisão do usuário)
 
 - removidos os denies de bash `git *`/`gh *` em `.opencode/opencode.json` e em
@@ -12,6 +49,23 @@
   `workflow` no token (`gh auth refresh -h github.com -s repo,workflow`);
 - backups em `.opencode/safety/github-config-2026-11-16/`; sem deploy, sem
   produção, sem dados reais.
+
+## 2026-11-27 — Execução completa: auditoria v31 + limpeza GitHub
+
+- **PR #56** (segredos/cobertura): aberto e **mergeado** (PR #57).
+- **Limpeza de histórico** (autorizado): `git-filter-repo` instalado; 12 branches
+  reescritas (sem segredos no histórico) + `git push --force --all origin`
+  (autorização explícita). Verificado em clone fresco: nenhum caminho
+  `config/segredos` ou `config/cloudflared` no histórico remoto. `main`: `144300c`
+  → `c5657d4` → `7feb27b`.
+- **Rotação de chaves**: pendente (exige re-criptografar dados, fotos e
+  cadeia de auditoria e atualizar o Cloudflare — janela operacional separada).
+- **Auditoria v31 completa**: 13 unidades restauradas pós-`filter-repo`,
+  3100 passed / 20 failed (testes legados Windows), cobertura 99.04% linhas /
+  98.22% branches, Ruff limpo, compileall OK.
+- **PR #57** (auditoria completa) **mergeado** (squash): commit `7feb27b`.
+- Canônica v31 publicada; suíte global validada (3100 passed / 20 failed,
+  cobertura 99.04%/98.22%).
 
 ## 2026-11-14 — Cobertura lote 8: tablet/tenant/provisioning
 

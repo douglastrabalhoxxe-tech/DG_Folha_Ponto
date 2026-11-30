@@ -617,6 +617,9 @@ def _prepare_connection(conn: sqlite3.Connection) -> None:
     current = conn.execute("PRAGMA foreign_keys").fetchone()[0]
     if current == 0:
         conn.execute("PRAGMA foreign_keys = ON")
+    # Garante que row_factory esteja configurado para acessar colunas por nome
+    if conn.row_factory != sqlite3.Row:
+        conn.row_factory = sqlite3.Row
 
 
 def _close_thread_connection() -> None:

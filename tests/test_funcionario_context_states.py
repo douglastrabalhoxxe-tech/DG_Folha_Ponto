@@ -340,6 +340,35 @@ def test_historico_com_periodo_legado_nao_numerico_usa_data_sem_reescrever_vale(
     assert get_vales(fid) == before
 
 
+def test_vales_detalhe_resume_o_mes_de_referencia(context_db):
+    """O card de vales abre no mes do resumo, nao no historico inteiro."""
+    from modelos.vales_model import add_vale
+
+    _app, fid = context_db
+    vazio = render(context_db)["detalhes_cards"]["vales"]
+    assert vazio["resumo"].startswith("0 vale(s)")
+    assert vazio["vazio"] == "Nenhum vale recebido em Janeiro/2026."
+
+    set_current_session("admin", "admin", None)
+    add_vale(fid, "2026-01-05", 25, "Vale janeiro A", mes_desconto=1, ano_desconto=2026)
+    add_vale(fid, "2026-01-20", 15, "Vale janeiro B", mes_desconto=1, ano_desconto=2026)
+    add_vale(fid, "2025-12-10", 99, "Vale dezembro anterior", mes_desconto=12, ano_desconto=2025)
+
+    card = render(context_db)["detalhes_cards"]["vales"]
+    assert (card["mes_referencia"], card["ano_referencia"]) == (1, 2026)
+    assert card["mes_referencia_label"] == "Janeiro/2026"
+    assert card["summary_label"] == "Janeiro/2026"
+    assert card["resumo"].startswith("2 vale(s)")
+    assert "40,00" in card["resumo"]
+    assert card["vazio"] == "Nenhum vale recebido em Janeiro/2026."
+    # O historico continua disponivel para o usuario navegar a outros meses.
+    assert {item["data_iso"] for item in card["itens"]} == {
+        "2026-01-05",
+        "2026-01-20",
+        "2025-12-10",
+    }
+
+
 def test_falha_no_provedor_de_feriados_preserva_calculo_e_dados(context_db, monkeypatch):
     import modelos.feriados_model as holidays
 

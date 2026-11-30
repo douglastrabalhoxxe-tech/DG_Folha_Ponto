@@ -152,11 +152,14 @@ def test_find_empty_entrada_saida_slots():
     assert _find_empty_saida_slot(slots6, _time_to_seconds("19:00"), lunch, afternoon) == 5
 
     # Saida antes do lunch so entra no slot 1 se slot 0 esta preenchido
-    # (o _slot_accepts_mark para index 1 exige mark < lunch)
+    # (o _slot_accepts_mark para index 1 exige mark < lunch quando entrada nao esta preenchida)
     assert _find_empty_saida_slot(["", ""], _time_to_seconds("11:00"), lunch, afternoon) == 1
 
-    # Saida antes do lunch com slot 0 vazio -> 1 (index 1 so exige mark < lunch)
-    assert _find_empty_saida_slot(["", ""], _time_to_seconds("11:00"), lunch, afternoon) == 1
+    # NOVA REGRA: se a entrada correspondente ja esta preenchida e a saida esta vazia,
+    # a marcacao eh aceita como saida independente do lunch_boundary.
+    # Simula o cenário real: entrada1=07:30 preenchida, saida1 vazia, mark=11:45
+    assert _find_empty_saida_slot(["07:30:00", "", "", "", "", ""], _time_to_seconds("11:45"), lunch, afternoon) == 1
+    assert _find_empty_saida_slot(["07:30:00", "11:45:00", "13:30:00", "", "", ""], _time_to_seconds("18:00"), lunch, afternoon) == 3
 
     # Saida apos afternoon com slot 1 vazio -> 3 (index 1 nao aceita >= afternoon, index 3 aceita)
     assert _find_empty_saida_slot(["", "", "", "", "", ""], _time_to_seconds("16:00"), lunch, afternoon) == 3

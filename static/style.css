@@ -2483,6 +2483,20 @@ input[type="month"]::-webkit-calendar-picker-indicator:hover {
 }
 .btn-restore:hover { background: #059669; color: #fff; }
 
+/* Botao de restaurar FULL backup: antes nao havia regra para esta classe. */
+.btn-restore-full {
+    min-width: 110px;
+    border: none;
+    border-radius: var(--radius-sm);
+    color: #fff;
+    background: var(--primary, #2563eb);
+    font-weight: 500;
+    font-size: 13px;
+    padding: 6px 14px;
+    cursor: pointer;
+}
+.btn-restore-full:hover { background: #1d4ed8; color: #fff; }
+
 .btn-delete {
     min-width: 110px;
     border: none;

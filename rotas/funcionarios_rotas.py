@@ -867,6 +867,15 @@ def _build_funcionario_app_context(
             }
         )
     vales_historico.sort(key=lambda item: str(item.get("data") or ""), reverse=True)
+    # O detalhe de vales abre no mes do resumo (nao no historico inteiro).
+    vales_mes_referencia = [
+        item
+        for item in vales_historico
+        if int(item["mes_ref"]) == mes and int(item["ano_ref"]) == ano
+    ]
+    total_vales_mes_referencia = sum(
+        _to_float(item.get("valor")) for item in vales_mes_referencia
+    )
     hoje_item = next((item for item in dias_app if item["date_obj"] == hoje), None)
     # Pendencia no portal do funcionario:
     # - turno incompleto (so entrada ou so saida) em dia passado
@@ -1198,9 +1207,15 @@ def _build_funcionario_app_context(
         },
         "vales": {
             "titulo": "Vales recebidos",
-            "summary_label": "Histórico recente",
-            "resumo": f"{len(vales_historico)} vale(s)",
-            "vazio": "Nenhum vale encontrado nos últimos 12 meses.",
+            "summary_label": f"{MESES_NOME[mes]}/{ano}",
+            "resumo": (
+                f"{len(vales_mes_referencia)} vale(s) · "
+                f"{_fmt_brl_app(total_vales_mes_referencia)}"
+            ),
+            "vazio": f"Nenhum vale recebido em {MESES_NOME[mes]}/{ano}.",
+            "mes_referencia": mes,
+            "ano_referencia": ano,
+            "mes_referencia_label": f"{MESES_NOME[mes]}/{ano}",
             "itens": [
                 {
                     "titulo": (
@@ -1832,8 +1847,6 @@ def init_funcionarios_routes(app: Flask) -> None:
                         session["permissions"] = user_data.get("permissions", [])
                         session["last_activity"] = datetime.now().isoformat()
                         session["sid"] = sid
-                        if is_admin():
-                            return redirect(url_for("funcionario_app_facial_admin"))
                         func_id = user_data.get("funcionario_id")
                         if not func_id:
                             session.clear()

@@ -1,0 +1,402 @@
+{
+  "scope": "static/js/** (exclui vendor/)",
+  "total_write_method_declarations": 121,
+  "protected_by_csrf_header_or_robust_fetch": 92,
+  "unprotected_candidates": 29,
+  "unprotected_detail": [
+    {
+      "file": "static/js/kiosk_offline_face.js",
+      "line": 365,
+      "method": "POST",
+      "has_csrf_header_nearby": false,
+      "uses_robust_fetch_nearby": false,
+      "snippet": "method: 'POST',"
+    },
+    {
+      "file": "static/js/kiosk_offline_face.js",
+      "line": 603,
+      "method": "POST",
+      "has_csrf_header_nearby": false,
+      "uses_robust_fetch_nearby": false,
+      "snippet": "method: 'POST',"
+    },
+    {
+      "file": "static/js/pages/configuracoes.js",
+      "line": 58,
+      "method": "POST",
+      "has_csrf_header_nearby": false,
+      "uses_robust_fetch_nearby": false,
+      "snippet": "method: 'POST',"
+    },
+    {
+      "file": "static/js/pages/funcionario_app_facial_admin.js",
+      "line": 373,
+      "method": "POST",
+      "has_csrf_header_nearby": false,
+      "uses_robust_fetch_nearby": false,
+      "snippet": "method: 'POST',"
+    },
+    {
+      "file": "static/js/pages/funcionario_app_facial_admin.js",
+      "line": 381,
+      "method": "POST",
+      "has_csrf_header_nearby": false,
+      "uses_robust_fetch_nearby": false,
+      "snippet": "method: 'POST',"
+    },
+    {
+      "file": "static/js/pages/tablet_ponto__context1.js",
+      "line": 1776,
+      "method": "POST",
+      "has_csrf_header_nearby": false,
+      "uses_robust_fetch_nearby": false,
+      "snippet": "method: 'POST',"
+    },
+    {
+      "file": "static/js/pages/tablet_ponto__context1.js",
+      "line": 1828,
+      "method": "POST",
+      "has_csrf_header_nearby": false,
+      "uses_robust_fetch_nearby": false,
+      "snippet": "method: 'POST',"
+    },
+    {
+      "file": "static/js/pages/tablet_ponto__context1.js",
+      "line": 1941,
+      "method": "POST",
+      "has_csrf_header_nearby": false,
+      "uses_robust_fetch_nearby": false,
+      "snippet": "method: 'POST',"
+    },
+    {
+      "file": "static/js/pages/tablet_ponto__context1.js",
+      "line": 2414,
+      "method": "POST",
+      "has_csrf_header_nearby": false,
+      "uses_robust_fetch_nearby": false,
+      "snippet": "method: 'POST',"
+    },
+    {
+      "file": "static/js/pages/tablet_ponto__context1.js",
+      "line": 2724,
+      "method": "POST",
+      "has_csrf_header_nearby": false,
+      "uses_robust_fetch_nearby": false,
+      "snippet": "method: 'POST',"
+    },
+    {
+      "file": "static/js/pages/tablet_ponto__context1.js",
+      "line": 2967,
+      "method": "POST",
+      "has_csrf_header_nearby": false,
+      "uses_robust_fetch_nearby": false,
+      "snippet": "method: 'POST',"
+    },
+    {
+      "file": "static/js/pages/tablet_ponto__context1.js",
+      "line": 2989,
+      "method": "POST",
+      "has_csrf_header_nearby": false,
+      "uses_robust_fetch_nearby": false,
+      "snippet": "method: 'POST',"
+    },
+    {
+      "file": "static/js/pages/tablet_ponto__context1.js",
+      "line": 3143,
+      "method": "POST",
+      "has_csrf_header_nearby": false,
+      "uses_robust_fetch_nearby": false,
+      "snippet": "method: 'POST',"
+    },
+    {
+      "file": "static/js/pages/tablet_ponto__context1.js",
+      "line": 3203,
+      "method": "POST",
+      "has_csrf_header_nearby": false,
+      "uses_robust_fetch_nearby": false,
+      "snippet": "method: 'POST',"
+    },
+    {
+      "file": "static/js/pages/tablet_ponto__context1.js",
+      "line": 3230,
+      "method": "POST",
+      "has_csrf_header_nearby": false,
+      "uses_robust_fetch_nearby": false,
+      "snippet": "method: 'POST',"
+    },
+    {
+      "file": "static/js/pages/tablet_ponto__context1.js",
+      "line": 3439,
+      "method": "POST",
+      "has_csrf_header_nearby": false,
+      "uses_robust_fetch_nearby": false,
+      "snippet": "method: 'POST',"
+    },
+    {
+      "file": "static/js/pages/tablet_ponto__context1_v26.js",
+      "line": 1719,
+      "method": "POST",
+      "has_csrf_header_nearby": false,
+      "uses_robust_fetch_nearby": false,
+      "snippet": "method: 'POST',"
+    },
+    {
+      "file": "static/js/pages/tablet_ponto__context1_v26.js",
+      "line": 1756,
+      "method": "POST",
+      "has_csrf_header_nearby": false,
+      "uses_robust_fetch_nearby": false,
+      "snippet": "method: 'POST',"
+    },
+    {
+      "file": "static/js/pages/tablet_ponto__context1_v26.js",
+      "line": 1969,
+      "method": "POST",
+      "has_csrf_header_nearby": false,
+      "uses_robust_fetch_nearby": false,
+      "snippet": "method: 'POST',"
+    },
+    {
+      "file": "static/js/pages/tablet_ponto__context1_v26.js",
+      "line": 2525,
+      "method": "POST",
+      "has_csrf_header_nearby": false,
+      "uses_robust_fetch_nearby": false,
+      "snippet": "method: 'POST',"
+    },
+    {
+      "file": "static/js/pages/tablet_ponto__context1_v26.js",
+      "line": 2539,
+      "method": "POST",
+      "has_csrf_header_nearby": false,
+      "uses_robust_fetch_nearby": false,
+      "snippet": "method: 'POST',"
+    },
+    {
+      "file": "static/js/pages/tablet_ponto__context1_v26.js",
+      "line": 2645,
+      "method": "POST",
+      "has_csrf_header_nearby": false,
+      "uses_robust_fetch_nearby": false,
+      "snippet": "method: 'POST',"
+    },
+    {
+      "file": "static/js/pages/tablet_ponto__context1_v26.js",
+      "line": 2957,
+      "method": "POST",
+      "has_csrf_header_nearby": false,
+      "uses_robust_fetch_nearby": false,
+      "snippet": "method: 'POST',"
+    },
+    {
+      "file": "static/js/pages/tablet_ponto__context1_v26.js",
+      "line": 3203,
+      "method": "POST",
+      "has_csrf_header_nearby": false,
+      "uses_robust_fetch_nearby": false,
+      "snippet": "method: 'POST',"
+    },
+    {
+      "file": "static/js/pages/tablet_ponto__context1_v26.js",
+      "line": 3225,
+      "method": "POST",
+      "has_csrf_header_nearby": false,
+      "uses_robust_fetch_nearby": false,
+      "snippet": "method: 'POST',"
+    },
+    {
+      "file": "static/js/pages/tablet_ponto__context1_v26.js",
+      "line": 3351,
+      "method": "POST",
+      "has_csrf_header_nearby": false,
+      "uses_robust_fetch_nearby": false,
+      "snippet": "method: 'POST',"
+    },
+    {
+      "file": "static/js/pages/tablet_ponto__context1_v26.js",
+      "line": 3411,
+      "method": "POST",
+      "has_csrf_header_nearby": false,
+      "uses_robust_fetch_nearby": false,
+      "snippet": "method: 'POST',"
+    },
+    {
+      "file": "static/js/pages/tablet_ponto__context1_v26.js",
+      "line": 3431,
+      "method": "POST",
+      "has_csrf_header_nearby": false,
+      "uses_robust_fetch_nearby": false,
+      "snippet": "method: 'POST',"
+    },
+    {
+      "file": "static/js/pages/tablet_ponto__context1_v26.js",
+      "line": 3625,
+      "method": "POST",
+      "has_csrf_header_nearby": false,
+      "uses_robust_fetch_nearby": false,
+      "snippet": "method: 'POST',"
+    }
+  ],
+  "per_file": [
+    {
+      "file": "static/js/kiosk_offline_face.js",
+      "write_methods": 2,
+      "unprotected": 2
+    },
+    {
+      "file": "static/js/pages/analytics__dashboard_executivo__context1.js",
+      "write_methods": 1,
+      "unprotected": 0
+    },
+    {
+      "file": "static/js/pages/analytics__dashboard_principal__context1.js",
+      "write_methods": 1,
+      "unprotected": 0
+    },
+    {
+      "file": "static/js/pages/analytics__gestao.js",
+      "write_methods": 4,
+      "unprotected": 0
+    },
+    {
+      "file": "static/js/pages/analytics__gestao_avancada__context1.js",
+      "write_methods": 5,
+      "unprotected": 0
+    },
+    {
+      "file": "static/js/pages/analytics__impactos.js",
+      "write_methods": 1,
+      "unprotected": 0
+    },
+    {
+      "file": "static/js/pages/analytics__onboarding__context1.js",
+      "write_methods": 1,
+      "unprotected": 0
+    },
+    {
+      "file": "static/js/pages/avisos_portal.js",
+      "write_methods": 3,
+      "unprotected": 0
+    },
+    {
+      "file": "static/js/pages/configuracoes.js",
+      "write_methods": 13,
+      "unprotected": 1
+    },
+    {
+      "file": "static/js/pages/conta_seguranca.js",
+      "write_methods": 1,
+      "unprotected": 0
+    },
+    {
+      "file": "static/js/pages/conta_sessoes.js",
+      "write_methods": 3,
+      "unprotected": 0
+    },
+    {
+      "file": "static/js/pages/contingencia__context1.js",
+      "write_methods": 2,
+      "unprotected": 0
+    },
+    {
+      "file": "static/js/pages/dashboard.js",
+      "write_methods": 1,
+      "unprotected": 0
+    },
+    {
+      "file": "static/js/pages/fechamento_guiado__context1.js",
+      "write_methods": 4,
+      "unprotected": 0
+    },
+    {
+      "file": "static/js/pages/funcionario_app_base.js",
+      "write_methods": 4,
+      "unprotected": 0
+    },
+    {
+      "file": "static/js/pages/funcionario_app_espelho__context1.js",
+      "write_methods": 1,
+      "unprotected": 0
+    },
+    {
+      "file": "static/js/pages/funcionario_app_facial_admin.js",
+      "write_methods": 2,
+      "unprotected": 2
+    },
+    {
+      "file": "static/js/pages/funcionario_app_mes__context1.js",
+      "write_methods": 2,
+      "unprotected": 0
+    },
+    {
+      "file": "static/js/pages/funcionario_app_perfil.js",
+      "write_methods": 3,
+      "unprotected": 0
+    },
+    {
+      "file": "static/js/pages/funcionario_app_preferencias.js",
+      "write_methods": 2,
+      "unprotected": 0
+    },
+    {
+      "file": "static/js/pages/funcionarios.js",
+      "write_methods": 3,
+      "unprotected": 0
+    },
+    {
+      "file": "static/js/pages/layout__main.js",
+      "write_methods": 2,
+      "unprotected": 0
+    },
+    {
+      "file": "static/js/pages/perfil__context1.js",
+      "write_methods": 5,
+      "unprotected": 0
+    },
+    {
+      "file": "static/js/pages/ponto__context1.js",
+      "write_methods": 1,
+      "unprotected": 0
+    },
+    {
+      "file": "static/js/pages/ponto_import.js",
+      "write_methods": 2,
+      "unprotected": 0
+    },
+    {
+      "file": "static/js/pages/relatorio_unified__context1.js",
+      "write_methods": 1,
+      "unprotected": 0
+    },
+    {
+      "file": "static/js/pages/tablet_piloto_admin__context1.js",
+      "write_methods": 17,
+      "unprotected": 0
+    },
+    {
+      "file": "static/js/pages/tablet_ponto__context1.js",
+      "write_methods": 11,
+      "unprotected": 11
+    },
+    {
+      "file": "static/js/pages/tablet_ponto__context1_v26.js",
+      "write_methods": 13,
+      "unprotected": 13
+    },
+    {
+      "file": "static/js/pages/trabalho.js",
+      "write_methods": 2,
+      "unprotected": 0
+    },
+    {
+      "file": "static/js/pages/usuarios.js",
+      "write_methods": 5,
+      "unprotected": 0
+    },
+    {
+      "file": "static/js/pages/vales__context1.js",
+      "write_methods": 3,
+      "unprotected": 0
+    }
+  ]
+}

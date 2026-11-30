@@ -52,8 +52,29 @@ function parseDetailIsoDate(value) {
     };
 }
 
-function getValeCalendarMonths(items) {
+function getValeReference(data) {
+    const mes = Number(data.mes_referencia || 0);
+    const ano = Number(data.ano_referencia || 0);
+    if (mes < 1 || mes > 12 || !ano) return null;
+    return { mes, ano, label: `${DETAIL_MONTH_NAMES[mes]}/${ano}` };
+}
+
+function getValeCalendarMonths(items, reference) {
     const months = new Map();
+    // O mes do resumo entra mesmo sem vales, para abrir nele (e nao no
+    // historico inteiro) e mostrar "nenhum vale neste mes" quando for o caso.
+    if (reference) {
+        const key = `${reference.ano}-${String(reference.mes).padStart(2, '0')}`;
+        months.set(key, {
+            ano: reference.ano,
+            mes: reference.mes,
+            label: reference.label,
+            total: 0,
+            count: 0,
+            byDay: {},
+            allItems: []
+        });
+    }
     (items || []).forEach(item => {
         const parsed = parseDetailIsoDate(item.data_iso);
         if (!parsed) return;
@@ -65,10 +86,12 @@ function getValeCalendarMonths(items) {
                 label: `${DETAIL_MONTH_NAMES[parsed.mes]}/${parsed.ano}`,
                 total: 0,
                 count: 0,
-                byDay: {}
+                byDay: {},
+                allItems: []
             });
         }
         const month = months.get(key);
+        month.allItems.push(item);
         const dayKey = String(parsed.dia);
         if (!month.byDay[dayKey]) month.byDay[dayKey] = { total: 0, count: 0, items: [] };
         const value = Number(item.valor_num || 0);
@@ -92,22 +115,49 @@ function buildDetailCalendarCells(ano, mes) {
     return cells;
 }
 
+function getValeMonthsFor(data) {
+    return getValeCalendarMonths(data.itens || [], getValeReference(data));
+}
+
+function getSelectedValeMonth(months) {
+    if (!months.length) return null;
+    detailCalendarPage = Math.min(Math.max(0, detailCalendarPage), months.length - 1);
+    return months[detailCalendarPage];
+}
+
+function updateValeSummary(data, month) {
+    const label = document.getElementById('employee-detail-summary-label');
+    const value = document.getElementById('employee-detail-summary');
+    if (!month) {
+        label.textContent = data.summary_label || 'Mês';
+        value.textContent = data.resumo || '0 vale(s)';
+        return;
+    }
+    label.textContent = month.label;
+    value.textContent = `${month.count} vale(s) · ${formatDetailMoney(month.total)}`;
+}
+
+function updateValePager(months, month) {
+    document.getElementById('employee-detail-page').textContent = month
+        ? `${month.label} · ${detailCalendarPage + 1} / ${months.length}`
+        : '0 / 0';
+    document.getElementById('employee-detail-prev').disabled = detailCalendarPage <= 0;
+    document.getElementById('employee-detail-next').disabled = detailCalendarPage >= months.length - 1;
+}
+
 function renderValeCalendar(data) {
     const list = document.getElementById('employee-detail-list');
-    const months = getValeCalendarMonths(data.itens || []);
-    const pages = Math.max(1, months.length);
-    detailCalendarPage = Math.min(Math.max(0, detailCalendarPage), pages - 1);
+    const months = getValeMonthsFor(data);
+    const month = getSelectedValeMonth(months);
     list.classList.add('is-calendar');
+    updateValeSummary(data, month);
+    updateValePager(months, month);
 
-    if (!months.length) {
+    if (!month) {
         list.innerHTML = `<div class="employee-detail-empty">${data.vazio || 'Nenhum registro.'}</div>`;
-        document.getElementById('employee-detail-page').textContent = '0 / 0';
-        document.getElementById('employee-detail-prev').disabled = true;
-        document.getElementById('employee-detail-next').disabled = true;
         return;
     }
 
-    const month = months[detailCalendarPage];
     const cells = buildDetailCalendarCells(month.ano, month.mes);
     list.innerHTML = `
         <div class="employee-detail-calendar">
@@ -132,13 +182,11 @@ function renderValeCalendar(data) {
             </div>
             <section class="employee-detail-vale-day" id="employee-detail-vale-day" aria-live="polite" hidden></section>
         </div>
+        ${month.count === 0 ? `<div class="employee-detail-empty">${data.vazio || 'Nenhum vale neste mês.'}</div>` : ''}
     `;
     list.querySelectorAll('[data-vale-day]').forEach(button => {
         button.addEventListener('click', () => renderValeDayCard(month, Number(button.dataset.valeDay), button));
     });
-    document.getElementById('employee-detail-page').textContent = `${month.label} · ${detailCalendarPage + 1} / ${pages}`;
-    document.getElementById('employee-detail-prev').disabled = detailCalendarPage === 0;
-    document.getElementById('employee-detail-next').disabled = detailCalendarPage >= pages - 1;
 }
 
 function renderValeDayCard(month, day, selectedButton) {
@@ -181,23 +229,45 @@ function updateDetailModeControls() {
     });
 }
 
-function renderEmployeeDetails() {
-    const data = EMPLOYEE_CARD_DETAILS[detailKind] || {itens: []};
-    const items = data.itens || [];
-    const pages = Math.max(1, Math.ceil(items.length / DETAIL_PAGE_SIZE));
-    detailPage = Math.min(Math.max(0, detailPage), pages - 1);
-    document.getElementById('employee-detail-title').textContent = data.titulo || 'Detalhes';
-    document.getElementById('employee-detail-summary-label').textContent = data.summary_label || 'Total do mês';
-    document.getElementById('employee-detail-summary').textContent = data.resumo || '0';
-    updateDetailModeControls();
+function renderValeList(data) {
+    const months = getValeMonthsFor(data);
+    const month = getSelectedValeMonth(months);
     const list = document.getElementById('employee-detail-list');
     list.replaceChildren();
     list.classList.remove('is-calendar');
+    updateValeSummary(data, month);
+    updateValePager(months, month);
 
-    if (detailKind === 'vales' && detailMode === 'calendar') {
-        renderValeCalendar(data);
+    const items = month ? month.allItems : [];
+    if (!items.length) {
+        const empty = document.createElement('div');
+        empty.className = 'employee-detail-empty';
+        empty.textContent = data.vazio || 'Nenhum vale neste mês.';
+        list.appendChild(empty);
         return;
     }
+    items.forEach(item => list.appendChild(createDetailItem(item)));
+}
+
+function renderEmployeeDetails() {
+    const data = EMPLOYEE_CARD_DETAILS[detailKind] || {itens: []};
+    document.getElementById('employee-detail-title').textContent = data.titulo || 'Detalhes';
+    updateDetailModeControls();
+
+    if (detailKind === 'vales') {
+        if (detailMode === 'calendar') renderValeCalendar(data);
+        else renderValeList(data);
+        return;
+    }
+
+    const items = data.itens || [];
+    const pages = Math.max(1, Math.ceil(items.length / DETAIL_PAGE_SIZE));
+    detailPage = Math.min(Math.max(0, detailPage), pages - 1);
+    document.getElementById('employee-detail-summary-label').textContent = data.summary_label || 'Total do mês';
+    document.getElementById('employee-detail-summary').textContent = data.resumo || '0';
+    const list = document.getElementById('employee-detail-list');
+    list.replaceChildren();
+    list.classList.remove('is-calendar');
 
     const current = items.slice(detailPage * DETAIL_PAGE_SIZE, (detailPage + 1) * DETAIL_PAGE_SIZE);
     if (!current.length) {
@@ -218,6 +288,16 @@ function openEmployeeDetails(kind) {
     detailPage = 0;
     detailCalendarPage = 0;
     detailMode = kind === 'vales' ? 'calendar' : 'list';
+    if (kind === 'vales') {
+        // Abre no mes do resumo; as setas permitem ver os demais meses.
+        const data = EMPLOYEE_CARD_DETAILS.vales || {};
+        const reference = getValeReference(data);
+        const months = getValeMonthsFor(data);
+        const index = months.findIndex(
+            month => reference && month.mes === reference.mes && month.ano === reference.ano
+        );
+        detailCalendarPage = index >= 0 ? index : 0;
+    }
     renderEmployeeDetails();
     document.getElementById('employee-detail-overlay').classList.add('open');
     document.getElementById('employee-detail-close').focus();
@@ -234,18 +314,19 @@ document.querySelectorAll('[data-detail-mode]').forEach(button => {
     button.addEventListener('click', () => {
         detailMode = button.dataset.detailMode;
         detailPage = 0;
-        detailCalendarPage = 0;
+        // Mantem o mes escolhido ao alternar entre Calendario e Lista.
         renderEmployeeDetails();
     });
 });
 document.getElementById('employee-detail-close').addEventListener('click', closeEmployeeDetails);
 document.getElementById('employee-detail-prev').addEventListener('click', () => {
-    if (detailKind === 'vales' && detailMode === 'calendar') detailCalendarPage -= 1;
+    // Em vales as setas mudam o MES (nos dois modos); nos demais cards, a pagina.
+    if (detailKind === 'vales') detailCalendarPage -= 1;
     else detailPage -= 1;
     renderEmployeeDetails();
 });
 document.getElementById('employee-detail-next').addEventListener('click', () => {
-    if (detailKind === 'vales' && detailMode === 'calendar') detailCalendarPage += 1;
+    if (detailKind === 'vales') detailCalendarPage += 1;
     else detailPage += 1;
     renderEmployeeDetails();
 });
