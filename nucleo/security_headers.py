@@ -190,9 +190,7 @@ def apply_security_headers(response: Response) -> Response:
             "style-src-attr 'unsafe-inline'; "
             f"{script_policy}; "
             "connect-src 'self'; "
-            "frame-src 'self' https://maps.google.com https://www.google.com; "
-            "require-trusted-types-for 'script'; "
-            "trusted-types 'default'",
+            "frame-src 'self' https://maps.google.com https://www.google.com; ",
         )
     if request.path.endswith(".wasm"):
         response.headers["Content-Type"] = "application/wasm"

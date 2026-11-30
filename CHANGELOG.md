@@ -1,6 +1,40 @@
 # Histórico de versões
 
-## 2026-11-27 — Correção de 502 e instalação PWA (esta sessão)
+## 2026-11-30 - Restauração de backups, retenção e UX de vales (PR #58 + hotfix)
+
+- **PR #58 MERGED** em `main` (merge commit `aa06deb`), após resolução de 11
+  conflitos com `origin/main` (auditoria v31) e **202 testes passando** no
+  recorte pós-merge.
+- **Full backup**: fluxo preparar → reiniciar → aplicar (fim do
+  `destination_exists`), com cancelamento pela UI, saída de emergência
+  (`runtime/discard_restore_requested`) e cópia de segurança em
+  `runtime/restore_safety/`. A restauração aplica **só dados/segredos**, nunca
+  reverte código. Reinício pela UI não derruba mais o serviço Windows.
+- **Upload de backup** (simples e completo) por arquivo do PC ou caminho no
+  servidor. **413 corrigido**: ajuste de limite em `before_request` anterior ao
+  CSRFProtect + `max_request_body_size` no waitress (133 MB → HTTP 200).
+- **Retenção**: apenas os **3 backups mais recentes** e **no máximo 3 dias**;
+  a cópia mais recente nunca é apagada e arquivos enviados não expiram.
+- Pacotes completos migrados para **`dados/full_backups`** (migração automática).
+- **Portal**: modal *Vales recebidos* abre **no mês do resumo** e filtra por mês
+  nos modos Calendário e Lista (contador/total do mês exibido).
+- **Logs**: uma linha legada cifrada com chave antiga não esvazia mais a listagem.
+- **CSS**: regra para `.btn-restore-full` (botão Restaurar full backup).
+- **k8s**: manifests com chaves reais convertidos em templates `.example`
+  sanitizados (`.gitignore` passa a excluir os arquivos com valores reais).
+- **Hotfix pós-merge**: removidas novamente as diretivas
+  `require-trusted-types-for 'script'; trusted-types 'default'` do CSP
+  (reintroduzidas pelo merge da `main`). Elas já haviam sido removidas em
+  2026-11-27 pelo mesmo motivo: o Chromium marca a política como inválida e
+  **bloqueia todos os `innerHTML`**, deixando Configurações, Auditoria e Logs
+  sem linhas. Regressão coberta por teste (`test_unidade7_csp_headers.py`) e
+  verificada no navegador: 85 linhas em Auditoria, 100 em Logs, zero erros de
+  console/HTTP.
+- **Testes**: 32 novos (`tests/test_backup_retencao_e_upload.py`) + 1 no contexto
+  do portal; **223 passed** no recorte, 100% das linhas novas cobertas nos
+  módulos alterados.
+
+## 2026-11-27 - Correção de 502 e instalação PWA (esta sessão)
 
 - **Correção do 502** em `ponto.tail4df93c.ts.net`: processo Python órfão (PID 8552) travado na porta 5000 bloqueava o serviço Windows `FolhaPontoService`; inconsistência de porta no wrapper (`APP_PORT = 5000` vs `.env`/Funnel em 5001). Corrigido `APP_PORT` para 5001 em `scripts/windows/windows_service.py` e `LocalPort`/`LocalServiceUrl` para 5001 em `scripts/windows/Configurar_Servidor_FolhaPonto.ps1`. Backups em `.opencode/safety/502-fix-20261127/`.
 - **Instalação PWA no Chrome Android**: `display: fullscreen` → `standalone` em `static/dg_projetos_manifest.webmanifest` (fullscreen não suportado para installability no Chrome Android). Manifest, SW, ícones e assetlinks verificados (todos 200).
