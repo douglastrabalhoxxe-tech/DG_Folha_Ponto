@@ -1,5 +1,20 @@
 # Histórico de versões
 
+## 2026-11-30 - Plano de auditoria consolidado, Etapa 1: baseline + N-01 (escHtml)
+
+- **Baseline verde**: as 13 falhas de 28/11 passam no código atual (1 skip
+  legítimo por exigir admin no Windows).
+- **N-01 (JS-01) corrigido**: a variante `textContent -> innerHTML` não escapava
+  aspas e permitia injeção em atributos HTML (38 usos detectados pelo scanner do
+  relatório). `core/dom-safe.js::htmlEscape` agora usa sempre o mapa `[&<>"']` e
+  expõe a **global canônica `escHtml`**; removidas as 6 redeclarações e a variante
+  insegura de `app-core.js::escapeText`.
+- **Verificação real (Playwright)**: o payload `" autofocus onfocus="alert(1)" x="`
+  passa a gerar **apenas** o atributo `title` (antes criava `autofocus`/`onfocus`).
+- **Testes**: novo `tests/test_esc_html_atributos.py` (5 casos em Node) +
+  `test_escape_html_ratchet.py` (unificação) verdes; **208 passed** no recorte.
+- Acompanhamento do plano A–G em `docs/PLANO_AUDITORIA_CONSOLIDADO_2026-11-30.md`.
+
 ## 2026-11-30 - Restauração de backups, retenção e UX de vales (PR #58 + hotfix)
 
 - **PR #58 MERGED** em `main` (merge commit `aa06deb`), após resolução de 11

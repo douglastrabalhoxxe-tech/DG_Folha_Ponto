@@ -13,9 +13,10 @@
     let lastErrorToastAt = 0;
 
     function escapeText(value) {
-        const element = document.createElement('span');
-        element.textContent = String(value == null ? '' : value);
-        return element.innerHTML;
+        // Mapa de caracteres (N-01): a variante textContent -> innerHTML nao
+        // escapava aspas e era insegura dentro de atributos HTML.
+        const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+        return String(value == null ? '' : value).replace(/[&<>"']/g, (char) => map[char]);
     }
 
     if (typeof window.showToast !== 'function') {

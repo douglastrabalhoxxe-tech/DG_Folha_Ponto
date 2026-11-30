@@ -5,11 +5,7 @@ const contingenciaFeedback = document.getElementById('contingencia-feedback');
 const contingenciaTableBody = document.getElementById('contingencia-table-body');
 const contingenciaAbertas = document.getElementById('contingencia-abertas');
 
-function escHtml(value) {
-    return String(value ?? '').replace(/[&<>"']/g, ch => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    }[ch]));
-}
+// escHtml: global canônica de core/dom-safe.js (não redeclarar — ratchet).
 
 function readFormData(form) {
     const data = new FormData(form);

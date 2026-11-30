@@ -77,11 +77,7 @@ window.addEventListener('hashchange', () => {
     setPilotoSection(pilotoSectionFromLocation(), {updateHash: false});
 });
 
-function escHtml(value) {
-    return String(value ?? '').replace(/[&<>"']/g, ch => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    }[ch]));
-}
+// escHtml: global canônica de core/dom-safe.js (não redeclarar — ratchet).
 
 function showPilotoAlert(message, type = 'success') {
     document.getElementById('piloto-alert').innerHTML = `

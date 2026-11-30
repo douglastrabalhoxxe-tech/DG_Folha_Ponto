@@ -10,11 +10,9 @@ let detailPage = 0;
 let detailMode = 'list';
 let detailCalendarPage = 0;
 
-function escHtml(value) {
-    const div = document.createElement('div');
-    div.textContent = String(value ?? '');
-    return div.innerHTML;
-}
+// escHtml: global canônica de core/dom-safe.js, incluído em
+// funcionario_app_base.html (não redeclarar — ratchet). A variante anterior
+// (textContent -> innerHTML) não escapava aspas em atributos (N-01).
 
 function createDetailItem(item) {
     const row = document.createElement('article');

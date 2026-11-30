@@ -34,12 +34,11 @@ function appEmptyState(title, detail = '', icon = 'bi-inbox') {
 }
 
 // ── HTML ESCAPE (anti-XSS) ───────────────────────────────────────────────
-function escHtml(str) {
-    if (str === null || str === undefined) return '';
-    const div = document.createElement('div');
-    div.textContent = String(str);
-    return div.innerHTML;
-}
+// A global `escHtml` vem de core/dom-safe.js (incluído no <head> de base.html).
+// Antes havia aqui uma variante `textContent -> innerHTML` que NÃO escapava
+// aspas e permitia injeção quando o valor ia para dentro de atributos (N-01).
+// Não redeclarar: a ratchet tests/test_escape_html_ratchet.py exige a
+// implementação canônica única.
 
 // ── SESSION TIMEOUT ──────────────────────────────────────────────────────
 const SESSION_TIMEOUT_MINUTES = 10;

@@ -50,20 +50,24 @@
     };
 
     /**
-     * Escapa texto para uso dentro de HTML.
-     * Usa o DOM quando disponível (mesmo algoritmo do escHtml global) e um
-     * mapa de caracteres em ambientes sem DOM (testes unitários em Node).
+     * Escapa texto para uso dentro de HTML **e de atributos HTML**.
+     *
+     * Implementação canônica (N-01/JS-01): sempre pelo mapa de caracteres.
+     * A variante `textContent -> innerHTML` NÃO escapa aspas e, por isso, era
+     * insegura quando o valor ia para dentro de um atributo (`title="${...}"`).
+     * O mapa também funciona em Node (testes), sem depender de document.
      */
     function htmlEscape(value) {
         if (value === null || value === undefined) return '';
-        const text = String(value);
-        if (typeof global.document !== 'undefined' && global.document.createElement) {
-            const node = global.document.createElement('div');
-            node.textContent = text;
-            return node.innerHTML;
-        }
-        return text.replace(/[&<>"']/g, char => ESCAPES[char]);
+        return String(value).replace(/[&<>"']/g, char => ESCAPES[char]);
     }
+
+    // Global canônica usada pelas páginas legadas (layout__main.js e demais).
+    // Declarada UMA vez aqui: as páginas não devem redeclará-la (ratchet
+    // tests/test_escape_html_ratchet.py). Como este arquivo é incluído no
+    // <head> de base.html/funcionario_app_base.html, ela já existe quando os
+    // demais scripts rodam.
+    global.escHtml = htmlEscape;
 
     /** Escreve texto puro em um elemento. Não interpreta marcação. */
     function setText(element, value) {
