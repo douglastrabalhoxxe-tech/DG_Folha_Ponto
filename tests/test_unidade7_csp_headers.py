@@ -30,14 +30,26 @@ def test_csp_sem_style_unsafe_inline_e_com_nonce():
     assert "style-src-attr" in csp
 
 
-def test_trusted_types_e_maps_no_frame_src():
+def test_csp_nao_exige_trusted_types_e_maps_no_frame_src():
+    """Trusted Types NAO deve ser exigido: a diretiva quebrava a UI real.
+
+    Em 2026-11-30, com "require-trusted-types-for 'script'; trusted-types
+    'default'" (herdado da main no merge), o Chromium reportou a politica como
+    invalida e bloqueou todos os `innerHTML` da aplicacao — Configuracoes,
+    Auditoria e Logs ficaram sem nenhuma linha renderizada. A aplicacao usa
+    innerHTML extensivamente e nao existe uma policy de Trusted Types
+    implementada no frontend. O CSP continua estrito por nonce por requisicao.
+    """
     response = _header()
     csp = response.headers["Content-Security-Policy"]
-    assert "require-trusted-types-for 'script'" in csp
-    assert "trusted-types 'default'" in csp
+    assert "require-trusted-types-for" not in csp
+    assert "trusted-types" not in csp
     assert "https://maps.google.com" in csp
     assert "https://www.google.com" in csp
     assert "frame-ancestors 'self'" in csp
+    # As protecoes principais permanecem ativas.
+    assert "default-src 'self'" in csp
+    assert "script-src 'self' 'nonce-" in csp
 
 
 def test_coop_corp_e_frame_options():

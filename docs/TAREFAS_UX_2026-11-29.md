@@ -38,6 +38,22 @@ operacionais fora do que o usuário pediu explicitamente (retenção de backups)
 | 22 | Dados da empresa (CNPJ/telefone/e-mail) | RESOLVIDO PELO USUÁRIO | Ele informou ter redigitado os valores reais |
 | 23 | **Modal "Vales recebidos" mostrava o histórico inteiro (39 vales) em vez do mês** | CORRIGIDO + VERIFICADO | O detalhe agora **abre no mês do resumo** e o contador/total são **do mês exibido**, nos modos Calendário e Lista. As setas trocam de mês nos dois modos (o histórico continua acessível). Mês sem vales mostra "Nenhum vale recebido em \<mês\>". Verificado com o JS real: Novembro → 2 vales/R$ 1.350,00; Outubro → 1 vale/R$ 150,00; zero erros de console |
 
+## P3 — GitHub (2026-11-30)
+
+- **PR #58 MERGED em `main`** (`aa06deb`). Antes: varredura de segredos (3 scripts
+  com credenciais e `k8s/configmap.yaml`/`secrets.yaml` com chaves reais foram
+  retirados do versionamento — estes dois viraram templates `.example`).
+- **11 conflitos** com `origin/main` (auditoria v31) resolvidos manualmente:
+  preservadas as correções desta sessão e as melhorias da `main`. Em
+  `auditoria.js`, `usuarios.js` e `batidas.js` a versão da `main` reintroduziria
+  a recursão/`SyntaxError` de `escHtml` — mantida a correção mais recente.
+- **Hotfix pós-merge**: o CSP com `require-trusted-types-for`/`trusted-types`
+  (vindo da `main`) **bloqueou todos os `innerHTML`** e zerou as listas.
+  Removido de novo (já havia sido removido em 27/11 pelo mesmo motivo), com
+  regressão em `test_unidade7_csp_headers.py`. UI reverificada: 85 linhas em
+  Auditoria, 100 em Logs, zero erros.
+- **202 passed** no recorte pós-merge; **78 passed** no recorte do hotfix.
+
 ## P2 — Verificação obrigatória (não substituível por pytest)
 
 | # | Tarefa | Status |
