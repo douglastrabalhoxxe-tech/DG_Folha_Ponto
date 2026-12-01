@@ -6,135 +6,8 @@
 (function (global) {
   'use strict';
 
-  var STYLES_ID = 'folha-aceite-camera-styles';
   var CAPTURE_WARMUP_MS = 1000;
   var MAX_CAPTURE_DIMENSION = 1280;
-
-  function ensureStyles() {
-    if (document.getElementById(STYLES_ID)) return;
-    var style = document.createElement('style');
-    style.id = STYLES_ID;
-    style.textContent = [
-      '.aceite-cam-shell{',
-      'position:fixed;inset:0;z-index:10050;',
-      'display:flex;flex-direction:column;',
-      'background:#050507;color:#f4f4f5;',
-      'font-family:Inter,system-ui,-apple-system,sans-serif;',
-      '-webkit-user-select:none;user-select:none;',
-      '}',
-      '.aceite-cam-top{',
-      'flex:0 0 auto;display:grid;grid-template-columns:48px 1fr 48px;',
-      'align-items:center;gap:10px;',
-      'padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px;',
-      'background:linear-gradient(180deg,rgba(5,5,7,.96),rgba(5,5,7,.72));',
-      'border-bottom:1px solid rgba(255,255,255,.06);',
-      '}',
-      '.aceite-cam-icon-btn{',
-      'width:44px;height:44px;border:0;border-radius:999px;',
-      'background:rgba(255,255,255,.08);color:#fff;',
-      'display:inline-flex;align-items:center;justify-content:center;',
-      'font-size:20px;line-height:1;touch-action:manipulation;',
-      '}',
-      '.aceite-cam-icon-btn:active{background:rgba(255,255,255,.14);}',
-      '.aceite-cam-title{text-align:center;min-width:0;}',
-      '.aceite-cam-title strong{display:block;font-size:14px;font-weight:800;letter-spacing:.01em;}',
-      '.aceite-cam-title span{display:block;margin-top:2px;font-size:11px;color:#a1a1aa;font-weight:600;}',
-      '.aceite-cam-preview{',
-      'position:relative;flex:1 1 auto;min-height:0;',
-      'background:#0a0a0c;overflow:hidden;',
-      '}',
-      '.aceite-cam-video{',
-      'width:100%;height:100%;object-fit:cover;',
-      'transform:scaleX(-1);background:#000;',
-      '}',
-      '.aceite-cam-photo{',
-      'width:100%;height:100%;object-fit:cover;background:#000;',
-      '}',
-      '.aceite-cam-photo[hidden],.aceite-cam-video[hidden]{display:none!important;}',
-      '.aceite-cam-placeholder{',
-      'position:absolute;inset:0;display:grid;place-items:center;',
-      'padding:28px 22px;text-align:center;',
-      'background:radial-gradient(circle at 50% 35%,rgba(37,99,235,.14),transparent 52%),#0a0a0c;',
-      '}',
-      '.aceite-cam-placeholder[hidden]{display:none!important;}',
-      '.aceite-cam-placeholder-icon{',
-      'width:72px;height:72px;border-radius:999px;margin:0 auto 14px;',
-      'display:grid;place-items:center;font-size:30px;',
-      'background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);color:#e4e4e7;',
-      '}',
-      '.aceite-cam-placeholder h2{',
-      'margin:0 0 8px;font-size:18px;font-weight:800;color:#fafafa;',
-      '}',
-      '.aceite-cam-placeholder p{',
-      'margin:0 auto;max-width:300px;font-size:13px;line-height:1.45;color:#a1a1aa;',
-      '}',
-      '.aceite-cam-guide{',
-      'position:absolute;inset:14% 12% 18%;',
-      'border:2px solid rgba(255,255,255,.78);border-radius:50%;',
-      'box-shadow:0 0 0 999px rgba(0,0,0,.28);',
-      'pointer-events:none;opacity:0;transition:opacity .2s ease;',
-      '}',
-      '.aceite-cam-shell.is-live .aceite-cam-guide{opacity:1;}',
-      '.aceite-cam-guide-line{',
-      'position:absolute;left:20%;right:20%;top:50%;height:2px;',
-      'border-radius:999px;background:#fbbf24;',
-      'box-shadow:0 0 16px rgba(251,191,36,.45);',
-      'pointer-events:none;opacity:0;transition:opacity .2s ease;',
-      '}',
-      '.aceite-cam-shell.is-live .aceite-cam-guide-line{opacity:1;}',
-      '.aceite-cam-shell.is-review .aceite-cam-guide,',
-      '.aceite-cam-shell.is-review .aceite-cam-guide-line{opacity:0;}',
-      '.aceite-cam-status{',
-      'position:absolute;left:14px;right:14px;bottom:14px;',
-      'padding:10px 12px;border-radius:12px;',
-      'background:rgba(9,9,11,.78);border:1px solid rgba(255,255,255,.08);',
-      'font-size:12px;line-height:1.35;color:#fde68a;',
-      'backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);',
-      'min-height:0;',
-      '}',
-      '.aceite-cam-status:empty,.aceite-cam-status[hidden]{display:none!important;}',
-      '.aceite-cam-status.is-error{color:#fecaca;border-color:rgba(239,68,68,.35);}',
-      '.aceite-cam-bottom{',
-      'flex:0 0 auto;',
-      'padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));',
-      'background:linear-gradient(0deg,rgba(5,5,7,.98),rgba(5,5,7,.88));',
-      'border-top:1px solid rgba(255,255,255,.07);',
-      '}',
-      '.aceite-cam-hint{',
-      'margin:0 0 12px;text-align:center;font-size:12px;line-height:1.4;color:#a1a1aa;',
-      '}',
-      '.aceite-cam-hint strong{color:#e4e4e7;font-weight:700;}',
-      '.aceite-cam-actions{display:grid;gap:10px;}',
-      '.aceite-cam-btn{',
-      'width:100%;min-height:52px;border:0;border-radius:14px;',
-      'font-size:15px;font-weight:800;letter-spacing:.01em;',
-      'display:inline-flex;align-items:center;justify-content:center;gap:8px;',
-      'touch-action:manipulation;transition:transform .08s ease,opacity .15s ease;',
-      '}',
-      '.aceite-cam-btn:active{transform:scale(.98);}',
-      '.aceite-cam-btn[hidden]{display:none!important;}',
-      '.aceite-cam-btn:disabled{opacity:.42;pointer-events:none;}',
-      '.aceite-cam-btn-primary{',
-      'background:linear-gradient(180deg,#22c55e,#16a34a);color:#052e16;',
-      'box-shadow:0 10px 28px rgba(22,163,74,.28);',
-      '}',
-      '.aceite-cam-btn-capture{',
-      'background:linear-gradient(180deg,#3b82f6,#2563eb);color:#fff;',
-      'box-shadow:0 10px 28px rgba(37,99,235,.32);',
-      'min-height:60px;font-size:16px;',
-      '}',
-      '.aceite-cam-btn-ghost{',
-      'background:transparent;color:#a1a1aa;',
-      'border:1px solid rgba(255,255,255,.12);min-height:46px;font-weight:700;',
-      '}',
-      '@media (min-width:720px){',
-      '.aceite-cam-shell{align-items:center;}',
-      '.aceite-cam-top,.aceite-cam-preview,.aceite-cam-bottom{width:min(480px,100%);}',
-      '.aceite-cam-preview{border-radius:0;}',
-      '}',
-    ].join('');
-    document.head.appendChild(style);
-  }
 
   function icon(name) {
     // SVGs proprios (nao depende de Bootstrap Icons no relatorio standalone)
@@ -169,8 +42,6 @@
       ));
     }
 
-    ensureStyles();
-
     return new Promise(function (resolve, reject) {
       var shell = document.createElement('div');
       shell.className = 'aceite-cam-shell';
@@ -186,7 +57,7 @@
           '<div class="aceite-cam-title">' +
             '<strong></strong><span></span>' +
           '</div>' +
-          '<div class="aceite-cam-icon-btn" aria-hidden="true" style="background:transparent;pointer-events:none;">' +
+          '<div class="aceite-cam-icon-btn aceite-cam-icon-static" aria-hidden="true">' +
             icon('person-bounding-box') +
           '</div>' +
         '</div>' +

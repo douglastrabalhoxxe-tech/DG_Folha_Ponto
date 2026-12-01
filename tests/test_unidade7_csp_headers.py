@@ -44,8 +44,9 @@ def test_csp_nao_exige_trusted_types_e_maps_no_frame_src():
     csp = response.headers["Content-Security-Policy"]
     assert "require-trusted-types-for" not in csp
     assert "trusted-types" not in csp
-    assert "https://maps.google.com" in csp
-    assert "https://www.google.com" in csp
+    # S-04: só o caminho do embed, nunca o host inteiro do google.com.
+    assert "https://maps.google.com/maps" in csp
+    assert "https://www.google.com/maps" in csp
     assert "frame-ancestors 'self'" in csp
     # As protecoes principais permanecem ativas.
     assert "default-src 'self'" in csp
