@@ -1030,6 +1030,47 @@ def _migration_023_ponto_indexes(conn: sqlite3.Connection) -> None:
     )
 
 
+# DB-01: validação numérica com TRIGGERS (sem recriar a tabela).
+# Em SQLite, ALTER TABLE ADD CONSTRAINT exige recriar a tabela, e `funcionarios`
+# é referenciada por mais de dez tabelas com ON DELETE CASCADE — recriá-la
+# dispararia os cascades e apagaria os filhos (registros de ponto, vales,
+# fechamentos). Triggers dão a mesma garantia sem recriar nada.
+REGRAS_FUNCIONARIOS = {
+    "valor_hora": "NEW.valor_hora < 0 OR NEW.valor_hora > 1e9",
+    "valor_hora_centavos": (
+        "NEW.valor_hora_centavos < 0 OR NEW.valor_hora_centavos > 1e11"
+    ),
+    "salario_mensal": "NEW.salario_mensal < 0 OR NEW.salario_mensal > 1e12",
+    "salario_mensal_centavos": (
+        "NEW.salario_mensal_centavos < 0 OR NEW.salario_mensal_centavos > 1e14"
+    ),
+    "carga_horaria": "NEW.carga_horaria <= 0 OR NEW.carga_horaria > 24",
+}
+
+
+def triggers_ddl(tabela: str, regras: dict[str, str]) -> list[str]:
+    """Um CREATE TRIGGER por item (nunca junte com ';' nem use executescript()
+    em migração: executescript faz COMMIT implícito e quebraria o SAVEPOINT).
+    """
+    cond_ins = " OR ".join(f"({c})" for c in regras.values())
+    stmts = [
+        f"CREATE TRIGGER IF NOT EXISTS trg_{tabela}_chk_ins BEFORE INSERT ON {tabela} WHEN {cond_ins} "
+        f"BEGIN SELECT RAISE(ABORT, '{tabela}: valor numerico fora da faixa permitida'); END"
+    ]
+    for col, cond in regras.items():
+        stmts.append(
+            f"CREATE TRIGGER IF NOT EXISTS trg_{tabela}_chk_upd_{col} BEFORE UPDATE OF {col} ON {tabela} WHEN {cond} "
+            f"BEGIN SELECT RAISE(ABORT, '{tabela}.{col}: valor fora da faixa permitida'); END"
+        )
+    return stmts
+
+
+def _migration_024_numeric_guards(conn: sqlite3.Connection) -> None:
+    """Chamada pelo runner dentro do SAVEPOINT da migração."""
+    for stmt in triggers_ddl("funcionarios", REGRAS_FUNCIONARIOS):
+        conn.execute(stmt)
+
+
 MIGRATIONS = (
     Migration(1, "operational_core", _migration_001_operational_core),
     Migration(2, "audit_outbox_telemetry", _migration_002_audit_outbox_telemetry),
@@ -1118,6 +1159,7 @@ MIGRATIONS = (
         "ponto_indexes",
         _migration_023_ponto_indexes,
     ),
+    Migration(24, "numeric_guards", _migration_024_numeric_guards),
 )
 
 
