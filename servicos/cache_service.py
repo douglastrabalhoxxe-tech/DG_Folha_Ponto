@@ -30,6 +30,36 @@ def _env_bool(name: str, default: bool = False) -> bool:
     return raw.strip().lower() in {"1", "true", "yes", "on"}
 
 
+def _unlink(client: Any, keys: list[Any]) -> int:
+    """Remove um lote sem bloquear; DELETE só para servidores antigos."""
+    try:
+        deleted = client.unlink(*keys)
+    except (AttributeError, redis.RedisError):
+        deleted = client.delete(*keys)
+    if not isinstance(deleted, int):
+        raise TypeError("Resposta Redis invalida para exclusao de chaves.")
+    return deleted
+
+
+def invalidate_pattern(
+    client: Any, pattern: str, *, scan_count: int = 500, batch_size: int = 500
+) -> int:
+    """Remove chaves por padrão com SCAN incremental e UNLINK em lotes."""
+    keys_iter = client.scan_iter(match=pattern, count=scan_count)
+    if isinstance(keys_iter, (str, bytes)) or not hasattr(keys_iter, "__iter__"):
+        raise TypeError("Resposta Redis invalida para busca de chaves.")
+    removed = 0
+    batch: list[Any] = []
+    for key in keys_iter:
+        batch.append(key)
+        if len(batch) >= batch_size:
+            removed += _unlink(client, batch)
+            batch = []
+    if batch:
+        removed += _unlink(client, batch)
+    return removed
+
+
 class CacheManager:
     """Gerenciador de cache com suporte a Redis."""
 
@@ -370,18 +400,12 @@ class CacheManager:
             return self._local_delete_pattern(pattern)
 
         try:
-            keys = client.keys(pattern)
-            if not isinstance(keys, list):
-                raise TypeError("Resposta Redis invalida para busca de chaves.")
-            if keys:
-                deleted = client.delete(*keys)
-                if not isinstance(deleted, int):
-                    raise TypeError("Resposta Redis invalida para exclusao de chaves.")
+            deleted = invalidate_pattern(client, pattern)
+            if deleted:
                 logger.debug(f"Invalidou {deleted} chaves com padrão {pattern}")
                 self._increment('invalidate_operations')
                 self.last_success_at = self._iso_now()
-                return deleted
-            return 0
+            return deleted
         except redis.RedisError as e:
             self._increment('write_errors')
             logger.warning(f"Erro ao invalidar padrão {pattern}: {e}")

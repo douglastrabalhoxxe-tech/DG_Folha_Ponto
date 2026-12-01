@@ -292,10 +292,10 @@ def test_delete_redis_indisponivel(monkeypatch):
 
 def test_invalidate_pattern_redis(monkeypatch):
     class _Store:
-        def keys(self, pattern):
-            return ["user:1:perfil", "user:2:perfil"]
+        def scan_iter(self, match=None, count=None):
+            yield from ["user:1:perfil", "user:2:perfil"]
 
-        def delete(self, *keys):
+        def unlink(self, *keys):
             return len(keys)
 
     manager = _manager(monkeypatch, redis_client=_Store(), enabled=True)
@@ -304,7 +304,7 @@ def test_invalidate_pattern_redis(monkeypatch):
 
 def test_invalidate_pattern_keys_invalidas(monkeypatch):
     class _Store:
-        def keys(self, pattern):
+        def scan_iter(self, match=None, count=None):
             return "notalist"
 
     manager = _manager(monkeypatch, redis_client=_Store(), enabled=True)
@@ -317,8 +317,8 @@ def test_invalidate_pattern_keys_invalidas(monkeypatch):
 
 def test_invalidate_pattern_delete_invalido(monkeypatch):
     class _Store:
-        def keys(self, pattern):
-            return ["user:1:perfil"]
+        def scan_iter(self, match=None, count=None):
+            yield "user:1:perfil"
 
         def delete(self, *keys):
             return "notanint"
@@ -335,7 +335,7 @@ def test_invalidate_pattern_erro(monkeypatch):
     import redis
 
     class _StoreErr:
-        def keys(self, pattern):
+        def scan_iter(self, match=None, count=None):
             raise redis.RedisError("boom")
 
     manager = _manager(monkeypatch, redis_client=_StoreErr(), enabled=True)
@@ -580,8 +580,8 @@ def test_get_stats_sem_redis_habilitado(monkeypatch):
 
 def test_invalidate_pattern_sem_chaves(monkeypatch):
     class _Store:
-        def keys(self, pattern):
-            return []
+        def scan_iter(self, match=None, count=None):
+            return iter(())
 
     manager = _manager(monkeypatch, redis_client=_Store(), enabled=True)
     assert manager.invalidate_pattern("nada:*") == 0
