@@ -1,5 +1,28 @@
 # Histórico de versões
 
+## 2026-12-01 - Lote E, sublote E4: autenticação do quiosque mapeada e sync sem timeout curto
+
+- **JS-11:** as 16 rotas sinalizadas pelo scanner foram revisadas nos serviços e
+  classificadas por autoridade efetiva: dispositivo pareado, quiosque fixo,
+  código de pareamento, token de comando ou sessão do portal. `_DEVICE_AUTH_ENDPOINTS`
+  já era a classificação canônica da camada v1; o “SEM AUTH VISÍVEL” era limite da
+  heurística, não conclusão de rota aberta.
+- **Decisão de segurança:** não se aplicou `credentials:'omit'` globalmente, pois
+  fotos têm fallback legítimo para `tablet.manage` e batidas do portal dependem
+  da sessão do funcionário. Credenciais no corpo e validações backend foram
+  preservadas.
+- **JS-13:** `fetchSyncApi` passa a usar **120 s** e `silent: true`; polling e
+  resultado de comandos remotos usam o mesmo wrapper, mantendo cancelamento pelo
+  chamador. A cópia Android e o manifesto foram atualizados (162.426 bytes,
+  SHA-256 `7e1f49be6a4a…`).
+- **Evidência real:** resposta de **16 s** concluída no Chromium (16.019,8 ms),
+  falha de rede propagada com **0 toasts** e `pageerrors: []`. Com sessão admin,
+  credencial inválida recebeu **403 nas três rotas** e não consumiu o comando;
+  a credencial correta retornou 200 e o comando esperado.
+- **Testes:** 3 passed; controle negativo **2 failed / 1 passed**; combinado de
+  tablet/offline/E3/E4 **169 passed em 204,09 s**. Ruff, compileall e
+  `node --check` limpos. Detalhes em `docs/EVIDENCIAS_E4_2026-12-01.md`.
+
 ## 2026-12-01 - Lote E, sublote E3: assets por hash e quiosque offline corrigido
 
 - **PE-05/A-06:** `static_asset_version` deixa de usar `mtime` em segundos e
