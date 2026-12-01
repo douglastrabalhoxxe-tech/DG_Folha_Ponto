@@ -89,68 +89,68 @@
                         </div>
                     </div>
                     <div class="col-md-5">
-                        <label class="form-label fw-semibold">Nome *</label>
+                        <label class="form-label fw-semibold" for="mf-nome">Nome *</label>
                         <input type="text" class="form-control" id="mf-nome" required>
                     </div>
                     <div class="col-md-2">
-                        <label class="form-label fw-semibold">ID Relógio</label>
+                        <label class="form-label fw-semibold" for="mf-relogio-id">ID Relógio</label>
                         <input type="number" class="form-control" id="mf-relogio-id" min="1" step="1">
                     </div>
                     <div class="col-md-3">
-                        <label class="form-label fw-semibold">Cargo *</label>
+                        <label class="form-label fw-semibold" for="mf-cargo">Cargo *</label>
                         <input type="text" class="form-control" id="mf-cargo" required>
                     </div>
                     <div class="col-md-3">
-                        <label class="form-label fw-semibold">Setor *</label>
+                        <label class="form-label fw-semibold" for="mf-departamento">Setor *</label>
                         <input type="text" class="form-control" id="mf-departamento" placeholder="Ex: Corte, RH, Solda">
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label fw-semibold">CPF</label>
-                        <input type="text" class="form-control" id="mf-cpf" placeholder="000.000.000-00" maxlength="14" data-app-event="input" data-app-action="formatarCPF" data-app-args='["__APP_EVENT_SELF__"]'>
+                        <label class="form-label fw-semibold" for="mf-cpf">CPF</label>
+                        <input type="text" class="form-control" id="mf-cpf" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00" maxlength="14" data-app-event="input" data-app-action="formatarCPF" data-app-args='["__APP_EVENT_SELF__"]'>
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label fw-semibold">CNPJ Terceirizado</label>
-                        <input type="text" class="form-control" id="mf-cnpj" placeholder="00.000.000/0000-00" maxlength="18" data-app-event="input" data-app-action="formatarCNPJ" data-app-args='["__APP_EVENT_SELF__"]'>
+                        <label class="form-label fw-semibold" for="mf-cnpj">CNPJ Terceirizado</label>
+                        <input type="text" class="form-control" id="mf-cnpj" inputmode="numeric" autocomplete="off" placeholder="00.000.000/0000-00" maxlength="18" data-app-event="input" data-app-action="formatarCNPJ" data-app-args='["__APP_EVENT_SELF__"]'>
                         <div class="form-text text-muted">
                             Use somente para PJ/terceirizado. Em cadastro CLT mensalista, deixe vazio;
                             o preenchimento desativa recursos exclusivos de CLT no portal.
                         </div>
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label fw-semibold">PIX</label>
+                        <label class="form-label fw-semibold" for="mf-pix">PIX</label>
                         <input type="text" class="form-control" id="mf-pix">
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label fw-semibold">Tipo de Pagamento *</label>
+                        <label class="form-label fw-semibold" for="mf-tipo-pagamento">Tipo de Pagamento *</label>
                         <select class="form-select" id="mf-tipo-pagamento" data-app-event="change" data-app-action="toggleTipoPagamento">
                             <option value="hora">Por Hora</option>
                             <option value="mensal">Mensal</option>
                         </select>
                     </div>
                     <div class="col-md-4" id="mf-campo-valor-hora">
-                        <label class="form-label fw-semibold">Valor/Hora (R$) *</label>
+                        <label class="form-label fw-semibold" for="mf-valor-hora">Valor/Hora (R$) *</label>
                         <input type="number" class="form-control" id="mf-valor-hora" step="0.01" min="0">
                     </div>
                     <div class="col-md-4" id="mf-campo-salario-mensal" hidden>
-                        <label class="form-label fw-semibold">Salário Mensal (R$) *</label>
+                        <label class="form-label fw-semibold" for="mf-salario-mensal">Salário Mensal (R$) *</label>
                         <input type="number" class="form-control" id="mf-salario-mensal" step="0.01" min="0">
                     </div>
                     <div class="col-md-4" id="mf-campo-carga-mensal" hidden>
-                        <label class="form-label fw-semibold">Carga Horária Mensal (h)</label>
+                        <label class="form-label fw-semibold" for="mf-carga-horaria-mensal">Carga Horária Mensal (h)</label>
                         <input type="number" class="form-control" id="mf-carga-horaria-mensal" step="0.5" min="1" value="220">
                         <div class="form-text text-muted">Ex: 220h (44h/sem) ou 180h (36h/sem)</div>
                     </div>
                     <div class="col-md-4" id="mf-campo-carga-diaria" hidden>
-                        <label class="form-label fw-semibold">Jornada Diária</label>
+                        <label class="form-label fw-semibold" for="mf-carga-horaria">Jornada Diária</label>
                         <input type="time" class="form-control" id="mf-carga-horaria" value="08:45">
                         <div class="form-text text-muted">Horário contratual por dia útil</div>
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label fw-semibold">Data Admissão</label>
+                        <label class="form-label fw-semibold" for="mf-admissao">Data Admissão</label>
                         <input type="date" class="form-control" id="mf-admissao">
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label fw-semibold">Status</label>
+                        <label class="form-label fw-semibold" for="mf-status">Status</label>
                         <select class="form-select" id="mf-status">
                             <option value="Ativo">Ativo</option>
                             <option value="Inativo">Inativo</option>

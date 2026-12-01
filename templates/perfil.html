@@ -138,11 +138,11 @@
                 <div id="perfil-bh-resumo" class="small text-muted mb-2">Carregando saldo…</div>
                 <div class="row g-2">
                     <div class="col-6">
-                        <label class="form-label small mb-0">Minutos (+ crédito / − débito)</label>
+                        <label class="form-label small mb-0" for="perfil-bh-minutos">Minutos (+ crédito / − débito)</label>
                         <input type="number" class="form-control form-control-sm" id="perfil-bh-minutos" placeholder="ex: 60 ou -30">
                     </div>
                     <div class="col-6">
-                        <label class="form-label small mb-0">Tipo</label>
+                        <label class="form-label small mb-0" for="perfil-bh-tipo">Tipo</label>
                         <select class="form-select form-select-sm" id="perfil-bh-tipo">
                             <option value="compensacao">Compensação</option>
                             <option value="pagamento_extra">Pagamento como extra</option>
@@ -150,15 +150,15 @@
                         </select>
                     </div>
                     <div class="col-6">
-                        <label class="form-label small mb-0">Mês ref.</label>
+                        <label class="form-label small mb-0" for="perfil-bh-mes">Mês ref.</label>
                         <input type="number" class="form-control form-control-sm" id="perfil-bh-mes" min="1" max="12">
                     </div>
                     <div class="col-6">
-                        <label class="form-label small mb-0">Ano ref.</label>
+                        <label class="form-label small mb-0" for="perfil-bh-ano">Ano ref.</label>
                         <input type="number" class="form-control form-control-sm" id="perfil-bh-ano" min="2000" max="2100">
                     </div>
                     <div class="col-12">
-                        <label class="form-label small mb-0">Descrição</label>
+                        <label class="form-label small mb-0" for="perfil-bh-desc">Descrição</label>
                         <input type="text" class="form-control form-control-sm" id="perfil-bh-desc" placeholder="Motivo do ajuste">
                     </div>
                     <div class="col-12">
@@ -455,17 +455,17 @@
             <div class="modal-body">
                 <div class="row g-3">
                     <div class="col-6">
-                        <label class="form-label fw-semibold small text-secondary"><i class="bi bi-calendar-event me-1"></i>Data do Vale *</label>
+                        <label class="form-label fw-semibold small text-secondary" for="perfil-vale-data"><i class="bi bi-calendar-event me-1"></i>Data do Vale *</label>
                         <input type="date" class="form-control form-control-sm" id="perfil-vale-data">
                     </div>
                     <div class="col-6">
-                        <label class="form-label fw-semibold small text-secondary"><i class="bi bi-currency-dollar me-1"></i>Valor (R$) *</label>
+                        <label class="form-label fw-semibold small text-secondary" for="perfil-vale-valor"><i class="bi bi-currency-dollar me-1"></i>Valor (R$) *</label>
                         <input type="text" inputmode="numeric" autocomplete="off"
                                class="form-control form-control-sm" id="perfil-vale-valor"
                                placeholder="R$ 0,00">
                     </div>
                     <div class="col-12">
-                        <label class="form-label fw-semibold small text-secondary"><i class="bi bi-card-text me-1"></i>Descrição</label>
+                        <label class="form-label fw-semibold small text-secondary" for="perfil-vale-desc"><i class="bi bi-card-text me-1"></i>Descrição</label>
                         <input type="text" class="form-control form-control-sm" id="perfil-vale-desc" placeholder="Ex: Adiantamento, Farmácia...">
                     </div>
                     <div class="col-12">
@@ -473,7 +473,7 @@
                         <label class="form-label fw-semibold small text-danger mb-2"><i class="bi bi-calendar-check me-1"></i>Descontar no mês/ano</label>
                         <div class="row g-2">
                             <div class="col-8">
-                                <select class="form-select form-select-sm" id="perfil-vale-mes">
+                                <select class="form-select form-select-sm" id="perfil-vale-mes" aria-label="Mês do desconto do vale">
                                     <option value="1">01 - Janeiro</option><option value="2">02 - Fevereiro</option>
                                     <option value="3">03 - Março</option><option value="4">04 - Abril</option>
                                     <option value="5">05 - Maio</option><option value="6">06 - Junho</option>
@@ -483,7 +483,7 @@
                                 </select>
                             </div>
                             <div class="col-4">
-                                <input type="number" class="form-control form-control-sm" id="perfil-vale-ano" min="2020" max="2035">
+                                <input type="number" class="form-control form-control-sm" id="perfil-vale-ano" min="2020" max="2035" aria-label="Ano do desconto do vale">
                             </div>
                         </div>
                     </div>
@@ -511,50 +511,50 @@
             <div class="modal-body">
                 <div class="row g-3">
                     <div class="col-md-6">
-                        <label class="form-label fw-semibold small">Nome *</label>
+                        <label class="form-label fw-semibold small" for="ep-nome">Nome *</label>
                         <input type="text" class="form-control form-control-sm" id="ep-nome" value="{{ func.nome }}">
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label fw-semibold small">Cargo *</label>
+                        <label class="form-label fw-semibold small" for="ep-cargo">Cargo *</label>
                         <input type="text" class="form-control form-control-sm" id="ep-cargo" value="{{ func.cargo }}">
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label fw-semibold small">CPF</label>
-                        <input type="text" class="form-control form-control-sm" id="ep-cpf" placeholder="000.000.000-00" maxlength="14" data-app-event="input" data-app-action="formatarCPF_EP" data-app-args='["__APP_EVENT_SELF__"]' value="{{ func.cpf or '' }}">
+                        <label class="form-label fw-semibold small" for="ep-cpf">CPF</label>
+                        <input type="text" class="form-control form-control-sm" id="ep-cpf" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00" maxlength="14" data-app-event="input" data-app-action="formatarCPF_EP" data-app-args='["__APP_EVENT_SELF__"]' value="{{ func.cpf or '' }}">
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label fw-semibold small">CNPJ Terceirizado</label>
-                        <input type="text" class="form-control form-control-sm" id="ep-cnpj" placeholder="00.000.000/0000-00" maxlength="18" data-app-event="input" data-app-action="formatarCNPJ_EP" data-app-args='["__APP_EVENT_SELF__"]' value="{{ func.cnpj_terceirizado or '' }}">
+                        <label class="form-label fw-semibold small" for="ep-cnpj">CNPJ Terceirizado</label>
+                        <input type="text" class="form-control form-control-sm" id="ep-cnpj" inputmode="numeric" autocomplete="off" placeholder="00.000.000/0000-00" maxlength="18" data-app-event="input" data-app-action="formatarCNPJ_EP" data-app-args='["__APP_EVENT_SELF__"]' value="{{ func.cnpj_terceirizado or '' }}">
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label fw-semibold small">PIX</label>
+                        <label class="form-label fw-semibold small" for="ep-pix">PIX</label>
                         <input type="text" class="form-control form-control-sm" id="ep-pix" value="{{ func.pix or '' }}">
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label fw-semibold small">Tipo de Pagamento *</label>
+                        <label class="form-label fw-semibold small" for="ep-tipo-pagamento">Tipo de Pagamento *</label>
                         <select class="form-select form-select-sm" id="ep-tipo-pagamento" data-app-event="change" data-app-action="toggleTipoPagamentoPerfil">
                             <option value="hora" {% if func.tipo_pagamento == 'hora' %}selected{% endif %}>Por Hora</option>
                             <option value="mensal" {% if func.tipo_pagamento == 'mensal' %}selected{% endif %}>Mensal</option>
                         </select>
                     </div>
                     <div class="col-md-4" id="ep-campo-valor-hora">
-                        <label class="form-label fw-semibold small">Valor/Hora (R$) *</label>
+                        <label class="form-label fw-semibold small" for="ep-valor-hora">Valor/Hora (R$) *</label>
                         <input type="number" class="form-control form-control-sm" id="ep-valor-hora" step="0.01" min="0" value="{{ func.valor_hora or 0 }}">
                     </div>
                     <div class="col-md-4" id="ep-campo-salario-mensal" hidden>
-                        <label class="form-label fw-semibold small">Salário Mensal (R$) *</label>
+                        <label class="form-label fw-semibold small" for="ep-salario-mensal">Salário Mensal (R$) *</label>
                         <input type="number" class="form-control form-control-sm" id="ep-salario-mensal" step="0.01" min="0" value="{{ func.salario_mensal or 0 }}">
                     </div>
                     <div class="col-md-4" id="ep-campo-carga-mensal" hidden>
-                        <label class="form-label fw-semibold small">Carga Mensal (h)</label>
+                        <label class="form-label fw-semibold small" for="ep-carga-horaria-mensal">Carga Mensal (h)</label>
                         <input type="number" class="form-control form-control-sm" id="ep-carga-horaria-mensal" step="0.5" min="1" value="{{ func.carga_horaria_mensal or 220 }}">
                     </div>
                     <div class="col-md-4" id="ep-campo-carga-diaria" hidden>
-                        <label class="form-label fw-semibold small">Jornada Diária</label>
+                        <label class="form-label fw-semibold small" for="ep-carga-horaria">Jornada Diária</label>
                         <input type="time" class="form-control form-control-sm" id="ep-carga-horaria" value="">
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label fw-semibold small">Data Admissão</label>
+                        <label class="form-label fw-semibold small" for="ep-admissao">Data Admissão</label>
                         <input type="date" class="form-control form-control-sm" id="ep-admissao" value="{{ func.data_admissao or '' }}">
                     </div>
                 </div>
