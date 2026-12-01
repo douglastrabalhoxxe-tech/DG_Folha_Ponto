@@ -657,7 +657,7 @@ def close_all_connections() -> None:
         ]
         for t, _ in targets:
             _thread_local_connections.pop(t, None)
-    for _path, conn in targets:
+    for _owner, (_path, conn) in targets:
         with contextlib.suppress(Exception):
             conn.close()
 

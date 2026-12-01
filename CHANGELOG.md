@@ -1,5 +1,22 @@
 # Histórico de versões
 
+## 2026-12-01 - Lote D, sublote D1: ciclo de vida de `get_db()` e vazamento no pool (A-04)
+
+- Revalidada a premissa do A-04: `get_db()` **não** é uma segunda API de conexão
+  — delega a `get_conn()` fora do Flask, guarda a mesma conexão em `g` dentro do
+  Flask e é fechada no teardown. Criar uma API paralela foi descartado por
+  aumentar o número de ciclos de vida sem corrigir vazamento demonstrado.
+- **Bug real reproduzido** pelo teste novo: `close_all_connections()` montava
+  `targets` como `(thread, (path, conn))` e desempacotava `(_path, conn)`,
+  chamando `.close()` na tupla. O `AttributeError` era engolido por
+  `contextlib.suppress(Exception)`: o registro saía do pool e o SQLite
+  permanecia aberto.
+- Correção mínima: `for _owner, (_path, conn) in targets`. Nenhum contrato
+  público ou transação alterado.
+- Controle negativo antes da correção: **1 failed / 41 passed**. Depois:
+  **42 passed / 0 failed / 0 errors / 0 skipped** em 26,79 s; Ruff e compileall
+  limpos. Evidência em `docs/EVIDENCIAS_A04_2026-12-01.md`.
+
 ## 2026-12-01 - Lote C, sublote C3: revisão de `field_crypto` e propriedades de segurança
 
 - Revisão completa de `nucleo/field_crypto.py` e dos consumidores de
