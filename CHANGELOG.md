@@ -1,5 +1,18 @@
 # Histórico de versões
 
+## 2026-12-01 - Lote B, sublote B2: chave de backup com KDF (scrypt + salt por arquivo)
+
+- **`servicos/backup_crypto.py`**: chave Fernet válida usada direto; frase usa
+  **scrypt** (n=2¹⁵, r=8, p=1) com **salt aleatório de 16 bytes por arquivo**,
+  no cabeçalho `FPB2` + salt + token Fernet.
+- **Leitura retrocompatível**: blob sem o cabeçalho `FPB2` é tratado como o
+  formato antigo (SHA-256) — backups existentes continuam abrindo.
+- **Falha fechado**: frase com menos de 16 caracteres é recusada ao configurar.
+- Integração em `backup_service.py`: `backup_db` usa `encrypt_backup`;
+  `_prepare_restore_source` usa `decrypt_backup`.
+- **46 passed** (6 testes novos da KDF + testes existentes de backup) e
+  **37/37 linhas e 10/10 branches cobertos** no módulo novo.
+
 ## 2026-12-01 - Lote B, sublote B1: J-01 — ponte do kiosque não confia mais em HTTP
 
 - **`KioskTrustPolicy.java`** (pacote `com.example.folhaponto.ponto`): 3 níveis de

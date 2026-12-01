@@ -221,8 +221,10 @@ def backup_db(destino: Any=None):
                 prefix=".backup_encrypted_", suffix=".db.enc", dir=staging_dir
             )
             os.close(fd)
+            from servicos.backup_crypto import encrypt_backup
+
             with open(plain_path, "rb") as plain:
-                encrypted_bytes = fernet.encrypt(plain.read())
+                encrypted_bytes = encrypt_backup(plain.read(), _backup_secret())
             with open(temp_encrypted, "wb") as out:
                 out.write(encrypted_bytes)
                 out.flush()
@@ -395,6 +397,8 @@ def _prepare_restore_source(backup_filepath: Any):
     restore_source = backup_filepath
     temp_plain = None
     if _is_encrypted_backup(backup_filepath):
+        from servicos.backup_crypto import decrypt_backup
+
         fernet = _fernet()
         if fernet is None:
             raise RuntimeError(
@@ -407,7 +411,7 @@ def _prepare_restore_source(backup_filepath: Any):
         )
         os.close(fd)
         with open(backup_filepath, "rb") as encrypted:
-            plain_bytes = fernet.decrypt(encrypted.read())
+            plain_bytes = decrypt_backup(encrypted.read(), _backup_secret())
         with open(temp_plain, "wb") as plain:
             plain.write(plain_bytes)
         restore_source = temp_plain
