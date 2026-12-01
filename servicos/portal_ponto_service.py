@@ -2,6 +2,8 @@
 
 A credencial de dispositivo nunca sai do servidor. O token do navegador apenas
 identifica o contexto; as rotas precisam validar a sessao e sua permissao atual.
+
+Requer *app context* do Flask: usa ``current_app``/``has_request_context``.
 """
 from __future__ import annotations
 

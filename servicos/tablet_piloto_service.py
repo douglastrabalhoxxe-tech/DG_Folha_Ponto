@@ -1,3 +1,7 @@
+"""Servico do piloto de tablet/quiosque.
+
+Requer *app context* do Flask: usa ``current_app``.
+"""
 import base64
 import hashlib
 import json
@@ -5452,6 +5456,23 @@ def obter_referencias_biometria_funcionario(funcionario_id: int | str | None) ->
     return referencias
 
 
+_TABLET_SCHEMA_PREFIXES = {"": "", "tablet_store": "tablet_store."}
+
+
+def _table_prefix(tablet_schema: str) -> str:
+    """Prefixo SQL a partir de uma lista fechada de schemas anexados.
+
+    Nunca interpolar ``tablet_schema`` diretamente: se um dia o valor vier de
+    fora, a lista fechada recusa qualquer schema não previsto.
+    """
+    try:
+        return _TABLET_SCHEMA_PREFIXES[tablet_schema]
+    except KeyError:
+        raise ValueError(
+            f"schema do tablet desconhecido: {tablet_schema!r}"
+        ) from None
+
+
 def excluir_biometria(funcionario_id: int | str | None):
     from modelos.auditoria_model import audit_key_configured
 
@@ -5472,7 +5493,7 @@ def excluir_biometria(funcionario_id: int | str | None):
                     "ATTACH DATABASE ? AS tablet_store", (str(biometric_db_path),)
                 )
                 tablet_schema = "tablet_store"
-            table_prefix = f"{tablet_schema}." if tablet_schema else ""
+            table_prefix = _table_prefix(tablet_schema)
             conn.execute("BEGIN IMMEDIATE")
             row = conn.execute(
                 f"""

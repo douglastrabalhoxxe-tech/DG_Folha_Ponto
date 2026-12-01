@@ -5,6 +5,8 @@ quiosque so e aceita na sincronizacao depois de validar toda a cadeia de
 dispositivo, provisionamento, snapshot, tempo, GPS, integridade e assinatura
 ECDSA. Nada deste modulo habilita o modo offline para tablets comuns: todas as
 entradas exigem ``modo_kiosk=1``.
+
+Requer *app context* do Flask: usa ``current_app``/``has_request_context``.
 """
 
 from __future__ import annotations

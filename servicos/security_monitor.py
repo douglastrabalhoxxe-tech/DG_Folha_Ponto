@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import json
 import logging
 import math
@@ -7,9 +9,10 @@ import threading
 import time
 from collections.abc import Callable, Mapping, MutableMapping
 from datetime import datetime, timedelta
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
-from flask import Flask
+if TYPE_CHECKING:  # Flask só é necessário para anotações, não em runtime
+    from flask import Flask
 
 from nucleo import ponto_integrity, security_integrity
 from nucleo.database import get_conn, get_current_db_path
