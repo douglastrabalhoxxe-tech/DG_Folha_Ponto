@@ -72,16 +72,21 @@ def test_exports_e_paineis():
 
     c = app.test_client()
     _login(c)
-    for p in (
-        f"/api/analytics/export/dossie-funcionario.xls?funcionario_id={fid}&mes=1&ano=2026",
-        f"/api/v1/analytics/exports/employee-dossier.xlsx?funcionario_id={fid}&mes=1&ano=2026",
-        "/api/analytics/export/estrategico.xls?mes=1&ano=2026",
-        "/api/v1/analytics/exports/strategic.xlsx?mes=1&ano=2026",
-        "/api/analytics/principal?mes=1&ano=2026",
-        "/api/analytics/rh?mes=1&ano=2026",
-        "/api/analytics/comparar?mes=1&ano=2026&departamento=Administrativo",
-        "/api/analytics/previsao?mes=1&ano=2026",
-        "/api/analytics/previsao-sazonal?mes=1&ano=2026",
-    ):
+    # Status observados no cenario (nao apenas "nao e' 500").
+    esperados = {
+        f"/api/analytics/export/dossie-funcionario.xls?funcionario_id={fid}&mes=1&ano=2026": 200,
+        f"/api/v1/analytics/exports/employee-dossier.xlsx?funcionario_id={fid}&mes=1&ano=2026": 200,
+        "/api/analytics/export/estrategico.xls?mes=1&ano=2026": 200,
+        "/api/v1/analytics/exports/strategic.xlsx?mes=1&ano=2026": 200,
+        "/api/analytics/principal?mes=1&ano=2026": 200,
+        "/api/analytics/rh?mes=1&ano=2026": 200,
+        # Departamento inexistente no seed: validacao responde 400.
+        "/api/analytics/comparar?mes=1&ano=2026&departamento=Administrativo": 400,
+        "/api/analytics/previsao?mes=1&ano=2026": 200,
+        "/api/analytics/previsao-sazonal?mes=1&ano=2026": 200,
+    }
+    for p, esperado in esperados.items():
         r = c.get(p)
-        assert r.status_code != 500, p
+        assert r.status_code == esperado, (
+            f"{p}: esperado {esperado}, obtido {r.status_code}"
+        )

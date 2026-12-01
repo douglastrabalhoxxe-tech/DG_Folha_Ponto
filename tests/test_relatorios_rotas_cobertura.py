@@ -319,7 +319,7 @@ def test_pacote_fechamento_admin_200():
     app, fid, c = _admin_web()
     today = date.today()
     r = c.get(f"/api/relatorio/fechamento/pacote?mes={today.month}&ano={today.year}")
-    assert r.status_code != 500, r.get_data(as_text=True)[:300]
+    assert r.status_code == 200, r.get_data(as_text=True)[:300]
 
 
 # ============================================================================

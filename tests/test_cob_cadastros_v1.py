@@ -153,19 +153,37 @@ def test_crud_funcionarios_v1():
 
 
 def test_banco_horas_ajustes():
-    app = _app()
+    from app import create_app
+
+    # A rota v1 /api/v1/funcionarios/.../banco-horas-adjustments NAO existe;
+    # a rota real e' /api/funcionarios/<fid>/banco-horas/ajustes (legada).
+    app = create_app({"TESTING": True, "ENABLE_RETIRED_API_INTERNAL_ROUTES": True})
+    from modelos.funcionarios_model import add_funcionario
+
+    with app.app_context():
+        fid = add_funcionario(
+            "Ajuste", "11144477735", "", "", "Analista", 50, "2026-01-01", "Ativo"
+        )
     c = app.test_client()
     csrf = _login(c)
     h = {"X-CSRFToken": csrf}
     r = c.post(
-        "/api/v1/funcionarios/1/banco-horas-adjustments",
+        f"/api/funcionarios/{fid}/banco-horas/ajustes",
         json={"mes": 1, "ano": 2026, "minutos": 60, "descricao": "ajuste sintetico"},
         headers=h,
     )
-    assert r.status_code != 500
-    r2 = c.post(
-        "/api/funcionarios/1/banco-horas/ajustes",
+    assert r.status_code == 200, r.get_data(as_text=True)[:300]
+    assert "Ajuste lançado" in r.get_json()["message"]
+
+    # A mesma rota, sem o flag interno, esta aposentada do mapa publico (404).
+    app_publico = create_app({"TESTING": True})
+    c_publico = app_publico.test_client()
+    csrf_publico = _login(c_publico)
+    r2 = c_publico.post(
+        f"/api/funcionarios/{fid}/banco-horas/ajustes",
         json={"mes": 1, "ano": 2026, "minutos": 30},
-        headers=h,
+        headers={"X-CSRFToken": csrf_publico},
     )
-    assert r2.status_code != 500
+    assert r2.status_code == 404, (
+        f"rota legada deveria estar aposentada (404), obteve {r2.status_code}"
+    )

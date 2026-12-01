@@ -1,5 +1,21 @@
 # Histórico de versões
 
+## 2026-12-01 - Lote A, sublote T-01a: primeiras 11 conversões de `!= 500`
+
+- **11 das 144** ocorrências convertidas para **status observados** (não mais
+  `!= 500`), em 8 arquivos: exports analytics, config_corpo, relatorios_rotas,
+  aceite_eletronico, rotas_abrangentes, migracao_fotos, portal_legado, cadastros_v1.
+- **Achados que o `!= 500` escondia**:
+  - `/api/v1/configuracao/jobs/list` **não existe** (404) — o teste passava mesmo assim.
+  - `/api/v1/portal/espelho/contestacao` **não existe**: a rota real é
+    `/api/v1/portal/contestacoes` (POST, 200 com a contestação criada).
+  - `/api/v1/funcionarios/.../banco-horas-adjustments` **não existe**: a rota real
+    é `/api/funcionarios/<fid>/banco-horas/ajustes` (legada; 200 com o ajuste
+    lançado com o flag interno, 404 sem ele).
+  - `/api/analytics/comparar?departamento=Administrativo` retorna **400**
+    (departamento inexistente no seed), não 200.
+- **52 passed** no sublote; Ruff limpo.
+
 ## 2026-11-30 - Lote A, sublote 2: fim das 21 tautologias (T-02)
 
 - **21 tautologias `assert f() in (True, False)` eliminadas** (scanner do
