@@ -1,6 +1,8 @@
 """
 Alerts Service - Serviço de alertas automáticos para analytics
 Gera avisos baseado em regras de negócio
+
+Requer *app context* do Flask: usa ``current_app``/``has_request_context``.
 """
 
 import json

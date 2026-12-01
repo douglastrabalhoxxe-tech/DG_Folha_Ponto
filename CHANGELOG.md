@@ -1,5 +1,22 @@
 # Histórico de versões
 
+## 2026-12-01 - Lote D, sublote D3: Flask só como tipo, schema em lista fechada e marcador de teste
+
+- **A-03:** `servicos/security_monitor.py` não importa mais `Flask` em runtime
+  (`from __future__ import annotations` + `if TYPE_CHECKING`). Os quatro
+  serviços que usam `current_app`/`has_request_context` tiveram o requisito de
+  *app context* documentado no docstring.
+- **P-10:** prefixo de schema do tablet passa a vir de lista fechada
+  (`{"": "", "tablet_store": "tablet_store."}`); schema desconhecido levanta
+  `ValueError` antes de montar SQL, em vez de interpolar o valor.
+- **DB-03:** `set_db_path_for_testing` exige `FOLHA_PONTO_TESTING=1`, definido
+  pelo `tests/conftest.py`; uma varredura AST confirma que nenhum arquivo de
+  produção chama a função.
+- **15 testes novos** em `tests/test_d3_hardening_20261201.py`.
+- **182 passed / 0 failed / 0 errors / 0 skipped** em 127,09 s no combinado de
+  17 arquivos; linhas alteradas com cobertura total no recorte; Ruff e
+  compileall limpos. Evidência em `docs/EVIDENCIAS_D3_2026-12-01.md`.
+
 ## 2026-12-01 - Lote D, sublote D2: teste de camadas que realmente inspeciona (A-02arq)
 
 - O `tests/test_arquitetura_camadas.py` existente era **no-op**: `ROOT` apontava

@@ -229,7 +229,17 @@ def set_db_path_for_testing(path: str) -> None:
     O worker de jobs e o telemetry podem manter conexoes abertas no banco
     anterior. Sem encerrar esses servicos a troca de caminho deixa transacoes
     pendentes e provoca "database is locked" nos testes seguintes.
+
+    A troca pula a validacao de caminho gerenciado (``validate=False``), por
+    isso exige o marcador explicito ``FOLHA_PONTO_TESTING=1`` definido pelo
+    ``tests/conftest.py``: codigo de producao nao consegue apontar o banco
+    ativo para um arquivo arbitrario por engano.
     """
+    if os.getenv("FOLHA_PONTO_TESTING") != "1":
+        raise RuntimeError(
+            "set_db_path_for_testing exige FOLHA_PONTO_TESTING=1 "
+            "(definido por tests/conftest.py)"
+        )
     _stop_background_services()
     # Uma unidade de trabalho Flask pode sobreviver à troca da base sintética.
     # Não reutilizar a conexão de g, ainda vinculada ao arquivo anterior.

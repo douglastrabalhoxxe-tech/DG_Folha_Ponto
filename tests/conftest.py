@@ -121,6 +121,7 @@ _android_catalog = _prepare_android_catalog(_root)
 _sqlite_boundary = SQLiteTestBoundary(_root, Path(__file__).resolve().parents[1], os.getenv("COVERAGE_FILE"))
 sys.addaudithook(_sqlite_boundary.audit)
 for _name, _value in {
+    "FOLHA_PONTO_TESTING": "1",
     "FOLHA_PONTO_DB": str(_root / "bootstrap.db"),
     "FOLHA_PONTO_TABLET_DB": "",
     "FOLHA_PONTO_BACKUP_DIR": str(_root / "backup"),
