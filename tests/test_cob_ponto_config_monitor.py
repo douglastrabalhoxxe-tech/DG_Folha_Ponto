@@ -61,13 +61,20 @@ def test_rotas_ponto():
     csrf = _login(c)
     h = {"X-CSRFToken": csrf}
 
-    for p in ("/api/ponto", "/ponto", "/api/ponto/1/2026/1"):
+    # /api/ponto e /api/ponto/* sao legadas aposentadas (404); /ponto (HTML) 200.
+    for p in ("/api/ponto", "/api/ponto/1/2026/1"):
         r = c.get(p)
-        assert r.status_code != 500, p
+        assert r.status_code == 404, f"{p}: esperado 404 (aposentada), obtido {r.status_code}"
+    r = c.get("/ponto")
+    assert r.status_code == 200, f"/ponto (HTML): esperado 200, obtido {r.status_code}"
 
+    # /api/ponto/marcacao-historico tambem e' legada aposentada (404).
     r = c.get("/api/ponto/marcacao-historico?funcionario_id=1&data=2026-01-05")
-    assert r.status_code != 500
+    assert r.status_code == 404, (
+        f"rota legada deveria estar aposentada (404), obteve {r.status_code}"
+    )
 
+    # POSTs em APIs legadas /api/ponto e /api/ponto/import/preview: aposentadas.
     r = c.post(
         "/api/ponto",
         json={
@@ -79,14 +86,18 @@ def test_rotas_ponto():
         },
         headers=h,
     )
-    assert r.status_code != 500
+    assert r.status_code == 404, (
+        f"rota legada deveria estar aposentada (404), obteve {r.status_code}"
+    )
 
     r2 = c.post(
         "/api/ponto/import/preview",
         data={"csrf_token": csrf, "conteudo": "nome;data;entrada\nA;05/01/2026;08:00"},
         headers=h,
     )
-    assert r2.status_code != 500
+    assert r2.status_code == 404, (
+        f"rota legada deveria estar aposentada (404), obteve {r2.status_code}"
+    )
 
 
 def test_notificacoes_dashboard():
@@ -98,16 +109,24 @@ def test_notificacoes_dashboard():
     csrf = _login(c)
     h = {"X-CSRFToken": csrf}
 
+    # /api/notificacoes, /api/dashboard e /api/notificacoes/dispensar sao
+    # legadas aposentadas (404 intencional).
     r = c.get("/api/notificacoes")
-    assert r.status_code != 500
+    assert r.status_code == 404, (
+        f"rota legada deveria estar aposentada (404), obteve {r.status_code}"
+    )
     r2 = c.get("/api/dashboard")
-    assert r2.status_code != 500
+    assert r2.status_code == 404, (
+        f"rota legada deveria estar aposentada (404), obteve {r2.status_code}"
+    )
     r3 = c.post(
         "/api/notificacoes/dispensar",
         json={"chave": "sintetica"},
         headers=h,
     )
-    assert r3.status_code != 500
+    assert r3.status_code == 404, (
+        f"rota legada deveria estar aposentada (404), obteve {r3.status_code}"
+    )
 
 
 def test_backup_e_restore_config():
@@ -119,19 +138,28 @@ def test_backup_e_restore_config():
     csrf = _login(c)
     h = {"X-CSRFToken": csrf}
 
+    # Criacao de backup: aceita para processamento assincrono (202).
     r = c.post("/api/v1/configuracao/backups", json={}, headers=h)
-    assert r.status_code != 500
+    assert r.status_code == 202, (
+        f"POST backups: esperado 202 (enfileirado), obtido {r.status_code}"
+    )
 
+    # Lista de backups: 200.
     rl = c.get("/api/v1/configuracao/backups", headers=h)
-    assert rl.status_code != 500
+    assert rl.status_code == 200, (
+        f"GET backups: esperado 200, obtido {rl.status_code}"
+    )
 
-    # caminho de restore invalido
+    # /api/v1/configuracao/backups/restaurar NAO existe (404); a rota real de
+    # restore e' /api/v1/configuracao/backups/<filename>/restore.
     rr = c.post(
         "/api/v1/configuracao/backups/restaurar",
         json={"arquivo": "/tmp/inexistente-sintetico.db"},
         headers=h,
     )
-    assert rr.status_code != 500
+    assert rr.status_code == 404, (
+        f"rota de restore inexistente: esperado 404, obtido {rr.status_code}"
+    )
 
 
 def test_empresa_e_config_crud():
@@ -143,6 +171,7 @@ def test_empresa_e_config_crud():
     csrf = _login(c)
     h = {"X-CSRFToken": csrf}
 
+    # Empresa salva com payload valido: 200. GET da empresa: 200.
     r = c.put(
         "/api/v1/configuracao/empresa",
         json={
@@ -154,10 +183,14 @@ def test_empresa_e_config_crud():
         },
         headers=h,
     )
-    assert r.status_code != 500
+    assert r.status_code == 200, (
+        f"PUT empresa valida: esperado 200, obtido {r.status_code}"
+    )
 
     r2 = c.get("/api/v1/configuracao/empresa", headers=h)
-    assert r2.status_code != 500
+    assert r2.status_code == 200, (
+        f"GET empresa: esperado 200, obtido {r2.status_code}"
+    )
 
 
 def test_jobs_config():
@@ -169,9 +202,15 @@ def test_jobs_config():
     csrf = _login(c)
     h = {"X-CSRFToken": csrf}
 
-    for p in ("/api/v1/configuracao/jobs", "/api/v1/configuracao/jobs/1"):
+    # /api/v1/configuracao/jobs responde 200; o job 1 NAO existe no seed (404).
+    for p, esperado in (
+        ("/api/v1/configuracao/jobs", 200),
+        ("/api/v1/configuracao/jobs/1", 404),
+    ):
         r = c.get(p, headers=h)
-        assert r.status_code != 500, p
+        assert r.status_code == esperado, (
+            f"{p}: esperado {esperado}, obtido {r.status_code}"
+        )
 
 
 def test_monitoring_servico():

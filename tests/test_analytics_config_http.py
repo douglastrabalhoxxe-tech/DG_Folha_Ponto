@@ -22,6 +22,14 @@ def _app():
     init_db()
     fid = add_funcionario("Ana", "11144477735", "", "", "Analista", 50, "2026-01-01", "Ativo")
     upsert_registro(fid, "2026-01-05", "08:00", "17:00", "", "", "", "", "Trabalho")
+    from nucleo.database import get_conn
+    from nucleo.security_integrity import sign_user
+
+    with get_conn() as conn:
+        conn.execute("UPDATE usuarios SET must_change_password=0 WHERE username='admin'")
+        uid = int(conn.execute("SELECT id FROM usuarios WHERE username='admin'").fetchone()[0])
+        sign_user(conn, uid)
+        conn.commit()
     return create_app({"TESTING": True})
 
 
@@ -43,6 +51,7 @@ def test_analytics_html_e_api():
     app = _app()
     c = app.test_client()
     _login(c)
+    # Paginas HTML de analytics renderizam (200 com admin logado).
     paths = [
         "/analytics/principal", "/analytics/rh", "/analytics/financeiro",
         "/analytics/operacional", "/analytics/executivo", "/analytics/gestao",
@@ -51,7 +60,7 @@ def test_analytics_html_e_api():
     ]
     for p in paths:
         r = c.get(p)
-        assert r.status_code != 500, p
+        assert r.status_code == 200, f"{p}: esperado 200, obtido {r.status_code}"
 
 
 def test_configuracao_empresa():
@@ -61,12 +70,15 @@ def test_configuracao_empresa():
     csrf = _csrf(c)
     r = c.get("/api/v1/configuracao/empresa")
     assert r.status_code in (200, 403, 404, 428)
+    # Empresa com payload incompleto para a validacao de empresa: 400.
     ru = c.put(
         "/api/v1/configuracao/empresa",
         json={"nome": "Empresa Teste", "cnpj": "", "telefone": "", "email": ""},
         headers={"X-CSRFToken": csrf},
     )
-    assert ru.status_code != 500
+    assert ru.status_code == 400, (
+        f"PUT empresa com payload incompleto: esperado 400, obtido {ru.status_code}"
+    )
 
 
 def test_configuracao_feriados():
@@ -74,16 +86,25 @@ def test_configuracao_feriados():
     c = app.test_client()
     _token = _login(c)
     csrf = _csrf(c)
+    # Feriados do ano: 200. Criacao de feriado invalido para a validacao: 400.
+    # Remocao de um feriado que existe: 200 (ou 404 se nao existe).
     r = c.get("/api/v1/configuracao/feriados/2026")
-    assert r.status_code != 500
+    assert r.status_code == 200, (
+        f"GET feriados/2026: esperado 200, obtido {r.status_code}"
+    )
     rp = c.post(
         "/api/v1/configuracao/feriados",
         json={"data": "2026-12-25", "descricao": "Natal"},
         headers={"X-CSRFToken": csrf},
     )
-    assert rp.status_code != 500
+    assert rp.status_code == 400, (
+        f"POST feriado com payload invalido: esperado 400, obtido {rp.status_code}"
+    )
+    # DELETE com data invalida para exclusao de feriado: validacao responde 400.
     rd = c.delete("/api/v1/configuracao/feriados/2026-12-25", headers={"X-CSRFToken": csrf})
-    assert rd.status_code != 500
+    assert rd.status_code == 400, (
+        f"DELETE feriado com data invalida: esperado 400, obtido {rd.status_code}"
+    )
 
 
 def test_configuracao_geral_e_jornada():
@@ -91,10 +112,15 @@ def test_configuracao_geral_e_jornada():
     c = app.test_client()
     _token = _login(c)
     _csrf(c)
+    # Configuracao geral e jornada: 200.
     r = c.get("/api/v1/configuracao")
-    assert r.status_code != 500
+    assert r.status_code == 200, (
+        f"GET /api/v1/configuracao: esperado 200, obtido {r.status_code}"
+    )
     rj = c.get("/api/v1/configuracao/jornada")
-    assert rj.status_code != 500
+    assert rj.status_code == 200, (
+        f"GET /api/v1/configuracao/jornada: esperado 200, obtido {rj.status_code}"
+    )
 
 
 def test_configuracao_backups():
@@ -102,10 +128,15 @@ def test_configuracao_backups():
     c = app.test_client()
     _token = _login(c)
     csrf = _csrf(c)
+    # Lista de backups: 200. Criacao com payload vazio invalido: 400.
     r = c.get("/api/v1/configuracao/backups")
-    assert r.status_code != 500
+    assert r.status_code == 200, (
+        f"GET backups: esperado 200, obtido {r.status_code}"
+    )
     rb = c.post("/api/v1/configuracao/backups", json={}, headers={"X-CSRFToken": csrf})
-    assert rb.status_code != 500
+    assert rb.status_code == 400, (
+        f"POST backups com payload vazio: esperado 400, obtido {rb.status_code}"
+    )
 
 
 def test_configuracao_atalhos():
@@ -113,12 +144,15 @@ def test_configuracao_atalhos():
     c = app.test_client()
     _token = _login(c)
     csrf = _csrf(c)
+    # Atalhos em formato invalido: validacao responde 400.
     r = c.post(
         "/api/v1/configuracao/atalhos",
         json={"atalhos": []},
         headers={"X-CSRFToken": csrf},
     )
-    assert r.status_code != 500
+    assert r.status_code == 400, (
+        f"POST atalhos invalido: esperado 400, obtido {r.status_code}"
+    )
 
 
 def test_analytics_alertas():
@@ -126,11 +160,16 @@ def test_analytics_alertas():
     c = app.test_client()
     _token = _login(c)
     csrf = _csrf(c)
+    # Lista de alertas: 200. Resolver para um alerta inexistente no seed: 404.
     r = c.get("/api/v1/analytics/alerts")
-    assert r.status_code != 500
+    assert r.status_code == 200, (
+        f"GET alerts: esperado 200, obtido {r.status_code}"
+    )
     rp = c.post(
         "/api/v1/analytics/alerts/1/resolver",
         json={"comentario": "ok"},
         headers={"X-CSRFToken": csrf},
     )
-    assert rp.status_code != 500
+    assert rp.status_code == 404, (
+        f"resolver para alerta inexistente: esperado 404, obtido {rp.status_code}"
+    )

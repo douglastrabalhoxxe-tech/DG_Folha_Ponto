@@ -1,5 +1,22 @@
 # Histórico de versões
 
+## 2026-12-01 - Lote A, sublote T-01e: 47 ocorrências tratadas — LOTE A COMPLETO
+
+- **47 ocorrências** em 4 arquivos (rotas_negocio_http, ponto_config_monitor,
+  analytics_tablet_rotas, analytics_config_http).
+- **Scanner final do relatório: `!= 500` = 0 e tautologias = 0.**
+- **LOTE A COMPLETO**:
+  - T-01: **144 `!= 500` eliminadas** (status observados em todos os cenários).
+  - T-02: **21 tautologias eliminadas** (pares permitir/negar e comportamento real).
+  - T-03: `_chamar()` separa bugs reais de erros de negócio.
+  - T-04/T-05: sessão real obrigatória (`sid_real_strict` + controle negativo).
+- Achados adicionais deste sublote: `/api/v1/dashboard` **existe e responde 200**;
+  PUT empresa com payload incompleto **400**; POST feriado inválido **400**;
+  POST backups com payload vazio **400**; restore com rota inexistente **404**;
+  DELETE feriado com data inválida **400**; `/api/v1/configuracao/jobs/1`
+  inexistente **404**.
+- **29 passed** no sublote; Ruff limpo.
+
 ## 2026-12-01 - Lote A, sublote T-01d: 35 ocorrências tratadas (relatórios, portal, ponto, analytics)
 
 - **35 ocorrências** em 4 arquivos (cob_relatorios, funcionarios_rotas,
