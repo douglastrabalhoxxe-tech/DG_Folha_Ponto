@@ -1,5 +1,17 @@
 # Histórico de versões
 
+## 2026-12-01 - Lote F, sublote F2: N+1 medido em anomalias (PE-04)
+
+- **Medição com 10 e 100 funcionários sintéticos:** `obter_analise_anomalias`
+  executou **5 queries nos dois casos**, retornando 10/100 anomalias. O tempo
+  (0,0336→0,0835 s) e as chamadas Python cresceram de forma aproximadamente
+  linear; não há evidência de N+1 ou O(n²) que justifique reescrever agrupamento.
+- **Sem alteração de aplicação.** `tests/_query_budget.py` conta SQL real e o novo
+  contrato verifica o fluxo [5, 5], além de provar que um exemplo intencional
+  N+1 é detectado com `AssertionError`.
+- **3 passed em 7,18 s**; Ruff e compileall limpos. Evidência em
+  `docs/EVIDENCIAS_F2_QUERY_BUDGET_2026-12-01.md`.
+
 ## 2026-12-01 - Lote F, sublote F1: invalidação Redis com SCAN + UNLINK (PE-02)
 
 - `invalidate_pattern` deixa `KEYS` bloqueante e passa a `scan_iter(count=500)`
