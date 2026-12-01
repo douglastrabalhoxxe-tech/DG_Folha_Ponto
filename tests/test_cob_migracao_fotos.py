@@ -169,18 +169,23 @@ def test_relatorios_rotas():
     app = _app()
     c = app.test_client()
     _login(c)
-    for p in (
-        "/relatorios",
-        "/relatorios/fechamento",
-        "/aceites-eletronicos",
-        "/api/relatorio/termo-ciencia",
-        "/api/relatorio/aceites-eletronicos",
-        "/api/relatorio/fechamento/pacote",
-        "/api/relatorio/fechamento-guiado",
-        "/relatorio/imprimir/1/1/2026",
-    ):
+    # Paginas HTML respondem 200; APIs legadas /api/relatorio/* estao
+    # aposentadas do mapa publico (404 intencional, sem ENABLE_RETIRED_*).
+    esperados = {
+        "/relatorios": 200,
+        "/relatorios/fechamento": 200,
+        "/aceites-eletronicos": 200,
+        "/api/relatorio/termo-ciencia": 404,
+        "/api/relatorio/aceites-eletronicos": 404,
+        "/api/relatorio/fechamento/pacote": 404,
+        "/api/relatorio/fechamento-guiado": 404,
+        "/relatorio/imprimir/1/1/2026": 200,
+    }
+    for p, esperado in esperados.items():
         r = c.get(p)
-        assert r.status_code != 500, p
+        assert r.status_code == esperado, (
+            f"{p}: esperado {esperado}, obtido {r.status_code}"
+        )
 
 
 def test_todas_apis_relatorio_sem_500():

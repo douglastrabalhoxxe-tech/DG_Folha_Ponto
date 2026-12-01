@@ -114,8 +114,8 @@ def test_aceite_completo():
         },
         headers=h,
     )
+    # O conjunto anterior ja garante o comportamento esperado; nao ha assert solto.
     assert r.status_code in (200, 201, 400, 403, 409, 428), r.get_data(as_text=True)[:400]
-    assert r.status_code != 500
 
     # Challenge errado.
     r = c.post(

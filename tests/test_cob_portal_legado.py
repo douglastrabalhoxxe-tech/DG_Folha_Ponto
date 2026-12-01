@@ -67,14 +67,16 @@ def test_portal_push_e_contestacao():
         json={"endpoint": "https://fcm.googleapis.com/fcm/send/cob", "keys": {"p256dh": "a", "auth": "b"}},
         headers=h,
     )
-    assert r.status_code != 500
+    assert r.status_code == 200, r.get_data(as_text=True)[:300]
 
+    # A rota real e' /api/v1/portal/contestacoes (nao /espelho/contestacao).
     r2 = c.post(
-        "/api/v1/portal/espelho/contestacao",
+        "/api/v1/portal/contestacoes",
         json={"mes": 1, "ano": 2026, "motivo": "Contestacao sintetica"},
         headers=h,
     )
-    assert r2.status_code != 500
+    assert r2.status_code == 200, r2.get_data(as_text=True)[:300]
+    assert "contestacao" in r2.get_data(as_text=True).lower()
 
 
 def test_views_legadas_portal_diretas():

@@ -122,6 +122,12 @@ def test_jobs_http():
         "/login",
         data={"username": "admin", "password": "TempTest-2026-A9!", "csrf_token": m.group(1) if m else ""},
     )
-    for p in ("/api/v1/configuracao/jobs", "/api/v1/configuracao/jobs/list"):
+    esperados = {
+        "/api/v1/configuracao/jobs": 200,
+        "/api/v1/configuracao/jobs/list": 404,  # rota inexistente (nao ha /list)
+    }
+    for p, esperado in esperados.items():
         r = c.get(p)
-        assert r.status_code != 500, p
+        assert r.status_code == esperado, (
+            f"{p}: esperado {esperado}, obtido {r.status_code}"
+        )
