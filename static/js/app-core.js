@@ -8,7 +8,7 @@
     'use strict';
 
     const nativeFetch = window.fetch.bind(window);
-    window.__nativeFetch = nativeFetch;
+    // JS-12: nao expor `window.__nativeFetch` — seria um fetch sem CSRF/timeout.
     let chartJsPromise = null;
     let lastErrorToastAt = 0;
 
@@ -82,7 +82,11 @@
                 const close = function (result) {
                     document.removeEventListener('keydown', onKeydown);
                     overlay.remove();
-                    if (previousFocus && previousFocus.focus) previousFocus.focus();
+                    // JS-02: o elemento de origem pode ter saido do DOM enquanto o
+                    // overlay estava aberto; nesse caso nao ha foco a devolver.
+                    if (previousFocus && document.contains(previousFocus) && previousFocus.focus) {
+                        previousFocus.focus();
+                    }
                     resolve(result);
                 };
                 const onKeydown = function (event) {
@@ -135,7 +139,11 @@
                 const close = function (value) {
                     document.removeEventListener('keydown', onKeydown);
                     overlay.remove();
-                    if (previousFocus && previousFocus.focus) previousFocus.focus();
+                    // JS-02: o elemento de origem pode ter saido do DOM enquanto o
+                    // overlay estava aberto; nesse caso nao ha foco a devolver.
+                    if (previousFocus && document.contains(previousFocus) && previousFocus.focus) {
+                        previousFocus.focus();
+                    }
                     resolve(value);
                 };
                 const onKeydown = function (event) {
