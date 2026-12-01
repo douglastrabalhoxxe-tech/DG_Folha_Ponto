@@ -95,7 +95,6 @@ def test_permissoes_e_perfil_v1():
         headers=h,
     )
     assert r.status_code in (200, 400, 403, 409)
-    assert r.status_code != 500
 
     # Escopo com tipo desconhecido e rejeitado.
     r = c.put(
@@ -104,7 +103,6 @@ def test_permissoes_e_perfil_v1():
         headers=h,
     )
     assert r.status_code in (200, 400, 403, 409)
-    assert r.status_code != 500
 
     # Perfil invalido.
     r = c.put(
@@ -129,7 +127,6 @@ def test_permissoes_e_perfil_v1():
         headers=h,
     )
     assert r.status_code in (200, 400, 403, 404, 409)
-    assert r.status_code != 500
 
 
 def test_usuarios_v1_recurso():
@@ -148,7 +145,6 @@ def test_usuarios_v1_recurso():
         headers=h,
     )
     assert r.status_code in (200, 400, 403)
-    assert r.status_code != 500
 
     r = c.get("/api/v1/funcionarios", headers=h)
     assert r.status_code in (200, 403)

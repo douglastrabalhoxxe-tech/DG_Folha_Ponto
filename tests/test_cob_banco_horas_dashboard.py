@@ -109,21 +109,33 @@ def test_dashboard_rotas():
     app, fid = _app()
     c = app.test_client()
     _login(c)
-    for p in ("/dashboard", "/api/dashboard", "/dashboard/clima-mes", "/api/dashboard/clima-mes", "/api/notificacoes"):
+    esperados = {
+        "/dashboard": 200,
+        "/api/dashboard": 404,             # legada aposentada
+        "/dashboard/clima-mes": 200,
+        "/api/dashboard/clima-mes": 404,   # legada aposentada
+        "/api/notificacoes": 404,          # legada aposentada
+    }
+    for p, esperado in esperados.items():
         r = c.get(p)
-        assert r.status_code != 500, p
+        assert r.status_code == esperado, (
+            f"{p}: esperado {esperado}, obtido {r.status_code}"
+        )
 
 
 def test_dashboard_notificacao_dispensar():
     app, fid = _app()
     c = app.test_client()
     csrf = _login(c)
+    # /api/notificacoes/dispensar e' legada aposentada do mapa publico (404).
     r = c.post(
         "/api/notificacoes/dispensar",
         json={"chave": "sintetica"},
         headers={"X-CSRFToken": csrf},
     )
-    assert r.status_code != 500
+    assert r.status_code == 404, (
+        f"esperado 404 (aposentada), obtido {r.status_code}"
+    )
 
 
 def test_config_rotas_get_e_mutacoes():
@@ -140,18 +152,27 @@ def test_config_rotas_get_e_mutacoes():
         "/api/v1/configuracao/time-bank-policy",
     ):
         r = c.get(p)
-        assert r.status_code != 500, p
+        assert r.status_code == 200, f"{p}: esperado 200, obtido {r.status_code}"
 
+    # Jornada com apenas entrada1: validacao exige os demais campos (400).
     r1 = c.put("/api/v1/configuracao/jornada", json={"entrada1": "08:00"}, headers=h)
-    assert r1.status_code != 500
+    assert r1.status_code == 400, (
+        f"PUT jornada incompleta: esperado 400, obtido {r1.status_code}"
+    )
+    # Caminho de backup valido: aceito (200).
     r2 = c.patch(
         "/api/v1/configuracao/caminhos",
         json={"backup": "/tmp/backup-sintetico"},
         headers=h,
     )
-    assert r2.status_code != 500
+    assert r2.status_code == 200, (
+        f"PATCH caminhos valido: esperado 200, obtido {r2.status_code}"
+    )
+    # Atalhos em formato invalido: validacao responde 400.
     r3 = c.post("/api/v1/configuracao/atalhos", json={"atalhos": []}, headers=h)
-    assert r3.status_code != 500
+    assert r3.status_code == 400, (
+        f"POST atalhos invalido: esperado 400, obtido {r3.status_code}"
+    )
 
 
 

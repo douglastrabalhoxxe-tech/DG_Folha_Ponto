@@ -1,5 +1,20 @@
 # Histórico de versões
 
+## 2026-12-01 - Lote A, sublote T-01b: mais 23 ocorrências tratadas
+
+- **23 ocorrências** em 6 arquivos (portal_funcionario, portal_funcionario2,
+  vales_v1, config_acoes, permissoes_v1, banco_horas_dashboard).
+- **12 eram redundantes** com o conjunto de status da linha anterior (removidas).
+- **11 convertidas para status observados**:
+  - APIs legadas `/api/portal/*` **aposentadas retornam 404** para todos os
+    métodos (antes o `!= 500` escondia que nada era exercitado).
+  - `/api/avisos-portal` existe e **nega por escopo (403)**, não 404.
+  - `/app/funcionario/espelho` com usuário logado renderiza **200**.
+  - `/recibo-vale/1` retorna **404** (recibo inexistente no seed).
+  - PUT jornada incompleta **400**, PATCH caminhos válido **200**, POST atalhos
+    inválido **400**.
+- **26 passed** no sublote; Ruff limpo. Restam 110 das 144.
+
 ## 2026-12-01 - Lote A, sublote T-01a: primeiras 11 conversões de `!= 500`
 
 - **11 das 144** ocorrências convertidas para **status observados** (não mais

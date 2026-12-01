@@ -106,7 +106,6 @@ def test_enviar_logo_e_empresa(monkeypatch, tmp_path):
         headers=h,
     )
     assert r.status_code in (200, 302, 400, 403, 428), r.get_data(as_text=True)[:200]
-    assert r.status_code != 500
 
     # Logo com conteudo divergente do tipo declarado.
     r = c.post(
@@ -125,7 +124,6 @@ def test_enviar_logo_e_empresa(monkeypatch, tmp_path):
         headers=h,
     )
     assert r.status_code in (200, 400)
-    assert r.status_code != 500
 
     # Remocao do logo.
     r = c.post(
@@ -143,7 +141,6 @@ def test_enviar_logo_e_empresa(monkeypatch, tmp_path):
         headers=h,
     )
     assert r.status_code in (200, 302, 400, 428)
-    assert r.status_code != 500
 
     # v1 GET/PUT da empresa.
     r = c.get("/api/v1/configuracao/empresa", headers=h)
