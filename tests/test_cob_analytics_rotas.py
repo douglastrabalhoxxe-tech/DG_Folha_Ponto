@@ -73,13 +73,14 @@ def test_exportacoes_analytics():
     app = _app()
     c = app.test_client()
     _login(c)
+    # Exports legados /api/analytics/export/* estao aposentados (404).
     for p in (
         "/api/analytics/export/csv",
         "/api/analytics/export/inteligencia.csv",
         "/api/analytics/export/inteligencia.xls",
     ):
         r = c.get(f"{p}?mes=1&ano=2026")
-        assert r.status_code != 500, p
+        assert r.status_code == 404, f"{p}: esperado 404 (aposentada), obtido {r.status_code}"
 
 
 def test_mutacoes_analytics():
@@ -87,20 +88,35 @@ def test_mutacoes_analytics():
     c = app.test_client()
     csrf = _login(c)
     h = {"X-CSRFToken": csrf}
+    # /api/analytics/recalcular e /api/analytics/alertas/<id>/resolver sao
+    # legadas aposentadas (404 intencional).
     r = c.post("/api/analytics/recalcular", json={}, headers=h)
-    assert r.status_code != 500
+    assert r.status_code == 404, (
+        f"rota legada deveria estar aposentada (404), obteve {r.status_code}"
+    )
     ra = c.post("/api/analytics/alertas/1/resolver", json={"comentario": "ok"}, headers=h)
-    assert ra.status_code != 500
+    assert ra.status_code == 404, (
+        f"rota legada deveria estar aposentada (404), obteve {ra.status_code}"
+    )
+    # PATCH /api/v1/analytics/alerts/1: o alerta NAO existe no seed (404).
     rp = c.patch("/api/v1/analytics/alerts/1", json={"status": "visto"}, headers=h)
-    assert rp.status_code != 500
+    assert rp.status_code == 404, (
+        f"PATCH alerts inexistente: esperado 404, obtido {rp.status_code}"
+    )
+    # revenue/clients e revenue/contracts: criados com sucesso (201).
     rc = c.post("/api/v1/analytics/revenue/clients", json={"nome": "Cliente"}, headers=h)
-    assert rc.status_code != 500
+    assert rc.status_code == 201, (
+        f"POST clients: esperado 201 (cliente criado), obtido {rc.status_code}"
+    )
+    # revenue/contracts: payload incompleto para a validacao de contratos (400).
     rct = c.post(
         "/api/v1/analytics/revenue/contracts",
         json={"cliente_id": 1, "descricao": "Contrato", "valor_mensal": 100},
         headers=h,
     )
-    assert rct.status_code != 500
+    assert rct.status_code == 400, (
+        f"POST contracts com payload incompleto: esperado 400, obtido {rct.status_code}"
+    )
 
 
 def test_escalas_formais_analytics():
@@ -108,11 +124,16 @@ def test_escalas_formais_analytics():
     c = app.test_client()
     csrf = _login(c)
     h = {"X-CSRFToken": csrf}
+    # /api/v1/analytics/schedules NAO existe (404); o caminho real e' /escalas.
     r = c.post(
         "/api/v1/analytics/schedules",
         json={"funcionario_id": 1, "nome": "Escala", "hora_entrada": "08:00", "hora_saida": "17:00"},
         headers=h,
     )
-    assert r.status_code != 500
+    assert r.status_code == 404, (
+        f"rota inexistente: esperado 404, obtido {r.status_code}"
+    )
     rg = c.get("/api/v1/analytics/schedules", headers=h)
-    assert rg.status_code != 500
+    assert rg.status_code == 404, (
+        f"rota inexistente: esperado 404, obtido {rg.status_code}"
+    )

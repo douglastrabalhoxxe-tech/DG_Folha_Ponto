@@ -1,5 +1,24 @@
 # Histórico de versões
 
+## 2026-12-01 - Lote A, sublote T-01d: 35 ocorrências tratadas (relatórios, portal, ponto, analytics)
+
+- **35 ocorrências** em 4 arquivos (cob_relatorios, funcionarios_rotas,
+  ponto_notif_jobs, analytics_rotas).
+- **Achados que o `!= 500` escondia**:
+  - `/api/relatorio/*` e `/api/jornada/*` estão **aposentadas (404)**.
+  - PNG de 1 pixel é rejeitado pela validação de imagem (**400**); GET de foto
+    inexistente retorna **404**; DELETE de foto é idempotente (**200**).
+  - `/api/v1/portal/ponto/*` (batidas/recibos/contexto) **não aceita GET (405)**.
+  - `/api/v1/portal/admin/notices` com admin retorna **200** (admin tem acesso).
+  - `/api/v1/configuracao/jobs/stats` **não existe** (404).
+  - POST `/api/v1/configuracao/backups` retorna **202** (enfileirado para
+    processamento assíncrono).
+  - POST `/api/v1/analytics/revenue/clients` retorna **201** (cliente criado), e
+    `/revenue/contracts` retorna **400** (payload incompleto para a validação de
+    contratos).
+  - `/api/v1/ponto/records` e `/api/v1/analytics/schedules` **não existem** (404).
+- **21 passed** no sublote; Ruff limpo. Restam 47 das 144.
+
 ## 2026-12-01 - Lote A, sublote T-01c: 28 ocorrências tratadas (tablet, portal, CRUD)
 
 - **28 ocorrências** em 4 arquivos (cob_tablet_http, tablet_relatorios_http,

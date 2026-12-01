@@ -61,6 +61,7 @@ def test_rotas_relatorio_fechamento():
     csrf = _login(c)
     h = {"X-CSRFToken": csrf}
 
+    # APIs legadas /api/relatorio/* estao aposentadas do mapa publico (404).
     for p in (
         "/api/relatorio/fechamento/pacote-rh",
         "/api/relatorio/fechamento/pacote",
@@ -70,18 +71,24 @@ def test_rotas_relatorio_fechamento():
         "/api/relatorio/contestacoes",
     ):
         r = c.get(p)
-        assert r.status_code != 500, p
+        assert r.status_code == 404, f"{p}: esperado 404 (aposentada), obtido {r.status_code}"
 
     r = c.put(
         "/api/relatorio/fechamento-guiado/etapa",
         json={"etapa_key": "sintetica", "status": "concluida"},
         headers=h,
     )
-    assert r.status_code != 500
+    assert r.status_code == 404, (
+        f"rota legada deveria estar aposentada (404), obteve {r.status_code}"
+    )
     r = c.post("/api/relatorio/fechamento-guiado/finalizar", json={}, headers=h)
-    assert r.status_code != 500
+    assert r.status_code == 404, (
+        f"rota legada deveria estar aposentada (404), obteve {r.status_code}"
+    )
     r = c.post("/api/relatorio/fechamento-guiado/reabrir", json={}, headers=h)
-    assert r.status_code != 500
+    assert r.status_code == 404, (
+        f"rota legada deveria estar aposentada (404), obteve {r.status_code}"
+    )
 
 
 def test_rotas_aceites_eletronicos():
@@ -92,8 +99,11 @@ def test_rotas_aceites_eletronicos():
     c = app.test_client()
     _login(c)
 
+    # APIs legadas /api/relatorio/* estao aposentadas (404 intencional).
     r = c.get("/api/relatorio/aceites-eletronicos")
-    assert r.status_code != 500
+    assert r.status_code == 404, (
+        f"rota legada deveria estar aposentada (404), obteve {r.status_code}"
+    )
 
     for p in (
         "/api/relatorio/assinatura",
@@ -101,7 +111,7 @@ def test_rotas_aceites_eletronicos():
         "/api/relatorio/contestacao",
     ):
         r = c.get(p)
-        assert r.status_code != 500
+        assert r.status_code == 404, f"{p}: esperado 404 (aposentada), obtido {r.status_code}"
 
 
 def test_assinar_e_liberar_aceite():
@@ -122,10 +132,11 @@ def test_assinar_e_liberar_aceite():
             {"cid": 1, "decisao": "aceita", "parecer": "sintetico"},
         ),
     ]
+    # POST/PUT em APIs legadas /api/relatorio/*: aposentadas (404 intencional).
     for path, payload in payloads:
         for metodo in ("POST", "PUT"):
             r = c.open(path, method=metodo, json=payload, headers=h)
-            assert r.status_code != 500, f"{metodo} {path}"
+            assert r.status_code == 404, f"{metodo} {path}: esperado 404 (aposentada), obtido {r.status_code}"
 
 
 def test_assinatura_foto_e_jornada():
@@ -137,15 +148,20 @@ def test_assinatura_foto_e_jornada():
     csrf = _login(c)
     h = {"X-CSRFToken": csrf}
 
+    # /api/jornada e /api/relatorio/assinatura-foto sao legadas aposentadas (404).
     r = c.get("/api/jornada/1/1/2026")
-    assert r.status_code != 500
+    assert r.status_code == 404, (
+        f"rota legada deveria estar aposentada (404), obteve {r.status_code}"
+    )
 
     r2 = c.post(
         "/api/relatorio/assinatura-foto",
         json={"fid": 1, "mes": 1, "ano": 2026},
         headers=h,
     )
-    assert r2.status_code != 500
+    assert r2.status_code == 404, (
+        f"rota legada deveria estar aposentada (404), obteve {r2.status_code}"
+    )
 
 
 def test_rotas_relatorio_todas_sem_500():

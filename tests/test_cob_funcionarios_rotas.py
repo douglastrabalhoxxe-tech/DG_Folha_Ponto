@@ -125,16 +125,24 @@ def test_foto_funcionario_v1():
         "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8"
         "z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
     )
+    # PNG de 1 pixel e' rejeitado pela validacao de imagem (400); sem foto
+    # cadastrada, o GET retorna 404. A remocao e' idempotente (200).
     r = c.put(
         "/api/v1/funcionarios/1/foto",
         json={"foto": f"data:image/png;base64,{png}"},
         headers=h,
     )
-    assert r.status_code != 500
+    assert r.status_code == 400, (
+        f"PUT foto invalida: esperado 400 (imagem rejeitada), obtido {r.status_code}"
+    )
     rg = c.get("/api/v1/funcionarios/1/foto", headers=h)
-    assert rg.status_code != 500
+    assert rg.status_code == 404, (
+        f"GET foto inexistente: esperado 404, obtido {rg.status_code}"
+    )
     rd = c.delete("/api/v1/funcionarios/1/foto", headers=h)
-    assert rd.status_code != 500
+    assert rd.status_code == 200, (
+        f"DELETE foto (idempotente): esperado 200, obtido {rd.status_code}"
+    )
 
 
 def test_espelho_e_contexto_portal():
@@ -146,6 +154,7 @@ def test_espelho_e_contexto_portal():
     csrf = _login_portal(c)
     h = {"X-CSRFToken": csrf}
 
+    # Rotas v1 do portal que respondem 200 com o funcionario logado.
     for p in (
         "/api/v1/portal/espelho",
         "/api/v1/portal/home",
@@ -159,14 +168,21 @@ def test_espelho_e_contexto_portal():
         "/api/v1/portal/avisos",
         "/api/v1/portal/onboarding",
         "/api/v1/portal/privacidade",
-        "/api/v1/portal/ponto/batidas",
-        "/api/v1/portal/ponto/batidas/recibos",
-        "/api/v1/portal/ponto/contexto",
         "/api/v1/portal/push/chave-publica",
     ):
         r = c.get(p, headers=h)
-        assert r.status_code != 500, p
+        assert r.status_code == 200, f"{p}: esperado 200, obtido {r.status_code}"
 
+    # /ponto/* (batidas, recibos, contexto) NAO aceitam GET nesse caminho (405).
+    for p in (
+        "/api/v1/portal/ponto/batidas",
+        "/api/v1/portal/ponto/batidas/recibos",
+        "/api/v1/portal/ponto/contexto",
+    ):
+        r = c.get(p, headers=h)
+        assert r.status_code == 405, f"{p}: esperado 405 (metodo nao permitido), obtido {r.status_code}"
+
+    # Paginas do portal renderizam (200) com o funcionario logado.
     for p in (
         "/app/funcionario",
         "/app/funcionario/mes",
@@ -178,7 +194,7 @@ def test_espelho_e_contexto_portal():
         "/meu-ponto",
     ):
         r = c.get(p, headers=h)
-        assert r.status_code != 500, p
+        assert r.status_code == 200, f"{p}: esperado 200, obtido {r.status_code}"
 
 
 def test_avisos_portal_crud():
@@ -190,12 +206,15 @@ def test_avisos_portal_crud():
     csrf = _login_admin(c)
     h = {"X-CSRFToken": csrf}
 
+    # A API v1 de avisos e' SOMENTE LEITURA: POST retorna 405.
     rp = c.post(
         "/api/v1/portal/avisos",
         json={"titulo": "Aviso Admin", "mensagem": "Conteudo", "ativo": 1},
         headers=h,
     )
-    assert rp.status_code != 500
+    assert rp.status_code == 405, (
+        f"POST em API somente leitura: esperado 405, obtido {rp.status_code}"
+    )
     aid = None
     if rp.status_code in (200, 201) and rp.is_json:
         data = rp.get_json() or {}
@@ -206,9 +225,16 @@ def test_avisos_portal_crud():
             json={"titulo": "Aviso Editado", "mensagem": "Novo"},
             headers=h,
         )
-        assert ru.status_code != 500
+        assert ru.status_code == 404, (
+            f"PUT em rota inexistente com id: esperado 404, obtido {ru.status_code}"
+        )
         rd = c.delete(f"/api/v1/portal/avisos/{aid}", headers=h)
-        assert rd.status_code != 500
+        assert rd.status_code == 404, (
+            f"DELETE em rota inexistente com id: esperado 404, obtido {rd.status_code}"
+        )
 
+    # /api/v1/portal/admin/notices com admin: acesso concedido (200).
     ra = c.get("/api/v1/portal/admin/notices", headers=h)
-    assert ra.status_code != 500
+    assert ra.status_code == 200, (
+        f"/api/v1/portal/admin/notices com admin: esperado 200, obtido {ra.status_code}"
+    )

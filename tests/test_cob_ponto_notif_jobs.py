@@ -66,6 +66,7 @@ def test_api_ponto_post_e_import():
     csrf = _login(c)
     h = {"X-CSRFToken": csrf}
 
+    # /api/v1/ponto/records e /api/v1/ponto/import/* NAO existem (404).
     r = c.post(
         "/api/v1/ponto/records",
         json={
@@ -77,21 +78,27 @@ def test_api_ponto_post_e_import():
         },
         headers=h,
     )
-    assert r.status_code != 500
+    assert r.status_code == 404, (
+        f"rota inexistente: esperado 404, obtido {r.status_code}"
+    )
 
     r2 = c.post(
         "/api/v1/ponto/import/preview",
         json={"conteudo": "nome;data;entrada;saida\nA;06/01/2026;08:00;17:00"},
         headers=h,
     )
-    assert r2.status_code != 500
+    assert r2.status_code == 404, (
+        f"rota inexistente: esperado 404, obtido {r2.status_code}"
+    )
 
     r3 = c.post(
         "/api/v1/ponto/import/apply",
         json={"itens": []},
         headers=h,
     )
-    assert r3.status_code != 500
+    assert r3.status_code == 404, (
+        f"rota inexistente: esperado 404, obtido {r3.status_code}"
+    )
 
 
 def test_view_ponto_post_direta():
@@ -137,14 +144,22 @@ def test_notificacoes_e_alertas():
     csrf = _login(c)
     h = {"X-CSRFToken": csrf}
 
+    # /api/notificacoes, /api/notificacoes/dispensar e /api/dashboard sao
+    # legadas aposentadas do mapa publico (404 intencional).
     r = c.get("/api/notificacoes")
-    assert r.status_code != 500
+    assert r.status_code == 404, (
+        f"rota legada deveria estar aposentada (404), obteve {r.status_code}"
+    )
 
     r2 = c.post("/api/notificacoes/dispensar", json={"chave": "k"}, headers=h)
-    assert r2.status_code != 500
+    assert r2.status_code == 404, (
+        f"rota legada deveria estar aposentada (404), obteve {r2.status_code}"
+    )
 
     r3 = c.get("/api/dashboard")
-    assert r3.status_code != 500
+    assert r3.status_code == 404, (
+        f"rota legada deveria estar aposentada (404), obteve {r3.status_code}"
+    )
 
 
 def test_jobs_e_backups_config():
@@ -156,15 +171,27 @@ def test_jobs_e_backups_config():
     csrf = _login(c)
     h = {"X-CSRFToken": csrf}
 
-    for p in ("/api/v1/configuracao/jobs", "/api/v1/configuracao/jobs/stats"):
+    # /api/v1/configuracao/jobs responde 200; /jobs/stats NAO existe (404).
+    for p, esperado in (
+        ("/api/v1/configuracao/jobs", 200),
+        ("/api/v1/configuracao/jobs/stats", 404),
+    ):
         r = c.get(p, headers=h)
-        assert r.status_code != 500, p
+        assert r.status_code == esperado, (
+            f"{p}: esperado {esperado}, obtido {r.status_code}"
+        )
 
+    # Criacao de backup: aceita para processamento assincrono (202).
     r2 = c.post("/api/v1/configuracao/backups", json={}, headers=h)
-    assert r2.status_code != 500
+    assert r2.status_code == 202, (
+        f"POST backups: esperado 202 (enfileirado), obtido {r2.status_code}"
+    )
 
+    # Lista de backups: 200.
     r3 = c.get("/api/v1/configuracao/backups", headers=h)
-    assert r3.status_code != 500
+    assert r3.status_code == 200, (
+        f"GET backups: esperado 200, obtido {r3.status_code}"
+    )
 
 
 def test_auth_helpers_portal():
