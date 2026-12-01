@@ -51,7 +51,7 @@ async function carregarLogs(pagina = 1) {
         const r = await fetch('/api/v1/auditoria?' + params.toString(), {
             headers: {'X-CSRFToken': window.csrfToken}
         });
-        const payload = await r.json();
+        const payload = await appReadJson(r);
         const data = {
             logs: payload.data || [],
             pagina: payload.meta?.pagina || 1,
