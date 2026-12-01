@@ -187,10 +187,14 @@ def apply_security_headers(response: Response) -> Response:
             "img-src 'self' data: blob:; "
             "font-src 'self' data:; "
             f"style-src 'self' 'nonce-{nonce}'; "
-            "style-src-attr 'unsafe-inline'; "
+            "style-src-attr 'none'; "
             f"{script_policy}; "
             "connect-src 'self'; "
-            "frame-src 'self' https://maps.google.com https://www.google.com; ",
+            # Só o embed do Google Maps; nada de frame para outras rotas do
+            # google.com. Os dois hosts aparecem porque o embed usa
+            # maps.google.com/maps e pode redirecionar para www.google.com/maps.
+            "frame-src 'self' https://maps.google.com/maps "
+            "https://www.google.com/maps; ",
         )
     if request.path.endswith(".wasm"):
         response.headers["Content-Type"] = "application/wasm"

@@ -1,5 +1,35 @@
 # Histórico de versões
 
+## 2026-12-01 - Lote D, sublote D5: CSP endurecida (S-02 e S-04)
+
+- **S-02:** `style-src-attr` passa de `'unsafe-inline'` para `'none'`. Medido no
+  Chromium real: a diretiva só governa o **atributo** `style` e
+  `setAttribute('style')`; as ~42 atribuições `.style.*` (CSSOM) continuam
+  aplicando. O único atributo inline da aplicação
+  (`static/js/aceite-camera-capture.js`) virou a classe `.aceite-cam-icon-static`.
+- **S-04:** `frame-src` deixa de liberar o host inteiro do Google e passa a
+  `https://maps.google.com/maps` + `https://www.google.com/maps`. Medição
+  decisiva: o embed de `maps.google.com/maps` **redireciona o próprio frame**
+  para `www.google.com/maps/embed`; sem esse caminho o mapa não carrega
+  (`chrome-error`). Cargas diretas em `/search` e na raiz seguem bloqueadas.
+- **Bug de produção corrigido:** o `<style>` injetado por
+  `aceite-camera-capture.js` era **bloqueado por `style-src-elem`**, deixando o
+  overlay de captura facial do aceite sem layout. As 130 linhas de CSS foram
+  movidas para `static/css/pages/aceite_camera.css` (servida por `'self'`),
+  linkada em `templates/funcionario_app_espelho.html`. Paridade verificada por
+  script: **121/121 declarações e 35/35 seletores preservados**.
+- **11 testes novos** em `tests/test_d5_csp_hardening_20261201.py`, incluindo
+  ratchet contra `createElement('style')`/`setAttribute('style')` em `static/js`
+  e contra atributo `style=` em templates. A asserção antiga de
+  `test_unidade7_csp_headers.py` foi **endurecida** (exigia o host por substring).
+- **Evidência de navegador:** folha carregada (200, 37 regras), classe computando
+  `background: rgba(0,0,0,0)` e `pointer-events: none`, shell em
+  `position: fixed`/`display: flex`, `window.capturarFotoFacialAceite` como
+  função, **0 violações de CSP** e **0 respostas 4xx/5xx**.
+- **82 passed** (CSP + infra + latência de headers + CF visitor), **17 passed**
+  (unitários/lote17) e **46 passed** (portais que renderizam o espelho). Ruff e
+  compileall limpos. Evidência em `docs/EVIDENCIAS_S02S04_2026-12-01.md`.
+
 ## 2026-12-01 - Lote D, sublote D4: invariante do superadmin travado por teste (P-06/S-05)
 
 - **Sem alteração de aplicação.** O comportamento já era intencional e

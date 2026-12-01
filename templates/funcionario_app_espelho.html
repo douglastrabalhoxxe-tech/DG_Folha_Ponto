@@ -3,6 +3,7 @@
 {% block app_shell_class %}fa-espelho-shell{% endblock %}
 
 {% block app_head_extra %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/aceite_camera.css') }}?v={{ static_asset_version('css/pages/aceite_camera.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/funcionario_app_espelho.css') }}?v={{ static_asset_version('css/pages/funcionario_app_espelho.css') }}">
 <script src="{{ url_for('static', filename='js/pages/funcionario_app_espelho.js') }}?v={{ static_asset_version('js/pages/funcionario_app_espelho.js') }}"></script>
 {% endblock %}
