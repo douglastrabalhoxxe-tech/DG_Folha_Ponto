@@ -32,7 +32,7 @@ const PENDING_SYNC_BATCH_SIZE = 10;
 const QUEUE_DIAGNOSTIC_DEBOUNCE_MS = 60 * 1000;
 const REMOTE_SYNC_COMMAND_INTERVAL_MS = 5 * 60 * 1000;
 const NATIVE_NETWORK_TIMEOUT_MS = 15000;
-const SYNC_API_TIMEOUT_MS = 15000;
+const SYNC_API_TIMEOUT_MS = 120000;
 const PORTAL_GPS_LEASE_KEY = 'portalPontoGpsLeaseV1';
 const PORTAL_GPS_LEASE_MS = 10 * 60 * 1000;
 const PORTAL_CONTEXT_PROOF_KEY = 'portalPontoContextProofV1';
@@ -168,7 +168,7 @@ async function fetchSyncApi(input, init = {}) {
         controller.abort();
     }, SYNC_API_TIMEOUT_MS);
     try {
-        return await fetch(input, {...init, signal: controller.signal});
+        return await fetch(input, {silent: true, ...init, signal: controller.signal});
     } catch (error) {
         if (!timedOut) throw error;
         const timeoutError = new Error('Tempo esgotado ao sincronizar com o servidor.');
@@ -3199,7 +3199,7 @@ async function syncPendingQueueIfNeeded() {
 }
 
 async function reportRemoteSyncCommand(device, command, status, result = {}, errorMessage = '') {
-    await fetch(`/api/v1/dispositivos/sincronizacoes/comandos/${encodeURIComponent(command.id)}/resultado`, {
+    await fetchSyncApi(`/api/v1/dispositivos/sincronizacoes/comandos/${encodeURIComponent(command.id)}/resultado`, {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({
@@ -3221,7 +3221,7 @@ async function pollRemoteSyncCommandNow() {
     if (punchInFlight || !serverAvailable() || !device) return;
     let command = null;
     try {
-        const data = await fetch('/api/v1/dispositivos/sincronizacoes/comandos', {
+        const data = await fetchSyncApi('/api/v1/dispositivos/sincronizacoes/comandos', {
             method: 'POST',
             headers: {'Content-Type': 'application/json'},
             body: JSON.stringify({
