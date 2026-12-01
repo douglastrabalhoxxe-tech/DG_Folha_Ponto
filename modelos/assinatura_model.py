@@ -19,7 +19,6 @@ from nucleo.signature_photo_crypto import (
     signature_photo_storage_root,
     write_signature_photo_envelope,
 )
-from servicos import ponto_service
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 ASSINATURAS_FOTO_DIR = BASE_DIR / "dados" / "assinaturas_espelho"
@@ -208,6 +207,10 @@ class _NewSignaturePhotoGuard:
 
 
 def calcular_hash_espelho(funcionario_id: Any, mes: Any, ano: Any):
+    # Import adiado: modelos não devem depender de servicos no topo do módulo
+    # (evita ciclo de importação). Ver tests/test_arquitetura_camadas.py.
+    from servicos import ponto_service
+
     days = ponto_service.build_ponto_days(funcionario_id, mes, ano)
     vales = get_vales(funcionario_id, mes, ano)
     ajustes = get_ajustes(funcionario_id, mes, ano)

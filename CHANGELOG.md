@@ -1,5 +1,25 @@
 # Histórico de versões
 
+## 2026-12-01 - Lote D, sublote D2: teste de camadas que realmente inspeciona (A-02arq)
+
+- O `tests/test_arquitetura_camadas.py` existente era **no-op**: `ROOT` apontava
+  para `tests/`, onde não existem `modelos/`, `nucleo/` ou `servicos/`. Com a
+  raiz correta, a varredura expõe **10 pares** de inversão de camada que estavam
+  fora da lista de dívida.
+- `ROOT` corrigido; `DIVIDA_CONHECIDA` passa a conter a dívida real (só pode
+  encolher) e dois testes novos impedem regressão do caminho e dívida órfã.
+- O próprio detector ganhou testes em árvore sintética: import no topo **e**
+  import adiado são marcados; fluxo permitido e import relativo não são.
+- `modelos/assinatura_model.py`: removido `from servicos import ponto_service`
+  do topo; o único uso passou a import adiado em `calcular_hash_espelho`
+  (comportamento idêntico, sem carregar `servicos` no import do modelo).
+- Não foi movido `build_ponto_days` para `nucleo/`: ele consulta modelos, então
+  a extração criaria uma inversão pior. Decisão registrada.
+- **23 passed / 0 failed / 0 errors / 0 skipped** em 36,79 s; controle negativo
+  real (arquivo probe em `modelos/`) reprovou o teste como esperado e foi
+  removido. Ruff e compileall limpos. Evidência em
+  `docs/EVIDENCIAS_A02ARQ_2026-12-01.md`.
+
 ## 2026-12-01 - Lote D, sublote D1: ciclo de vida de `get_db()` e vazamento no pool (A-04)
 
 - Revalidada a premissa do A-04: `get_db()` **não** é uma segunda API de conexão
