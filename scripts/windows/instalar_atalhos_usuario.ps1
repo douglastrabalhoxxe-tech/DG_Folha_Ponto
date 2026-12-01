@@ -18,9 +18,14 @@ if (-not (Test-Path -LiteralPath $target)) {
 }
 
 function New-FolhaShortcut {
+    [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'High')]
     param(
         [Parameter(Mandatory = $true)][string]$ShortcutPath
     )
+
+    if ($PSCmdlet.ShouldProcess($ShortcutPath, 'Criar atalho do painel administrativo') -eq $false) {
+        return
+    }
 
     $parent = Split-Path -Parent $ShortcutPath
     if (-not (Test-Path -LiteralPath $parent)) {

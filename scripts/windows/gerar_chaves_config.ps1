@@ -5,6 +5,13 @@ param(
 $ErrorActionPreference = "Stop"
 
 function New-FolhaPontoKey {
+    [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'High')]
+    param()
+
+    if ($PSCmdlet.ShouldProcess('Gerar chave dedicada de 32 bytes para o config.ini') -eq $false) {
+        return $null
+    }
+
     $bytes = New-Object byte[] 32
     $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
     try {

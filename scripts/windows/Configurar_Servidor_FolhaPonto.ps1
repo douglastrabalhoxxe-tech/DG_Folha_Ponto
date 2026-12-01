@@ -81,7 +81,14 @@ function Invoke-CmdChecked {
 }
 
 function Stop-And-Remove-Service {
+    [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'High')]
+    param()
+
     $svc = Get-Service -Name $ServiceName -ErrorAction SilentlyContinue
+    if ($svc -and $PSCmdlet.ShouldProcess($ServiceName, 'Parar e remover o serviço Windows') -eq $false) {
+        return
+    }
+
     if ($svc) {
         Write-Host "Parando servico antigo do cloudflared..."
         try {

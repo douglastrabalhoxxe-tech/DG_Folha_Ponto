@@ -256,11 +256,8 @@ function Install-AndroidCommandLineTools {
     try {
         New-Item -ItemType Directory -Path $temporaryRoot -Force | Out-Null
         Write-Step "Baixando Android SDK Command-line Tools oficial"
-        Invoke-WebRequest -Uri $archiveUrl -OutFile $archive
-        $actualHash = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
-        if ($actualHash -ne $expectedHash) {
-            throw "Hash invalido do Android SDK Command-line Tools. O arquivo nao foi usado."
-        }
+        . "$PSScriptRoot\lib\Invoke-VerifiedDownload.ps1"
+        Invoke-VerifiedDownload -Uri $archiveUrl -OutFile $archive -ExpectedSha256 $expectedHash
 
         Expand-Archive -LiteralPath $archive -DestinationPath $extracted -Force
         $source = Join-Path $extracted "cmdline-tools"
@@ -288,10 +285,15 @@ function Install-AndroidCommandLineTools {
 }
 
 function Set-AndroidSdkLocalProperties {
+    [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'High')]
     param(
         [Parameter(Mandatory = $true)][string]$ProjectDir,
         [Parameter(Mandatory = $true)][string]$SdkRoot
     )
+
+    if ($PSCmdlet.ShouldProcess($ProjectDir, 'Gravar local.properties com o caminho do Android SDK') -eq $false) {
+        return
+    }
 
     $propertiesPath = Join-Path $ProjectDir "local.properties"
     $sdkLine = "sdk.dir=" + $SdkRoot.Replace("\", "/")
