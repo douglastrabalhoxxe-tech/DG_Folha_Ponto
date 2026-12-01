@@ -1,5 +1,22 @@
 # Histórico de versões
 
+## 2026-12-01 - Lote C, sublote C2: validação numérica por triggers (DB-01)
+
+- **Migração 24 (`numeric_guards`)**: cria 6 triggers idempotentes em
+  `funcionarios`, sem recriar a tabela nem disparar cascades. Recusam valores
+  fora da faixa em `valor_hora`, `salario_mensal`, `carga_horaria` e nas duas
+  representações em centavos introduzidas pela migração 007.
+- Um trigger valida o `INSERT`; os demais usam `BEFORE UPDATE OF <coluna>`
+  para não bloquear a edição de outra coluna quando uma linha legada contém um
+  valor antigo inválido. `RAISE(ABORT)` preserva a transação e vira
+  `sqlite3.IntegrityError`.
+- **14 testes novos** cobrem limites válidos/inválidos, reais e centavos,
+  idempotência, rollback do statement, dado legado e integração com
+  `set_db_path_for_testing` + `init_db()` + bookkeeping real.
+- **80 passed** no combinado com migrações, modelos e fronteira HTTP (a rota v1
+  continua respondendo 400 para valor negativo); Ruff e compileall limpos.
+  Nenhum banco operacional foi acessado.
+
 ## 2026-12-01 - Lote C, sublote C1: leitura única e tolerante de `last_seen_at` (P-05py)
 
 - `nucleo/time_utils.py`: novos `parse_last_seen` e `seconds_since`, que
