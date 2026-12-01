@@ -1,5 +1,23 @@
 # Histórico de versões
 
+## 2026-12-01 - Lote E, sublote E5: JS-09 medido e erro HTTP corrigido em auditoria
+
+- **Medição corrigida antes do refactor:** a heurística inicial apontava 103/174
+  call sites, mas já existiam `appReadJson` e `readJson` locais validando HTTP.
+  A revisão final encontrou 163 call sites, 158 com tratamento e apenas 5
+  candidatos: três `data:` URLs, um wrapper que retorna `Response` de propósito e
+  **um caso real** em `pages/auditoria.js`.
+- **Sem helper duplicado:** `auditoria.js` passa de `r.json()` para
+  `appReadJson(r)`, aproveitando a validação e o erro v1 já existentes. Sucesso e
+  paginação ficam inalterados; erros HTTP agora seguem para o `catch` com a
+  mensagem do servidor.
+- **Chromium real:** 200 renderiza 1 linha e 0 toasts; 403 apresenta
+  `Erro ao carregar logs: Sem permissão sintética` (além do aviso global do
+  `robustFetch`, preservado), com `pageerrors: []`.
+- **Testes:** 1 passed, controle negativo **1 failed** e combinado
+  **70 passed em 52,77 s**. Ruff, compileall e `node --check` limpos. Evidência
+  em `docs/EVIDENCIAS_E5_2026-12-01.md`.
+
 ## 2026-12-01 - Lote E, sublote E4: autenticação do quiosque mapeada e sync sem timeout curto
 
 - **JS-11:** as 16 rotas sinalizadas pelo scanner foram revisadas nos serviços e
