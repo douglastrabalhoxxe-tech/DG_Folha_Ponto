@@ -230,6 +230,23 @@ def restore(package: Path, destination: Path) -> Path:
                 shutil.rmtree(staging)
 
 
+def active_db_is_default(base_dir: Path) -> bool:
+    """True quando o banco ativo e' o padrao da base (producao/dev real).
+
+    O pacote completo inclui dados/ e configs da base; se o banco ativo for
+    outro (teste com base em diretorio temporario), gerar o pacote leria
+    arquivos de producao indevidamente. Nesse caso a criacao e' recusada.
+    """
+    from nucleo.database import get_current_db_path
+
+    try:
+        ativo = Path(get_current_db_path()).resolve()
+        esperado = (Path(base_dir) / "dados" / "folha_ponto.db").resolve()
+        return ativo == esperado
+    except Exception:  # noqa: BLE001 - na duvida, nao gerar o pacote
+        return False
+
+
 FULL_BACKUP_RETENTION_COUNT = max(
     1, int(os.getenv("FOLHA_PONTO_BACKUP_RETENTION_COUNT", "3"))
 )

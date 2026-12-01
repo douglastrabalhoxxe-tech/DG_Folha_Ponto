@@ -1,5 +1,26 @@
 # Histórico de versões
 
+## 2026-11-30 - Lote A, sublote 1: sessão real obrigatória e isolamento de backup
+
+- **T-04/T-05**: `sid_real_strict()` e `sessao_admin(strict=True)` por padrão —
+  sem sid persistido o teste falha alto em vez de exercitar a rota sem sessão
+  server-side. Opt-out `strict=False` documentado para testes que trocam o banco
+  no meio. **Controle negativo**: cookie com `logged_in`/`role`/`permissions`
+  mas sem sid **não autoriza** (`tests/test_sessao_real_obrigatoria.py`).
+- **T-03**: `_chamar()` da varredura passa a validar aridade com
+  `signature.bind` e a separar **bugs reais** (AssertionError/NameError/…)
+  de erros de negócio, com teste final que reprova bugs encontrados
+  (`test_cob_bastao_modulos.py::test_varredura_nao_encontra_bugs_reais`).
+- **Isolamento estrutural de backup**: `active_db_is_default()` impede que o
+  pacote completo seja gerado lendo `dados/` e configs de produção quando o
+  banco ativo não é o padrão (rota `api_full_backup_create` e job
+  `backup.generate`). Antes, a varredura com sessão real fazia o pacote ler o
+  banco de produção — o guard SQLite bloqueou e revelou o problema.
+- **Cenários desatualizados corrigidos**: portal do funcionário — admin sem
+  funcionário associado recebe 200 com a mensagem correspondente (não mais
+  redirect para `/facial`).
+- **218 passed** no recorte; 100 passed nos arquivos que usam o helper.
+
 ## 2026-11-30 - Plano de auditoria consolidado, Etapa 1: baseline + N-01 (escHtml)
 
 - **Baseline verde**: as 13 falhas de 28/11 passam no código atual (1 skip

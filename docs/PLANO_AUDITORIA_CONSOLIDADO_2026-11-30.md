@@ -10,7 +10,7 @@ aplicar correções**.
 | Etapa | Conteúdo | Estado | Evidência |
 |---|---|---|---|
 | **1. Baseline + N-01 (JS-01)** | 13 falhas do baseline de 28/11 verificadas no código atual: **todas passam**. `escHtml` unificado e escapando aspas | ✅ CONCLUÍDA | 13/13 testes do baseline OK (1 skip legítimo: symlink exige admin no Windows). **208 passed** no recorte. Prova em navegador: o payload `" autofocus onfocus="alert(1)" x="` gera **apenas** o atributo `title` |
-| 2. Lote A — Testes | Tautologias, conversão dos `!= 500`, `sid_real()`/`_chamar()` | PENDENTE | — |
+| 2. Lote A — Testes | Tautologias, conversão dos `!= 500`, `sid_real()`/`_chamar()` | **Sublote 1 CONCLUÍDO** (T-03/T-04/T-05 + isolamento full backup). T-02 (21 tautologias) e conversão dos `!= 500` pendentes | **218 passed** no recorte; controle negativo prova que sessão forjada sem sid não entra; varredura separa bugs reais de erros de negócio |
 | 3. Lote B — Segurança (deploy/kiosque/backup) | J-01 (ponte nativa HTTP), política de confiança, KDF de backup, hash em downloads PS | PENDENTE | — |
 | 4. Lote C — Sessão e integridade | `last_seen_at` (P-05py), triggers de validação numérica | PENDENTE | — |
 | 5. Lote D — Arquitetura | Teste de camadas (já existe `test_arquitetura_camadas.py`), `get_db()` sem gestão | PENDENTE (parcial) | — |

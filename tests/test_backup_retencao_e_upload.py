@@ -41,8 +41,14 @@ def _new_sqlite(path: Path) -> Path:
     conn = sqlite3.connect(path)
     try:
         for table in ("usuarios", "funcionarios", "registros_ponto", "auditoria_log"):
-            conn.execute(f"CREATE TABLE {table} (id INTEGER PRIMARY KEY, valor TEXT)")
-        conn.execute("INSERT INTO usuarios(valor) VALUES ('sintetico')")
+            conn.execute(
+                f"CREATE TABLE IF NOT EXISTS {table} (id INTEGER PRIMARY KEY, valor TEXT)"
+            )
+        # Insere o marcador apenas no banco minimo criado por este helper;
+        # quando a tabela ja existe (schema real do init_db), nao ha 'valor'.
+        colunas = {row[1] for row in conn.execute("PRAGMA table_info(usuarios)")}
+        if "valor" in colunas:
+            conn.execute("INSERT INTO usuarios(valor) VALUES ('sintetico')")
         conn.commit()
     finally:
         conn.close()
@@ -64,13 +70,19 @@ def _new_full_base(root: Path) -> Path:
 
 
 @pytest.fixture
-def admin_client(tmp_path):
-    """App de teste com admin autenticado de verdade e CSRF valido."""
+def admin_client(base_sintetica):
+    """App de teste com admin autenticado de verdade e CSRF valido.
+
+    O banco ativo fica DENTRO do BASE_DIR sintetico (base_sintetica), para que
+    a regra active_db_is_default seja verdadeira e o pacote completo possa ser
+    gerado sem tocar arquivos de producao.
+    """
     from app import create_app
     from nucleo.database import get_conn, init_db, set_db_path_for_testing
     from nucleo.security_integrity import sign_user
 
-    set_db_path_for_testing(str(tmp_path / "ui.db"))
+    (base_sintetica / "dados").mkdir(exist_ok=True)
+    set_db_path_for_testing(str(base_sintetica / "dados" / "folha_ponto.db"))
     init_db()
     app = create_app({"TESTING": True, "ENABLE_RETIRED_API_INTERNAL_ROUTES": True})
     with app.app_context(), get_conn() as conn:
@@ -397,13 +409,11 @@ def test_job_backup_generate_com_retencao_e_full(tmp_path, monkeypatch):
     monkeypatch.setenv("FOLHA_PONTO_BACKUP_DIR", str(tmp_path / "backups"))
     monkeypatch.setenv("FOLHA_PONTO_FULL_BACKUP_KEY", TEST_FULL_KEY)
 
-    set_db_path_for_testing(str(tmp_path / "job.db"))
+    # O banco ativo fica DENTRO da base sintetica: e' o cenario em que o
+    # pacote completo pode ser gerado sem tocar arquivos de producao.
+    set_db_path_for_testing(str(base / "dados" / "folha_ponto.db"))
     init_db()
     app = create_app({"TESTING": True})
-    # O pacote completo exige um banco dentro da base empacotada
-    import shutil as _shutil
-
-    _shutil.copy2(tmp_path / "job.db", base / "dados" / "folha_ponto.db")
 
     with app.app_context():
         svc = js.JobsService()
@@ -695,6 +705,29 @@ def test_apidocs_exige_permissao(admin_client):
     _, client, _ = admin_client
     permitido = client.get("/apidocs")
     assert permitido.status_code != 403
+
+
+def test_job_full_backup_e_pulado_quando_banco_ativo_nao_e_o_padrao(tmp_path, monkeypatch):
+    """Com banco ativo fora do padrao (teste/dev), o pacote NAO le producao."""
+    from app import create_app
+    from nucleo.database import init_db, set_db_path_for_testing
+    from servicos import jobs_service as js
+
+    base = tmp_path / "base_job2"
+    (base / "dados").mkdir(parents=True)
+    (base / "runtime").mkdir()
+    monkeypatch.setattr(js, "BASE_DIR", base)
+    monkeypatch.setenv("FOLHA_PONTO_BACKUP_DIR", str(tmp_path / "backups"))
+    monkeypatch.setenv("FOLHA_PONTO_FULL_BACKUP_KEY", TEST_FULL_KEY)
+
+    set_db_path_for_testing(str(tmp_path / "fora_do_padrao.db"))
+    init_db()
+    app = create_app({"TESTING": True})
+    with app.app_context():
+        resultado = js.JobsService()._execute_job("backup.generate", {})
+    assert resultado["full_backup"] == "skipped_non_default_db"
+    assert resultado["backup_file"]
+    assert not (base / "dados" / "full_backups").exists()
 
 
 def test_resolvedores_rejeitam_traversal(tmp_path, monkeypatch):

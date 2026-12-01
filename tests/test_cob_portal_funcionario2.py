@@ -286,11 +286,15 @@ def test_portal_login_pages_e_erros_cobertura(monkeypatch):
     assert _status_portal(r) == 200
     assert "funcionario" in (r if isinstance(r, str) else r.get_data(as_text=True)).lower()
 
+    # Admin NAO tem funcionario associado: o portal informa isso na tela de
+    # login (comportamento atual; antes havia redirect para /facial).
     r = _portal_post(
         {"username": "admin", "password": "TempTest-2026-A9!", "csrf_token": ""}
     )
-    assert _status_portal(r) == 302
-    assert "facial" in r.headers.get("Location", "")
+    assert _status_portal(r) == 200
+    assert "sem funcionário associado" in (
+        r if isinstance(r, str) else r.get_data(as_text=True)
+    ).lower()
 
     # Falha ao criar sessao persistida: erro e tela de login, sem redirect.
     def _raise_session(*args, **kwargs):

@@ -903,9 +903,25 @@ class JobsService:
                 origem=payload.get("source", "manual"),
                 detalhes={"job_type": job_type},
             )
-            # Full backup também (com chaves completas)
+            # Full backup também (com chaves completas). O pacote completo so
+            # e' gerado sobre a base ativa do sistema: se o banco ativo for
+            # outro (teste/dev com base em diretorio temporario), ele NAO pode
+            # ler dados/ e configs de producao — fica registrado e e' pulado.
             try:
+                from scripts.full_backup_package import active_db_is_default
+
+                if not active_db_is_default(BASE_DIR):
+                    logger.warning(
+                        "Full backup ignorado: banco ativo fora do padrao. "
+                        "O pacote completo acompanha apenas a base ativa do sistema."
+                    )
+                    return {
+                        "backup_file": os.path.basename(backup_path),
+                        "source": payload.get("source", "manual"),
+                        "full_backup": "skipped_non_default_db",
+                    }
                 from scripts.full_backup_package import create as full_backup_create
+
                 full_output_dir = BASE_DIR / "dados" / "full_backups"
                 full_output_dir.mkdir(parents=True, exist_ok=True)
                 full_backup_path = full_backup_create(BASE_DIR, full_output_dir)
