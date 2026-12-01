@@ -73,3 +73,30 @@ def parse_stored_datetime(value: object) -> datetime:
 
 def to_local(value: object) -> datetime:
     return parse_stored_datetime(value).astimezone(SAO_PAULO)
+
+
+def parse_last_seen(value: object) -> datetime | None:
+    """Normaliza last_seen_at (str ISO, naive ou aware) para datetime AWARE em UTC.
+
+    P-05py / S-06: naive é interpretado como horário LOCAL do servidor (contrato
+    atual de sessoes_model._now_naive), igual a ``parse_stored_datetime``.
+    Retorna ``None`` para valores vazios (o chamador decide fail-closed).
+    """
+    if value in (None, ""):
+        return None
+    moment = value if isinstance(value, datetime) else parse_stored_datetime(value)
+    return moment.astimezone(UTC)
+
+
+def seconds_since(value: object, now: datetime | None = None) -> float | None:
+    """Segundos desde ``last_seen_at`` até ``now`` (UTC), sem misturar naive/aware.
+
+    Antes era ``datetime.now(last_seen.tzinfo) - last_seen`` ou
+    ``datetime.now() - last_seen_at`` (que quebra com valor *aware*).
+    Retorna ``None`` quando o valor é vazio (o chamador decide fail-closed).
+    """
+    seen = parse_last_seen(value)
+    if seen is None:
+        return None
+    moment = (now or utc_now()).astimezone(UTC)
+    return (moment - seen).total_seconds()

@@ -1,5 +1,16 @@
 # Histórico de versões
 
+## 2026-12-01 - Lote C, sublote C1: leitura única e tolerante de `last_seen_at` (P-05py)
+
+- `nucleo/time_utils.py`: novos `parse_last_seen` e `seconds_since`, que
+  normalizam o valor (str ISO, naive ou aware) para datetime **aware em UTC**,
+  evitando o `TypeError` "can't subtract offset-naive and offset-aware" do
+  comportamento antigo (`datetime.now() - last_seen_at` com valor *aware*).
+- `nucleo/auth.py`: as duas subtrações (`datetime.now(last_seen.tzinfo) - last_seen`
+  e `datetime.now() - last_seen_at`) passam a usar `seconds_since` (fail-closed
+  para valor vazio).
+- **77 passed** (5 testes novos de `last_seen` + testes de auth); Ruff limpo.
+
 ## 2026-12-01 - Lote B, sublote B3: hardening do PowerShell (ShouldProcess, ACL e hash nos downloads)
 
 - **PS-02 — `SupportsShouldProcess` e `ShouldProcess`** nas 5 funções destrutivas:
