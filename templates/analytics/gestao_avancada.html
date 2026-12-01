@@ -105,9 +105,9 @@
                                 <div class="card-header"><strong>Novo cliente de receita</strong></div>
                                 <div class="card-body">
                                     <form id="receita-cliente-form" class="row g-2">
-                                        <div class="col-12"><label class="form-label">Nome</label><input class="form-control" id="receita-cliente-nome" required maxlength="160"></div>
-                                        <div class="col-12"><label class="form-label">Código</label><input class="form-control" id="receita-cliente-codigo" maxlength="60" placeholder="Opcional e único"></div>
-                                        <div class="col-12"><label class="form-label">Observação</label><textarea class="form-control" id="receita-cliente-observacao" rows="2"></textarea></div>
+                                        <div class="col-12"><label class="form-label" for="receita-cliente-nome">Nome</label><input class="form-control" id="receita-cliente-nome" required maxlength="160"></div>
+                                        <div class="col-12"><label class="form-label" for="receita-cliente-codigo">Código</label><input class="form-control" id="receita-cliente-codigo" maxlength="60" placeholder="Opcional e único"></div>
+                                        <div class="col-12"><label class="form-label" for="receita-cliente-observacao">Observação</label><textarea class="form-control" id="receita-cliente-observacao" rows="2"></textarea></div>
                                         <div class="col-12 d-grid"><button class="btn btn-outline-primary" type="submit"><i class="bi bi-person-plus me-1"></i>Criar cliente</button></div>
                                     </form>
                                 </div>
@@ -119,18 +119,18 @@
                                 <div class="card-body">
                                     <form id="receita-contrato-form" class="row g-2">
                                         <input type="hidden" id="receita-contrato-id">
-                                        <div class="col-md-6"><label class="form-label">Cliente</label><select class="form-select" id="receita-contrato-cliente" required><option value="">Selecione</option>{% for cliente in dados.lucratividade.clientes %}<option value="{{ cliente.id }}">{{ cliente.nome }}</option>{% endfor %}</select></div>
-                                        <div class="col-md-6"><label class="form-label">Contrato</label><input class="form-control" id="receita-contrato-nome" required maxlength="160"></div>
-                                        <div class="col-md-4"><label class="form-label">Código</label><input class="form-control" id="receita-contrato-codigo" maxlength="60"></div>
-                                        <div class="col-md-4"><label class="form-label">Início</label><input class="form-control" id="receita-contrato-inicio" type="date" required value="{{ ano_selecionado }}-{{ '%02d'|format(mes_selecionado) }}-01"></div>
-                                        <div class="col-md-4"><label class="form-label">Fim</label><input class="form-control" id="receita-contrato-fim" type="date"></div>
-                                        <div class="col-md-4"><label class="form-label">Modelo</label><select class="form-select" id="receita-contrato-modelo"><option value="mensal">Receita mensal</option><option value="hora">Valor por hora</option></select></div>
-                                        <div class="col-md-4"><label class="form-label">Receita mensal</label><input class="form-control" id="receita-contrato-receita" type="number" min="0" step="0.01" value="0"></div>
-                                        <div class="col-md-4"><label class="form-label">Valor/hora</label><input class="form-control" id="receita-contrato-valor-hora" type="number" min="0" step="0.01" value="0"></div>
-                                        <div class="col-md-4"><label class="form-label">Horas vendidas/mês</label><input class="form-control" id="receita-contrato-horas" type="number" min="0" step="0.01" value="0"></div>
-                                        <div class="col-md-4"><label class="form-label">Centro de custo</label><input class="form-control" id="receita-contrato-centro-custo" maxlength="100"></div>
-                                        <div class="col-md-4"><label class="form-label">Setor/escopo</label><select class="form-select" id="receita-contrato-departamento"><option value="">Toda a empresa</option>{% for departamento in filtros_disponiveis.departamentos %}<option value="{{ departamento }}">{{ departamento }}</option>{% endfor %}</select></div>
-                                        <div class="col-12"><label class="form-label">Observação</label><input class="form-control" id="receita-contrato-observacao" maxlength="500"></div>
+                                        <div class="col-md-6"><label class="form-label" for="receita-contrato-cliente">Cliente</label><select class="form-select" id="receita-contrato-cliente" required><option value="">Selecione</option>{% for cliente in dados.lucratividade.clientes %}<option value="{{ cliente.id }}">{{ cliente.nome }}</option>{% endfor %}</select></div>
+                                        <div class="col-md-6"><label class="form-label" for="receita-contrato-nome">Contrato</label><input class="form-control" id="receita-contrato-nome" required maxlength="160"></div>
+                                        <div class="col-md-4"><label class="form-label" for="receita-contrato-codigo">Código</label><input class="form-control" id="receita-contrato-codigo" maxlength="60"></div>
+                                        <div class="col-md-4"><label class="form-label" for="receita-contrato-inicio">Início</label><input class="form-control" id="receita-contrato-inicio" type="date" required value="{{ ano_selecionado }}-{{ '%02d'|format(mes_selecionado) }}-01"></div>
+                                        <div class="col-md-4"><label class="form-label" for="receita-contrato-fim">Fim</label><input class="form-control" id="receita-contrato-fim" type="date"></div>
+                                        <div class="col-md-4"><label class="form-label" for="receita-contrato-modelo">Modelo</label><select class="form-select" id="receita-contrato-modelo"><option value="mensal">Receita mensal</option><option value="hora">Valor por hora</option></select></div>
+                                        <div class="col-md-4"><label class="form-label" for="receita-contrato-receita">Receita mensal</label><input class="form-control" id="receita-contrato-receita" type="number" min="0" step="0.01" value="0"></div>
+                                        <div class="col-md-4"><label class="form-label" for="receita-contrato-valor-hora">Valor/hora</label><input class="form-control" id="receita-contrato-valor-hora" type="number" min="0" step="0.01" value="0"></div>
+                                        <div class="col-md-4"><label class="form-label" for="receita-contrato-horas">Horas vendidas/mês</label><input class="form-control" id="receita-contrato-horas" type="number" min="0" step="0.01" value="0"></div>
+                                        <div class="col-md-4"><label class="form-label" for="receita-contrato-centro-custo">Centro de custo</label><input class="form-control" id="receita-contrato-centro-custo" maxlength="100"></div>
+                                        <div class="col-md-4"><label class="form-label" for="receita-contrato-departamento">Setor/escopo</label><select class="form-select" id="receita-contrato-departamento"><option value="">Toda a empresa</option>{% for departamento in filtros_disponiveis.departamentos %}<option value="{{ departamento }}">{{ departamento }}</option>{% endfor %}</select></div>
+                                        <div class="col-12"><label class="form-label" for="receita-contrato-observacao">Observação</label><input class="form-control" id="receita-contrato-observacao" maxlength="500"></div>
                                         <div class="col-12 d-grid d-md-flex justify-content-md-end"><button class="btn btn-primary" type="submit"><i class="bi bi-save me-1"></i>Salvar contrato</button></div>
                                     </form>
                                 </div>
@@ -205,8 +205,8 @@
                                                 </select>
                                                 <button class="btn btn-sm btn-primary" type="button" data-app-event="click" data-app-action="salvarRevisaoAnomalia" data-app-args='["__APP_EVENT_SELF__"]'>Salvar</button>
                                             </div>
-                                            <input class="form-control form-control-sm anomalia-responsavel" value="{{ item.decisao.responsavel|default('') }}" placeholder="Responsável pelo tratamento">
-                                            <input class="form-control form-control-sm anomalia-comentario" value="{{ item.decisao.comentario|default('') }}" placeholder="Parecer ou justificativa">
+                                            <input class="form-control form-control-sm anomalia-responsavel" value="{{ item.decisao.responsavel|default('') }}" placeholder="Responsável pelo tratamento" aria-label="Responsável pelo tratamento da anomalia {{ item.tipo }} de {{ item.funcionario }}">
+                                            <input class="form-control form-control-sm anomalia-comentario" value="{{ item.decisao.comentario|default('') }}" placeholder="Parecer ou justificativa" aria-label="Parecer ou justificativa da anomalia {{ item.tipo }} de {{ item.funcionario }}">
                                             <div class="small text-muted anomalia-auditoria">
                                                 {% if item.decisao.revisado_por|default('') %}
                                                 Revisado por {{ item.decisao.revisado_por }} em {{ item.decisao.revisado_em }}
@@ -282,7 +282,7 @@
                 <div class="tab-pane fade" id="tab-alertas">
                     <div class="d-flex flex-wrap align-items-end gap-2 mb-3">
                         <div>
-                            <label class="form-label small fw-semibold mb-1">Status em lote</label>
+                            <label class="form-label small fw-semibold mb-1" for="alerta-lote-status">Status em lote</label>
                             <select class="form-select form-select-sm" id="alerta-lote-status">
                                 <option value="visto">Visto</option>
                                 <option value="em_analise">Em análise</option>
@@ -291,7 +291,7 @@
                             </select>
                         </div>
                         <div class="flex-grow-1 content-min-w-220">
-                            <label class="form-label small fw-semibold mb-1">Comentário</label>
+                            <label class="form-label small fw-semibold mb-1" for="alerta-lote-comentario">Comentário</label>
                             <input class="form-control form-control-sm" id="alerta-lote-comentario" placeholder="Comentário manual para os selecionados">
                         </div>
                         <label class="small text-muted d-flex align-items-center gap-2 mb-2">
@@ -304,16 +304,16 @@
                     </div>
                     <div class="table-responsive">
                         <table class="table table-hover table-sm align-middle">
-                            <thead><tr><th class="table-col-w-34"><input class="form-check-input" type="checkbox" data-app-event="click" data-app-action="toggleAlertasSelecionados" data-app-args='["__APP_EVENT_SELF__"]'></th><th>Severidade</th><th>Alerta</th><th>Funcionário</th><th>Descrição</th><th class="text-end">Valor</th><th>Decisão</th><th>Atalhos</th></tr></thead>
+                            <thead><tr><th class="table-col-w-34"><input class="form-check-input" type="checkbox" aria-label="Selecionar todos os alertas" data-app-event="click" data-app-action="toggleAlertasSelecionados" data-app-args='["__APP_EVENT_SELF__"]'></th><th>Severidade</th><th>Alerta</th><th>Funcionário</th><th>Descrição</th><th class="text-end">Valor</th><th>Decisão</th><th>Atalhos</th></tr></thead>
                             <tbody>
                                 {% for item in dados.alertas_inteligentes.alertas %}
                                 <tr data-alert-key="{{ item.key }}" data-alert-tipo="{{ item.tipo }}" data-alert-titulo="{{ item.titulo }}" data-funcionario-id="{{ item.funcionario_id or '' }}">
-                                    <td><input class="form-check-input alerta-check" type="checkbox"></td>
+                                    <td><input class="form-check-input alerta-check" type="checkbox" aria-label="Selecionar alerta {{ item.titulo }}"></td>
                                     <td><span class="badge {% if item.severidade == 'critical' %}bg-danger{% elif item.severidade == 'warning' %}bg-warning{% else %}bg-info{% endif %}">{{ item.severidade_label }}</span></td><td>{{ item.titulo }}</td><td>{{ item.funcionario or '-' }}</td><td class="small text-muted">{{ item.descricao }}</td><td class="text-end">{% if item.valor %}R$ {{ "%.2f"|format(item.valor) }}{% else %}-{% endif %}</td>
                                     <td class="content-min-w-360">
                                         <div class="d-flex flex-column gap-2">
                                             <div class="d-flex gap-2">
-                                                <select class="form-select form-select-sm alerta-status">
+                                                <select class="form-select form-select-sm alerta-status" aria-label="Status do alerta {{ item.titulo }}">
                                                     <option value="pendente" {% if item.decisao.status == 'pendente' %}selected{% endif %}>Pendente</option>
                                                     <option value="visto" {% if item.decisao.status == 'visto' %}selected{% endif %}>Visto</option>
                                                     <option value="em_analise" {% if item.decisao.status == 'em_analise' %}selected{% endif %}>Em análise</option>
@@ -330,7 +330,7 @@
                                             </div>
                                             <div class="row g-2">
                                                 <div class="col-md-7">
-                                                    <input class="form-control form-control-sm alerta-responsavel" value="{{ item.decisao.responsavel|default('') }}" placeholder="Responsável">
+                                                    <input class="form-control form-control-sm alerta-responsavel" value="{{ item.decisao.responsavel|default('') }}" placeholder="Responsável" aria-label="Responsável pelo alerta {{ item.titulo }}">
                                                 </div>
                                                 <div class="col-md-5">
                                                     <input class="form-control form-control-sm alerta-vencimento" type="date" value="{{ item.decisao.vencimento|default('') }}" aria-label="Vencimento">
@@ -348,9 +348,9 @@
                                                     </div>
                                                 </div>
                                             </div>
-                                            <input class="form-control form-control-sm alerta-proximo-passo" value="{{ item.decisao.proximo_passo|default('') }}" placeholder="Próximo passo">
-                                            <textarea class="form-control form-control-sm alerta-evidencia" rows="2" placeholder="Evidência para revisão humana">{{ item.decisao.evidencia|default(item.descricao) }}</textarea>
-                                            <input class="form-control form-control-sm alerta-comentario" value="{{ item.decisao.comentario }}" placeholder="Comentário manual">
+                                            <input class="form-control form-control-sm alerta-proximo-passo" value="{{ item.decisao.proximo_passo|default('') }}" placeholder="Próximo passo" aria-label="Próximo passo do alerta {{ item.titulo }}">
+                                            <textarea class="form-control form-control-sm alerta-evidencia" rows="2" placeholder="Evidência para revisão humana" aria-label="Evidência para revisão do alerta {{ item.titulo }}">{{ item.decisao.evidencia|default(item.descricao) }}</textarea>
+                                            <input class="form-control form-control-sm alerta-comentario" value="{{ item.decisao.comentario }}" placeholder="Comentário manual" aria-label="Comentário manual do alerta {{ item.titulo }}">
                                             <label class="small text-muted d-flex align-items-center gap-2 mb-0">
                                                 <input class="form-check-input alerta-tratado" type="checkbox" {% if item.decisao.tratado_manualmente %}checked{% endif %}>
                                                 Tratado manualmente
