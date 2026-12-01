@@ -1,5 +1,6 @@
 import configparser as _cp
 import gzip
+import hashlib
 import ipaddress
 import logging
 import os
@@ -614,14 +615,36 @@ def create_app(config_overrides: ConfigOverrides = None) -> Flask:
             app.static_folder or os.path.join(app.root_path, "static")
         )
 
-        def static_asset_version(filename: object) -> int:
+        # Hash por conteúdo: a URL só muda quando o arquivo muda, sem o risco de
+        # duas edições no mesmo segundo compartilharem uma versão imutável.
+        # O cache evita reler o mesmo asset em cada include do template.
+        version_cache: dict[tuple[str, int, int, int], str] = {}
+
+        def static_asset_version(filename: object) -> str:
             candidate = os.path.abspath(os.path.join(static_root, str(filename or "")))
-            if os.path.commonpath((static_root, candidate)) != static_root:
-                return int(time.time())
             try:
-                return int(os.path.getmtime(candidate))
-            except OSError:
-                return int(time.time())
+                if os.path.commonpath((static_root, candidate)) != static_root:
+                    return ""
+                stat = os.stat(candidate)
+                if not os.path.isfile(candidate):
+                    return ""
+                key = (
+                    candidate,
+                    stat.st_mtime_ns,
+                    stat.st_ctime_ns,
+                    stat.st_size,
+                )
+                if key not in version_cache:
+                    digest = hashlib.sha256()
+                    with open(candidate, "rb") as source:
+                        for chunk in iter(lambda: source.read(128 * 1024), b""):
+                            digest.update(chunk)
+                    version_cache[key] = digest.hexdigest()[:12]
+                return version_cache[key]
+            except (OSError, ValueError):
+                # Sem arquivo válido não se deve anunciar uma versão imutável
+                # nova a cada render; o template fica com ?v= vazio.
+                return ""
 
         return {
             "asset_version": static_asset_version("style.css"),
@@ -835,6 +858,7 @@ def create_app(config_overrides: ConfigOverrides = None) -> Flask:
     @app.before_request
     def _proteger_documentacao():
         from flask import abort, request
+
         from nucleo.auth import has_current_permission
         if request.path.startswith(DOC_PREFIXES) and not has_current_permission("system.docs"):
             abort(403)

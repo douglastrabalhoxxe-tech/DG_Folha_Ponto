@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tablet-ponto-v18-kiosk-shell';
+const CACHE_NAME = 'tablet-ponto-v19-kiosk-shell';
 const CACHE_PREFIX = 'tablet-ponto-';
 const TABLET_SHELL = '/tablet/ponto';
 const CORE_ASSETS = [
@@ -49,6 +49,18 @@ function isTabletShell(request) {
     url.pathname === TABLET_SHELL && !url.search);
 }
 
+function staticAssetsFromHtml(html) {
+  const assets = new Set();
+  // O HTML e a fonte canonica das URLs ?v=<hash>. Uma lista fixa deixaria o
+  // controller versionado fora do cache na primeira carga, antes do SW controlar
+  // a pagina, e o shell offline voltaria sem JavaScript.
+  for (const match of html.matchAll(/(?:src|href)=["']([^"']+)["']/g)) {
+    const value = match[1];
+    if (value.startsWith('/static/')) assets.add(value);
+  }
+  return [...assets];
+}
+
 async function cacheAssetsIndividually(assets) {
   const cache = await caches.open(CACHE_NAME);
   await Promise.all(assets.map(async asset => {
@@ -56,6 +68,10 @@ async function cacheAssetsIndividually(assets) {
       const response = await fetch(asset, {cache: 'no-store'});
       if (response.ok && (asset !== TABLET_SHELL ||
         response.headers.get('X-Tablet-Ponto-Mode') === 'terminal')) {
+        if (asset === TABLET_SHELL) {
+          const linkedAssets = staticAssetsFromHtml(await response.clone().text());
+          await cacheAssetsIndividually(linkedAssets);
+        }
         await cache.put(asset, response);
       }
     } catch (_error) {

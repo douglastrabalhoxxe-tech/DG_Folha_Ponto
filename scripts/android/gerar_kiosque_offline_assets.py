@@ -10,7 +10,6 @@ from typing import Any, cast
 
 from jinja2 import ChoiceLoader, DictLoader, Environment, FileSystemLoader
 
-
 ROOT = Path(__file__).resolve().parents[2]
 ANDROID_PROJECT = ROOT / "android" / "folha-ponto-terminal-apk"
 ASSET_ROOT = ANDROID_PROJECT / "app" / "src" / "main" / "assets" / "kiosk"
@@ -55,7 +54,6 @@ STATIC_FILES = (
     "css/pages/tablet_ponto.css",
     "js/kiosk_offline_face.js",
     "js/pages/tablet_ponto_bootstrap.js",
-    "js/pages/tablet_ponto__context1.js",
     "js/pages/tablet_ponto__context1_v26.js",
     "vendor/inter/inter.css",
     "vendor/inter/inter-latin.woff2",

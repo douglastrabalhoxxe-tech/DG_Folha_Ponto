@@ -133,7 +133,7 @@ def apply_security_headers(response: Response) -> Response:
     # Arquivos estáticos: não acessar session (evita Vary: Cookie) e definir cache longo
     if request.path.startswith("/static/"):
         # Ativos versionados (?v=) recebem cache imutável de 1 ano
-        if "v=" in request.query_string.decode("latin-1", errors="ignore"):
+        if request.args.get("v"):
             response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
         else:
             response.headers["Cache-Control"] = "public, max-age=3600"
