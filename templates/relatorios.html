@@ -22,7 +22,7 @@
                     </select>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label fw-semibold">Funcionário</label>
+                    <label class="form-label fw-semibold" for="sel-func">Funcionário</label>
                     <select id="sel-func" class="form-select" data-app-event="change" data-app-action="loadPreview">
                         <option value="">-- Selecione --</option>
                         {% for f in funcionarios %}
@@ -31,7 +31,7 @@
                     </select>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label fw-semibold">Mês</label>
+                    <label class="form-label fw-semibold" for="sel-mes">Mês</label>
                     <select id="sel-mes" class="form-select" data-app-event="change" data-app-action="loadPreview">
                         <option value="1">Janeiro</option><option value="2">Fevereiro</option>
                         <option value="3">Março</option><option value="4">Abril</option>
@@ -42,7 +42,7 @@
                     </select>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label fw-semibold">Ano</label>
+                    <label class="form-label fw-semibold" for="inp-ano">Ano</label>
                     <input type="number" id="inp-ano" class="form-control" min="2020" max="2035" data-app-event="change" data-app-action="loadPreview">
                 </div>
             </div>
