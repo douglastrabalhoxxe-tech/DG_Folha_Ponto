@@ -1,0 +1,30 @@
+{
+  "name": "dg_folha_ponto",
+  "version": "1.0.0",
+  "description": "Validacao estatica JavaScript do DG Folha Ponto",
+  "directories": {
+    "doc": "docs",
+    "test": "tests"
+  },
+  "scripts": {
+    "lint:js": "eslint static/js",
+    "lint:js:errors": "eslint static/js --quiet"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/douglastrabalhoxxe-tech/DG_Folha_Ponto.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/douglastrabalhoxxe-tech/DG_Folha_Ponto/issues"
+  },
+  "homepage": "https://github.com/douglastrabalhoxxe-tech/DG_Folha_Ponto#readme",
+  "devDependencies": {
+    "eslint": "9.39.5",
+    "globals": "17.15.0"
+  },
+  "private": true
+}
