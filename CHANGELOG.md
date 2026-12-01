@@ -1,5 +1,36 @@
 # Histórico de versões
 
+## 2026-12-01 - Lote E, sublote E1: JS medido antes de mexer e superfície de bypass removida
+
+- **JS-05 / JS-06 / JS-08 medidos, não reproduzidos.** Como o próprio relatório
+  (§9.4) manda, a medição veio antes do código: `/tablet/ponto` — a tela de
+  quiosque citada — foi instrumentada em Chromium real (com `add_init_script`)
+  contando `setInterval` vivos, `addEventListener` e `MutationObserver`. Banco
+  **sintético** (`set_db_path_for_testing` + `init_db` + `TESTING`). Resultado:
+  **4 timers / 54 listeners / 1 observer, idênticos** na carga, em 5 ciclos
+  `offline → online` e após `reload`; `pageerrors: []`. O app é multi-página e o
+  `init` não reexecuta em reconexão, então **não há vazamento a corrigir** e o
+  helper `FolhaLifecycle` **não** foi introduzido (seria complexidade sem defeito).
+- **JS-07:** `console.log/debug/info/trace` em `static/js` = **0**; fecha por
+  medição e vira ratchet de teste.
+- **JS-12:** `static/js/app-core.js` expunha `window.__nativeFetch` — um `fetch`
+  sem CSRF, sem timeout e sem retry. A exposição foi removida; o binding
+  `nativeFetch` continua **local**, base do `robustFetch`. Prova em Chromium:
+  `typeof window.__nativeFetch === "undefined"` e `window.fetch` segue 200.
+- **JS-02:** `showConfirm`/`showPrompt` devolviam foco sem checar se o elemento
+  ainda estava no DOM. Agora a devolução é guardada por
+  `document.contains(previousFocus)`. Prova em Chromium: com o elemento presente
+  o foco volta (`activeElement.id == "gatilho"`); com o elemento removido durante
+  o overlay resolve normalmente, sem exceção.
+- **6 testes novos** em `tests/test_e1_frontend_hardening_20261201.py` (inclui
+  ratchet contra `__nativeFetch` e `console.log`). **Controle negativo real**:
+  reintroduzir os dois defeitos → **3 failed / 3 passed**. Combinado de
+  regressão de frontend: **43 passed**. `node --check` OK. Evidência em
+  `docs/EVIDENCIAS_E1_2026-12-01.md`.
+- **Pendente neste lote:** JS-09 (`fetch` sem `response.ok` — **103 de 174** call
+  sites, refactor amplo para sublote próprio), JS-11/JS-13 (dependem de N-02) e
+  ESLint de §9.6.
+
 ## 2026-12-01 - Lote D, sublote D5: CSP endurecida (S-02 e S-04)
 
 - **S-02:** `style-src-attr` passa de `'unsafe-inline'` para `'none'`. Medido no
