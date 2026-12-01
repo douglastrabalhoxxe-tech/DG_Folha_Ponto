@@ -56,6 +56,13 @@ class FakeRedisClient:
         self.commands += 1
         return [key for key in self.store if fnmatch.fnmatchcase(key, pattern)]
 
+    def scan_iter(self, match=None, count=None):
+        self.commands += 1
+        yield from [key for key in self.store if fnmatch.fnmatchcase(key, match)]
+
+    def unlink(self, *keys):
+        return self.delete(*keys)
+
     def flushdb(self):
         self.commands += 1
         self.store.clear()

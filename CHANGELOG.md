@@ -1,5 +1,17 @@
 # Histórico de versões
 
+## 2026-12-01 - Lote F, sublote F1: invalidação Redis com SCAN + UNLINK (PE-02)
+
+- `invalidate_pattern` deixa `KEYS` bloqueante e passa a `scan_iter(count=500)`
+  com remoção em lotes de 500 por `UNLINK`; `DELETE` só como fallback para
+  servidor antigo. Tipo inválido, métricas e fallback local em `RedisError`
+  permanecem cobertos.
+- **1.200 chaves sintéticas:** remoção em **500+500+200**, preservação de
+  `outro:x` e zero chamadas a `KEYS`, tanto com UNLINK quanto no fallback.
+- **52 passed em 16,19 s** na família de cache; controle negativo real ao
+  reintroduzir `KEYS`: **2 failed**, com restauração. Ruff e compileall limpos.
+  Evidência em `docs/EVIDENCIAS_F1_CACHE_SCAN_2026-12-01.md`.
+
 ## 2026-12-01 - Lote E, sublote E8: axe-core em 20 telas, zero violações A/AA
 
 - **Medição real:** `axe-core@4.14.1` em Chromium, WCAG A/AA, aplicação e banco
