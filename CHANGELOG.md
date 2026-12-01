@@ -1,5 +1,24 @@
 # Histórico de versões
 
+## 2026-12-01 - Lote E, sublote E2b: perfil, configurações e funcionários acessíveis
+
+- **53 campos corrigidos:** `perfil.html` **21→0**, `configuracoes.html` **18→0**
+  e `funcionarios.html` **14→0**. Foram 50 labels visíveis associados por `for`
+  e três nomes específicos por `aria-label` (mês/ano do desconto do vale e ano
+  dos feriados), após revisão manual das associações ambíguas.
+- **UX-04 parcial:** cinco campos CPF/CNPJ (`cfg-cnpj`, `mf-cpf`, `mf-cnpj`,
+  `ep-cpf`, `ep-cnpj`) receberam `inputmode="numeric" autocomplete="off"`, com
+  teste específico contra regressão.
+- **Total medido: 103 → 50.** A catraca exata foi reduzida no mesmo commit;
+  nenhum limite foi ampliado e os 50 casos restantes continuam explícitos.
+- **Chromium real:** `/perfil/<fid>`, `/configuracoes` e `/funcionarios`
+  responderam 200 e renderizaram 24/26/23 controles, **todos nomeados**. Todos os
+  53 IDs foram encontrados; os cinco atributos UX-04 foram confirmados no DOM e
+  `get_by_label("Nome *")` resolveu `mf-nome`. `pageerrors: []`.
+- **Testes:** 4 passed no detector/catraca; controle negativo UX-04 real
+  **1 failed / 3 passed**; combinado de funcionários/perfil/configurações/CSP
+  **154 passed em 321,45 s**. Evidência em `docs/EVIDENCIAS_E2B_2026-12-01.md`.
+
 ## 2026-12-01 - Lote E, sublote E2a: nomes acessíveis nos formulários de analytics
 
 - **Detector e cenário corrigidos sem afrouxar teste.** A medição real encontrou

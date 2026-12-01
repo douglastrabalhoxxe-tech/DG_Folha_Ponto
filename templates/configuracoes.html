@@ -54,13 +54,13 @@
                 </div>
                 <div class="row g-3">
                     <div class="col-md-7">
-                        <label class="form-label fw-semibold">Nome da Empresa *</label>
+                        <label class="form-label fw-semibold" for="cfg-nome">Nome da Empresa *</label>
                         <input type="text" class="form-control" id="cfg-nome" placeholder="Razão Social ou Nome Fantasia">
                     </div>
                     <div class="col-md-5">
-                        <label class="form-label fw-semibold">CNPJ</label>
+                        <label class="form-label fw-semibold" for="cfg-cnpj">CNPJ</label>
                         <div class="input-group">
-                            <input type="text" class="form-control" id="cfg-cnpj"
+                            <input type="text" class="form-control" id="cfg-cnpj" inputmode="numeric" autocomplete="off"
                                    placeholder="00.000.000/0000-00" maxlength="18" data-app-event="input" data-app-action="formatarCNPJ" data-app-args='["__APP_EVENT_SELF__"]'>
                         <button class="btn btn-primary" type="button" id="btn-buscar-cnpj" data-app-event="click" data-app-action="buscarCNPJ">
                                 <i class="bi bi-search"></i>
@@ -70,7 +70,7 @@
                     </div>
                     
                     <div class="col-md-4">
-                        <label class="form-label fw-semibold">CEP</label>
+                        <label class="form-label fw-semibold" for="cfg-cep">CEP</label>
                         <div class="input-group">
                             <input type="text" class="form-control" id="cfg-cep"
                                    placeholder="00000-000" maxlength="9" data-app-event="input" data-app-action="formatarCEP" data-app-args='["__APP_EVENT_SELF__"]'>
@@ -80,17 +80,17 @@
                         </div>
                     </div>
                     <div class="col-md-8">
-                        <label class="form-label fw-semibold">Endereço</label>
+                        <label class="form-label fw-semibold" for="cfg-endereco">Endereço</label>
                         <input type="text" class="form-control" id="cfg-endereco"
                                placeholder="Rua, número, bairro">
                     </div>
                     
                     <div class="col-md-6">
-                        <label class="form-label fw-semibold">Cidade</label>
+                        <label class="form-label fw-semibold" for="cfg-cidade">Cidade</label>
                         <input type="text" class="form-control" id="cfg-cidade">
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label fw-semibold">Estado</label>
+                        <label class="form-label fw-semibold" for="cfg-estado">Estado</label>
                         <select class="form-select" id="cfg-estado">
                             <option value="">—</option>
                             {% for uf in ['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'] %}
@@ -100,18 +100,18 @@
                     </div>
                     
                     <div class="col-md-6">
-                        <label class="form-label fw-semibold">Telefone</label>
+                        <label class="form-label fw-semibold" for="cfg-tel">Telefone</label>
                         <input type="text" class="form-control" id="cfg-tel"
                                placeholder="(00) 00000-0000" maxlength="15" data-app-event="input" data-app-action="formatarTelefone" data-app-args='["__APP_EVENT_SELF__"]'>
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label fw-semibold">E-mail</label>
+                        <label class="form-label fw-semibold" for="cfg-email">E-mail</label>
                         <input type="email" class="form-control" id="cfg-email"
                                placeholder="contato@empresa.com">
                     </div>
                     
                     <div class="col-12 mt-4">
-                        <label class="form-label fw-semibold">Logo da Empresa</label>
+                        <label class="form-label fw-semibold" for="cfg-logo">Logo da Empresa</label>
                         <div class="d-flex align-items-center gap-4 mt-2 p-3 border rounded app-surface-panel app-border-dashed">
                             <div id="logo-preview-container" class="logo-preview-container">
                                 <img id="logo-preview-img" class="logo-preview-img" alt="Logo da empresa" hidden>
@@ -166,11 +166,11 @@
                         <span class="fw-bold text-primary"><i class="bi bi-plus-circle me-1"></i>Cadastrar Feriado Manual</span>
                     </div>
                     <div class="col-md-3">
-                        <label class="form-label fw-semibold form-label-xs">Data</label>
+                        <label class="form-label fw-semibold form-label-xs" for="feriado-data">Data</label>
                         <input type="date" class="form-control form-control-sm" id="feriado-data">
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label fw-semibold form-label-xs">Descrição</label>
+                        <label class="form-label fw-semibold form-label-xs" for="feriado-desc">Descrição</label>
                         <input type="text" class="form-control form-control-sm" id="feriado-desc" placeholder="Ex: Natal, Proclamação da República">
                     </div>
                     <div class="col-md-3">
@@ -188,7 +188,7 @@
                         <button class="btn btn-sm btn-outline-primary fw-bold" id="btn-importar-feriados" data-app-event="click" data-app-action="importarFeriadosNacionais">
                             <i class="bi bi-magic me-1"></i>Importar Nacionais
                         </button>
-                        <select class="form-select form-select-sm w-auto fw-bold" id="feriado-ano" data-app-event="change" data-app-action="loadFeriados">
+                        <select class="form-select form-select-sm w-auto fw-bold" id="feriado-ano" aria-label="Ano dos feriados cadastrados" data-app-event="change" data-app-action="loadFeriados">
                             {% for y in range(2023, 2036) %}
                             <option value="{{ y }}">{{ y }}</option>
                             {% endfor %}
@@ -232,11 +232,11 @@
                     <div class="fw-semibold small text-primary mb-2"><i class="bi bi-sun me-1"></i>Manhã (1º período)</div>
                     <div class="row g-2">
                         <div class="col-6 col-md-3">
-                            <label class="form-label small fw-semibold mb-1">Entra às</label>
+                            <label class="form-label small fw-semibold mb-1" for="jornada-entrada1">Entra às</label>
                             <input type="time" class="form-control" id="jornada-entrada1" value="07:30" data-app-event="change" data-app-action="atualizarResumoJornada">
                         </div>
                         <div class="col-6 col-md-3">
-                            <label class="form-label small fw-semibold mb-1">Sai às</label>
+                            <label class="form-label small fw-semibold mb-1" for="jornada-saida1">Sai às</label>
                             <input type="time" class="form-control" id="jornada-saida1" value="11:45" data-app-event="change" data-app-action="atualizarResumoJornada">
                         </div>
                     </div>
@@ -246,11 +246,11 @@
                     <div class="fw-semibold small text-warning mb-2"><i class="bi bi-moon-stars me-1"></i>Tarde (2º período)</div>
                     <div class="row g-2">
                         <div class="col-6 col-md-3">
-                            <label class="form-label small fw-semibold mb-1">Entra às</label>
+                            <label class="form-label small fw-semibold mb-1" for="jornada-entrada2">Entra às</label>
                             <input type="time" class="form-control" id="jornada-entrada2" value="13:30" data-app-event="change" data-app-action="atualizarResumoJornada">
                         </div>
                         <div class="col-6 col-md-3">
-                            <label class="form-label small fw-semibold mb-1">Sai às</label>
+                            <label class="form-label small fw-semibold mb-1" for="jornada-saida2">Sai às</label>
                             <input type="time" class="form-control" id="jornada-saida2" value="18:00" data-app-event="change" data-app-action="atualizarResumoJornada">
                         </div>
                     </div>
@@ -320,12 +320,12 @@
 
                 <div class="row g-3">
                     <div class="col-12">
-                        <label class="form-label fw-semibold">Caminho do banco SQLite</label>
+                        <label class="form-label fw-semibold" for="path-db">Caminho do banco SQLite</label>
                         <input type="text" class="form-control" id="path-db" placeholder="dados\folha_ponto.db">
                         <div class="form-text">Atual em uso: <code id="path-db-active">carregando...</code></div>
                     </div>
                     <div class="col-12">
-                        <label class="form-label fw-semibold">Pasta de backups</label>
+                        <label class="form-label fw-semibold" for="path-backup">Pasta de backups</label>
                         <input type="text" class="form-control" id="path-backup" placeholder="dados\backup">
                         <div class="form-text">Atual em uso: <code id="path-backup-active">carregando...</code></div>
                     </div>
