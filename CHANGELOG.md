@@ -1,5 +1,21 @@
 # Histórico de versões
 
+## 2026-12-01 - Lote E, sublote E7: tolerância informada sem mudar o cálculo (P-01)
+
+- **Regra preservada:** `aplicar_tolerancia` mantém `min(marcações×5, 10)` e
+  retorna `(valor_final, minutos_abatidos)`. `calcular_mensalista_dia` e
+  `build_ponto_days` agora expõem `tolerancia_aplicada_min: {extras, faltas}`.
+  Os valores oficiais de `total`, `extras_50_min`, `extras_100_min` e
+  `faltas_min` permanecem idênticos.
+- **Visibilidade:** o PDF do espelho mostra, apenas quando há abatimento, uma
+  linha como `Tolerância: extras 8 min; faltas 3 min`. O Swagger documenta o novo
+  objeto aditivo. Nenhuma regra de pagamento, banco de horas ou aceite mudou.
+- **Testes:** 6 casos do plano + cálculo/`days`/PDF/Swagger; **33 passed** no
+  recorte inicial e **185 passed em 147,18 s** no combinado de ponto, banco de
+  horas, jornada, relatórios, OpenAPI e app. Controle negativo real
+  **2 failed / 8 passed**; Ruff e compileall limpos.
+- Evidência completa em `docs/EVIDENCIAS_E7_2026-12-01.md`.
+
 ## 2026-12-01 - Lote E, sublote E6: ESLint 9 e portão de zero erros no frontend
 
 - **Infraestrutura nova:** `eslint.config.js` (flat config), `package.json` e

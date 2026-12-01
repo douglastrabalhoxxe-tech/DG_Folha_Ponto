@@ -54,7 +54,15 @@ PONTO_SPECS: dict[str, dict[str, object]] = {
                                     'total_min': {'type': 'integer', 'description': 'Total de minutos'},
                                     'extras_50_min': {'type': 'integer'},
                                     'extras_100_min': {'type': 'integer'},
-                                    'faltas_min': {'type': 'integer'}
+                                    'faltas_min': {'type': 'integer'},
+                                    'tolerancia_aplicada_min': {
+                                        'type': 'object',
+                                        'description': 'Minutos abatidos pela tolerância, sem alterar os totais oficiais',
+                                        'properties': {
+                                            'extras': {'type': 'integer'},
+                                            'faltas': {'type': 'integer'},
+                                        },
+                                    }
                                 }
                             }
                         },

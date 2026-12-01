@@ -35,6 +35,27 @@ def _is_holiday_status(value: Any):
     return _status_key(value).startswith("feriado")
 
 
+def aplicar_tolerancia(valor_min: int, num_marcacoes: int) -> tuple[int, int]:
+    """Retorna (valor_apos_tolerancia, abatimento), sem mudar a regra atual."""
+    tolerance_min = min(num_marcacoes * 5, 10)
+    if 0 < valor_min <= tolerance_min:
+        return 0, valor_min
+    return valor_min, 0
+
+
+def _tolerancia_observacao(day: Any) -> str:
+    """Texto aditivo para o espelho; vazio quando nada foi abatido."""
+    tolerancia = day.get("tolerancia_aplicada_min") or {}
+    partes = []
+    extras = int(tolerancia.get("extras") or 0)
+    faltas = int(tolerancia.get("faltas") or 0)
+    if extras > 0:
+        partes.append(f"extras {extras} min")
+    if faltas > 0:
+        partes.append(f"faltas {faltas} min")
+    return f"Tolerância: {'; '.join(partes)}" if partes else ""
+
+
 def calcular_mensalista_dia(
     func: Any,
     data_str: Any,
@@ -86,6 +107,8 @@ def calcular_mensalista_dia(
     extras_50_min = 0
     extras_100_min = 0
     faltas_min = 0
+    tolerancia_extras_min = 0
+    tolerancia_faltas_min = 0
 
     if is_100_percent_day:
         if total > 0:
@@ -119,11 +142,12 @@ def calcular_mensalista_dia(
                     )
 
             num_marcacoes = sum(bool(v) for v in [e1, s1, e2, s2, e3, s3])
-            tolerance_min = min(num_marcacoes * 5, 10)
-            if 0 < extras_50_min <= tolerance_min:
-                extras_50_min = 0
-            if 0 < faltas_min <= tolerance_min:
-                faltas_min = 0
+            extras_50_min, tolerancia_extras_min = aplicar_tolerancia(
+                extras_50_min, num_marcacoes
+            )
+            faltas_min, tolerancia_faltas_min = aplicar_tolerancia(
+                faltas_min, num_marcacoes
+            )
 
     return {
         "e1": e1,
@@ -142,6 +166,10 @@ def calcular_mensalista_dia(
         "extras_50_min": extras_50_min,
         "extras_100_min": extras_100_min,
         "faltas_min": faltas_min,
+        "tolerancia_aplicada_min": {
+            "extras": tolerancia_extras_min,
+            "faltas": tolerancia_faltas_min,
+        },
     }
 
 
@@ -219,10 +247,12 @@ def build_ponto_days(
             extras_50_min = mensalista_calc["extras_50_min"]
             extras_100_min = mensalista_calc["extras_100_min"]
             faltas_min = mensalista_calc["faltas_min"]
+            tolerancia_aplicada_min = mensalista_calc["tolerancia_aplicada_min"]
         else:
             extras_50_min = 0
             extras_100_min = 0
             faltas_min = 0
+            tolerancia_aplicada_min = {"extras": 0, "faltas": 0}
 
         def fmt(t: Any):
             if t > 0:
@@ -282,6 +312,7 @@ def build_ponto_days(
                 "extras_50_min": extras_50_min,
                 "extras_100_min": extras_100_min,
                 "faltas_min": faltas_min,
+                "tolerancia_aplicada_min": tolerancia_aplicada_min,
             }
         )
     return days
@@ -331,6 +362,9 @@ def exportar_ponto_pdf(func: Any, days: Any, totais: Any, mes: Any, ano: Any):
             and not re.search(r"\bquiosque fixo\b", part, flags=re.IGNORECASE)
         ]
         lines = list(day.get("origens_resumo") or []) + parts
+        tolerancia_texto = _tolerancia_observacao(day)
+        if tolerancia_texto:
+            lines.append(tolerancia_texto)
         return "<br/>".join(escape(line) for line in lines)
 
     buffer = io.BytesIO()
