@@ -47,7 +47,12 @@ def test_jornada_flags():
     assert tem_cnpj_terceirizado({"cnpj_terceirizado": "12.345.678/0001-99"}) is True
     assert tem_cnpj_terceirizado({"cnpj_terceirizado": ""}) is False
     assert tem_cnpj_terceirizado(None) is False
-    assert aplica_horario_fixo({"escala_fixa": 1}) in (True, False)
+    # aplica_horario_fixo = mensalista SEM cnpj de terceirizado (regra real).
+    assert aplica_horario_fixo({"tipo_pagamento": "mensal"}) is True
+    assert aplica_horario_fixo({"tipo_pagamento": "hora"}) is False
+    assert aplica_horario_fixo(
+        {"tipo_pagamento": "mensal", "cnpj_terceirizado": "12.345.678/0001-99"}
+    ) is False
     assert aplica_horario_fixo(None) is False
 
 
@@ -107,7 +112,14 @@ def test_access_scope():
         "CREATE TABLE usuarios (username TEXT PRIMARY KEY, role TEXT, funcionario_id INTEGER, profile_key TEXT NOT NULL DEFAULT '')"
     )
     conn.execute("INSERT INTO usuarios VALUES ('admin', 'admin', NULL, '')")
-    assert can_access_employee(conn, 1) in (True, False)
+    from nucleo.database import set_current_session
+
+    # Admin tem acesso global; portal sem vinculo NAO acessa outro funcionario.
+    set_current_session("admin", "admin", None)
+    assert can_access_employee(conn, 1) is True
+    set_current_session("portal.sem.vinculo", "padrao", 999)
+    assert can_access_employee(conn, 1) is False
+    set_current_session(None, None, None)
     clause, params = employee_scope_clause(conn, 1)
     assert isinstance(clause, str)
     assert isinstance(params, list)

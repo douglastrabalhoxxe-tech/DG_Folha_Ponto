@@ -89,7 +89,9 @@ def test_push_subscription_e_notificacoes():
         assert excluir_notificacoes_por_aviso(1) >= 0
         assert excluir_notificacoes_aviso_por_titulo("Inexistente") >= 0
         assert purgar_notificacoes_aviso_orfaos() >= 0
-        assert remove_subscription(endpoint, "admin") in (True, False)
+        # Existia: remove de verdade; na segunda chamada nao ha mais o que remover.
+        assert remove_subscription(endpoint, "admin") is True
+        assert remove_subscription(endpoint, "admin") is False
 
 
 def test_push_notify_variacoes():
@@ -130,9 +132,11 @@ def test_cache_service_local():
 
     with app.app_context():
         cache = CacheManager(redis_url="redis://127.0.0.1:6399/15")
-        assert cache.set("chave-sintetica", {"a": 1}, ttl=60) in (True, False)
-        assert cache.get("chave-sintetica") in (None, {"a": 1})
-        assert cache.delete("chave-sintetica") in (True, False)
+        # Fallback local (Redis indisponivel): set/get/delete tem efeito real.
+        assert cache.set("chave-sintetica", {"a": 1}, ttl=60) is True
+        assert cache.get("chave-sintetica") == {"a": 1}
+        assert cache.delete("chave-sintetica") is True
+        assert cache.get("chave-sintetica") is None
         assert cache.get_stats() is not None
 
         @cached(ttl=30, key_prefix="sintetico")

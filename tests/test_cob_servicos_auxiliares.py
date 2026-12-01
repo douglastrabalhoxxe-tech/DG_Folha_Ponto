@@ -2,6 +2,7 @@
 
 import contextlib
 import os
+import sqlite3
 import sys
 import tempfile
 from pathlib import Path
@@ -77,14 +78,25 @@ def test_facial_cleanup():
 
 def test_tablet_data_migration():
     app, fid = _ctx()
-    from nucleo.database import get_conn
     from servicos.tablet_data_migration_service import (
         migrate_tablet_data_schema15,
         tablet_data_schema_ready,
     )
 
-    with get_conn() as conn:
-        assert tablet_data_schema_ready(conn) in (True, False)
+    # Contrato real: o schema15 so fica pronto com TODAS as colunas criptografadas.
+    conn = sqlite3.connect(":memory:")
+    conn.row_factory = sqlite3.Row  # _table_columns le row["name"]
+    assert tablet_data_schema_ready(conn) is False
+    for tabela, coluna in (
+        ("tablet_dispositivos", "dados_sensiveis_criptografados"),
+        ("tablet_batidas", "dados_sensiveis_criptografados"),
+        ("tablet_auditoria", "detalhes_criptografados"),
+        ("tablet_diagnosticos", "detalhes_criptografados"),
+        ("tablet_sync_log", "detalhes_criptografados"),
+    ):
+        conn.execute(f"CREATE TABLE {tabela} ({coluna} TEXT)")
+    assert tablet_data_schema_ready(conn) is True
+    conn.close()
     with contextlib.suppress(Exception):
         migrate_tablet_data_schema15(keyring_path=Path(tempfile.mkdtemp()) / "keyring.json")
 

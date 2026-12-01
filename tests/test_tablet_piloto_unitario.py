@@ -85,8 +85,13 @@ def test_sha256_e_now():
 def test_validacao_facial_aprovada():
     from servicos.tablet_piloto_service import _validacao_facial_aprovada
 
-    assert _validacao_facial_aprovada({"aprovado": True}) in (True, False)
-    assert _validacao_facial_aprovada(None) in (True, False)
+    # Contrato real: aceita apenas os STATUS de texto aprovados.
+    assert _validacao_facial_aprovada("aprovado") is True
+    assert _validacao_facial_aprovada("aprovado_offline") is True
+    assert _validacao_facial_aprovada("rejeitado") is False
+    assert _validacao_facial_aprovada(None) is False
+    # Um dict NAO e' um status de texto valido (era a tautologia original).
+    assert _validacao_facial_aprovada({"aprovado": True}) is False
 
 
 def test_prova_vida_desativada():
