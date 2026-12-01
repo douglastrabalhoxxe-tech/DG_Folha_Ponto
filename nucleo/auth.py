@@ -22,7 +22,7 @@ from modelos.usuarios_model import (
     PORTAL_PONTO_PERMISSION,
     get_user_permissions,
 )
-from nucleo.time_utils import parse_stored_datetime, utc_now, utc_now_iso
+from nucleo.time_utils import parse_stored_datetime, seconds_since, utc_now, utc_now_iso
 
 PORTAL_EMPLOYEE_PERMISSIONS = {
     PORTAL_PONTO_PERMISSION,
@@ -858,7 +858,8 @@ def require_validated_session_permission(permission: str) -> ResponseReturnValue
             except ValueError:
                 return unauthorized()
             timeout = int(str(current_app.config.get("SESSION_TIMEOUT_MINUTES", 10)))
-            if datetime.now(last_seen.tzinfo) - last_seen > timedelta(minutes=timeout):
+            idade = seconds_since(last_seen)
+            if idade is None or idade > timedelta(minutes=timeout).total_seconds():
                 revoke_session(token, reason="timeout")
                 return unauthorized()
 
@@ -948,7 +949,8 @@ def get_validated_portal_funcionario_id() -> int | None:
             )
         ))
         last_seen_at = datetime.fromisoformat(str(row_map.get("last_seen_at") or ""))
-        if datetime.now() - last_seen_at > timedelta(minutes=timeout_minutes):
+        idade = seconds_since(last_seen_at)
+        if idade is None or idade > timedelta(minutes=timeout_minutes).total_seconds():
             revoke_session(sid, reason="timeout")
             session.clear()
             raise PortalSessionInvalidError("Sessao do portal expirada por inatividade.")
