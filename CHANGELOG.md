@@ -1,5 +1,21 @@
 # Histórico de versões
 
+## 2026-12-01 - Lote C, sublote C3: revisão de `field_crypto` e propriedades de segurança
+
+- Revisão completa de `nucleo/field_crypto.py` e dos consumidores de
+  `decrypt_text`/`decrypt_decimal`, com matriz de conformidade em
+  `docs/EVIDENCIAS_FIELD_CRYPTO_2026-12-01.md`.
+- **Confirmado por inspeção e teste:** Fernet (CBC + HMAC), IV aleatório por
+  cifragem, rejeição de adulteração/chave errada e ausência de fallback para
+  plaintext depois de falha de autenticação.
+- **Gaps que permanecem abertos:** falta de AAD (tabela/coluna/registro), HKDF por
+  finalidade e identificador/rotação de chave. O documento contém o plano v2 e o
+  motivo técnico para não habilitar uma migração parcial que quebraria leituras
+  legadas. Nenhuma dessas pendências é apresentada como corrigida.
+- **39 passed** (5 propriedades novas + testes existentes de criptografia/chaves);
+  Ruff e compileall limpos. Nenhum código de aplicação ou dado operacional foi
+  alterado neste sublote.
+
 ## 2026-12-01 - Lote C, sublote C2: validação numérica por triggers (DB-01)
 
 - **Migração 24 (`numeric_guards`)**: cria 6 triggers idempotentes em
