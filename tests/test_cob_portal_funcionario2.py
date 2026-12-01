@@ -332,13 +332,12 @@ def test_portal_login_pages_e_erros_cobertura(monkeypatch):
         "modelos.sessoes_model.revoke_session", _raise_revoke
     )
     csrf_logout = _csrf(c2)
-    assert (
-        c2.post(
-            "/app/funcionario/logout",
-            data={"csrf_token": csrf_logout},
-        ).status_code
-        == 302
+    response_logout = c2.post(
+        "/app/funcionario/logout",
+        data={"csrf_token": csrf_logout},
     )
+    assert response_logout.status_code == 302
+    assert response_logout.headers["Location"] == "/login"
 
     # Rotas que precisam de fid administrativa/sem fid do portal.
     from flask import session
