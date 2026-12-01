@@ -1,5 +1,21 @@
 # Histórico de versões
 
+## 2026-12-01 - Lote D, sublote D4: invariante do superadmin travado por teste (P-06/S-05)
+
+- **Sem alteração de aplicação.** O comportamento já era intencional e
+  documentado; o sublote apenas impede regressão.
+- **6 testes novos** em `tests/test_p06_superadmin_invariants_20261201.py`:
+  `add_usuario` recusa `admin`/`"  admin  "`/`"ADMIN"`; usuário comum não pode
+  ser renomeado para `admin`; `get_usuarios()` não lista `admin` mas ele existe
+  na base; `delete_usuario_audited`/`delete_usuario` recusam admin; 
+  `replace_access_policy` recusa admin e não altera permissões nem `profile_key`;
+  reenvio do próprio admin com o mesmo nome continua permitido.
+- **Controle negativo real:** removidas temporariamente as três guardas →
+  **4 failed / 2 passed** (os 2 que passam são os que não dependem delas),
+  arquivo restaurado com árvore limpa.
+- **109 passed / 0 failed / 0 errors / 0 skipped** em 232,72 s no combinado de
+  6 arquivos. Ruff limpo. Evidência em `docs/EVIDENCIAS_P06_2026-12-01.md`.
+
 ## 2026-12-01 - Lote D, sublote D3: Flask só como tipo, schema em lista fechada e marcador de teste
 
 - **A-03:** `servicos/security_monitor.py` não importa mais `Flask` em runtime
