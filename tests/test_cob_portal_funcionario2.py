@@ -161,7 +161,6 @@ def test_portal_justificativas_clt():
         headers=h,
     )
     assert r.status_code in (200, 201, 400, 403)
-    assert r.status_code != 500
 
     # Com anexo PNG real.
     r = c.post(
@@ -176,7 +175,6 @@ def test_portal_justificativas_clt():
         headers=h,
     )
     assert r.status_code in (200, 201, 400, 403)
-    assert r.status_code != 500
 
 
 def test_portal_justificativas_pj_bloqueado():
@@ -229,7 +227,6 @@ def test_portal_vales_ciencia():
         headers=h,
     )
     assert r.status_code in (200, 400, 403, 404)
-    assert r.status_code != 500
 
 
 def test_portal_login_pages_e_erros_cobertura(monkeypatch):

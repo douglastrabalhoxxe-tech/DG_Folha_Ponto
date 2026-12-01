@@ -62,26 +62,31 @@ def test_portal_funcionario_paginas():
     app, fid = _app()
     c = app.test_client()
     _login_funcionario(c)
-    for p in (
-        "/app/funcionario",
-        "/app/funcionario/mes",
-        "/app/funcionario/preferencias",
-        "/app/funcionario/contestacoes",
-        "/app/funcionario/espelho",
-        "/app/funcionario/perfil",
-        "/app/funcionario/ponto",
-        "/meu-ponto",
-        "/portal-funcionario",
-        "/avisos-portal",
-    ):
+    esperados = {
+        "/app/funcionario": 200,
+        "/app/funcionario/mes": 200,
+        "/app/funcionario/preferencias": 200,
+        "/app/funcionario/contestacoes": 200,
+        "/app/funcionario/espelho": 200,
+        "/app/funcionario/perfil": 200,
+        "/app/funcionario/ponto": 200,
+        "/meu-ponto": 200,
+        "/portal-funcionario": 302,  # alias para a home do portal
+        "/avisos-portal": 302,       # alias para a home do portal
+    }
+    for p, esperado in esperados.items():
         r = c.get(p)
-        assert r.status_code != 500, p
+        assert r.status_code == esperado, (
+            f"{p}: esperado {esperado}, obtido {r.status_code}"
+        )
 
 
 def test_portal_funcionario_apis():
     app, fid = _app()
     c = app.test_client()
     _login_funcionario(c)
+    # APIs legadas /api/portal/* estao aposentadas do mapa publico (404).
+    # /api/avisos-portal existe e NEGA acesso por escopo (403, nao 404).
     for p in (
         "/api/portal/home",
         "/api/portal/mes",
@@ -95,10 +100,13 @@ def test_portal_funcionario_apis():
         "/api/portal/notificacoes",
         "/api/portal/espelho/contestacoes",
         "/api/portal/contestacoes",
-        "/api/avisos-portal",
     ):
         r = c.get(p)
-        assert r.status_code != 500, p
+        assert r.status_code == 404, f"{p}: esperado 404 (aposentada), obtido {r.status_code}"
+    r = c.get("/api/avisos-portal")
+    assert r.status_code == 403, (
+        f"/api/avisos-portal: esperado 403 (escopo negado), obtido {r.status_code}"
+    )
 
 
 def test_portal_funcionario_apis_post():
@@ -106,6 +114,7 @@ def test_portal_funcionario_apis_post():
     c = app.test_client()
     _login_funcionario(c)
     csrf = _csrf(c)
+    # POSTs em APIs legadas /api/portal/*: aposentadas (404 intencional).
     for p, body in (
         ("/api/portal/justificativas", {"data": "2026-01-05", "descricao": "Justificativa do funcionario"}),
         ("/api/portal/vales/ciencia", {"vale_id": 1, "ciencia": True}),
@@ -114,7 +123,7 @@ def test_portal_funcionario_apis_post():
         ("/api/portal/push/unsubscribe", {"endpoint": "https://fcm.googleapis.com/fcm/send/teste"}),
     ):
         r = c.post(p, json=body, headers={"X-CSRFToken": csrf})
-        assert r.status_code != 500, p
+        assert r.status_code == 404, f"{p}: esperado 404 (aposentada), obtido {r.status_code}"
 
 
 def test_portal_funcionario_sem_funcionario_vinculado():
@@ -129,5 +138,8 @@ def test_portal_funcionario_sem_funcionario_vinculado():
             "csrf_token": csrf,
         },
     )
+    # Com o usuario do portal logado, o espelho renderiza (200).
     r = c.get("/app/funcionario/espelho")
-    assert r.status_code != 500
+    assert r.status_code == 200, (
+        f"esperado 200 para /app/funcionario/espelho, obtido {r.status_code}"
+    )

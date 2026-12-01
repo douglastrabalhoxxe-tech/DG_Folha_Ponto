@@ -107,7 +107,6 @@ def test_crud_completo_vales_v1():
         headers=h,
     )
     assert r.status_code in (201, 200, 400, 403), r.get_data(as_text=True)[:300]
-    assert r.status_code != 500
     criado = None
     if r.status_code in (201, 200):
         body = r.get_json(silent=True) or {}
@@ -151,7 +150,6 @@ def test_crud_completo_vales_v1():
             headers=h,
         )
         assert r.status_code in (200, 400, 403)
-        assert r.status_code != 500
         # DELETE.
         r = c.delete(f"/api/v1/vales/{criado}", headers=h)
         assert r.status_code in (200, 204, 400, 403, 404)
@@ -163,6 +161,10 @@ def test_vales_recibo_e_pagina():
     app = _app()
     c = app.test_client()
     _login(c)
-    for p in ("/vales", "/recibo-vale/1"):
+    # /vales lista os vales (200); o recibo de um vale inexistente e' 404.
+    esperados = {"/vales": 200, "/recibo-vale/1": 404}
+    for p, esperado in esperados.items():
         r = c.get(p)
-        assert r.status_code != 500, p
+        assert r.status_code == esperado, (
+            f"{p}: esperado {esperado}, obtido {r.status_code}"
+        )
