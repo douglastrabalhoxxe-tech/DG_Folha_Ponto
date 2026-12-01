@@ -1,5 +1,29 @@
 # Histórico de versões
 
+## 2026-12-01 - Lote E, sublote E3: assets por hash e quiosque offline corrigido
+
+- **PE-05/A-06:** `static_asset_version` deixa de usar `mtime` em segundos e
+  passa a usar os 12 primeiros hexadecimais do **SHA-256 do conteúdo**, com cache
+  por assinatura de arquivo. Ausência/path traversal não gera mais versão pelo
+  relógio. O cache imutável agora exige o parâmetro `v` real; `?notv=1` não é
+  mais confundido com versionamento.
+- **Cópia única do controller:** removido `tablet_ponto__context1.js` da árvore
+  web, do pacote offline Android, do gerador e do manifesto. A cópia vigente
+  `_v26.js` permanece com hash/tamanho conferidos. Redução de **151.672 bytes**
+  em cada árvore.
+- **Bug offline real reproduzido e corrigido:** antes, `/tablet/ponto` voltava
+  offline com HTML 200, mas `KioskOfflineFace` estava indefinido e o controller
+  versionado não estava no cache. O service worker `v19` agora extrai do HTML as
+  URLs `/static/...?...v=<hash>` e as pré-cacheia individualmente; APIs seguem
+  fora do cache. Depois da correção, o reload offline executa o controller,
+  encontra a URL no `CacheStorage` com status 200 e renderiza o pareamento.
+- **Testes:** reprodução inicial **4 failed / 1 passed** → **6 passed**;
+  combinado **108 passed em 123,56 s** e páginas/views **6 passed em 36,18 s**.
+  Ruff, compileall e `node --check` limpos. Evidência completa em
+  `docs/EVIDENCIAS_E3_2026-12-01.md`.
+- **Limite:** APK não recompilado (SDK ausente); validação do pacote foi estática
+  e o teste offline foi feito em Chromium com banco sintético, sem biometria real.
+
 ## 2026-12-01 - Lote E, sublote E2c: zero campos sem nome acessível nos templates
 
 - **UX-01/UX-02/UX-03 zeradas no detector:** os 50 campos restantes foram
