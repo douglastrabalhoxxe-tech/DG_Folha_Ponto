@@ -1866,7 +1866,7 @@ def init_funcionarios_routes(app: Flask) -> None:
 
             revoke_session(session.get("sid") or "", reason="logout_portal")
         session.clear()
-        return redirect(url_for("funcionario_app_login"))
+        return redirect(url_for("login"))
 
     @app.route("/app/funcionario/sw.js")
     def funcionario_app_service_worker() -> ResponseReturnValue:

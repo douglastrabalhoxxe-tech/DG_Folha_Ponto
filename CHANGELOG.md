@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## 2026-12-01 - Correção: logout do portal redireciona para `/login`
+
+- `funcionario_app_logout` agora termina em `url_for("login")`, e não mais em
+  `funcionario_app_login`. Revogação e limpeza da sessão permanecem iguais.
+- O fluxo existente foi endurecido para exigir `Location: /login`; reproduziu
+  **1 failed** antes da correção e passou depois. Combinado de portal/auth:
+  **82 passed em 178,89 s**. Detalhes em `docs/CORRECAO_LOGOUT_PORTAL_2026-12-01.md`.
+
 ## 2026-12-01 - Lote E, sublote E7: tolerância informada sem mudar o cálculo (P-01)
 
 - **Regra preservada:** `aplicar_tolerancia` mantém `min(marcações×5, 10)` e
