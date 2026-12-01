@@ -1,7 +1,6 @@
 """Cobertura das rotas de ponto (POST/import), notificacoes, jobs e backup."""
 
 import os
-from datetime import datetime
 import re
 import sys
 import tempfile
@@ -181,7 +180,16 @@ def test_auth_helpers_portal():
     app = create_app({"TESTING": True})
     with app.test_request_context("/"):
         assert get_validated_portal_funcionario_id() in (None, 1, 0)
-        assert try_authenticate_bearer() in (True, False)
-        assert can_delegate_permissions(["ponto.view"]) in (True, False)
+        # Sem header Authorization: Bearer NAO autentica e nao delega.
+        assert try_authenticate_bearer() is False
+        assert can_delegate_permissions(["ponto.view"]) is False
         d = deny_privilege_change("teste", requested_role="admin")
         assert d is not None
+
+    # Admin com Bearer real (sid persistido): autentica e pode delegar.
+    from tests._cob_helpers import sid_real_strict
+
+    sid = sid_real_strict("admin")
+    with app.test_request_context("/", headers={"Authorization": f"Bearer {sid}"}):
+        assert try_authenticate_bearer() is True
+        assert can_delegate_permissions(["ponto.view"]) is True

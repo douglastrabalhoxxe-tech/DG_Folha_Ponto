@@ -85,13 +85,25 @@ def test_auth_guards_e_helpers():
     assert r.status_code in (200, 302, 401, 403, 500)
 
     with app.test_request_context("/"):
-        assert is_admin() in (True, False)
-        assert is_super_admin() in (True, False)
+        # sessao_admin define a sessao NESTE contexto (ela nao persiste entre
+        # test_request_context separados).
+        sessao_admin(app)
+        assert is_admin() is True
+        assert is_super_admin() is True
         assert is_reserved_admin_username("admin") is True
         assert is_reserved_admin_username("outro") is False
-        assert has_permission("ponto.view") in (True, False)
+        assert has_permission("ponto.view") is True
         denied = access_denied()
         assert denied is not None
+
+    with app.test_request_context("/"):
+        # Sem autenticacao: as mesmas guards NEGAM (par negativo).
+        from flask import session
+
+        session.clear()
+        assert is_admin() is False
+        assert is_super_admin() is False
+        assert has_permission("ponto.view") is False
 
 
 def test_sessoes_model_limpeza_e_revogacao():

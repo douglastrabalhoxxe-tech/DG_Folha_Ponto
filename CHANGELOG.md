@@ -1,5 +1,24 @@
 # Histórico de versões
 
+## 2026-11-30 - Lote A, sublote 2: fim das 21 tautologias (T-02)
+
+- **21 tautologias `assert f() in (True, False)` eliminadas** (scanner do
+  relatório: **21 → 0**), nos 8 arquivos citados. Substituições por
+  verificações reais:
+  - Guards de autorização (`is_admin`, `is_super_admin`, `is_portal_employee`,
+    `has_permission`, `can_delegate_permissions`, `can_access_employee`,
+    `try_authenticate_bearer`) ganharam **pares permitir/negar** com sessão
+    real e contextos controlados (admin, anônimo, portal sem vínculo).
+  - Funções puras passaram a ter comportamento verificado (`_env_bool`,
+    `_request_has_forwarded_headers`, `remove_subscription`, `cache.set/delete`,
+    `aplica_horario_fixo`, `_validacao_facial_aprovada`, `tablet_data_schema_ready`).
+  - `field_key_configured()` **não existia** (a tautologia escondia
+    `AttributeError` via `suppress`): substituída por teste real de
+    `_load_key_material()` (presente/ausente), sem ler o `config.ini` real.
+- Descoberta adicional: `sessao_admin` precisa ser chamada **no mesmo**
+  `test_request_context` das asserções (a sessão não persiste entre contextos).
+- **61 passed** nos 8 arquivos; Ruff limpo.
+
 ## 2026-11-30 - Lote A, sublote 1: sessão real obrigatória e isolamento de backup
 
 - **T-04/T-05**: `sid_real_strict()` e `sessao_admin(strict=True)` por padrão —

@@ -5,6 +5,8 @@ import os
 import sys
 import tempfile
 
+import pytest
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
 os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
@@ -44,8 +46,26 @@ def test_field_crypto():
             assert fc.decrypt_json(enc) == {"a": 1}
         except Exception:
             pass
-        with contextlib.suppress(Exception):
-            assert fc.field_key_configured() in (True, False)
+        # field_key_configured() NAO existe: a tautologia escondia AttributeError.
+        # O carregamento real da chave e' verificado em
+        # test_field_key_material_carregado_e_ausente (abaixo).
+
+
+def test_field_key_material_carregado_e_ausente(monkeypatch, tmp_path):
+    """Carrega a chave dedicada quando presente; falha alto quando ausente."""
+    import nucleo.field_crypto as fc
+
+    # Nao ler o config.ini de producao: aponta para um arquivo inexistente.
+    monkeypatch.setattr(fc, "_CONFIG_PATH", str(tmp_path / "sem-config.ini"))
+
+    monkeypatch.setenv("FOLHA_PONTO_FIELD_KEY", "chave-sintetica-de-teste-32-chars!!")
+    material = fc._load_key_material()
+    assert isinstance(material, bytes)
+    assert len(material) >= 32
+
+    monkeypatch.delenv("FOLHA_PONTO_FIELD_KEY", raising=False)
+    with pytest.raises(RuntimeError, match="FIELD_KEY"):
+        fc._load_key_material()
 
 
 def test_tablet_data_crypto():
