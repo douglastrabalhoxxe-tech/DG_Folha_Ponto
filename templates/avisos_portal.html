@@ -15,33 +15,33 @@
             </div>
             <div class="card-body">
                 <div class="mb-3">
-                    <label class="form-label fw-semibold">Título *</label>
+                    <label class="form-label fw-semibold" for="aviso-titulo">Título *</label>
                     <input type="text" class="form-control" id="aviso-titulo" maxlength="160" placeholder="Ex: Fechamento de maio">
                 </div>
                 <div class="mb-3">
-                    <label class="form-label fw-semibold">Mensagem *</label>
+                    <label class="form-label fw-semibold" for="aviso-corpo">Mensagem *</label>
                     <textarea class="form-control" id="aviso-corpo" rows="4" maxlength="2000" placeholder="Texto do recado para o funcionário"></textarea>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label fw-semibold">Enviar para</label>
+                    <label class="form-label fw-semibold" for="aviso-destinatario">Enviar para</label>
                     <select class="form-select" id="aviso-destinatario" data-app-event="change" data-app-action="toggleDestinoAviso">
                         <option value="todos" selected>Todos os funcionários</option>
                         <option value="funcionario">Somente um funcionário</option>
                     </select>
                 </div>
                 <div class="mb-3" id="aviso-func-wrap" hidden>
-                    <label class="form-label fw-semibold">Funcionário *</label>
+                    <label class="form-label fw-semibold" for="aviso-funcionario">Funcionário *</label>
                     <select class="form-select" id="aviso-funcionario">
                         <option value="">-- Selecione --</option>
                     </select>
                 </div>
                 <div class="row g-2 mb-3">
                     <div class="col-6">
-                        <label class="form-label fw-semibold small">Válido de</label>
+                        <label class="form-label fw-semibold small" for="aviso-inicio">Válido de</label>
                         <input type="date" class="form-control form-control-sm" id="aviso-inicio">
                     </div>
                     <div class="col-6">
-                        <label class="form-label fw-semibold small">Válido até</label>
+                        <label class="form-label fw-semibold small" for="aviso-fim">Válido até</label>
                         <input type="date" class="form-control form-control-sm" id="aviso-fim">
                     </div>
                 </div>

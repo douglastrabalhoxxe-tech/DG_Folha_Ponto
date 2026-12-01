@@ -1,5 +1,27 @@
 # Histórico de versões
 
+## 2026-12-01 - Lote E, sublote E2c: zero campos sem nome acessível nos templates
+
+- **UX-01/UX-02/UX-03 zeradas no detector:** os 50 campos restantes foram
+  tratados — 33 labels visuais associados e 16 controles dinâmicos/filtros com
+  nome contextual. A trajetória medida foi **157 → 103 → 50 → 0**.
+- **Falso positivo corrigido com precisão:** o detector ignora apenas controles
+  técnicos com `aria-hidden="true"` **e** `tabindex="-1"` (username para
+  gerenciador de senhas). Campo `aria-hidden` ainda focável continua sendo
+  reportado e tem teste negativo.
+- **Catraca zerada:** o orçamento por arquivo ficou vazio; qualquer novo campo
+  sem nome em qualquer template falha. Controle negativo real: **1 failed /
+  3 passed**, com restauração byte a byte.
+- **Chromium real:** 16 rotas responderam 200 e os **160 controles** renderizados
+  ficaram nomeados. A seed cobriu 4 metas, 9 etapas de onboarding e 1 revisão de
+  contingência; `pageerrors: []`.
+- **Testes:** 4 passed no detector/catraca e **181 passed em 400,02 s** no
+  combinado de páginas, relatórios, fechamento, vales, contingência, tablet,
+  auth e analytics. Ruff e compileall limpos. Evidência em
+  `docs/EVIDENCIAS_E2C_2026-12-01.md`.
+- **Limite:** não é certificação axe-core de contraste/ordem de foco nem varredura
+  de todo campo criado por JS; essa etapa permanece separada.
+
 ## 2026-12-01 - Lote E, sublote E2b: perfil, configurações e funcionários acessíveis
 
 - **53 campos corrigidos:** `perfil.html` **21→0**, `configuracoes.html` **18→0**

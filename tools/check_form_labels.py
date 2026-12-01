@@ -49,6 +49,14 @@ class FormLabelParser(HTMLParser):
             and attributes.get("type", "text").lower() in CHECK_TYPES_SKIP
         ):
             return
+        if (
+            attributes.get("aria-hidden", "").lower() == "true"
+            and attributes.get("tabindex") == "-1"
+        ):
+            # Controle técnico fora da árvore de acessibilidade e da ordem de
+            # foco (ex.: username para gerenciador de senhas). Um elemento só
+            # aria-hidden, mas ainda focável, continua sendo verificado.
+            return
         self.fields.append(
             {
                 "tag": tag,

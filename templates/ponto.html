@@ -20,7 +20,7 @@
     <div class="filter-card">
         <div class="row g-3 align-items-end">
             <div class="col-md-4">
-                <div class="filter-label">Funcionário</div>
+                <label class="filter-label" for="sel-func">Funcionário</label>
                 <select class="filter-select" id="sel-func">
                     <option value="">Selecione um funcionário</option>
                     {% for f in funcionarios %}
@@ -29,7 +29,7 @@
                 </select>
             </div>
             <div class="col-md-2">
-                <div class="filter-label">Mês</div>
+                <label class="filter-label" for="sel-mes">Mês</label>
                 <select class="filter-select" id="sel-mes">
                     <option value="1">janeiro</option>
                     <option value="2">fevereiro</option>
@@ -46,7 +46,7 @@
                 </select>
             </div>
             <div class="col-md-2">
-                <div class="filter-label">Ano</div>
+                <label class="filter-label" for="sel-ano">Ano</label>
                 <select class="filter-select" id="sel-ano">
                     {% for y in range(2020, 2036) %}
                     <option value="{{ y }}">{{ y }}</option>

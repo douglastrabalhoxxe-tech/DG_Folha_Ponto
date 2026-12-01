@@ -87,10 +87,10 @@
                     <div class="border rounded p-3 h-100 analytics-meta-editor" data-indicador="{{ meta.indicador }}" data-escopo-tipo="{{ meta.escopo_tipo }}" data-escopo-valor="{{ meta.escopo_valor }}">
                         <div class="fw-semibold text-capitalize mb-2">{{ meta.indicador|replace('_', ' ') }}</div>
                         <div class="row g-2">
-                            <div class="col-4"><label class="form-label small mb-1">Meta</label><input class="form-control form-control-sm meta-valor" type="number" step="0.01" value="{{ meta.meta }}"></div>
-                            <div class="col-4"><label class="form-label small mb-1">Atenção</label><input class="form-control form-control-sm meta-atencao" type="number" step="0.01" value="{{ meta.limite_atencao }}"></div>
-                            <div class="col-4"><label class="form-label small mb-1">Crítico</label><input class="form-control form-control-sm meta-critico" type="number" step="0.01" value="{{ meta.limite_critico }}"></div>
-                            <div class="col-12"><label class="form-label small mb-1">Responsável</label><input class="form-control form-control-sm meta-responsavel" value="{{ meta.responsavel }}"></div>
+                            <div class="col-4"><label class="form-label small mb-1">Meta</label><input class="form-control form-control-sm meta-valor" type="number" step="0.01" value="{{ meta.meta }}" aria-label="Meta do indicador {{ meta.indicador|replace('_', ' ') }}"></div>
+                            <div class="col-4"><label class="form-label small mb-1">Atenção</label><input class="form-control form-control-sm meta-atencao" type="number" step="0.01" value="{{ meta.limite_atencao }}" aria-label="Limite de atenção do indicador {{ meta.indicador|replace('_', ' ') }}"></div>
+                            <div class="col-4"><label class="form-label small mb-1">Crítico</label><input class="form-control form-control-sm meta-critico" type="number" step="0.01" value="{{ meta.limite_critico }}" aria-label="Limite crítico do indicador {{ meta.indicador|replace('_', ' ') }}"></div>
+                            <div class="col-12"><label class="form-label small mb-1">Responsável</label><input class="form-control form-control-sm meta-responsavel" value="{{ meta.responsavel }}" aria-label="Responsável pelo indicador {{ meta.indicador|replace('_', ' ') }}"></div>
                             <div class="col-12 d-grid"><button class="btn btn-sm btn-outline-primary" type="button" data-app-event="click" data-app-action="salvarMetaAnalytics" data-app-args='["__APP_EVENT_SELF__"]'>Salvar meta</button></div>
                         </div>
                     </div>

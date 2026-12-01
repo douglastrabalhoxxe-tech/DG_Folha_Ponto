@@ -58,12 +58,12 @@
         <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
             <h5 class="mb-0">Período</h5>
             <div class="d-flex gap-2">
-                <select id="fechamento-mes" class="form-select form-select-sm">
+                <select id="fechamento-mes" class="form-select form-select-sm" aria-label="Mês do fechamento">
                     {% for mes in range(1, 13) %}
                     <option value="{{ mes }}" {% if mes == periodo.mes %}selected{% endif %}>{{ "%02d"|format(mes) }}</option>
                     {% endfor %}
                 </select>
-                <input id="fechamento-ano" class="form-control form-control-sm" type="number" min="2020" max="2100" value="{{ periodo.ano }}">
+                <input id="fechamento-ano" class="form-control form-control-sm" type="number" min="2020" max="2100" value="{{ periodo.ano }}" aria-label="Ano do fechamento">
                 <button class="btn btn-sm btn-outline-primary" type="button" data-app-event="click" data-app-action="trocarPeriodo">
                     <i class="bi bi-arrow-repeat me-1"></i>Atualizar
                 </button>

@@ -13,29 +13,9 @@ from tools.check_form_labels import check
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATES = ROOT / "templates"
 
-# E2a zerou analytics/gestao.html (28) e analytics/gestao_avancada.html (26).
-# E2b zerou perfil.html (21), configuracoes.html (18) e funcionarios.html (14).
-# Os 50 casos restantes são dívida real medida, não uma meta aceitável: cada
-# sublote seguinte deve reduzir estes números até o mapa ficar vazio.
-BASELINE_POR_ARQUIVO = {
-    "analytics/_filtros_avancados.html": 4,
-    "analytics/dashboard_executivo.html": 4,
-    "analytics/impactos.html": 1,
-    "analytics/onboarding.html": 2,
-    "auditoria.html": 4,
-    "avisos_portal.html": 6,
-    "contingencia.html": 2,
-    "dashboard_clima_mes.html": 2,
-    "fechamento_guiado.html": 2,
-    "funcionario_app_perfil.html": 1,
-    "logs.html": 4,
-    "ponto.html": 3,
-    "ponto_pendencias.html": 2,
-    "relatorios.html": 3,
-    "tablet_piloto_admin.html": 5,
-    "usuarios.html": 4,
-    "vales.html": 1,
-}
+# E2a–E2c zeraram as 157 ocorrências medidas. O mapa permanece propositalmente
+# vazio: qualquer novo campo sem nome em qualquer template falha o teste.
+BASELINE_POR_ARQUIVO: dict[str, int] = {}
 
 
 def _problemas_por_arquivo() -> dict[str, list[str]]:
@@ -56,7 +36,7 @@ def test_campos_com_nome_acessivel():
         "A catraca por arquivo mudou; corrija regressões ou reduza o orçamento "
         f"após corrigir os campos.\n{detalhes}"
     )
-    assert sum(contagens.values()) == 50
+    assert sum(contagens.values()) == 0
 
 
 def test_detector_aceita_label_nested_aria_e_tipos_nao_editaveis(tmp_path):
@@ -69,6 +49,7 @@ def test_detector_aceita_label_nested_aria_e_tipos_nao_editaveis(tmp_path):
         <input aria-labelledby="titulo-campo">
         <input title="Código">
         <input type="hidden"><input type="submit"><input type="button">
+        <input aria-hidden="true" tabindex="-1" readonly>
         <label for="acao">Ação</label><button id="acao">Executar</button>
         <label for="campo-{{ item.id }}">Dinâmico</label>
         """,
@@ -84,15 +65,17 @@ def test_detector_encontra_campos_sem_nome_e_label_fantasma(tmp_path):
         <input id="somente-placeholder" placeholder="CPF">
         <select id="setor"></select>
         <label>Rótulo visual sem associação</label><input id="nome">
+        <input id="oculto-mas-focavel" aria-hidden="true">
         <label for="id-inexistente">Fantasma</label>
         """,
         encoding="utf-8",
     )
     problemas = check(template)
-    assert len(problemas) == 4
+    assert len(problemas) == 5
     assert any("somente-placeholder" in item and "só placeholder" in item for item in problemas)
     assert any("<select id=setor>" in item for item in problemas)
     assert any("<input id=nome>" in item for item in problemas)
+    assert any("oculto-mas-focavel" in item for item in problemas)
     assert any('for="id-inexistente"' in item for item in problemas)
 
 

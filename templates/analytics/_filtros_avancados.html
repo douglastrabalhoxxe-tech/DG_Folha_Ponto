@@ -2,7 +2,7 @@
     <div class="card-body">
         <div class="row g-3 align-items-end">
             <div class="col-xl-3 col-md-6">
-                <label class="form-label fw-semibold analytics-filter-label">Período</label>
+                <label class="form-label fw-semibold analytics-filter-label" for="periodo">Período</label>
                 <input
                     type="month"
                     id="periodo"
@@ -11,7 +11,7 @@
                 >
             </div>
             <div class="col-xl-3 col-md-6">
-                <label class="form-label fw-semibold analytics-filter-label">Setor</label>
+                <label class="form-label fw-semibold analytics-filter-label" for="filtro-departamento">Setor</label>
                 <select id="filtro-departamento" class="form-select">
                     <option value="">Todos</option>
                     {% for departamento in filtros_disponiveis.departamentos %}
@@ -22,7 +22,7 @@
                 </select>
             </div>
             <div class="col-xl-2 col-md-6">
-                <label class="form-label fw-semibold analytics-filter-label">Turno</label>
+                <label class="form-label fw-semibold analytics-filter-label" for="filtro-turno">Turno</label>
                 <select id="filtro-turno" class="form-select">
                     <option value="">Todos</option>
                     {% for turno in filtros_disponiveis.turnos %}
@@ -33,7 +33,7 @@
                 </select>
             </div>
             <div class="col-xl-2 col-md-6">
-                <label class="form-label fw-semibold analytics-filter-label">Funcionário</label>
+                <label class="form-label fw-semibold analytics-filter-label" for="filtro-funcionario">Funcionário</label>
                 <select id="filtro-funcionario" class="form-select">
                     <option value="">Todos</option>
                     {% for funcionario in filtros_disponiveis.funcionarios %}
