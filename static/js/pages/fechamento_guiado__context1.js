@@ -68,7 +68,7 @@ function renderFechamento(snapshot) {
                 ${etapa.comentario ? `<div class="small text-muted mt-1">${escHtml(etapa.comentario)}</div>` : ''}
             </td>
             <td>
-                <a class="btn btn-sm btn-outline-secondary" href="${escHtml(etapa.acao_href)}?mes=${snapshot.periodo.mes}&ano=${snapshot.periodo.ano}">
+                <a class="btn btn-sm btn-outline-secondary" href="${escHtml(etapa.acao_href)}?mes=${snapshot.periodo.mes}&ano=${snapshot.periodo.ano}" aria-label="Abrir etapa ${escHtml(etapa.titulo)}">
                     <i class="bi bi-box-arrow-up-right"></i>
                 </a>
             </td>

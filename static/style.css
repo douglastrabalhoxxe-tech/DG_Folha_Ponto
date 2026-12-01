@@ -33,9 +33,9 @@ html, body { height: 100%; min-height: 100%; overflow: hidden; }
     --accent-subtle:   #edf5ff;
 
     /* Semantic */
-    --success:         #198038;
+    --success:         #146c2e;
     --success-subtle:  #defbe6;
-    --warning:         #b28600;
+    --warning:         #6b4f00;
     --warning-subtle:  #fcf4d6;
     --danger:          #da1e28;
     --danger-subtle:   #fff1f1;
@@ -2142,6 +2142,14 @@ input[type="month"]::-webkit-calendar-picker-indicator:hover {
     border-color: var(--border-strong);
     color: var(--text);
 }
+
+/* Contraste AA nos botões outline do tema claro; o dark tem regras próprias. */
+.btn-outline-primary { color: var(--accent); border-color: var(--accent); }
+.btn-outline-primary:hover { background: var(--accent); border-color: var(--accent-hover); color: #fff; }
+.btn-outline-success { color: var(--success); border-color: var(--success); }
+.btn-outline-success:hover { background: var(--success); border-color: var(--success); color: #fff; }
+.btn-outline-danger { color: var(--danger); border-color: var(--danger); }
+.btn-outline-danger:hover { background: var(--danger); border-color: var(--danger); color: #fff; }
 
 .btn-success { background: var(--success); border-color: var(--success); }
 .btn-success:hover { background: #059669; border-color: #059669; }

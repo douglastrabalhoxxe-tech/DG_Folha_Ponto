@@ -171,9 +171,9 @@
 .dash-clima-kpi.is-ok { background: color-mix(in srgb, var(--bg-secondary, #111) 88%, #22c55e 12%); }
 .dash-clima-kpi.is-warn { background: color-mix(in srgb, var(--bg-secondary, #111) 88%, #f59e0b 12%); }
 .dash-clima-kpi.is-danger { background: color-mix(in srgb, var(--bg-secondary, #111) 88%, #ef4444 12%); }
-.dash-clima-kpi.is-ok .val { color: #22c55e; }
-.dash-clima-kpi.is-warn .val { color: #f59e0b; }
-.dash-clima-kpi.is-danger .val { color: #ef4444; }
+.dash-clima-kpi.is-ok .val { color: var(--success); }
+.dash-clima-kpi.is-warn .val { color: var(--warning); }
+.dash-clima-kpi.is-danger .val { color: var(--danger); }
 .dash-clima-detail-link {
     transition: border-color .16s ease, box-shadow .16s ease, transform .16s ease;
 }

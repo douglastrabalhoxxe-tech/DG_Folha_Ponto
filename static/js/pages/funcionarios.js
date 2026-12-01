@@ -54,7 +54,7 @@ function renderFuncs() {
                 <a href="${analyticsGestaoEscalaUrl(funcId)}" class="btn btn-outline-secondary btn-xs me-1" title="Jornada e escala">
                     <i class="bi bi-calendar-week"></i>
                 </a>
-                <button class="btn btn-outline-primary btn-xs me-1" data-app-event="click" data-app-action="editFunc" data-app-args="[${funcId}]">
+                <button class="btn btn-outline-primary btn-xs me-1" aria-label="Editar funcionário ${escHtml(f.nome)}" data-app-event="click" data-app-action="editFunc" data-app-args="[${funcId}]">
                     <i class="bi bi-pencil-fill"></i>
                 </button>
                 <button class="btn ${inativo ? 'btn-outline-success' : 'btn-outline-danger'} btn-xs" data-app-event="click" data-app-action="toggleStatusFunc" data-app-args="[${funcId}]" title="${inativo ? 'Reativar' : 'Inativar'}">

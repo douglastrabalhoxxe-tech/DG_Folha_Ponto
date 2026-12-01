@@ -1,5 +1,24 @@
 # Histórico de versões
 
+## 2026-12-01 - Lote E, sublote E8: axe-core em 20 telas, zero violações A/AA
+
+- **Medição real:** `axe-core@4.14.1` em Chromium, WCAG A/AA, aplicação e banco
+  sintéticos. A CSP bloqueou a injeção inline e foi preservada; o script foi
+  servido same-origin só no processo de teste. `/saude` (404) foi substituída por
+  `/sistema/saude`, sem descartar telas.
+- **56 violações iniciais:** 36 `label-content-name-mismatch`, 9 contraste, 8
+  `link-name`, 3 `button-name`. KPIs deixaram de ocultar texto visível atrás de
+  `aria-label` resumido; notificações passaram a anunciar `N não lidas`; controles
+  só-ícone ganharam nomes contextuais. Tokens de contraste foram alinhados ao
+  design system (`#146c2e`, `#6b4f00`, outline e KPIs), sem mudar layout.
+- **Resultado:** **20/20 telas HTTP 200 e 0 violações**, `pageerrors: []`, após a
+  trajetória medida 56 → 20 → 0.
+- **Testes:** um cenário de dashboard foi corrigido para consultar mês/ano do
+  próprio registro na virada de mês; o mesmo combinado terminou
+  **274 passed em 374,10 s**. Controle negativo real **1 failed / 3 passed**;
+  Ruff, compileall, `node --check` e ESLint (0 erros) limpos. Evidência em
+  `docs/EVIDENCIAS_E8_2026-12-01.md`.
+
 ## 2026-12-01 - Lote E, sublote E7: tolerância informada sem mudar o cálculo (P-01)
 
 - **Regra preservada:** `aplicar_tolerancia` mantém `min(marcações×5, 10)` e
