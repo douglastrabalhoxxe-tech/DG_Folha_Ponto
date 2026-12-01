@@ -36,12 +36,9 @@
     function activate(card) {
         const destination = destinationFor(card);
         if (!destination) return;
-        const title = card.querySelector('.card-title, .analytics-mini-stat-label');
-        const label = (title ? title.textContent : 'indicador').replace(/\s+/g, ' ').trim();
         card.dataset.analyticsDrilldown = destination;
         card.setAttribute('role', 'link');
         card.setAttribute('tabindex', '0');
-        card.setAttribute('aria-label', `${label}: abrir detalhes`);
         card.addEventListener('click', function (event) {
             if (!isNestedControl(event.target)) window.location.assign(destination);
         });

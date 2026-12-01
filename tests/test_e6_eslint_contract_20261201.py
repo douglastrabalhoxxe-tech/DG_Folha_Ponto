@@ -12,6 +12,7 @@ def test_dependencias_e_scripts_sao_reproduziveis():
     package = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
     assert package["private"] is True
     assert package["devDependencies"] == {
+        "axe-core": "4.14.1",
         "eslint": "9.39.5",
         "globals": "17.15.0",
     }

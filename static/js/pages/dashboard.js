@@ -135,8 +135,7 @@ function climaToneCount(n, warnAt = 1, dangerAt = 5) {
 
 function climaKpiLink({href, tone = '', label, value, sub}) {
     return `
-        <a class="dash-clima-kpi dash-clima-kpi-link ${tone}" href="${escAttr(href)}"
-           aria-label="${escAttr(`${label}: ${value}. Abrir área relacionada`)}">
+        <a class="dash-clima-kpi dash-clima-kpi-link ${tone}" href="${escAttr(href)}">
             <span class="lbl">${escHtml(label)}</span>
             <span class="val">${escHtml(value)}</span>
             <span class="sub">${escHtml(sub)}</span>

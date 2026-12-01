@@ -369,6 +369,10 @@ async function carregarNotificacoes() {
         const notifs = (await r.json()).data || [];
         const badge = document.getElementById('notif-badge');
         const list = document.getElementById('notif-list');
+        const button = document.getElementById('btn-notif');
+        if (button) {
+            button.setAttribute('aria-label', `Abrir notificações, ${notifs.length} não lidas`);
+        }
 
         if (notifs.length > 0) {
             badge.textContent = notifs.length;

@@ -202,7 +202,10 @@ def test_helper_alertas_ponto_incompleto_via_dashboard():
         mock_snapshot.return_value = {"checks": [{"id": "android_apks", "status": "ok"}]}
         c = app.test_client()
         _login_admin(c)
-        r = c.get("/api/dashboard")
+        # O registro parcial usa hoje-10 dias; na virada de mês a consulta
+        # precisa acompanhar esse período, e não assumir o mês corrente.
+        dia_parcial = date.today() - timedelta(days=10)
+        r = c.get(f"/api/dashboard?mes={dia_parcial.month}&ano={dia_parcial.year}")
         assert r.status_code == 200
         data = r.get_json()
         assert isinstance(data["alertas_ponto_incompleto"], list)
