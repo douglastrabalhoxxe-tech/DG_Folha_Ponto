@@ -35,6 +35,24 @@ jobs:
       - name: Ruff check (configuração do projeto — zero diagnósticos)
         run: ruff check app.py nucleo modelos servicos rotas tests
 
+  javascript:
+    name: JavaScript (ESLint)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Install pinned JavaScript dependencies
+        run: npm ci
+      # O portão atual exige zero erros. Os warnings permanecem visíveis em
+      # `npm run lint:js` e não são convertidos em sucesso com --max-warnings=0.
+      - name: ESLint (zero errors)
+        run: npm run lint:js:errors
+
   test:
     name: pytest (suíte sintética)
     runs-on: ubuntu-24.04

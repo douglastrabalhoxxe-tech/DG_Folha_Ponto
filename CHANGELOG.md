@@ -1,5 +1,23 @@
 # Histórico de versões
 
+## 2026-12-01 - Lote E, sublote E6: ESLint 9 e portão de zero erros no frontend
+
+- **Infraestrutura nova:** `eslint.config.js` (flat config), `package.json` e
+  lockfile com `eslint@9.39.5`/`globals@17.15.0` exatos. Scripts
+  `lint:js` (completo) e `lint:js:errors` (portão). `npm ci` instalou 87 pacotes
+  com **0 vulnerabilidades** reportadas.
+- **Medição:** primeira execução com **134 erros** de `no-undef`; após declarar
+  as 10 globais cuja origem foi verificada, resultado **0 erros**. Permanecem
+  **107 warnings** (106 `no-unused-vars`, 1 `eqeqeq`), visíveis e sem
+  `--max-warnings=0` ou exclusões de `pages/**`.
+- **CI:** job `JavaScript (ESLint)` com Node 22, `npm ci` e
+  `npm run lint:js:errors`. Contratos de teste impedem desligar regras, excluir
+  páginas, usar versões flutuantes ou remover a proibição de `__nativeFetch`.
+- **Validação:** controle negativo real com global inexistente → **1 error**;
+  20 passed em 2,68 s; Ruff, compileall, `node --check` e parse YAML limpos.
+  Evidência em `docs/EVIDENCIAS_E6_2026-12-01.md`. Execução remota da CI não é
+  antecipada como fato neste registro.
+
 ## 2026-12-01 - Lote E, sublote E5: JS-09 medido e erro HTTP corrigido em auditoria
 
 - **Medição corrigida antes do refactor:** a heurística inicial apontava 103/174
