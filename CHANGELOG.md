@@ -1,5 +1,22 @@
 # Histórico de versões
 
+## 2026-12-01 - Lote B, sublote B1: J-01 — ponte do kiosque não confia mais em HTTP
+
+- **`KioskTrustPolicy.java`** (pacote `com.example.folhaponto.ponto`): 3 níveis de
+  confiança — `HTTPS` (host = SHELL_HOST ou mesma origem da base ativa),
+  `LAN_HTTP` (http com `allowLanHttp` só em debug, IPv4 privado literal, mesma
+  origem da base ativa) e `NONE` (user@host, sufixo de domínio, outra porta,
+  `javascript:`, `null`).
+- **Ponte básica** aceita HTTPS ou LAN HTTP limitada; **métodos sensíveis
+  (credencial de pareamento, proxy de rede, atualização de modelos faciais,
+  configurações de conexão) exigem HTTPS** (`allowsSensitiveBridge`).
+- Integração em `LauncherActivity`: `trust()` centraliza a política;
+  `isTrustedOrigin` e `isTrustedTabletUri` delegam a ela.
+- **Validação: 17/17 casos OK em Java puro** (incluindo ataques `user@host`,
+  sufixo de domínio, host parecido, `javascript:`, `null`). Sintaxe do
+  `LauncherActivity` validada por parser Java (sem SDK do Android; o Gradle
+  não compila o APK porque `SDK location not found`).
+
 ## 2026-12-01 - Lote A, sublote T-01e: 47 ocorrências tratadas — LOTE A COMPLETO
 
 - **47 ocorrências** em 4 arquivos (rotas_negocio_http, ponto_config_monitor,
