@@ -94,12 +94,8 @@ function Install-WinSW {
     Ensure-Directory $WinSWDir
     if (-not (Test-Path -LiteralPath $WinSWExe)) {
         Write-Host "Baixando wrapper do servico Windows para $WinSWDir..."
-        Invoke-WebRequest -UseBasicParsing -Uri $WinSWUrl -OutFile $WinSWExe
-    }
-
-    $actualHash = (Get-FileHash -LiteralPath $WinSWExe -Algorithm SHA256).Hash
-    if ($actualHash -ne $WinSWSha256) {
-        throw "Hash invalido do WinSW. Esperado: $WinSWSha256; recebido: $actualHash"
+        . "$PSScriptRoot\lib\Invoke-VerifiedDownload.ps1"
+        Invoke-VerifiedDownload -Uri $WinSWUrl -OutFile $WinSWExe -ExpectedSha256 $WinSWSha256
     }
 }
 
@@ -132,8 +128,15 @@ function Write-WinSWConfig {
 }
 
 function Remove-ExistingService {
+    [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'High')]
+    param()
+
     $service = Get-Service -Name $ServiceName -ErrorAction SilentlyContinue
     if (-not $service) {
+        return
+    }
+
+    if ($PSCmdlet.ShouldProcess($ServiceName, 'Parar e remover o serviço Windows') -eq $false) {
         return
     }
 

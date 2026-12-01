@@ -1,5 +1,19 @@
 # Histórico de versões
 
+## 2026-12-01 - Lote B, sublote B3: hardening do PowerShell (ShouldProcess, ACL e hash nos downloads)
+
+- **PS-02 — `SupportsShouldProcess` e `ShouldProcess`** nas 5 funções destrutivas:
+  `Remove-ExistingService` (WinSW e cloudflared), `Stop-And-Remove-Service`,
+  `Set-AndroidSdkLocalProperties`, `New-FolhaShortcut`, `New-FolhaPontoKey`.
+- **PS-01 — `Set-RestrictedAcl`**: as credenciais do túnel (`$targetCredential`)
+  ficam restritas a `SYSTEM` e `Administrators` (herança cortada).
+- **P-05ps — `Invoke-VerifiedDownload`** (em `scripts/windows/lib/`): baixa o
+  arquivo, verifica o **SHA-256** e **aborta a instalação (fail-closed)** se o
+  hash divergir. Usada no Android SDK Command-line Tools e no wrapper WinSW
+  (que já tinham verificação, agora compartilhada).
+- **Validação**: parser PowerShell (`System.Management.Automation.Language.Parser`)
+  aprova a sintaxe de todos os arquivos alterados.
+
 ## 2026-12-01 - Lote B, sublote B2: chave de backup com KDF (scrypt + salt por arquivo)
 
 - **`servicos/backup_crypto.py`**: chave Fernet válida usada direto; frase usa

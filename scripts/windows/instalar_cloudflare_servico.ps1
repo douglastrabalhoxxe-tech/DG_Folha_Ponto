@@ -127,7 +127,27 @@ function Copy-CredentialsToProject {
         Copy-Item -LiteralPath $sourceCredential -Destination $targetCredential -Force
     }
 
+    # PS-01: a credencial do túnel fica restrita a SYSTEM e Administrators.
+    Set-RestrictedAcl -Path $targetCredential
+
     return $targetCredential
+}
+
+function Set-RestrictedAcl {
+    [CmdletBinding(SupportsShouldProcess)]
+    param([Parameter(Mandatory = $true)][string]$Path)
+
+    $acl = Get-Acl -LiteralPath $Path
+    $acl.SetAccessRuleProtection($true, $false)                    # corta herança
+    foreach ($rule in @($acl.Access)) { [void]$acl.RemoveAccessRule($rule) }
+    # ADAPTAR: inclua a conta sob a qual o serviço do cloudflared executa, se não for SYSTEM
+    foreach ($id in 'NT AUTHORITY\SYSTEM', 'BUILTIN\Administrators') {
+        $ace = New-Object System.Security.AccessControl.FileSystemAccessRule($id, 'FullControl', 'Allow')
+        $acl.AddAccessRule($ace)
+    }
+    if ($PSCmdlet.ShouldProcess($Path, 'Restringir ACL a SYSTEM e Administrators')) {
+        Set-Acl -LiteralPath $Path -AclObject $acl
+    }
 }
 
 function Write-ProjectCloudflaredConfig {
@@ -167,8 +187,15 @@ function Invoke-ServiceCommand {
 }
 
 function Remove-ExistingService {
+    [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'High')]
+    param()
+
     $service = Get-Service -Name $ServiceName -ErrorAction SilentlyContinue
     if (-not $service) {
+        return
+    }
+
+    if ($PSCmdlet.ShouldProcess($ServiceName, 'Parar e remover o serviço cloudflared') -eq $false) {
         return
     }
 
