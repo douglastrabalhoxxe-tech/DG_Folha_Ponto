@@ -36,15 +36,24 @@ def test_rotas_tablet_html():
     app, fid = _app()
     c = app.test_client()
     _login(c)
-    for p in ("/tablet/ponto", "/tablet/piloto", "/apk", "/.well-known/assetlinks.json"):
+    esperados = {
+        "/tablet/ponto": 200,               # pagina do kiosque
+        "/tablet/piloto": 302,              # admin do piloto redireciona
+        "/apk": 200,                        # download do APK
+        "/.well-known/assetlinks.json": 200,  # Asset Links
+    }
+    for p, esperado in esperados.items():
         r = c.get(p)
-        assert r.status_code != 500, p
+        assert r.status_code == esperado, (
+            f"{p}: esperado {esperado}, obtido {r.status_code}"
+        )
 
 
 def test_rotas_tablet_api_get():
     app, fid = _app()
     c = app.test_client()
     _login(c)
+    # APIs legadas /api/tablet-piloto/* estao aposentadas (404 intencional).
     paths = [
         "/api/tablet-piloto/dispositivos",
         "/api/tablet-piloto/funcionarios",
@@ -52,7 +61,7 @@ def test_rotas_tablet_api_get():
     ]
     for p in paths:
         r = c.get(p)
-        assert r.status_code != 500, p
+        assert r.status_code == 404, f"{p}: esperado 404 (aposentada), obtido {r.status_code}"
 
 
 def test_rotas_tablet_api_post():
@@ -68,37 +77,47 @@ def test_rotas_tablet_api_post():
         "chave": "1234",
         "funcionario_id": fid,
     }
+    # POSTs em APIs legadas /api/tablet-piloto/*: aposentadas (404).
     r = c.post("/api/tablet-piloto/dispositivos", json=payload, headers={"X-CSRFToken": csrf})
-    assert r.status_code != 500
+    assert r.status_code == 404, (
+        f"rota legada deveria estar aposentada (404), obteve {r.status_code}"
+    )
     rp = c.post(
         "/api/tablet-piloto/funcionarios",
         json={**payload, "funcionario_id": fid},
         headers={"X-CSRFToken": csrf},
     )
-    assert rp.status_code != 500
+    assert rp.status_code == 404, (
+        f"rota legada deveria estar aposentada (404), obteve {rp.status_code}"
+    )
 
 
 def test_relatorios_html():
     app, fid = _app()
     c = app.test_client()
     _login(c)
+    # Paginas HTML: redirecionam para a troca obrigatoria de senha do 1o boot.
     for p in ("/relatorios", "/relatorios/fechamento", "/aceites-eletronicos"):
         r = c.get(p)
-        assert r.status_code != 500, p
+        assert r.status_code == 302, f"{p}: esperado 302 (troca de senha), obtido {r.status_code}"
 
 
 def test_relatorio_imprimir():
     app, fid = _app()
     c = app.test_client()
     _login(c)
+    # Tambem redireciona para a troca obrigatoria de senha do 1o boot (302).
     r = c.get(f"/relatorio/imprimir/{fid}/1/2026")
-    assert r.status_code != 500
+    assert r.status_code == 302, (
+        f"esperado 302 (troca de senha), obtido {r.status_code}"
+    )
 
 
 def test_relatorios_api():
     app, fid = _app()
     c = app.test_client()
     _login(c)
+    # APIs legadas /api/relatorio/* estao aposentadas (404 intencional).
     paths = [
         "/api/relatorio/termo-ciencia",
         "/api/relatorio/aceites-eletronicos",
@@ -107,7 +126,7 @@ def test_relatorios_api():
     ]
     for p in paths:
         r = c.get(p)
-        assert r.status_code != 500, p
+        assert r.status_code == 404, f"{p}: esperado 404 (aposentada), obtido {r.status_code}"
 
 
 def test_apis_relatorio_por_funcionario():
