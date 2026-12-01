@@ -2210,22 +2210,8 @@ public class LauncherActivity extends Activity {
     }
 
     private boolean isTrustedTabletUri(Uri uri) {
-        if (uri == null || uri.getHost() == null) return false;
-        String path = uri.getPath() == null ? "" : uri.getPath();
-        if (!TABLET_PATH.equals(path) && !path.startsWith("/tablet/")) return false;
-        String host = uri.getHost();
-        if (SHELL_HOST.equalsIgnoreCase(host)
-                && "https".equalsIgnoreCase(uri.getScheme())) return true;
-        try {
-            Uri active = Uri.parse(activeBaseUrl);
-            return active.getHost() != null
-                    && active.getHost().equalsIgnoreCase(host)
-                    && active.getScheme() != null
-                    && active.getScheme().equalsIgnoreCase(uri.getScheme())
-                    && (active.getPort() < 0 || active.getPort() == uri.getPort());
-        } catch (RuntimeException ignored) {
-            return false;
-        }
+        // Delega à política de confiança da origem (J-01).
+        return trust().allowsBasicBridge(uri == null ? "" : uri.toString());
     }
 
     private boolean isTrustedWebViewContext() {
@@ -2233,21 +2219,15 @@ public class LauncherActivity extends Activity {
                 && isTrustedTabletUri(Uri.parse(trustedWebViewUrl));
     }
 
+    private KioskTrustPolicy trust() {
+        // J-01: a política central decide o nível de confiança da origem.
+        // allowLanHttp só em debug (BuildConfig.DEBUG); em release, HTTP é recusado.
+        return new KioskTrustPolicy(SHELL_HOST, activeBaseUrl, BuildConfig.DEBUG);
+    }
+
     private boolean isTrustedOrigin(String origin) {
-        try {
-            Uri uri = Uri.parse(origin == null ? "" : origin);
-            if (uri.getHost() == null) return false;
-            if (SHELL_HOST.equalsIgnoreCase(uri.getHost())
-                    && "https".equalsIgnoreCase(uri.getScheme())) return true;
-            Uri active = Uri.parse(activeBaseUrl);
-            return active.getHost() != null
-                    && active.getHost().equalsIgnoreCase(uri.getHost())
-                    && active.getScheme() != null
-                    && active.getScheme().equalsIgnoreCase(uri.getScheme())
-                    && (active.getPort() < 0 || active.getPort() == uri.getPort());
-        } catch (RuntimeException ignored) {
-            return false;
-        }
+        // Delega à política: HTTPS ou LAN HTTP limitada; qualquer outra coisa é NONE.
+        return trust().allowsBasicBridge(origin);
     }
 
     private class KioskWebChromeClient extends WebChromeClient {
@@ -2315,7 +2295,8 @@ public class LauncherActivity extends Activity {
     private class KioskNativeBridge {
         @JavascriptInterface
         public void saveDeviceConfig(String value) {
-            if (!isTrustedWebViewContext()) return;
+            // Credencial de pareamento: exige HTTPS (nunca em HTTP local).
+            if (!trust().allowsSensitiveBridge(trustedWebViewUrl)) return;
             try {
                 JSONObject device = new JSONObject(value == null ? "" : value);
                 if (device.optString("identificador_unico").isEmpty()
@@ -2350,25 +2331,31 @@ public class LauncherActivity extends Activity {
 
         @JavascriptInterface
         public void refreshFacesAfterEnrollment() {
-            if (!isTrustedWebViewContext()) return;
+            // Atualização de modelos faciais: exige HTTPS.
+            if (!trust().allowsSensitiveBridge(trustedWebViewUrl)) return;
             runOnUiThread(LauncherActivity.this::refreshOfflineFaces);
         }
 
         @JavascriptInterface
         public String getDeviceConfig() {
-            if (!isTrustedWebViewContext()) return "";
+            // Leitura da credencial de pareamento: exige HTTPS.
+            if (!trust().allowsSensitiveBridge(trustedWebViewUrl)) return "";
             return preferences.getString(PREF_DEVICE, "");
         }
 
         @JavascriptInterface
         public String networkRequest(String requestJson) {
-            if (!isTrustedWebViewContext()) return safeNetworkError("Origem WebView nao autorizada.");
+            // Proxy de rede: exige HTTPS (nunca encaminha em HTTP local).
+            if (!trust().allowsSensitiveBridge(trustedWebViewUrl)) {
+                return safeNetworkError("Origem WebView nao autorizada.");
+            }
             return proxyApiRequest(requestJson);
         }
 
         @JavascriptInterface
         public void networkRequestAsync(String requestJson, String requestId) {
-            if (!isTrustedWebViewContext()) return;
+            // Proxy de rede assíncrono: exige HTTPS.
+            if (!trust().allowsSensitiveBridge(trustedWebViewUrl)) return;
             final String safeRequestJson = requestJson == null ? "" : requestJson;
             final String safeRequestId = requestId == null ? "" : requestId;
             ExecutorService requestExecutor = isFaceProvisionRequest(safeRequestJson)
@@ -2434,7 +2421,8 @@ public class LauncherActivity extends Activity {
 
         @JavascriptInterface
         public void openConnectionSettings() {
-            if (!isTrustedWebViewContext()) return;
+            // Acesso às configurações de conexão: exige HTTPS.
+            if (!trust().allowsSensitiveBridge(trustedWebViewUrl)) return;
             runOnUiThread(LauncherActivity.this::requestSettingsAccess);
         }
     }
