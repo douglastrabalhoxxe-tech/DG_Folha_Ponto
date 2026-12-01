@@ -129,6 +129,8 @@ def test_pareamento_http():
     csrf = _login_admin(c)
     h = {"X-CSRFToken": csrf}
 
+    # Rotas legadas /api/tablet-piloto/* estao aposentadas do mapa publico;
+    # a funcionalidade migra para /api/v1/dispositivos/*.
     rc = c.post(
         "/api/tablet-piloto/dispositivos",
         data={
@@ -140,7 +142,9 @@ def test_pareamento_http():
         },
         headers=h,
     )
-    assert rc.status_code != 500
+    assert rc.status_code == 404, (
+        f"rota legada deveria estar aposentada (404), obteve {rc.status_code}"
+    )
 
     rp = c.post(
         "/api/tablet-piloto/parear",
@@ -151,7 +155,9 @@ def test_pareamento_http():
         },
         headers=h,
     )
-    assert rp.status_code != 500
+    assert rp.status_code == 404, (
+        f"rota legada deveria estar aposentada (404), obteve {rp.status_code}"
+    )
 
 
 def test_biometrias_tablet_http():
@@ -163,16 +169,23 @@ def test_biometrias_tablet_http():
     csrf = _login_admin(c)
     h = {"X-CSRFToken": csrf}
 
+    # APIs legadas /api/tablet-piloto/* estao aposentadas (404 intencional).
     r = c.get("/api/tablet-piloto/biometrias", headers=h)
-    assert r.status_code != 500
+    assert r.status_code == 404, (
+        f"rota legada deveria estar aposentada (404), obteve {r.status_code}"
+    )
     r2 = c.post(
         "/api/tablet-piloto/biometrias/cadastro-quiosque",
         data={"csrf_token": csrf, "funcionario_id": 1},
         headers=h,
     )
-    assert r2.status_code != 500
+    assert r2.status_code == 404, (
+        f"rota legada deveria estar aposentada (404), obteve {r2.status_code}"
+    )
     r3 = c.delete("/api/tablet-piloto/biometrias/1", headers=h)
-    assert r3.status_code != 500
+    assert r3.status_code == 404, (
+        f"rota legada deveria estar aposentada (404), obteve {r3.status_code}"
+    )
 
 
 def test_offline_provisionar_http():
@@ -184,15 +197,20 @@ def test_offline_provisionar_http():
     csrf = _login_admin(c)
     h = {"X-CSRFToken": csrf}
 
+    # APIs legadas /api/tablet-piloto/offline/* estao aposentadas (404).
     r = c.post(
         "/api/tablet-piloto/offline/provisionar",
         data={"csrf_token": csrf, "funcionario_id": 1, "dispositivo_id": 1},
         headers=h,
     )
-    assert r.status_code != 500
+    assert r.status_code == 404, (
+        f"rota legada deveria estar aposentada (404), obteve {r.status_code}"
+    )
     r2 = c.post(
         "/api/tablet-piloto/offline/modelos/yunet",
         data={"csrf_token": csrf},
         headers=h,
     )
-    assert r2.status_code != 500
+    assert r2.status_code == 404, (
+        f"rota legada deveria estar aposentada (404), obteve {r2.status_code}"
+    )

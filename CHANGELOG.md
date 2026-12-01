@@ -1,5 +1,24 @@
 # Histórico de versões
 
+## 2026-12-01 - Lote A, sublote T-01c: 28 ocorrências tratadas (tablet, portal, CRUD)
+
+- **28 ocorrências** em 4 arquivos (cob_tablet_http, tablet_relatorios_http,
+  portal_funcionario_http, funcionarios_crud_http).
+- **Achados que o `!= 500` escondia**:
+  - APIs legadas `/api/tablet-piloto/*` e `/api/relatorio/*` estão **aposentadas
+    (404)** — os testes originais as exercitavam sem notar (o kiosque já migra
+    para `/api/v1/dispositivos/*`).
+  - `/api/avisos-portal` também é **legada aposentada (404)**, não 403.
+  - `/api/v1/portal/avisos` é **somente leitura**: POST retorna **405**, e
+    `/api/v1/portal/avisos/<id>` **não existe** (404) — o CRUD de avisos deve ser
+    feito pelo modelo (`criar_aviso`).
+  - PUT `/api/v1/funcionarios` (sem id) retorna **405**; a atualização real é por
+    `/api/v1/funcionarios/<fid>`.
+  - **CSRF da tela de login não vale após o login**: o CRUD não era exercitado
+    por isso (400 `csrf_invalido`). Corrigido para obter o CSRF de uma página
+    autenticada + `must_change_password=0` no seed.
+- **24 passed** no sublote; Ruff limpo. Restam 82 das 144.
+
 ## 2026-12-01 - Lote A, sublote T-01b: mais 23 ocorrências tratadas
 
 - **23 ocorrências** em 6 arquivos (portal_funcionario, portal_funcionario2,
