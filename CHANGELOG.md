@@ -1,5 +1,30 @@
 # Histórico de versões
 
+## 2026-12-01 - Lote E, sublote E2a: nomes acessíveis nos formulários de analytics
+
+- **Detector e cenário corrigidos sem afrouxar teste.** A medição real encontrou
+  **157** campos sem nome acessível; o baseline histórico `25` era o placeholder
+  `ADAPTAR` do relatório e o detector importado pelo teste não estava versionado.
+  `tools/check_form_labels.py` agora é versionado, reconhece destinos `label for`
+  em qualquer elemento e tem testes sintéticos positivos/negativos. A antiga
+  comparação global virou **catraca exata por arquivo**, com orçamento zero para
+  arquivos não listados e redução obrigatória a cada correção.
+- **`analytics/gestao.html`: 28 → 0.** Os 28 labels visíveis de regras, escalas e
+  justificativas foram associados aos campos por `for`, sem mudar texto, valores
+  ou layout.
+- **`analytics/gestao_avancada.html`: 26 → 0.** 17 labels visíveis associados e 9
+  controles dinâmicos de anomalias/alertas receberam `aria-label` com o contexto
+  da anomalia/alerta.
+- **Total medido: 157 → 103.** As 103 ocorrências restantes continuam explícitas
+  na catraca; nenhuma foi excluída ou reclassificada como aceitável.
+- **Evidência no Chromium:** as duas telas responderam 200 e renderizaram 33/46
+  controles, **todos com nome acessível**. A seed sintética produziu 1 anomalia e
+  10 alertas, cobrindo também os controles dinâmicos; `get_by_label` resolveu o
+  campo pela computação de acessibilidade e houve **0 pageerrors**.
+- **Testes:** 3 passed no detector/catraca; controle negativo real **1 failed /
+  2 passed**; combinado de analytics/CSP/frontend **56 passed em 75,21 s**. Ruff
+  e compileall limpos. Detalhes em `docs/EVIDENCIAS_E2A_2026-12-01.md`.
+
 ## 2026-12-01 - Lote E, sublote E1: JS medido antes de mexer e superfície de bypass removida
 
 - **JS-05 / JS-06 / JS-08 medidos, não reproduzidos.** Como o próprio relatório

@@ -149,7 +149,7 @@
                     <div class="row g-3">
                         {% set regras = dados.regras_trabalhistas %}
                         <div class="col-md-3">
-                            <label class="form-label fw-semibold">Escala padrão</label>
+                            <label class="form-label fw-semibold" for="reg-escala-padrao">Escala padrão</label>
                             <select class="form-select" id="reg-escala-padrao" data-app-event="change" data-app-action="aplicarEscalaPadrao">
                                 <option value="">Personalizada</option>
                                 <option value="6x1">6x1 (44h)</option>
@@ -158,47 +158,47 @@
                             </select>
                         </div>
                         <div class="col-md-3">
-                            <label class="form-label fw-semibold">Limite diário</label>
+                            <label class="form-label fw-semibold" for="reg-limite-diario">Limite diário</label>
                             <input type="number" step="0.25" class="form-control" id="reg-limite-diario" value="{{ regras.limite_diario_horas }}">
                         </div>
                         <div class="col-md-3">
-                            <label class="form-label fw-semibold">HE diária</label>
+                            <label class="form-label fw-semibold" for="reg-limite-extra">HE diária</label>
                             <input type="number" step="0.25" class="form-control" id="reg-limite-extra" value="{{ regras.limite_extra_diaria_horas }}">
                         </div>
                         <div class="col-md-3">
-                            <label class="form-label fw-semibold">Limite semanal</label>
+                            <label class="form-label fw-semibold" for="reg-limite-semanal">Limite semanal</label>
                             <input type="number" step="0.25" class="form-control" id="reg-limite-semanal" value="{{ regras.limite_semanal_horas }}">
                         </div>
                         <div class="col-md-3">
-                            <label class="form-label fw-semibold">Cenário semanal</label>
+                            <label class="form-label fw-semibold" for="reg-cenario-semanal">Cenário semanal</label>
                             <input type="number" step="0.25" class="form-control" id="reg-cenario-semanal" value="{{ regras.cenario_semanal_horas }}">
                         </div>
                         <div class="col-md-3">
-                            <label class="form-label fw-semibold">Adicional HE</label>
+                            <label class="form-label fw-semibold" for="reg-adicional-he">Adicional HE</label>
                             <input type="number" step="0.1" class="form-control" id="reg-adicional-he" value="{{ regras.adicional_extra_50 }}">
                         </div>
                         <div class="col-md-3">
-                            <label class="form-label fw-semibold">Domingo/Feriado</label>
+                            <label class="form-label fw-semibold" for="reg-adicional-feriado">Domingo/Feriado</label>
                             <input type="number" step="0.1" class="form-control" id="reg-adicional-feriado" value="{{ regras.adicional_domingo_feriado }}">
                         </div>
                         <div class="col-md-3">
-                            <label class="form-label fw-semibold">Intervalo > 6h</label>
+                            <label class="form-label fw-semibold" for="reg-intervalo-6">Intervalo > 6h</label>
                             <input type="number" class="form-control" id="reg-intervalo-6" value="{{ regras.intervalo_min_maior_6h }}">
                         </div>
                         <div class="col-md-3">
-                            <label class="form-label fw-semibold">Interjornada</label>
+                            <label class="form-label fw-semibold" for="reg-interjornada">Interjornada</label>
                             <input type="number" step="0.25" class="form-control" id="reg-interjornada" value="{{ regras.interjornada_min_horas }}">
                         </div>
                         <div class="col-md-3">
-                            <label class="form-label fw-semibold">Intervalo 4h-6h</label>
+                            <label class="form-label fw-semibold" for="reg-intervalo-4">Intervalo 4h-6h</label>
                             <input type="number" class="form-control" id="reg-intervalo-4" value="{{ regras.intervalo_min_4h_6h }}">
                         </div>
                         <div class="col-md-3">
-                            <label class="form-label fw-semibold">DSR dias seguidos</label>
+                            <label class="form-label fw-semibold" for="reg-dsr">DSR dias seguidos</label>
                             <input type="number" class="form-control" id="reg-dsr" value="{{ regras.dsr_max_dias_consecutivos }}">
                         </div>
                         <div class="col-md-3">
-                            <label class="form-label fw-semibold">Tolerância atraso</label>
+                            <label class="form-label fw-semibold" for="reg-tolerancia">Tolerância atraso</label>
                             <input type="number" class="form-control" id="reg-tolerancia" value="{{ regras.tolerancia_atraso_min }}">
                         </div>
                     </div>
@@ -215,7 +215,7 @@
                 <div class="tab-pane fade" id="tab-escalas">
                     <div class="row g-3 align-items-end mb-4">
                         <div class="col-md-4">
-                            <label class="form-label fw-semibold">Funcionário</label>
+                            <label class="form-label fw-semibold" for="esc-funcionario">Funcionário</label>
                             <select class="form-select" id="esc-funcionario">
                                 {% for funcionario in filtros_disponiveis.funcionarios if funcionario.is_clt %}
                                 <option value="{{ funcionario.id }}">{{ funcionario.nome }}</option>
@@ -225,7 +225,7 @@
                             </select>
                         </div>
                         <div class="col-md-2">
-                            <label class="form-label fw-semibold">Tipo</label>
+                            <label class="form-label fw-semibold" for="esc-tipo">Tipo</label>
                             <select class="form-select" id="esc-tipo">
                                 <option value="5x2">5x2</option>
                                 <option value="6x1">6x1</option>
@@ -234,11 +234,11 @@
                             </select>
                         </div>
                         <div class="col-md-2">
-                            <label class="form-label fw-semibold">Entrada</label>
+                            <label class="form-label fw-semibold" for="esc-entrada">Entrada</label>
                             <input type="time" class="form-control" id="esc-entrada" value="08:00">
                         </div>
                         <div class="col-md-2">
-                            <label class="form-label fw-semibold">Saída</label>
+                            <label class="form-label fw-semibold" for="esc-saida">Saída</label>
                             <input type="time" class="form-control" id="esc-saida" value="18:00">
                         </div>
                         <div class="col-md-2">
@@ -247,23 +247,23 @@
                             </button>
                         </div>
                         <div class="col-md-3">
-                            <label class="form-label fw-semibold">Carga diária</label>
+                            <label class="form-label fw-semibold" for="esc-carga-dia">Carga diária</label>
                             <input type="number" step="0.25" class="form-control" id="esc-carga-dia" value="8">
                         </div>
                         <div class="col-md-3">
-                            <label class="form-label fw-semibold">Carga semanal</label>
+                            <label class="form-label fw-semibold" for="esc-carga-semana">Carga semanal</label>
                             <input type="number" step="0.25" class="form-control" id="esc-carga-semana" value="44">
                         </div>
                         <div class="col-md-3">
-                            <label class="form-label fw-semibold">Intervalo min</label>
+                            <label class="form-label fw-semibold" for="esc-intervalo">Intervalo min</label>
                             <input type="number" class="form-control" id="esc-intervalo" value="60">
                         </div>
                         <div class="col-md-3">
-                            <label class="form-label fw-semibold">Dias semana</label>
+                            <label class="form-label fw-semibold" for="esc-dias">Dias semana</label>
                             <input type="text" class="form-control" id="esc-dias" value="0,1,2,3,4">
                         </div>
                         <div class="col-12">
-                            <label class="form-label fw-semibold">Observação</label>
+                            <label class="form-label fw-semibold" for="esc-observacao">Observação</label>
                             <input type="text" class="form-control" id="esc-observacao" placeholder="Apoio interno para conferência manual da escala CLT">
                         </div>
                     </div>
@@ -297,7 +297,7 @@
                 <div class="tab-pane fade" id="tab-justificativas">
                     <div class="row g-3 align-items-end mb-4">
                         <div class="col-md-3">
-                            <label class="form-label fw-semibold">Funcionário</label>
+                            <label class="form-label fw-semibold" for="jus-funcionario">Funcionário</label>
                             <select class="form-select" id="jus-funcionario">
                                 {% for funcionario in filtros_disponiveis.funcionarios if funcionario.is_clt %}
                                 <option value="{{ funcionario.id }}">{{ funcionario.nome }}</option>
@@ -307,11 +307,11 @@
                             </select>
                         </div>
                         <div class="col-md-2">
-                            <label class="form-label fw-semibold">Data</label>
+                            <label class="form-label fw-semibold" for="jus-data">Data</label>
                             <input type="date" class="form-control" id="jus-data">
                         </div>
                         <div class="col-md-2">
-                            <label class="form-label fw-semibold">Tipo</label>
+                            <label class="form-label fw-semibold" for="jus-tipo">Tipo</label>
                             <select class="form-select" id="jus-tipo">
                                 <option value="falta">Falta</option>
                                 <option value="atestado">Atestado</option>
@@ -320,7 +320,7 @@
                             </select>
                         </div>
                         <div class="col-md-2">
-                            <label class="form-label fw-semibold">Status</label>
+                            <label class="form-label fw-semibold" for="jus-status">Status</label>
                             <select class="form-select" id="jus-status">
                                 <option value="pendente">Pendente</option>
                                 <option value="aprovado">Aprovado</option>
@@ -334,15 +334,15 @@
                             </button>
                         </div>
                         <div class="col-12">
-                            <label class="form-label fw-semibold">Descrição</label>
+                            <label class="form-label fw-semibold" for="jus-descricao">Descrição</label>
                             <input type="text" class="form-control" id="jus-descricao" placeholder="Motivo CLT, referência de documento ou observação interna">
                         </div>
                         <div class="col-12">
-                            <label class="form-label fw-semibold">Referência de anexo</label>
+                            <label class="form-label fw-semibold" for="jus-anexo">Referência de anexo</label>
                             <input type="text" class="form-control" id="jus-anexo" placeholder="Nome, protocolo ou referência manual opcional">
                         </div>
                         <div class="col-12">
-                            <label class="form-label fw-semibold">Arquivo do documento</label>
+                            <label class="form-label fw-semibold" for="jus-arquivo">Arquivo do documento</label>
                             <input type="file" class="form-control" id="jus-arquivo" accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xls,.xlsx,.txt">
                             <div class="form-text">O arquivo será salvo em <code>documentação/&lt;funcionário&gt;/</code>.</div>
                         </div>
