@@ -7,6 +7,7 @@ capturados, mas o caminho executado ate o erro ja conta como cobertura.
 import inspect
 import os
 import sys
+from collections import Counter
 
 import pytest
 
@@ -43,8 +44,28 @@ def ambiente(tmp_path):
     set_current_session(None, None, None)
 
 
+# T-03 do plano: a varredura continua tolerante a erros de negocio, mas bugs
+# reais de codigo sao contados e reprovam o teste final.
+BUG_EXC = (
+    AssertionError,
+    NameError,
+    UnboundLocalError,
+    ImportError,
+    SyntaxError,
+    RecursionError,
+)
+STATS: Counter = Counter()
+BUGS: list[str] = []
+
+
 def _chamar(fn, args=(), kwargs=None):
-    """Chama a funcao com argumentos sinteticos, absorvendo erros de negocio."""
+    """Chama a funcao com argumentos sinteticos, absorvendo erros de negocio.
+
+    A aridade e' validada com ``signature.bind``: incompatibilidades contam como
+    ``assinatura_incompativel`` (argumentos sinteticos insuficientes), nao como
+    bug. ``TypeError``/``AttributeError`` na execucao ficam no relatorio; apenas
+    excecoes que indicam defeito de codigo viram falha.
+    """
     kwargs = kwargs or {}
     try:
         sig = inspect.signature(fn)
@@ -70,9 +91,24 @@ def _chamar(fn, args=(), kwargs=None):
                 args = args + ({},)
             else:
                 args = args + ("sintetico",)
-        fn(*args, **kwargs)
-    except Exception:
-        pass
+        sig.bind(*args, **kwargs)
+    except TypeError:
+        STATS["assinatura_incompativel"] += 1
+        return None
+    try:
+        out = fn(*args, **kwargs)
+        STATS["ok"] += 1
+        return out
+    except BUG_EXC as exc:
+        STATS["bug"] += 1
+        BUGS.append(
+            f"{getattr(fn, '__module__', '?')}.{getattr(fn, '__qualname__', fn)}: "
+            f"{type(exc).__name__}: {exc}"
+        )
+        return None
+    except Exception as exc:
+        STATS[f"negocio:{type(exc).__name__}"] += 1
+        return None
 
 
 def _modulo(nome):
@@ -194,3 +230,13 @@ def test_routes_publicos_direto(ambiente):
             continue
         total += 1
     assert total > 50
+
+
+def test_varredura_nao_encontra_bugs_reais():
+    """T-03: erros de negocio sao tolerados; bugs de codigo reprovam.
+
+    Roda por ultimo no arquivo e consolida o que as varreduras acima coletaram.
+    O relatorio fica no log para distinguir volume de cada categoria.
+    """
+    print("ESTATISTICAS DA VARREDURA:", dict(STATS))
+    assert not BUGS, "bugs reais encontrados pela varredura:\n" + "\n".join(BUGS)

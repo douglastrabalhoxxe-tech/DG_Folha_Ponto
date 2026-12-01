@@ -52,8 +52,37 @@ def sid_real(username: str = "admin") -> str:
         return ""
 
 
-def sessao_admin(app, *, username: str = "admin", role: str = "admin", fid=None, sid: str | None = None):
-    """Preenche a sessao Flask com um administrador real."""
+def sid_real_strict(*args, **kwargs) -> str:
+    """Igual a sid_real(), mas falha alto em vez de seguir sem sessao real.
+
+    T-04/T-05 do plano: sid vazio faria a rota ser exercitada SEM registro
+    server-side, e a autorizacao persistida nao seria testada de verdade.
+    """
+    sid = sid_real(*args, **kwargs)
+    assert sid, (
+        "sessao real nao foi criada (sid vazio): a rota seria exercitada sem "
+        "sessao server-side. Se o teste troca o banco no meio, use "
+        "sessao_admin(..., strict=False) com o motivo documentado."
+    )
+    return sid
+
+
+def sessao_admin(
+    app,
+    *,
+    username: str = "admin",
+    role: str = "admin",
+    fid=None,
+    sid: str | None = None,
+    strict: bool = True,
+):
+    """Preenche a sessao Flask com um administrador real.
+
+    Por padrao (``strict=True``) exige um sid persistido de verdade: sem ele o
+    teste passaria pelos guards de cliente sem exercitar a autorizacao do
+    banco. Use ``strict=False`` SOMENTE em testes que trocam o caminho do banco
+    no meio (o usuario pode nao existir na base ativa), com o motivo comentado.
+    """
     from flask import session
 
     session["logged_in"] = True
@@ -61,7 +90,10 @@ def sessao_admin(app, *, username: str = "admin", role: str = "admin", fid=None,
     session["role"] = role
     session["permissions"] = list(PERMISSOES_ADMIN)
     session["profile_key"] = ""
-    session["sid"] = sid_real(username) if sid is None else sid
+    if sid is not None:
+        session["sid"] = sid
+    else:
+        session["sid"] = sid_real_strict(username) if strict else sid_real(username)
     session["last_activity"] = datetime.now().isoformat()
     if fid is not None:
         session["funcionario_id"] = fid

@@ -1101,6 +1101,20 @@ def init_config_routes(app: Any):
         if not _can_manage_config():
             return access_denied()
         try:
+            # O pacote inclui dados/ e configs da base; com banco ativo fora do
+            # padrao (teste/dev), gerar o pacote leria producao indevidamente.
+            from scripts.full_backup_package import active_db_is_default
+
+            if not active_db_is_default(BASE_DIR):
+                if request.path.startswith("/api/v1/"):
+                    return api_v1_error(
+                        "full_backup_non_default_db",
+                        "O pacote completo so e' gerado sobre a base ativa do sistema.",
+                        status=409,
+                    )
+                return jsonify(
+                    {"error": "O pacote completo so e' gerado sobre a base ativa do sistema."}
+                ), 409
             output_dir = _full_backup_dir()
             result = full_backup_create(BASE_DIR, output_dir)
             filename = result.name
