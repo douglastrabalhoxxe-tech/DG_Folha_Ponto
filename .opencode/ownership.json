@@ -5,29 +5,86 @@
   "reexecucao": {
     "motivo": "Fases 1-6 foram produzidas somente por step-5-preview (coordenador) porque a matriz foi tratada como 'superseded' sem autorizacao. Usuario pediu refacao com os modelos corretos.",
     "estado": {
-      "fase_1_mapeamento":  {"modelo": "nvidia/poolside/laguna-xs-2.1", "status": "em_execucao", "session": "ses_ddffff7ebffeJoXWQy2pVzQdbE"},
-      "fase_2_python":      {"modelo": "nvidia/poolside/laguna-xs-2.1", "status": "em_execucao", "session": "ses_ddffef479ffe2ipmfex8EshEwA"},
-      "fase_3_sqlite":      {"modelo": "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b", "status": "em_execucao", "session": "ses_ddffff7daffe7EQryLISEGEsv8"},
-      "fase_4_javascript":  {"modelo": "nvidia/minimaxai/minimax-m3.1-flash", "status": "pendente"},
-      "fase_5_html_css_ux": {"modelo": "opencode/nemotron-3.5-super-vl-free", "status": "pendente"},
-      "fase_6_java_ps1":    {"modelo": "nvidia/poolside/laguna-xs-2.1", "status": "pendente"}
+      "fase_1_mapeamento": {
+        "modelo": "nvidia/poolside/laguna-xs-2.1",
+        "status": "em_execucao",
+        "session": "ses_ddffff7ebffeJoXWQy2pVzQdbE"
+      },
+      "fase_2_python": {
+        "modelo": "nvidia/poolside/laguna-xs-2.1",
+        "status": "em_execucao",
+        "session": "ses_ddffef479ffe2ipmfex8EshEwA"
+      },
+      "fase_3_sqlite": {
+        "modelo": "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b",
+        "status": "em_execucao",
+        "session": "ses_ddffff7daffe7EQryLISEGEsv8"
+      },
+      "fase_4_javascript": {
+        "modelo": "nvidia/minimaxai/minimax-m3.1-flash",
+        "status": "pendente"
+      },
+      "fase_5_html_css_ux": {
+        "modelo": "opencode/nemotron-3.5-super-vl-free",
+        "status": "pendente"
+      },
+      "fase_6_java_ps1": {
+        "modelo": "nvidia/poolside/laguna-xs-2.1",
+        "status": "pendente"
+      }
     },
     "max_paralelos": 3,
     "regra": "cada versao nova substitui o relatorio anterior; comparativo confirma/refuta/amplia deve constar no relatorio"
   },
   "model_matrix_por_fase": {
-    "1_mapeamento":  {"principal": "nvidia/poolside/laguna-xs-2.1",            "secundario": "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b"},
-    "2_python":      {"principal": "nvidia/poolside/laguna-xs-2.1",            "secundario": "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b"},
-    "3_sqlite":      {"principal": "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b", "secundario": "nvidia/poolside/laguna-xs-2.1"},
-    "4_javascript":  {"principal": "nvidia/minimaxai/minimax-m3.1-flash",     "secundario": "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b"},
-    "5_html_css_ux": {"principal": "opencode/nemotron-3.5-super-vl-free",      "secundario": "nvidia/stepfun-ai/step-5-preview"},
-    "6_java_ps1":    {"principal": "nvidia/poolside/laguna-xs-2.1",            "secundario": "opencode/mimo-v2.6-flash-free"},
-    "7_seguranca":   {"principal": "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b", "secundario": "nvidia/stepfun-ai/step-5-preview"},
-    "8_desempenho":  {"principal": "nvidia/stepfun-ai/step-5-preview",         "secundario": "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b"},
-    "9_testes":      {"principal": "nvidia/poolside/laguna-xs-2.1",            "secundario": "nvidia/minimaxai/minimax-m3.1-flash"},
-    "10_arquitetura":{"principal": "nvidia/stepfun-ai/step-5-preview",         "secundario": "nvidia/poolside/laguna-xs-2.1"},
-    "11_relatorio":  {"principal": "nvidia/stepfun-ai/step-5-preview",         "secundario": "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b"},
-    "12_correcoes":  {"principal": "nvidia/poolside/laguna-xs-2.1",            "secundario": "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b"}
+    "1_mapeamento": {
+      "principal": "nvidia/poolside/laguna-xs-2.1",
+      "secundario": "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    "2_python": {
+      "principal": "nvidia/poolside/laguna-xs-2.1",
+      "secundario": "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    "3_sqlite": {
+      "principal": "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b",
+      "secundario": "nvidia/poolside/laguna-xs-2.1"
+    },
+    "4_javascript": {
+      "principal": "nvidia/minimaxai/minimax-m3.1-flash",
+      "secundario": "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    "5_html_css_ux": {
+      "principal": "opencode/nemotron-3.5-super-vl-free",
+      "secundario": "nvidia/stepfun-ai/step-5-preview"
+    },
+    "6_java_ps1": {
+      "principal": "nvidia/poolside/laguna-xs-2.1",
+      "secundario": "opencode/mimo-v2.6-flash-free"
+    },
+    "7_seguranca": {
+      "principal": "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b",
+      "secundario": "nvidia/stepfun-ai/step-5-preview"
+    },
+    "8_desempenho": {
+      "principal": "nvidia/stepfun-ai/step-5-preview",
+      "secundario": "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    "9_testes": {
+      "principal": "nvidia/poolside/laguna-xs-2.1",
+      "secundario": "nvidia/minimaxai/minimax-m3.1-flash"
+    },
+    "10_arquitetura": {
+      "principal": "nvidia/stepfun-ai/step-5-preview",
+      "secundario": "nvidia/poolside/laguna-xs-2.1"
+    },
+    "11_relatorio": {
+      "principal": "nvidia/stepfun-ai/step-5-preview",
+      "secundario": "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    "12_correcoes": {
+      "principal": "nvidia/poolside/laguna-xs-2.1",
+      "secundario": "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b"
+    }
   },
   "execucao_original_fases_1_6": {
     "modelo": "nvidia/stepfun-ai/step-5-preview (coordenador)",
@@ -42,23 +99,166 @@
   },
   "runtime_parallel_pilot": "authorized: max 3 especialistas ativos, sem subdelegacao",
   "active_edit_leases": {},
+  "closed_edit_leases": [
+    {
+      "session": "ses_dcbfc5a91ffeGkIVlou5oRu67A",
+      "task": "F3 PE-06/AR-07 — gauge SQLite por thread viva",
+      "model": "nvidia/moonshotai/kimi-k3.1-pro#max",
+      "status": "concluido",
+      "closed_at": "2026-12-02T18:20:00-03:00",
+      "resultado": "0c1a60a / PR #95 merged",
+      "files": [
+        "nucleo/database.py",
+        "app.py",
+        "tests/test_f3_sqlite_connections_20261201.py",
+        "docs/EVIDENCIAS_F3_SQLITE_CONNECTIONS_2026-12-01.md",
+        ".opencode/safety/f3-sqlite-connections-20261201/**"
+      ]
+    }
+  ],
   "coordinator_only": [
-    "app.py", "nucleo/**", "modelos/**", "servicos/**", "rotas/**",
-    "tests/conftest.py", "tests/_cob_helpers.py",
-    "AUDITORIA/**", ".opencode/**"
+    "app.py",
+    "nucleo/**",
+    "modelos/**",
+    "servicos/**",
+    "rotas/**",
+    "tests/conftest.py",
+    "tests/_cob_helpers.py",
+    "AUDITORIA/**",
+    ".opencode/**"
   ],
   "blockage_records": [
-    {"timestamp":"2026-11-27T22:30:36-03:00","agents":["folha-ponto-banco","folha-qualidade-seguranca"],"reason":"Free usage limit reached (opencode/deepseek-v4.1-flash-free)","acao":"matriz do plano passou a definir modelos nvidia/opencode dedicados"},
-    {"timestamp":"2026-11-27T23:55:00-03:00","agents":["folha-ponto-banco"],"reason":"Free usage limit reached","acao":"substituido por modelo da matriz"},
-    {"timestamp":"2026-11-27T23:58:00-03:00","agents":["folha-qualidade-seguranca"],"reason":"Free usage limit reached","acao":"substituido por modelo da matriz"}
+    {
+      "timestamp": "2026-11-27T22:30:36-03:00",
+      "agents": [
+        "folha-ponto-banco",
+        "folha-qualidade-seguranca"
+      ],
+      "reason": "Free usage limit reached (opencode/deepseek-v4.1-flash-free)",
+      "acao": "matriz do plano passou a definir modelos nvidia/opencode dedicados"
+    },
+    {
+      "timestamp": "2026-11-27T23:55:00-03:00",
+      "agents": [
+        "folha-ponto-banco"
+      ],
+      "reason": "Free usage limit reached",
+      "acao": "substituido por modelo da matriz"
+    },
+    {
+      "timestamp": "2026-11-27T23:58:00-03:00",
+      "agents": [
+        "folha-qualidade-seguranca"
+      ],
+      "reason": "Free usage limit reached",
+      "acao": "substituido por modelo da matriz"
+    },
+    {
+      "timestamp": "2026-12-01T20:58:00-03:00",
+      "agents": [
+        "general (F4)"
+      ],
+      "session": "ses_dcbfc5a84ffe4TNMC21i0j1YuC",
+      "reason": "Provider request failed with HTTP 429 (nvidia/moonshotai/kimi-k3.1-pro#max)",
+      "acao": "Relançado com nvidia/stepfun-ai/step-5-preview#max em ses_dcbf0f646ffeDAYvUhJFv9urRs; mesmo prompt e mesma reserva de arquivos."
+    },
+    {
+      "timestamp": "2026-12-02T00:35:00-03:00",
+      "agents": [
+        "general (G4 migrations)"
+      ],
+      "session": "ses_dcbdd4afaffeah5lPc4MxlOcMN",
+      "reason": "Free usage limit reached (nvidia/nvidia/nemotron-3.5-bolt-e4b#thinking)",
+      "acao": "Relançado com opencode/seaglass-alpha-free#max em ses_dcbdb5de3ffex6JbLgBNqL3TuD, autorizado pelo usuário; mesma tarefa e reserva."
+    },
+    {
+      "timestamp": "2026-12-02T00:48:00-03:00",
+      "agents": [
+        "general (G3 database)"
+      ],
+      "session": "ses_dcbdd4b06ffeFM4QGKPfWTPc0P",
+      "reason": "Free usage limit reached (nvidia/poolside/laguna-xs-2.1); boot deixado com regressão de caminho relativo",
+      "acao": "Primeira tentativa com opencode/tidepool-alpha-free#max; depois substituída novamente."
+    },
+    {
+      "timestamp": "2026-12-02T00:50:00-03:00",
+      "agents": [
+        "general (G3 database retry)"
+      ],
+      "session": "ses_dcbc5e162ffejIvFRqMmT0M9fP",
+      "reason": "Model is unavailable (opencode/tidepool-alpha-free#max)",
+      "acao": "Relançado com opencode/flint-40b-free#max em ses_dcbc3b1baffeUyCsj7J3RB7ReD, primeiro restaurando o boot."
+    },
+    {
+      "timestamp": "2026-12-02T01:02:00-03:00",
+      "agents": [
+        "general (G2 analytics)"
+      ],
+      "session": "ses_dcbdefeb1ffeL05ZJ4xu9M6urs",
+      "reason": "Timed out waiting for response headers (nvidia/z-ai/glm-5.3-flash#thinking)",
+      "acao": "Relançado com nvidia/mistralai/mistral-large-4-1t-a52b#high em ses_dcbb1759effeNtLOG8u8mbuavf; mesma tarefa e reserva."
+    }
   ],
   "audit_skills_created": [
-    "audit-python","audit-sqlite","audit-javascript","audit-frontend",
-    "audit-security","audit-performance","audit-architecture",
-    "audit-java","audit-powershell","audit-ux-ui","audit-reporting"
+    "audit-python",
+    "audit-sqlite",
+    "audit-javascript",
+    "audit-frontend",
+    "audit-security",
+    "audit-performance",
+    "audit-architecture",
+    "audit-java",
+    "audit-powershell",
+    "audit-ux-ui",
+    "audit-reporting"
   ],
   "audit_skills_mapped": {
     "audit-code-review": "code-review",
-    "audit-testing": ["folha-ponto-testing","pytest-coverage-audit","test-performance"]
+    "audit-testing": [
+      "folha-ponto-testing",
+      "pytest-coverage-audit",
+      "test-performance"
+    ]
+  },
+  "parallel_2026_12_01": {
+    "authorization": "Pedido explícito do usuário: mais agentes com nvidia/Kimi K3.1 Pro no max para outras tarefas",
+    "model": "nvidia/moonshotai/kimi-k3.1-pro#max",
+    "cost_listed": {
+      "input": 0,
+      "output": 0
+    },
+    "max_paralelos": 5,
+    "coordinator_task": "F2 PE-04 — query budget de anomalias",
+    "rules": "Sem git nos agentes, sem dados operacionais, sem sobreposição de arquivos; coordenador integra e abre PRs.",
+    "fallback_models": {
+      "F4": "nvidia/stepfun-ai/step-5-preview#max"
+    },
+    "max_justification": "Usuário autorizou explicitamente até 5; módulos independentes do Lote G.",
+    "completed": {
+      "F3": "0c1a60a / PR #95 merged",
+      "F4": "2d9172f / PR #99 merged",
+      "G2_analytics": "47dbf38 / PR #100 merged",
+      "G3_database": "f42c939 / PR #96 merged",
+      "G4_migrations": "3230371 / PR #97 merged",
+      "G5_app_docs": "18314da / PR #98 merged",
+      "G2_tablet": "47da2a5 / PR #104 merged",
+      "G6_app_metrics": "944d9a5 / PR #101 merged",
+      "G7_app_assets": "22b37f1 / PR #102 merged",
+      "G8_app_responses": "354bd6a / PR #103 merged"
+    },
+    "nvidia_delegations": {
+      "F4": "nvidia/stepfun-ai/step-5-preview#max",
+      "G2_tablet": "nvidia/minimaxai/minimax-m3.1-flash#thinking",
+      "G2_analytics": "nvidia/z-ai/glm-5.3-flash#thinking",
+      "G3_database": "nvidia/poolside/laguna-xs-2.1",
+      "G4_migrations": "nvidia/nvidia/nemotron-3.5-bolt-e4b#thinking",
+      "G2_analytics_retry": "nvidia/mistralai/mistral-large-4-1t-a52b#high"
+    },
+    "opencode_delegations": {
+      "G4_migrations_retry": "opencode/seaglass-alpha-free#max",
+      "G3_database_retry": "opencode/flint-40b-free#max"
+    },
+    "active": {},
+    "state": "Todos os agentes concluídos; coordenador inicia validação global final."
   }
 }
