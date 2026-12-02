@@ -1,5 +1,17 @@
 # Histórico de versões
 
+## 2026-12-01 - Lote G, sublote G1: caracterização estrutural de `create_app`
+
+- O golden estava obsoleto e falhava em `before_request`. A comparação completa
+  identificou apenas o guard de upload de restore e as novas rotas de backup /
+  POST de empresa; **nenhuma inversão de hooks** foi encontrada.
+- `tools/snapshot_app.py` foi versionado e o golden atualizado com a baseline
+  explícita. Novos testes provam que trocar a ordem dos dois primeiros hooks
+  falha (`mudou: before_request`) e que senhas/chaves não aparecem no snapshot.
+- **3 passed** no snapshot e **61 passed em 51,25 s** no combinado de app.
+  Nenhuma refatoração de boot foi feita ainda. Evidência em
+  `docs/EVIDENCIAS_G1_APP_SNAPSHOT_2026-12-01.md`.
+
 ## 2026-12-01 - Lote F, sublote F2: N+1 medido em anomalias (PE-04)
 
 - **Medição com 10 e 100 funcionários sintéticos:** `obter_analise_anomalias`
