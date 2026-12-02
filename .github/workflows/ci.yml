@@ -152,11 +152,16 @@ jobs:
             --ignore=tests/test_cov_a_facial*.py --ignore=tests/test_facial*.py \
             --ignore=tests/test_kiosk_offline*.py --ignore=tests/test_tablet*.py \
             2>&1 | tee "$D/pytest3.log"
-      - name: Combine coverage reports
+      # Os três lotes já compartilham o mesmo COVERAGE_FILE e usam --cov-append,
+      # portanto os dados de cobertura vivo já estão consolidados em
+      # "$D/coverage.data". `coverage combine` só aceita datafiles (SQLite) e
+      # recebia os JSONs de relatório, abortando com "No usable data files"
+      # (exit 1) — era por isso que o portão de cobertura nunca chegava a rodar.
+      - name: Consolidate coverage report
         run: |
           D=/tmp/ci-cov
-          .ci-venv/bin/coverage combine "$D/coverage1.json" "$D/coverage2.json" "$D/coverage3.json"
-          .ci-venv/bin/coverage json -o "$D/coverage.json"
+          COVERAGE_FILE="$D/coverage.data" .ci-venv/bin/coverage json -o "$D/coverage.json"
+          ls -l "$D/coverage.data" "$D/coverage.json"
       # --cov-fail-under só olha linhas, por isso o portão lê os totais do JSON
       # e exige zero linhas E zero branches descobertas.
       - name: Coverage gate (100% lines and branches)
