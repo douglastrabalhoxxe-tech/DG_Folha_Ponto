@@ -1,6 +1,5 @@
 import configparser as _cp
 import gzip
-import hashlib
 import ipaddress
 import logging
 import os
@@ -159,6 +158,7 @@ from nucleo.api_retirement import (
     public_probe_paths,
     retire_legacy_api_routes,
 )
+from nucleo.app_assets import static_asset_version as _static_asset_version
 from nucleo.app_docs import configure_app_docs
 from nucleo.auth import has_permission, permission_required
 from nucleo.database import (
@@ -608,30 +608,7 @@ def create_app(config_overrides: ConfigOverrides = None) -> Flask:
         version_cache: dict[tuple[str, int, int, int], str] = {}
 
         def static_asset_version(filename: object) -> str:
-            candidate = os.path.abspath(os.path.join(static_root, str(filename or "")))
-            try:
-                if os.path.commonpath((static_root, candidate)) != static_root:
-                    return ""
-                stat = os.stat(candidate)
-                if not os.path.isfile(candidate):
-                    return ""
-                key = (
-                    candidate,
-                    stat.st_mtime_ns,
-                    stat.st_ctime_ns,
-                    stat.st_size,
-                )
-                if key not in version_cache:
-                    digest = hashlib.sha256()
-                    with open(candidate, "rb") as source:
-                        for chunk in iter(lambda: source.read(128 * 1024), b""):
-                            digest.update(chunk)
-                    version_cache[key] = digest.hexdigest()[:12]
-                return version_cache[key]
-            except (OSError, ValueError):
-                # Sem arquivo válido não se deve anunciar uma versão imutável
-                # nova a cada render; o template fica com ?v= vazio.
-                return ""
+            return _static_asset_version(filename, static_root, version_cache)
 
         return {
             "asset_version": static_asset_version("style.css"),

@@ -1,5 +1,15 @@
 # Histórico de versões
 
+## 2026-12-02 - Lote G, sublote G7: versionamento de assets extraído de `create_app`
+
+- Novo `nucleo/app_assets.py::static_asset_version` com SHA-256 de conteúdo e
+  fallback seguro para ausência/diretório/traversal. O `version_cache` e
+  `inject_asset_version` permanecem em `create_app`, preservando isolamento por
+  instância e o snapshot de context processors.
+- Teste direto cobre hash, reuso/mudança de cache e recusas; todos os contratos
+  E3, snapshot, app/lote7 e headers somam **33 passed em 45,63 s**. Ruff e
+  compileall limpos. Evidência em `docs/EVIDENCIAS_G7_APP_ASSETS_2026-12-02.md`.
+
 ## 2026-12-02 - Lote G, sublote G6: registry Prometheus extraído de `create_app`
 
 - Novo `nucleo/app_metrics.py` com `build_prometheus_metrics()` e o dataclass
