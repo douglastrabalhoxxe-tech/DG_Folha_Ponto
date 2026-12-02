@@ -45,6 +45,12 @@ from servicos.analytics_common import (
     periodo_anterior,
     periodo_seguinte,
 )
+from servicos.analytics_converters import (
+    _as_float,
+    _as_int,
+    _as_mapping,
+    _as_mapping_list,
+)
 from servicos.analytics_dashboard_financeiro import (
     obter_dashboard_financeiro as calcular_dashboard_financeiro,
 )
@@ -199,38 +205,9 @@ montar_cockpit = cast(
 )
 
 
-def _as_mapping(value: object) -> Mapping[str, object]:
-    if isinstance(value, Mapping):
-        return cast(Mapping[str, object], value)
-    return {}
-
-
-def _as_mapping_list(value: object) -> list[Mapping[str, object]]:
-    if not isinstance(value, list):
-        return []
-    return [
-        cast(Mapping[str, object], item)
-        for item in cast(list[object], value)
-        if isinstance(item, Mapping)
-    ]
-
-
-def _as_float(value: object) -> float:
-    try:
-        return float(str(value or 0))
-    except (TypeError, ValueError):
-        return 0.0
-
-
-def _as_int(value: object, default: int = 0) -> int:
-    if value in (None, ""):
-        return default
-    if isinstance(value, (str, bytes, bytearray, int, float)):
-        try:
-            return int(value)
-        except (TypeError, ValueError):
-            return default
-    return default
+# _as_mapping, _as_mapping_list, _as_float e _as_int foram extraidos para
+# servicos/analytics_converters.py (Lote G, 2026-12-02) e sao reexportados
+# pelo import acima, preservando a API publica deste modulo.
 
 
 class _DashboardCacheAdapter:
