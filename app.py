@@ -1,5 +1,4 @@
 import configparser as _cp
-import gzip
 import ipaddress
 import logging
 import os
@@ -153,6 +152,7 @@ DEFAULT_TRUSTED_HOSTS = ()
 from modelos.auditoria_model import audit_key_configured
 from modelos.empresa_model import get_empresa
 from nucleo import app_metrics as _app_metrics
+from nucleo import app_responses as _app_responses
 from nucleo.api_retirement import (
     is_retired_api_path,
     public_probe_paths,
@@ -185,6 +185,8 @@ from servicos.tablet_piloto_db import init_tablet_piloto_db, migrate_legacy_tabl
 # Reexport explícito para os contratos existentes (inclui o gauge do F3).
 _register_sqlite_connections_gauge = _app_metrics._register_sqlite_connections_gauge
 build_prometheus_metrics = _app_metrics.build_prometheus_metrics
+_compress_static_response = _app_responses._compress_static_response
+_limit_response_body = _app_responses._limit_response_body
 
 try:
     from nucleo.api_retirement import public_probe_paths
@@ -217,68 +219,6 @@ _STARTED_AT = datetime.now().astimezone()
 _PROBE_PATHS = public_probe_paths()
 _BACKGROUND_LOCK = threading.Lock()
 _background_started = False
-
-
-def _compress_static_response(response: Response) -> Response:
-    """Aplica gzip aos assets textuais locais quando o cliente oferece suporte."""
-    if (
-        not request.path.startswith("/static/")
-        or request.method == "HEAD"
-        or response.status_code != 200
-        or response.headers.get("Content-Encoding")
-        or response.headers.get("Content-Range")
-        or "gzip" not in request.headers.get("Accept-Encoding", "").lower()
-    ):
-        return response
-
-    mimetype = str(response.mimetype or "").lower()
-    if not (
-        mimetype.startswith("text/")
-        or mimetype
-        in {
-            "application/javascript",
-            "application/json",
-            "application/xml",
-            "image/svg+xml",
-        }
-    ):
-        return response
-
-    response.direct_passthrough = False
-    payload = response.get_data()
-    if len(payload) < 1024:
-        return response
-    compressed = gzip.compress(payload, compresslevel=5)
-    if len(compressed) >= len(payload) - 64:
-        return response
-
-    response.set_data(compressed)
-    response.headers["Content-Encoding"] = "gzip"
-    response.headers["Content-Length"] = str(len(compressed))
-    response.headers.pop("ETag", None)
-    response.vary.add("Accept-Encoding")
-    return response
-
-
-def _limit_response_body(response: Response, limit: int) -> Response:
-    """Recusa respostas materializadas maiores que o limite configurado."""
-    if limit <= 0 or response.status_code in {204, 304}:
-        return response
-    raw_length = response.headers.get("Content-Length")
-    try:
-        content_length = int(raw_length) if raw_length is not None else None
-    except (TypeError, ValueError):
-        content_length = None
-    # get_data() esgota geradores (inclusive SSE) antes do primeiro byte.
-    # Streams sem tamanho declarado não são respostas materializadas.
-    if content_length is None and not response.direct_passthrough and not response.is_streamed:
-        content_length = len(response.get_data())
-    if content_length is None or content_length <= limit:
-        return response
-    replacement = jsonify({"error": "resposta_excede_limite"})
-    replacement.status_code = 413
-    replacement.headers["X-Response-Limit"] = str(limit)
-    return replacement
 
 
 def _env_bool(name: str, default: bool = False) -> bool:

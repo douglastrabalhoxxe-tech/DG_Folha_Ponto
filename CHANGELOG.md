@@ -1,5 +1,14 @@
 # Histórico de versões
 
+## 2026-12-02 - Lote G, sublote G8: compressão e limite de respostas extraídos
+
+- Novo `nucleo/app_responses.py` com `_compress_static_response` e
+  `_limit_response_body`, reexportados por `app.py` sem alterar hooks ou a ordem
+  de execução. `app.py` deixou de importar `gzip` diretamente.
+- G8 + helpers/auth + streaming + snapshot + headers: **28 passed em 32,51 s**.
+  Gzip, respostas 413 e streams SSE sem tamanho declarado continuam preservados.
+  Ruff e compileall limpos. Evidência em `docs/EVIDENCIAS_G8_APP_RESPONSES_2026-12-02.md`.
+
 ## 2026-12-02 - Lote G, sublote G7: versionamento de assets extraído de `create_app`
 
 - Novo `nucleo/app_assets.py::static_asset_version` com SHA-256 de conteúdo e
