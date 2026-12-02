@@ -13,7 +13,6 @@ from collections.abc import Collection, Mapping
 from datetime import datetime, timedelta
 from typing import cast
 
-from flasgger import Flasgger
 from flask import (
     Flask,
     Response,
@@ -159,6 +158,7 @@ from nucleo.api_retirement import (
     public_probe_paths,
     retire_legacy_api_routes,
 )
+from nucleo.app_docs import configure_app_docs
 from nucleo.auth import has_permission, permission_required
 from nucleo.database import (
     get_conn,
@@ -170,7 +170,6 @@ from nucleo.database import (
 from nucleo.database import (
     init_app as init_database_app,
 )
-from nucleo.openapi_schemas import OPENAPI_DEFINITIONS
 from nucleo.security_headers import request_is_secure as _request_is_secure
 from rotas import init_app_routes
 from servicos.branding_service import branding_version
@@ -671,46 +670,7 @@ def create_app(config_overrides: ConfigOverrides = None) -> Flask:
 
     app.context_processor(inject_asset_version)
 
-    def _include_swagger_item(_item: object) -> bool:
-        return True
-
-    swagger_config: dict[str, object] = {
-        "headers": [],
-        "specs": [
-            {
-                "endpoint": "apispec",
-                "route": "/apispec.json",
-                "rule_filter": _include_swagger_item,
-                "model_filter": _include_swagger_item,
-            }
-        ],
-        "static_url_path": "/flasgger_static",
-        "swagger_ui": True,
-        "specs_route": "/api/docs",
-    }
-    swagger_template: dict[str, object] = {
-        "swagger": "2.0",
-        "info": {
-            "title": "Folha Ponto API",
-            "version": "1.0",
-        },
-        "securityDefinitions": {
-            "BearerAuth": {
-                "type": "apiKey",
-                "name": "Authorization",
-                "in": "header",
-                "description": "Authorization: Bearer <token>",
-            },
-            "CookieSession": {
-                "type": "apiKey",
-                "name": "Cookie",
-                "in": "header",
-                "description": "Sessao autenticada do painel ou portal.",
-            },
-        },
-        "definitions": OPENAPI_DEFINITIONS,
-    }
-    Flasgger(app, config=swagger_config, template=swagger_template)
+    configure_app_docs(app)
 
     # Otimizacao interna da suite: nunca permite pular migracoes fora de TESTING.
     skip_db_bootstrap = testing and bool(

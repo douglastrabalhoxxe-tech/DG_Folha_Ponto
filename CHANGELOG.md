@@ -1,5 +1,17 @@
 # Histórico de versões
 
+## 2026-12-02 - Lote G, sublote G5: Swagger extraído de `create_app`
+
+- Nova `nucleo/app_docs.py::configure_app_docs(app)` concentra a configuração
+  Flasgger/Swagger, chamada no mesmo ponto do boot. Rotas, filtros,
+  security definitions e `OPENAPI_DEFINITIONS` permanecem iguais; nenhum hook
+  ou permissão foi alterado.
+- O teste com sessão admin real comprova HTTP 200, `swagger=2.0`, título/versão,
+  `BearerAuth`, `CookieSession`, paths e igualdade exata das definições OpenAPI.
+  O snapshot de `create_app` permanece válido.
+- Após o boot do G3, G4+G5 passaram com **111 passed em 53,34 s**, sem shims.
+  Ruff e compileall limpos. Evidência em `docs/EVIDENCIAS_G5_APP_DOCS_2026-12-02.md`.
+
 ## 2026-12-02 - Lote G, sublote G4: helpers de migração extraídos sem mudar o runner
 
 - Novo `nucleo/migrations_support.py` com `_retry_locked`,
