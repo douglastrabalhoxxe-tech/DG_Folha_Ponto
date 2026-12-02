@@ -1,5 +1,18 @@
 # Histórico de versões
 
+## 2026-12-02 - Lote G, sublote G2 (tablet): sync extraído para `servicos/tablet/`
+
+- Novo pacote `servicos/tablet/` com `sync.py` (`registrar_sync`, listagens e
+  histórico APK) e `_shared.py` com helpers puros. A fachada preserva nomes,
+  assinaturas, autoridade, SQL, criptografia e efeitos; colaboradores são
+  resolvidos tardiamente para evitar ciclo e manter monkeypatches.
+- Os testes cobrem caracterização, autoridade, persistência, listagens, APK,
+  late binding e API da fachada. Os `noqa: F401` foram substituídos por
+  atribuições explícitas de reexport.
+- Integração: **92 passed** nos antigos arquivos problemáticos e
+  **290 passed em 382,50 s** no recorte amplo, sem shims. Ruff e compileall
+  limpos. Evidência em `docs/EVIDENCIAS_G2_TABLET_SYNC_2026-12-02.md`.
+
 ## 2026-12-02 - Lote G, sublote G8: compressão e limite de respostas extraídos
 
 - Novo `nucleo/app_responses.py` com `_compress_static_response` e
