@@ -1,5 +1,17 @@
 # Histórico de versões
 
+## 2026-12-02 - Lote G, sublote G2 (analytics): helpers puros extraídos
+
+- Novo `servicos/analytics_converters.py` com `_as_mapping`, `_as_mapping_list`,
+  `_as_float` e `_as_int`, reexportados por `servicos/analytics_service.py`.
+  Classe, SQL, filtros, consumidores e comportamento permanecem inalterados;
+  os testes confirmam identidade dos objetos (`is`) e imports antigos.
+- O fixture de `test_analytics_service_lote6.py` foi corrigido de
+  `carga_horaria=44` para `8`, respeitando a guarda de jornada diária da
+  migração 24, sem afrouxar nenhuma asserção.
+- Recorte amplo final: **199 passed em 265,75 s**, sem shims. Ruff e compileall
+  limpos. Evidência em `docs/EVIDENCIAS_G2_ANALYTICS_EXTRACTION_2026-12-02.md`.
+
 ## 2026-12-02 - Lote F, sublote F4: suíte mais rápida sem perder cenário (T-06/T-08)
 
 - `test_jobs_lease_perdido_na_conclusao` passou de 17,738 s para 3,742 s

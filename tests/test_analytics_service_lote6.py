@@ -31,7 +31,7 @@ def _ambiente():
     fid = add_funcionario(
         "Teste Mensal", "39053344705", "", "", "Operador", 50,
         "2025-01-01", "Ativo", tipo_pagamento="hora",
-        departamento="Operacao", carga_horaria=44,
+        departamento="Operacao", carga_horaria=8,
     )
     with get_conn() as conn:
         # três meses de fato_ponto_dia para alimentar a consolidação e tendência
