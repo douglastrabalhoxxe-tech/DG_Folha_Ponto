@@ -193,6 +193,8 @@ def caminhos_sinteticos(tmp_path, monkeypatch):
     import rotas.config_rotas as config
     import servicos.android_apk_service as android_apk
     import servicos.apk_release_service as apk_release
+    import servicos.monitoring_service as monitoring
+    import servicos.ponto_import_service as ponto_import
     import servicos.push_notification_service as push
     import servicos.tablet_piloto_db as tablet_db
     import servicos.tablet_piloto_service as tablet
@@ -203,6 +205,8 @@ def caminhos_sinteticos(tmp_path, monkeypatch):
     monkeypatch.setattr(database, "_CONFIG_PATH", str(cfg))
     monkeypatch.setattr(field_crypto, "_CONFIG_PATH", str(cfg))
     monkeypatch.setattr(config, "CONFIG_PATH", cfg)
+    monkeypatch.setattr(ponto_import, "CONFIG_PATH", cfg)
+    monkeypatch.setattr(monitoring, "CONFIG_PATH", cfg)
     monkeypatch.setattr(funcionarios, "BASE_DIR", tmp_path)
     monkeypatch.setattr(funcionarios, "FUNCIONARIO_FOTO_DIR", tmp_path / "fotos")
     monkeypatch.setattr(tablet, "BIOMETRIA_DIR", tmp_path / "biometria")
