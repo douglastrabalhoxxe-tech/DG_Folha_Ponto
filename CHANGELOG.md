@@ -1,5 +1,19 @@
 # Histórico de versões
 
+## 2026-12-01 - Lote F, sublote F3: gauge de conexões SQLite por thread (PE-06/AR-07)
+
+- `open_connection_count()` lê o registry real sob lock e conta apenas conexões
+  cujas threads estão vivas, sem fechar/remover conexões nem expor caminhos ou
+  objetos. `folha_ponto_sqlite_connections` usa `Gauge.set_function`, portanto
+  **cada scrape recalcula** o valor no registry Prometheus já existente.
+- Testes provam abertura por thread, exclusão de thread morta mesmo com entrada
+  residual, recálculo por scrape, ausência de dados sensíveis no payload e
+  fechamento normal no teardown Flask. O limite operacional ≈8–10 e alerta
+  recomendado acima de ~2× (16–20) está documentado, não instalado em infra.
+- Implementação por agente paralelo; integração independente repetiu
+  **78 passed em 29,97 s** e o snapshot de `create_app` (**3 passed**). Ruff e
+  compileall limpos. Evidência em `docs/EVIDENCIAS_F3_SQLITE_CONNECTIONS_2026-12-01.md`.
+
 ## 2026-12-01 - Lote G, sublote G1: caracterização estrutural de `create_app`
 
 - O golden estava obsoleto e falhava em `before_request`. A comparação completa

@@ -44,6 +44,16 @@ _thread_local_connections: dict[threading.Thread, tuple[str, sqlite3.Connection]
 _thread_local_lock = threading.Lock()
 
 
+def open_connection_count() -> int:
+    """Conta conexões registradas cujas threads proprietárias estão vivas.
+
+    A leitura é apenas observacional: não fecha conexões, não remove entradas e
+    não expõe caminhos de banco nem objetos ``sqlite3.Connection``.
+    """
+    with _thread_local_lock:
+        return sum(1 for owner in _thread_local_connections if owner.is_alive())
+
+
 def _env_truthy(name: str) -> bool:
     return os.getenv(name, "").strip().lower() in {"1", "true", "yes", "on", "sim"}
 

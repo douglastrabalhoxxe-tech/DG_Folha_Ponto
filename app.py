@@ -164,6 +164,7 @@ from nucleo.database import (
     get_conn,
     init_db,
     is_demo_mode_enabled,
+    open_connection_count,
     set_current_session,
 )
 from nucleo.database import (
@@ -412,6 +413,18 @@ def waitress_serve_kwargs() -> dict[str, object]:
     return kwargs
 
 
+def _register_sqlite_connections_gauge(registry: object) -> None:
+    """Registra o gauge calculado a partir do snapshot atual a cada scrape."""
+    from prometheus_client import Gauge
+
+    gauge = Gauge(
+        "folha_ponto_sqlite_connections",
+        "Conexões SQLite registradas em threads vivas",
+        registry=registry,
+    )
+    gauge.set_function(open_connection_count)
+
+
 def create_app(config_overrides: ConfigOverrides = None) -> Flask:
     cfg = _load_runtime_config()
     app = Flask(__name__)
@@ -576,6 +589,7 @@ def create_app(config_overrides: ConfigOverrides = None) -> Flask:
                 ["method", "endpoint"],
                 registry=_PROM_REGISTRY,
             )
+            _register_sqlite_connections_gauge(_PROM_REGISTRY)
 
             @app.before_request
             def _prometheus_before_request():
