@@ -30,12 +30,12 @@ from nucleo.database import (
     validate_managed_path,
 )
 from nucleo.utils import rows_to_list
-from servicos.analytics_service import AnalyticsService
-from servicos.backup_service import list_backups, register_external_backup, restore_db
 from scripts.full_backup_package import create as full_backup_create
 from scripts.full_backup_package import discard_pending_restore as full_backup_discard_pending
 from scripts.full_backup_package import pending_restore_info as full_backup_pending_info
 from scripts.full_backup_package import stage_restore as full_backup_stage_restore
+from servicos.analytics_service import AnalyticsService
+from servicos.backup_service import list_backups, register_external_backup, restore_db
 from servicos.jobs_service import jobs_service
 from servicos.ponto_import_service import (
     expected_schedule_config,

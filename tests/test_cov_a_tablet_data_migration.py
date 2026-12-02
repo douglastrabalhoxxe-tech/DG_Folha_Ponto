@@ -1,7 +1,6 @@
 """Cobertura da migracao tablet schema 15 em base sintetica isolada."""
 
 import os
-import shutil
 import sqlite3
 import sys
 import tempfile

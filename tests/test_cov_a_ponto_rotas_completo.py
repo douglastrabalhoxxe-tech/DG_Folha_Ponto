@@ -1,11 +1,12 @@
 """Cobertura profunda de rotas/ponto_rotas.py (rotas legadas habilitadas)."""
 
+import contextlib
 import io
-from datetime import datetime
 import os
 import re
 import sys
 import tempfile
+from datetime import datetime
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
@@ -330,21 +331,20 @@ def test_importacao_preview_apply():
 
 def _sessao_funcionario(app, fid):
     """Cria sessão de funcionário do portal SEM permissão ponto.view (para testar _is_employee_self_access)."""
-    from modelos.sessoes_model import create_session
-    from modelos.usuarios_model import add_usuario, revoke_permission, get_usuario_by_id
-    from flask import session
-
     # Usa username único por teste para evitar conflito de UNIQUE
     import uuid
+
+    from flask import session
+
+    from modelos.sessoes_model import create_session
+    from modelos.usuarios_model import add_usuario, revoke_permission
     username = f"portal.sem_ponto_view_{uuid.uuid4().hex[:8]}"
     
     # Cria usuário sem permissão ponto.view
     add_usuario(username, "senha123", "padrao", funcionario_id=fid)
     # Garante que não tem ponto.view
-    try:
+    with contextlib.suppress(Exception):
         revoke_permission(username, "ponto.view")
-    except Exception:
-        pass
 
     session["logged_in"] = True
     session["username"] = username
