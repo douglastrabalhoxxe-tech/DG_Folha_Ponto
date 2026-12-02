@@ -2,8 +2,6 @@
 (evitando depender de '/apidocs' vs '/api/docs')."""
 import re
 
-import pytest
-
 DOC_RULE = re.compile(r"(apidocs|apispec|swagger|/api/docs|flasgger_static)", re.I)
 
 

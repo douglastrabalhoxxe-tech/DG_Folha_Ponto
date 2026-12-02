@@ -1,11 +1,10 @@
 """Cobertura do portal do funcionario (login real) e APIs administrativas."""
 
 import os
-from datetime import datetime
 import re
 import sys
 import tempfile
-from datetime import date
+from datetime import date, datetime
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 

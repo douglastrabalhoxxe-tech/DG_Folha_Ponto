@@ -164,12 +164,17 @@ def test_diagnosticos_lote_ramos_e_listagem():
         assert monitorado["monitoramento"]["fila_pendente_reportada"] == 3
 
 
-def test_diagnosticos_com_coluna_criptografada():
+def test_diagnosticos_com_coluna_criptografada(tmp_path, monkeypatch):
     from nucleo.database import get_conn
+    from nucleo.tablet_data_crypto import provision_tablet_data_keyring
     from servicos.tablet_piloto_service import (
         listar_diagnosticos_dispositivo,
         registrar_diagnosticos_dispositivo,
     )
+
+    keyring = tmp_path / "tablet.keys.json"
+    monkeypatch.setenv("FOLHA_PONTO_TABLET_DATA_KEY_FILE", str(keyring))
+    provision_tablet_data_keyring(keyring)
 
     app = _ctx()
     chave = _preparar(app)

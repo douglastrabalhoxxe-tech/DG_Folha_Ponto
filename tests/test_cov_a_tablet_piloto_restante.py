@@ -513,9 +513,14 @@ def test_resumo_piloto_e_registrar_sync():
         assert resumo["motor_facial"]
 
 
-def test_sync_log_com_coluna_criptografada():
+def test_sync_log_com_coluna_criptografada(tmp_path, monkeypatch):
     from nucleo.database import get_conn
+    from nucleo.tablet_data_crypto import provision_tablet_data_keyring
     from servicos.tablet_piloto_service import registrar_sync
+
+    keyring = tmp_path / "tablet.keys.json"
+    monkeypatch.setenv("FOLHA_PONTO_TABLET_DATA_KEY_FILE", str(keyring))
+    provision_tablet_data_keyring(keyring)
 
     app = _ctx()
     chave = _preparar(app)

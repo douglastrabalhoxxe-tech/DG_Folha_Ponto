@@ -11,10 +11,15 @@ def _find_executescript_calls(source: str) -> list[tuple[int, str]]:
     tree = ast.parse(source, filename=str(ARQ))
     calls = []
     for node in ast.walk(tree):
-        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "executescript":
-            # Verifica se não é o método _execute_script (próprio do projeto)
-            if isinstance(node.func.value, ast.Name) and node.func.value.id != "_execute_script":
-                calls.append((node.lineno, ast.get_source_segment(source, node) or ""))
+        # Verifica se não é o método _execute_script (próprio do projeto)
+        if (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "executescript"
+            and isinstance(node.func.value, ast.Name)
+            and node.func.value.id != "_execute_script"
+        ):
+            calls.append((node.lineno, ast.get_source_segment(source, node) or ""))
     return calls
 
 
@@ -45,5 +50,5 @@ def test_migracoes_sem_efeito_nao_transacional():
 
     assert not achados, (
         "executescript() faz COMMIT implícito (quebra o SAVEPOINT); ATTACH/VACUUM/PRAGMA de modo não são "
-        f"desfeitos por ROLLBACK:\n" + "\n".join(f"  linha {i}: {l}" for i, l in achados)
+        "desfeitos por ROLLBACK:\n" + "\n".join(f"  linha {i}: {trecho}" for i, trecho in achados)
     )
