@@ -11,12 +11,16 @@ from __future__ import annotations
 import hashlib
 import logging
 import sqlite3
-import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TypedDict
 
 from nucleo.database import validate_sql_identifier
+from nucleo.migrations_support import (
+    _ensure_schema_migrations_table,
+    _record_applied_migration,
+    _retry_locked,
+)
 from nucleo.time_utils import utc_now_iso
 
 logger = logging.getLogger(__name__)
@@ -1163,48 +1167,8 @@ MIGRATIONS = (
 )
 
 
-def _retry_locked(
-    operation: Callable[[], None],
-    *,
-    version: int,
-    attempts: int = 5,
-    delay_seconds: float = 0.5,
-) -> None:
-    """Repete a unidade de trabalho da migracao tolerando lock temporario de outra conexao.
-
-    DDL em SQLite pode falhar com "database is locked" quando outro processo
-    (worker de jobs, backup, telemetria) segura escrita no mesmo arquivo.
-    Cada tentativa roda dentro de um savepoint proprio, aplicado e registrado
-    atomicamente pelo chamador; o erro so escapa depois das tentativas.
-    """
-    ultimo_erro: Exception | None = None
-    for tentativa in range(attempts):
-        try:
-            operation()
-            return
-        except sqlite3.OperationalError as exc:
-            if "locked" not in str(exc).lower():
-                raise
-            ultimo_erro = exc
-            logger.warning(
-                "Migracao %s encontrou banco ocupado; tentativa %d/%d.",
-                version,
-                tentativa + 1,
-                attempts,
-            )
-            time.sleep(delay_seconds * (tentativa + 1))
-    assert ultimo_erro is not None
-    raise ultimo_erro
-
-
 def run_migrations(conn: sqlite3.Connection) -> list[MigrationResult]:
-    conn.execute("""
-        CREATE TABLE IF NOT EXISTS schema_migrations (
-            version INTEGER PRIMARY KEY,
-            name TEXT NOT NULL,
-            applied_at TEXT NOT NULL
-        )
-        """)
+    _ensure_schema_migrations_table(conn)
     applied = {
         int(row[0])
         for row in conn.execute("SELECT version FROM schema_migrations").fetchall()
@@ -1225,9 +1189,8 @@ def run_migrations(conn: sqlite3.Connection) -> list[MigrationResult]:
             try:
                 migration.apply(conn)
                 applied_at = utc_now_iso()
-                conn.execute(
-                    "INSERT INTO schema_migrations (version, name, applied_at) VALUES (?, ?, ?)",
-                    (migration.version, migration.name, applied_at),
+                _record_applied_migration(
+                    conn, migration.version, migration.name, applied_at
                 )
                 conn.execute(f"RELEASE SAVEPOINT {savepoint}")
                 bookkeeping["applied_at"] = applied_at

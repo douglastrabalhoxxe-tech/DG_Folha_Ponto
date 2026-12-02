@@ -1,5 +1,17 @@
 # Histórico de versões
 
+## 2026-12-02 - Lote G, sublote G4: helpers de migração extraídos sem mudar o runner
+
+- Novo `nucleo/migrations_support.py` com `_retry_locked`,
+  `_ensure_schema_migrations_table` e `_record_applied_migration`, reexportados
+  por `nucleo.migrations`. Ordem das migrações, SQL/schema, SAVEPOINT,
+  atomicidade, retry/backoff e erros não-lock preservados.
+- O teste de imutabilidade foi endurecido para `FrozenInstanceError`, e a lista
+  esperada inclui a migração 24 (`numeric_guards`), mantendo 012 ausente.
+- Após o boot do G3, G4+G5 passaram com **111 passed em 53,34 s**, sem o shim
+  `g4wincompat.py`. Ruff e compileall limpos. Detalhes em
+  `docs/EVIDENCIAS_G4_MIGRATIONS_SUPPORT_2026-12-02.md`.
+
 ## 2026-12-02 - Lote G, sublote G3: validação extraída e boot restaurado
 
 - `validate_managed_path`, `validate_sql_identifier` e `_approved_path_roots`
