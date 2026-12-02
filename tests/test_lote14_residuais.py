@@ -656,7 +656,13 @@ def test_jobs_worker_backoff_idle_e_excecao():
 
     worker = FlakyWorker()
     assert worker.start_worker() is True
-    time.sleep(4.5)
+    # O backoff de falha do worker tem piso de 1s (app: max(1.0, poll_interval)),
+    # portanto 2 chamadas exigem ~2s reais. Espera limitada e verificavel no
+    # lugar do sleep fixo de 4.5s: mesma expectativa, sem tempo ocioso.
+    limite = time.monotonic() + 5.0
+    while worker._calls < 2 and time.monotonic() < limite:
+        time.sleep(0.01)
+    assert worker._calls >= 2
     assert worker.stop_worker(timeout=5.0) is True
     assert worker._calls >= 2
 
@@ -675,6 +681,9 @@ def test_jobs_lease_perdido_na_conclusao():
 
     import servicos.jobs_service as js
 
+    execucao_iniciada = threading.Event()
+    lease_roubado = threading.Event()
+
     class SlowJob(js.JobsService):
         def __init__(self):
             super().__init__()
@@ -689,7 +698,16 @@ def test_jobs_lease_perdido_na_conclusao():
             return super()._heartbeat_job(job_id)
 
         def _execute_job(self, job_type, payload):
-            time.sleep(16)
+            # O roubo do lease ocorre DURANTE a execucao (status='running'): o
+            # job só conclui depois que o outro worker marcou claimed_by. Evento
+            # explicito substitui o sleep(16)+sleep(4) baseados em tempo real —
+            # as assertions do contrato ficam identicas e deterministicas.
+            execucao_iniciada.set()
+            assert lease_roubado.wait(timeout=10), "roubo do lease não ocorreu"
+            # O lease (3s) precisa vencer antes da recuperacao: a execucao dura
+            # um pouco mais que o lease, preservando a ordem temporal real
+            # (roubo durante a execucao -> conclusao recusada -> lease expirado).
+            time.sleep(3.2)
             return {"done": True}
 
     worker = SlowJob()
@@ -698,7 +716,7 @@ def test_jobs_lease_perdido_na_conclusao():
     )
 
     def kidnap():
-        time.sleep(4)
+        assert execucao_iniciada.wait(timeout=10), "job não chegou a executar"
         with get_conn() as conn:
             conn.execute(
                 """UPDATE job_queue SET claimed_by='outro-worker'
@@ -706,6 +724,7 @@ def test_jobs_lease_perdido_na_conclusao():
                 (job_id,),
             )
             conn.commit()
+        lease_roubado.set()
 
     kid = threading.Thread(target=kidnap, daemon=True)
     kid.start()
@@ -724,11 +743,11 @@ def test_jobs_lease_perdido_na_conclusao():
     assert row["status"] != "completed"
 
     # Recuperacao pelo lease expirado: a proxima reivindicacao recupera o job.
-    # Durante a execucao (~16s), a suíte global pode injetar linhas na fila
-    # processo-global (outro teste). Removê-las e zerar retry_after do nosso job
-    # — tornando o atraso de retry já decorrido — estabelece a pré-condição
-    # determinística do cenário sem relaxar nenhuma assertion do contrato.
-    time.sleep(1)
+    # A execucao durou mais que o lease de 3s, entao lease_until ja venceu.
+    # A suíte global pode injetar linhas na fila processo-global (outro teste);
+    # removê-las e zerar retry_after do nosso job — tornando o atraso de retry
+    # já decorrido — estabelece a pré-condição determinística do cenário sem
+    # relaxar nenhuma assertion do contrato.
     with get_conn() as conn:
         conn.execute("DELETE FROM job_queue WHERE id <> ?", (job_id,))
         conn.execute(
@@ -2007,8 +2026,18 @@ def test_database_config_sem_path(monkeypatch, tmp_path):
 
     monkeypatch.setattr(database, "_CONFIG_PATH", str(ini))
     monkeypatch.setenv("FOLHA_PONTO_DB", "")
-    # Tropheo deterministico: nenhuma raiz aprovada → validate lanca ValueError
-    monkeypatch.setattr(database, "_approved_path_roots", lambda: ())
+    # Tropheo deterministico: nenhuma raiz aprovada → validate lanca ValueError.
+    # O interno `_approved_path_roots` vive em `nucleo.database` (HEAD) e foi
+    # extraido para `nucleo/database_validation.py` por refactor paralelo
+    # (sublote F3, 2026-12-01). O patch cobre os dois enderecos com
+    # raising=False para o teste manter a intencao em qualquer layout,
+    # sem enfraquecer a assercao (o ValueError continua sendo exigido).
+    monkeypatch.setattr(database, "_approved_path_roots", lambda: (), raising=False)
+    from nucleo import database_validation as _database_validation
+
+    monkeypatch.setattr(
+        _database_validation, "_approved_path_roots", lambda: (), raising=False
+    )
     import pytest
 
     with pytest.raises(ValueError):

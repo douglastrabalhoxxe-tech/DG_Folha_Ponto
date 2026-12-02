@@ -200,27 +200,36 @@ def test_pool_conexao_fechada_eh_substituida(isolated_db):
 
 def test_close_all_connections_nao_atinge_outras_threads(isolated_db):
     """close_all_connections nao deve fechar conexoes de outras threads vivas."""
-    results = {"fechou_minha": False, "outras_threads": []}
+    results = {"fechou_minha": None, "outras_threads": []}
+    conexao_aberta = threading.Event()
+    pode_encerrar = threading.Event()
 
     def outra_thread():
         with get_conn() as conn:
             conn.execute("SELECT 1")
             results["outras_threads"].append(threading.current_thread().name)
-            import time
-
-            time.sleep(0.5)  # Mantem a thread viva
-        results["fechou_minha"] = conn.closed
+            # Sincronizacao explicita: a conexao desta thread esta aberta e
+            # registrada no pool no momento em que close_all_connections rodar.
+            conexao_aberta.set()
+            assert pode_encerrar.wait(timeout=5)
+            results["fechou_minha"] = conn.closed
 
     t = threading.Thread(target=outra_thread, name="outra-thread")
     t.start()
 
+    # Sem sleep arbitrario: a thread externa confirma que abriu a conexao.
+    assert conexao_aberta.wait(timeout=5)
+
     # Fechar conexoes na thread atual
     close_all_connections()
 
-    t.join(timeout=2)
+    pode_encerrar.set()
+    t.join(timeout=5)
 
     # A thread externa ainda deve ter conexao aberta
     assert t.name in results["outras_threads"]
+    # Contrato explicito: a conexao da thread viva NAO foi fechada.
+    assert results["fechou_minha"] is False
 
 
 def test_pool_context_manager_commit_e_successo(isolated_db):

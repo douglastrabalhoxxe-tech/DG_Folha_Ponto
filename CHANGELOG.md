@@ -1,5 +1,18 @@
 # Histórico de versões
 
+## 2026-12-02 - Lote F, sublote F4: suíte mais rápida sem perder cenário (T-06/T-08)
+
+- `test_jobs_lease_perdido_na_conclusao` passou de 17,738 s para 3,742 s
+  (**−78,9%**) com eventos explícitos, mantendo o lease real de 3 s e todas as
+  asserções. `test_jobs_worker_backoff_idle_e_excecao` caiu 70,7% com espera
+  limitada por chamadas; `close_all_connections` caiu 91% com eventos.
+- O teste do pool ganhou a asserção `fechou_minha is False`, antes apenas
+  calculada. Duas regressões novas provam que o pool hostil é detectado e que,
+  sem o evento do lease, o cenário não exercita a mesma corrida.
+- Integração sem shims: **143 passed em 152,64 s**. Ruff e compileall limpos.
+  `test_cobertura_extra.py` não foi modificado por risco temporal documentado.
+  Evidência em `docs/EVIDENCIAS_F4_TEST_PERFORMANCE_2026-12-01.md`.
+
 ## 2026-12-02 - Lote G, sublote G5: Swagger extraído de `create_app`
 
 - Nova `nucleo/app_docs.py::configure_app_docs(app)` concentra a configuração
