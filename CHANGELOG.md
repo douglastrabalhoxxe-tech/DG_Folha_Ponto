@@ -1,5 +1,19 @@
 # Histórico de versões
 
+## 2026-12-02 - Lote G, sublote G3: validação extraída e boot restaurado
+
+- `validate_managed_path`, `validate_sql_identifier` e `_approved_path_roots`
+  foram extraídos para `nucleo/database_validation.py`, com reexport/delegação
+  no módulo antigo e contrato de monkeypatch preservado.
+- Regressões da delegação corrigidas: literal de separadores absolutos e
+  `import re`. O caminho padrão volta a importar sem `ValueError`; **caminho
+  relativo continua recusado**, traversal/UNC/device e raízes aprovadas não foram
+  afrouxados. O `__all__` restritivo foi descartado e o script one-off que
+  reescrevia `database.py` foi removido após backup.
+- Validação independente sem shims: **47 passed, 112 deselected em 15,58 s**;
+  Ruff e compileall limpos. Detalhes em
+  `docs/EVIDENCIAS_G3_DATABASE_VALIDATION_2026-12-02.md`.
+
 ## 2026-12-01 - Lote F, sublote F3: gauge de conexões SQLite por thread (PE-06/AR-07)
 
 - `open_connection_count()` lê o registry real sob lock e conta apenas conexões
