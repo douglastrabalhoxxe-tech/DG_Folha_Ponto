@@ -1,5 +1,16 @@
 # Histórico de versões
 
+## 2026-12-02 - Lote G, sublote G6: registry Prometheus extraído de `create_app`
+
+- Novo `nucleo/app_metrics.py` com `build_prometheus_metrics()` e o dataclass
+  `PrometheusMetrics`, criando registry, contadores e gauges na mesma ordem do
+  boot. Hooks e rota `/metrics` permanecem em `app.py`, preservando o snapshot.
+- O registrador SQLite do F3 foi reexportado por atribuição explícita, sem
+  supressões ou `__all__`; o teste confirma identidade e amostras reais após
+  incrementos/observação.
+- **27 passed** no recorte principal e **53 passed** na regressão de app.
+  Ruff e compileall limpos. Evidência em `docs/EVIDENCIAS_G6_APP_METRICS_2026-12-02.md`.
+
 ## 2026-12-02 - Lote G, sublote G2 (analytics): helpers puros extraídos
 
 - Novo `servicos/analytics_converters.py` com `_as_mapping`, `_as_mapping_list`,

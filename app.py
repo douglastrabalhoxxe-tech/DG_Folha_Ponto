@@ -153,6 +153,7 @@ DEFAULT_TRUSTED_HOSTS = ()
 
 from modelos.auditoria_model import audit_key_configured
 from modelos.empresa_model import get_empresa
+from nucleo import app_metrics as _app_metrics
 from nucleo.api_retirement import (
     is_retired_api_path,
     public_probe_paths,
@@ -164,7 +165,6 @@ from nucleo.database import (
     get_conn,
     init_db,
     is_demo_mode_enabled,
-    open_connection_count,
     set_current_session,
 )
 from nucleo.database import (
@@ -181,6 +181,10 @@ from servicos.monitoring_service import (
 )
 from servicos.security_monitor import SecurityMonitor
 from servicos.tablet_piloto_db import init_tablet_piloto_db, migrate_legacy_tablet_db
+
+# Reexport explícito para os contratos existentes (inclui o gauge do F3).
+_register_sqlite_connections_gauge = _app_metrics._register_sqlite_connections_gauge
+build_prometheus_metrics = _app_metrics.build_prometheus_metrics
 
 try:
     from nucleo.api_retirement import public_probe_paths
@@ -412,18 +416,6 @@ def waitress_serve_kwargs() -> dict[str, object]:
     return kwargs
 
 
-def _register_sqlite_connections_gauge(registry: object) -> None:
-    """Registra o gauge calculado a partir do snapshot atual a cada scrape."""
-    from prometheus_client import Gauge
-
-    gauge = Gauge(
-        "folha_ponto_sqlite_connections",
-        "Conexões SQLite registradas em threads vivas",
-        registry=registry,
-    )
-    gauge.set_function(open_connection_count)
-
-
 def create_app(config_overrides: ConfigOverrides = None) -> Flask:
     cfg = _load_runtime_config()
     app = Flask(__name__)
@@ -564,31 +556,13 @@ def create_app(config_overrides: ConfigOverrides = None) -> Flask:
     # Observabilidade: métricas Prometheus
     if not app.config.get("TESTING", False):
         try:
-            from prometheus_client import CONTENT_TYPE_LATEST, Counter, Gauge, Histogram, generate_latest
-            from prometheus_client.core import CollectorRegistry
+            from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
-            _PROM_REGISTRY = CollectorRegistry(auto_describe=True)
-
-            _HTTP_REQUESTS_TOTAL = Counter(
-                "http_requests_total",
-                "Total de requisições HTTP",
-                ["method", "endpoint", "status"],
-                registry=_PROM_REGISTRY,
-            )
-            _HTTP_REQUEST_DURATION_SECONDS = Histogram(
-                "http_request_duration_seconds",
-                "Duração das requisições HTTP em segundos",
-                ["method", "endpoint"],
-                buckets=(0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0),
-                registry=_PROM_REGISTRY,
-            )
-            _ACTIVE_REQUESTS = Gauge(
-                "http_active_requests",
-                "Requisições ativas",
-                ["method", "endpoint"],
-                registry=_PROM_REGISTRY,
-            )
-            _register_sqlite_connections_gauge(_PROM_REGISTRY)
+            metrics = build_prometheus_metrics()
+            _PROM_REGISTRY = metrics.registry
+            _HTTP_REQUESTS_TOTAL = metrics.requests_total
+            _HTTP_REQUEST_DURATION_SECONDS = metrics.request_duration_seconds
+            _ACTIVE_REQUESTS = metrics.active_requests
 
             @app.before_request
             def _prometheus_before_request():
