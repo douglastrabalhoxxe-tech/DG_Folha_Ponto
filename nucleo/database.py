@@ -10,12 +10,31 @@ import time
 import traceback
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Literal, cast
+from typing import cast
 
 from flask import Flask, g, has_app_context
 from werkzeug.security import generate_password_hash
 
+# Re-export validation functions from database_validation for backwards compatibility
+from nucleo.database_validation import (
+    validate_managed_path,
+    validate_sql_identifier,
+)
+
 _logger = logging.getLogger(__name__)
+
+
+def _approved_path_roots() -> tuple[Path, ...]:
+    """Retorna as raizes de caminho aprovadas para bancos e backups.
+
+    Delega para :mod:`nucleo.database_validation`; a resolucao e feita em
+    tempo de chamada para preservar o contrato de monkeypatch em
+    ``nucleo.database``.
+    """
+    from nucleo import database_validation as _database_validation
+
+    return _database_validation._approved_path_roots()
+
 
 _BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _CONFIG_PATH = os.path.join(_BASE_DIR, "config.ini")
@@ -68,54 +87,6 @@ def _ensure_parent_dir(path: str | None) -> None:
 
     parent = os.path.dirname(os.path.abspath(path))
     os.makedirs(parent, exist_ok=True)
-
-
-def _approved_path_roots() -> tuple[Path, ...]:
-    configured = os.getenv("FOLHA_PONTO_ALLOWED_PATH_ROOTS", "").strip()
-    values = [item.strip() for item in configured.split(os.pathsep) if item.strip()]
-    roots = [Path(item).expanduser().resolve(strict=False) for item in values]
-    if not roots:
-        roots.append(Path(_BASE_DIR).resolve(strict=False))
-    return tuple(dict.fromkeys(roots))
-
-
-def validate_managed_path(path: str, *, kind: Literal["database", "backup"]) -> str:
-    """Valida caminho local aprovado antes de qualquer criação ou escrita."""
-    raw = str(path or "").strip()
-    if kind == "database" and raw == ":memory:":
-        return raw
-    if not raw:
-        raise ValueError("Caminho obrigatorio.")
-    if (
-        raw.startswith(("\\\\", "//", "\\\\?\\", "\\\\.\\"))
-        or any(part == ".." for part in Path(raw).parts)
-    ):
-        raise ValueError("Caminho UNC, device ou traversal nao permitido.")
-    candidate = Path(raw).expanduser()
-    if not candidate.is_absolute() or (
-        len(raw) >= 2 and raw[1] == ":" and raw[2:3] not in {"\\", "/"}
-    ):
-        raise ValueError("O caminho deve ser absoluto.")
-    candidate = candidate.resolve(strict=False)
-    target = candidate.parent if kind == "database" else candidate
-    if not any(
-        target == root or root in target.parents for root in _approved_path_roots()
-    ):
-        raise ValueError("Caminho fora das raizes locais aprovadas.")
-    if kind == "database" and candidate.exists() and candidate.is_dir():
-        raise ValueError("O caminho do banco deve apontar para um arquivo.")
-    return str(candidate)
-
-
-_SQL_IDENTIFIER_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
-
-
-def validate_sql_identifier(name: str, *, kind: str = "identifier") -> str:
-    """Valida identificador SQL (tabela/coluna) para evitar SQL injection dinamico."""
-    raw = str(name or "").strip()
-    if not raw or not _SQL_IDENTIFIER_RE.fullmatch(raw):
-        raise ValueError(f"Identificador SQL invalido ({kind}): {raw!r}")
-    return raw
 
 
 def _resolve_operational_db_path() -> str:
