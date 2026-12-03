@@ -1,3 +1,27 @@
+## 2026-12-03 - Trilha B (performance de testes): Etapa 0 medicao
+
+- Medicao da suite completa em ambiente deterministico (TRUST_PROXY/COOKIE_SECURE/
+  FORCE_HTTPS/FORCE_HSTS=0, Redis off, senha/chave de teste), sem alterar codigo,
+  testes, guards ou dados. Commit medido 0db0f40.
+- Rodada anterior (16:30) descartada: `.env` operacional vaza para os testes
+  (app._load_local_env so preenche variaveis ausentes; conftest nao fixa os 4
+  flags) -> HTTPS + WTF_CSRF_SSL_STRICT -> login 400 em massa (~258 F + ~468 E).
+  Documentado; nao e regressao.
+- B-01: 3523 coletados, 3499 passed / 23 failed / 1 skipped, 8786,96 s (2h26).
+  Fases setup 458,8 / call 8302,1 / teardown 7,6 s. Contadores: init_db 3588,
+  create_app 604, scrypt 3547, create_session 1762.
+- Diagnostico: distribuicao bimodal (812 testes >5 s = 84% do tempo; p90 8,87 s),
+  create_app 1,445 s (Flasgger/Werkzeug), scrypt 0,235 s por hash, init_db fresco
+  0,727 s vs inicializado 0,010 s; sleeps so no SSE (10x0,5 s); sem vazamento de
+  handlers de log. Mesmo teste custa ~2,5-3x mais na suite longa (~30% CPU).
+- 23 falhas concentradas em testes novos de 02/12 (test_gap_auth_20261202,
+  test_gap_auth_final2_20261202, test_gap_jobs_service_20261202) - divergencia
+  relatada antes de otimizar; as 13 falhas do baseline de 28/11 passam agora.
+- Evidencias: docs/PERFORMANCE_ETAPA0_2026-12-03.md,
+  docs/EVIDENCIAS_PERFORMANCE_ETAPA0_2026-12-03/ (plugin + parser + cProfile),
+  AUDITORIA/evidencias/resultados_testes/perf_etapa0_20261203_*.
+- Sem otimizacao aplicada nesta etapa; docs/coverage.json inalterado.
+
 ## 2026-12-02 - Agente 3 - revalidacao Lotes E/F/G + correcao JS-01b
 
 - Lote E: escHtml unificado em static/js/core/dom-safe.js (htmlEscape escapa & < > " ', null->'' sem document; global unica escHtml; if typeof global.escHtml !== function JS-04; ratchet test_escape_html_ratchet); N-01 find_attr_context_escape 39 usos em atributo seguros; CSRF/N-02 audit_csrf_exempt_routes 19 isentas/16; api_auth_logout revogacao por cookie exige CSRF R-06 _csrf_presente_e_valido; _exempt_public_tablet_csrf; test_r06_logout_csrf; JS-03 window.fetch CSRF+timeout; window.__nativeFetch nao exposto JS-12; JS-05/06/08 medido sem vazamento E1; JS-07/JS-02.
