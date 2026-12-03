@@ -44,7 +44,8 @@ RUN mkdir -p dados/backup runtime documentacao \
 ENV PATH=/home/folha/.local/bin:$PATH \
     PYTHONUNBUFFERED=1 \
     FLASK_APP=app.py \
-    FLASK_ENV=production
+    FLASK_ENV=production \
+    FOLHA_PONTO_HOST=0.0.0.0
 
 USER folha
 

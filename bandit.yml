@@ -1,0 +1,26 @@
+# Configuração do Bandit (SAST) para o DG Folha Ponto.
+#
+# O limiar de severidade NÃO é expressável neste YAML: ele é aplicado na
+# linha de comando do CI com `-lll` (relata/falha apenas em severidade ALTA).
+# Este arquivo guarda apenas exclusões de diretórios que não são código de
+# aplicação (dados operacionais, dependências, artefatos de build e testes).
+#
+# Justificativa de não silenciar B608 em massa: B608 (SQL construído por
+# string) é severidade MEDIUM no Bandit 1.9.4 e permanece visível no relatório
+# completo. O portão do CI só reprova HIGH, então nenhuma ocorrência precisa
+# de `# nosec`. Onde o identificador dinâmico é validado/parametrizado, a
+# exceção local `# nosec B608` (uma linha) é aceitável e documentada no código.
+exclude_dirs:
+  - .venv
+  - .ci-venv
+  - node_modules
+  - dados
+  - backups
+  - runtime
+  - tools
+  - android
+  - dist
+  - build
+  - tests
+  - docs
+  - AUDITORIA

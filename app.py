@@ -1338,8 +1338,10 @@ def main() -> None:
         # Waitress nao suporta SSL nativamente; use o servidor de desenvolvimento
         # do Flask (que aceita ssl_context) quando HTTPS estiver habilitado.
         app_instance = get_app()
+        # S-03 (2026-12-03): padrao local-only. Exponha na rede apenas com
+        # FOLHA_PONTO_HOST=0.0.0.0 explicito (container/LAN).
         bind_host = (
-            os.getenv("FOLHA_PONTO_HOST", "0.0.0.0").strip() or "0.0.0.0"
+            os.getenv("FOLHA_PONTO_HOST", "127.0.0.1").strip() or "127.0.0.1"
         )
         logger.info(
             "Servidor iniciando em HTTPS na porta %s (cert=%s)",
@@ -1370,8 +1372,10 @@ def main() -> None:
                 else "127.0.0.1"
             )
         else:
+            # S-03 (2026-12-03): padrao local-only (127.0.0.1). Para atender a
+            # LAN/tablet, defina FOLHA_PONTO_HOST=0.0.0.0 explicitamente.
             bind_host = (
-                os.getenv("FOLHA_PONTO_HOST", "0.0.0.0").strip() or "0.0.0.0"
+                os.getenv("FOLHA_PONTO_HOST", "127.0.0.1").strip() or "127.0.0.1"
             )
         # O gate de origem confiavel em create_app valida o REMOTE_ADDR
         # original contra TRUSTED_PROXY_IPS antes de consumir os cabecalhos.

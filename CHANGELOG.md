@@ -1,3 +1,25 @@
+## 2026-12-03 - Segurança: S-01 (CSP docs), S-02 (pip-audit/bandit no CI), S-03 (bind local-only)
+
+- **S-01**: removida a exceção `'unsafe-inline'` para `/apidocs` em
+  `nucleo/security_headers.py`; toda resposta usa `script-src` por nonce. A UI
+  real do Flasgger (`/api/docs`) já usava `templates/flasgger/*` com
+  `{{ csp_nonce() }}`. `/apidocs` não é rota de conteúdo (apenas redirect/404).
+  Teste de regressão novo `tests/test_s01_docs_csp_20261203.py`.
+- **S-02**: novo job `Security (pip-audit + bandit)` no CI; `bandit.yml` criado;
+  `pip-audit==2.10.1` e `bandit==1.9.4` pinados em `requirements-dev.txt`.
+  pip-audit reprova qualquer vulnerabilidade; bandit reprova apenas severidade
+  ALTA (`-lll`). B608 (117, MEDIUM) permanece visível, sem `# nosec` em massa.
+  Local: pip-audit sem vulnerabilidades; bandit High 0; probe HIGH sintético
+  comprova exit 1.
+- **S-03**: bind padrão passou de `0.0.0.0` para `127.0.0.1` em `app.py`
+  (Waitress e HTTPS). `Dockerfile`, `docker-compose.yml` e `k8s/deployment.yaml`
+  declaram `FOLHA_PONTO_HOST=0.0.0.0` explicitamente; `.env.example` e docs
+  (`CONTAINERIZACAO.md`, `MIGRACAO_LINUX.md`) documentam LAN. Testes novos em
+  `tests/test_s03_bind_default_20261203.py` (7 casos).
+- Evidência: `docs/EVIDENCIAS_SEGURANCA_2026-12-03.md`. Ruff + compileall
+  limpos; dados sintéticos; `.env`/banco/serviços não tocados. `README.md` e
+  `docs/DOCUMENTACAO_GERAL.md` tinham alterações prévias e não foram alterados.
+
 ## 2026-12-02 - Agente 3 - revalidacao Lotes E/F/G + correcao JS-01b
 
 - Lote E: escHtml unificado em static/js/core/dom-safe.js (htmlEscape escapa & < > " ', null->'' sem document; global unica escHtml; if typeof global.escHtml !== function JS-04; ratchet test_escape_html_ratchet); N-01 find_attr_context_escape 39 usos em atributo seguros; CSRF/N-02 audit_csrf_exempt_routes 19 isentas/16; api_auth_logout revogacao por cookie exige CSRF R-06 _csrf_presente_e_valido; _exempt_public_tablet_csrf; test_r06_logout_csrf; JS-03 window.fetch CSRF+timeout; window.__nativeFetch nao exposto JS-12; JS-05/06/08 medido sem vazamento E1; JS-07/JS-02.
