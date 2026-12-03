@@ -2226,8 +2226,9 @@ public class LauncherActivity extends Activity {
     }
 
     private boolean isTrustedOrigin(String origin) {
-        // Delega à política: HTTPS ou LAN HTTP limitada; qualquer outra coisa é NONE.
-        return trust().allowsBasicBridge(origin);
+        // J-01: exige HTTPS. Nenhuma origem HTTP é confiável, mesmo em debug
+        // (não aceita http://10.0.0.199:5000); qualquer outra coisa é NONE.
+        return trust().allowsSensitiveBridge(origin);
     }
 
     private class KioskWebChromeClient extends WebChromeClient {
