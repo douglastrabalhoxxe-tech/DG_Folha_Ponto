@@ -66,8 +66,10 @@
     // Declarada UMA vez aqui: as páginas não devem redeclará-la (ratchet
     // tests/test_escape_html_ratchet.py). Como este arquivo é incluído no
     // <head> de base.html/funcionario_app_base.html, ela já existe quando os
-    // demais scripts rodam.
-    global.escHtml = htmlEscape;
+    // demais scripts rodam. Não sobrescreve uma global já presente (JS-04).
+    if (typeof global.escHtml !== 'function') {
+        global.escHtml = htmlEscape;
+    }
 
     /** Escreve texto puro em um elemento. Não interpreta marcação. */
     function setText(element, value) {

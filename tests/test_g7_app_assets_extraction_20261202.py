@@ -1,6 +1,7 @@
 """G7 — versionamento de assets extraído sem mudar o context processor."""
 
 import hashlib
+import os
 
 from nucleo.app_assets import static_asset_version
 
@@ -16,6 +17,9 @@ def test_helper_usa_cache_do_caller_e_hash_do_conteudo(tmp_path):
     assert len(cache) == 1
 
     asset.write_bytes(b"window.sintetico = 'v2';\n")
+    # Força carimato de mtime distinto para isolar a invalidação do cache do
+    # granular tempo do FS (escrita rápida colide no mesmo carimato de mtime).
+    os.utime(str(asset), ns=(2_000_000_000_000, 2_000_000_000_000))
     changed = static_asset_version("sintetico.js", str(tmp_path), cache)
     assert changed == hashlib.sha256(asset.read_bytes()).hexdigest()[:12]
     assert changed != first
