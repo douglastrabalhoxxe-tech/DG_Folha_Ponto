@@ -1,3 +1,15 @@
+## 2026-12-03 - Multiempresa: Etapa 0 (mapeamento) + decisoes e tarefas
+
+- Entrega da Etapa 0 (somente leitura): fluxo de provisionamento ponta a ponta,
+  itens ja isolados, compartilhados indevidamente, suposicoes de empresa unica,
+  divergencias e limite de viabilidade (`docs/MULTIEMPRESA_ETAPA0_2026-12-03.md`).
+- Decisoes validadas: Windows/k8s no escopo (Etapa 5), Redis com prefixo por
+  tenant, piloto-first com arvore unica + release marker, dezenas de empresas
+  por host. Registro de tarefas A-01..A-18, B-01..B-04 e C-01..C-12 em
+  `docs/MULTIEMPRESA_TAREFAS_2026-12-03.md`.
+- PR #114 (branch `docs/multiempresa-etapa0-20261203`). Nenhuma alteracao de
+  aplicacao/testes; nenhum dado operacional/servico/infra tocado.
+
 ## 2026-12-02 - Agente 3 - revalidacao Lotes E/F/G + correcao JS-01b
 
 - Lote E: escHtml unificado em static/js/core/dom-safe.js (htmlEscape escapa & < > " ', null->'' sem document; global unica escHtml; if typeof global.escHtml !== function JS-04; ratchet test_escape_html_ratchet); N-01 find_attr_context_escape 39 usos em atributo seguros; CSRF/N-02 audit_csrf_exempt_routes 19 isentas/16; api_auth_logout revogacao por cookie exige CSRF R-06 _csrf_presente_e_valido; _exempt_public_tablet_csrf; test_r06_logout_csrf; JS-03 window.fetch CSRF+timeout; window.__nativeFetch nao exposto JS-12; JS-05/06/08 medido sem vazamento E1; JS-07/JS-02.
