@@ -1,7 +1,18 @@
 const workState = { items: [], status: 'ativas', profileRequest: null };
 
 function workEscape(value) {
-    return typeof escHtml === 'function' ? escHtml(String(value ?? '')) : String(value ?? '');
+    // JS-01b (Lote E): NUNCA devolver valor sem escape. `escHtml` global
+    // canônico (core/dom-safe.js -> FolhaDomSafe.htmlEscape) escapa & < > " '.
+    const s = String(value ?? '');
+    if (typeof escHtml === 'function') return escHtml(s);
+    if (typeof FolhaDomSafe !== 'undefined' && FolhaDomSafe &&
+        typeof FolhaDomSafe.htmlEscape === 'function') {
+        return FolhaDomSafe.htmlEscape(s);
+    }
+    // Fallback mínimo idêntico ao contrato canônico; jamais retorna cru.
+    return s.replace(/[&<>"']/g, (ch) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[ch]));
 }
 
 function workBadge(item) {

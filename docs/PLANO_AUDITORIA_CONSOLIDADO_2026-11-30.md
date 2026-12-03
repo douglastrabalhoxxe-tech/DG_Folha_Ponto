@@ -52,3 +52,69 @@ console** e com as listas renderizadas (88–100 linhas).
 - Nenhum teste removido/afrouxado; dados sempre sintéticos; sem tocar dados
   operacionais fora do que o usuário autorizar.
 - Toda alegação de correção precisa de evidência de execução (não só estática).
+
+## Agente 3 - revalidacao Lotes E/F/G (2026-12-02, branch `agent3/lote-e-f-g`)
+
+Estado verificado no codigo (nao so no doc): **Lotes E, F e G ja concluidos**;
+canonica v30 100%/100% preservada. Evidencias:
+`docs/EVIDENCIAS_LOTE_EFG_AGENT3_2026-12-02.md`.
+
+**Lacuna real corrigida (Lote E / JS-01b):** `static/js/pages/trabalho.js::workEscape`
+antes devolvia `String(...)` **cru** quando `escHtml` nao carregava. Agora nunca
+retorna sem escape: `escHtml` canonico -> `FolhaDomSafe.htmlEscape` -> fallback
+minimo `& < > " '`. `escHtml` unificado (`core/dom-safe.js`, `htmlEscape`,
+`& < > " '`, `null->''`, sem `document`, `if (typeof global.escHtml !== 'function')`
+nao sobrescreve, JS-04). Ratchet `tests/test_escape_html_ratchet.py`. N-01
+(`tools/find_attr_context_escape.py`, 39 usos em atributo, seguros).
+`tests/test_js01b_trabalho_workescape.py` (5, Node real).
+
+**CSRF / N-02 / JS-03 verificado:** `tools/audit_csrf_exempt_routes.py app:app`
+19 isentas/16 revisao; rotas `/api/v1/dispositivos/*` usam credencial de
+dispositivo (nao cookie); `_exempt_public_tablet_csrf`; `api_auth_logout`
+isento mas **revogacao por cookie exige CSRF valido (R-06,
+`_csrf_presente_e_valido`)**; Bearer sem cookie; Bearer+cookie nao revoga cookie
+sem CSRF; `tests/test_r06_logout_csrf.py`. JS-12 `window.__nativeFetch` nao
+exposto; `window.fetch` patch CSRF+timeout.
+
+**JS-05/06/08 verificado:** 14 `setInterval`/2 `clearInterval`; medido (Chromium,
+E1) 4 timers/54 listeners/1 observer estaveis em reconexao+reload -> **nao ha
+vazamento**; multi-pagina; `FolhaLifecycle` nao introduzido; quiosque sync nao
+pausa em aba oculta. **A-02/JS:** scripts classicos + `core/`+`pages/`;
+modulos ES6 completos avaliados como **nao necessario/bloqueante-false** sem
+quebrar globais/quiosque; INFO.
+
+**Lote F reconfirmado:** F1 `invalidate_pattern` `scan_iter(count=500)`+`UNLINK`
+lotes 500 + `DELETE` fallback, sem `KEYS`, prefixo tenant; F2
+`obter_analise_anomalias` **5 queries N=10/N=100 [5,5]**, sem N+1, sem alteracao;
+F3 `open_connection_count` threads vivas + `Gauge.set_function`, limite ~8-10,
+alerta ~2x; F4 `jobs_service` lease + heartbeat + **eventos deterministicos**
+(`threading.Event`, `_execute_with_heartbeat`, `_claim_next_job`, recuperacao de
+lease, `interval=max(15,lease/3)`, `_now` injetavel), numeros `PLANO...` F4;
+T-06/T-08.
+
+**Lote G reconfirmado (sem mudanca de comportamento):** G1 `tools/snapshot_app.py`
++ golden `tests/_app_snapshot.json`, ordem hooks, `config_keys` sem valores, sem
+segredos; G2 `servicos/tablet/` + `servicos/tablet_piloto_service.py` fachada;
+`analytics_service.py` + `analytics_converters.py`; *strangler*, teste de
+caracterizacao, adicional opcional; G3 `nucleo/database_validation.py` reexport;
+G4 `nucleo/migrations_support.py` `_retry_locked`+`_ensure_schema_migrations_table`
++bookkeeping reexport; G5 `nucleo/app_docs.py::configure_app_docs`; G6
+`nucleo/app_metrics.py::build_prometheus_metrics`; G7 `nucleo/app_assets.py`;
+G8 `nucleo/app_responses.py`. `create_app` `_configure_*`, ordem identica. G1-G8.
+
+**Regras:** dados sinteticos; `FOLHA_PONTO_TESTING=1`; tmp; `set_db_path_for_testing`
++`init_db`+`create_app(TESTING)`; sessao real; admin `must_change_password=0`+
+`sign_user`; aceite self-service; `FOLHA_PONTO_AUDIT_KEY`; nenhum teste
+removido/afrouxado/pulado; nenhuma regra de ponto; `WTF_CSRF_SSL_STRICT` intacto;
+`config_keys` intacto; ruff+compileall+ESLint limpos; evidencia de execucao.
+
+**Cobertura nesta etapa:** canonica v30 commitada `docs/coverage.json` 100%/100%
+preservada; `docs/coverage.json` **nao** sobrescrito; re-medicao completa neste
+checkout **Windows** excedeu 1 h sem produzir relatorio final neste ambiente;
+nao se afirma nova global 100% aqui. `test_r06_logout_csrf.py` verde na canonica
+(Linux); neste Windows isolado falha por `WTF_CSRF_SSL_STRICT`+referer
+(pre-existente em `main`, sem afrouxamento; com `WTF_CSRF_SSL_STRICT=false`
+login 302+`sid`). Testes novos direcionados verdes. Ver evidencia.
+
+**Git:** branch `agent3/lote-e-f-g`; commit + push + PR (sem `--force`, sem
+reescrita; `main` intocado); `CHANGELOG.md`; `docs/EVIDENCIAS_*`.

@@ -1,3 +1,12 @@
+## 2026-12-02 - Agente 3 - revalidacao Lotes E/F/G + correcao JS-01b
+
+- Lote E: escHtml unificado em static/js/core/dom-safe.js (htmlEscape escapa & < > " ', null->'' sem document; global unica escHtml; if typeof global.escHtml !== function JS-04; ratchet test_escape_html_ratchet); N-01 find_attr_context_escape 39 usos em atributo seguros; CSRF/N-02 audit_csrf_exempt_routes 19 isentas/16; api_auth_logout revogacao por cookie exige CSRF R-06 _csrf_presente_e_valido; _exempt_public_tablet_csrf; test_r06_logout_csrf; JS-03 window.fetch CSRF+timeout; window.__nativeFetch nao exposto JS-12; JS-05/06/08 medido sem vazamento E1; JS-07/JS-02.
+- JS-01b corrigido: static/js/pages/trabalho.js workEscape nao devolve valor cru; escHtml -> FolhaDomSafe.htmlEscape -> fallback & < > " '. Novo test_js01b_trabalho_workescape (5 Node real).
+- Lote F reconfirmado: F1 invalidate_pattern scan_iter(count=500)+UNLINK lotes 500 + DELETE fallback sem KEYS; F2 obter_analise_anomalias 5 queries N=10/N=100 sem N+1; F3 open_connection_count threads vivas + Gauge.set_function; F4 jobs_service lease+heartbeat+eventos deterministicos.
+- Lote G reconfirmado (sem mudanca de comportamento): G1 tools/snapshot_app + golden; G2 servicos/tablet + fachada, analytics_converters; G3 nucleo/database_validation reexport; G4 nucleo/migrations_support; G5 nucleo/app_docs; G6 nucleo/app_metrics; G7 nucleo/app_assets; G8 nucleo/app_responses. Canonica v30 100%/100% preservada; docs/coverage.json nao sobrescrito.
+- Evidencia: docs/EVIDENCIAS_LOTE_EFG_AGENT3_2026-12-02.md.
+- Branch agent3/lote-e-f-g; commit + push + PR; sem testes afrouxados/removidos; dados sinteticos; ruff+compileall+ESLint limpos. Re-medicao completa no Windows nao concluida (>1h); test_r06_logout_csrf verde canonica Linux, no Windows isolado falha por WTF_CSRF_SSL_STRICT+referer pre-existente (nao afrouxado).
+
 # Histórico de versões
 
 ## 2026-12-02 - Lote G, sublote G2 (tablet): sync extraído para `servicos/tablet/`
