@@ -197,552 +197,25 @@
   recorte inicial e **185 passed em 147,18 s** no combinado de ponto, banco de
   horas, jornada, relatórios, OpenAPI e app. Controle negativo real
   **2 failed / 8 passed**; Ruff e compileall limpos.
-- Evidência completa em `docs/EVIDENCIAS_E7_2026-12-01.md`.
 
-## 2026-12-01 - Lote E, sublote E6: ESLint 9 e portão de zero erros no frontend
+## 2026-11-27 — Instalação e configuração de ferramentas de validação
 
-- **Infraestrutura nova:** `eslint.config.js` (flat config), `package.json` e
-  lockfile com `eslint@9.39.5`/`globals@17.15.0` exatos. Scripts
-  `lint:js` (completo) e `lint:js:errors` (portão). `npm ci` instalou 87 pacotes
-  com **0 vulnerabilidades** reportadas.
-- **Medição:** primeira execução com **134 erros** de `no-undef`; após declarar
-  as 10 globais cuja origem foi verificada, resultado **0 erros**. Permanecem
-  **107 warnings** (106 `no-unused-vars`, 1 `eqeqeq`), visíveis e sem
-  `--max-warnings=0` ou exclusões de `pages/**`.
-- **CI:** job `JavaScript (ESLint)` com Node 22, `npm ci` e
-  `npm run lint:js:errors`. Contratos de teste impedem desligar regras, excluir
-  páginas, usar versões flutuantes ou remover a proibição de `__nativeFetch`.
-- **Validação:** controle negativo real com global inexistente → **1 error**;
-  20 passed em 2,68 s; Ruff, compileall, `node --check` e parse YAML limpos.
-  Evidência em `docs/EVIDENCIAS_E6_2026-12-01.md`. Execução remota da CI não é
-  antecipada como fato neste registro.
+- Instaladas/configuradas Pyright 1.1.414, Bandit 1.9.4, pip-audit 2.10.1,
+  Node.js 26.13.1/npm 11.20.0, ESLint 10.16.0, PowerShell 7.7.0,
+  PSScriptAnalyzer 1.25.0, Java Temurin 21.0.13.1, SQLite CLI 3.54.1 e
+  Gradle via wrapper 8.11.1.
+- Adicionados `bandit.yml`, `PSScriptAnalyzerSettings.psd1`,
+  `eslint.config.mjs`, `package.json`, `package-lock.json`,
+  `scripts/dev/verify-dev-tools.ps1` e `scripts/dev/lint-all.ps1`.
+- Atualizados `requirements-dev.txt`, `pyrightconfig.json` e `AGENTS.md`.
+- Corrigida a URL de distribuição do wrapper Gradle do módulo Android principal
+  de `gradle-9.7.1` (hash incompatível) para `gradle-8.11.1`, preservando o
+  checksum validado.
+- Instalado globalmente o plugin OpenCode Dynamic Context Pruning.
+- Baseline inicial registrado em `docs/FERRAMENTAS_DEV_2026-11-27.md`.
+- Sem alteração de regras de negócio, dados, cobertura de testes ou deploy.
 
-## 2026-12-01 - Lote E, sublote E5: JS-09 medido e erro HTTP corrigido em auditoria
-
-- **Medição corrigida antes do refactor:** a heurística inicial apontava 103/174
-  call sites, mas já existiam `appReadJson` e `readJson` locais validando HTTP.
-  A revisão final encontrou 163 call sites, 158 com tratamento e apenas 5
-  candidatos: três `data:` URLs, um wrapper que retorna `Response` de propósito e
-  **um caso real** em `pages/auditoria.js`.
-- **Sem helper duplicado:** `auditoria.js` passa de `r.json()` para
-  `appReadJson(r)`, aproveitando a validação e o erro v1 já existentes. Sucesso e
-  paginação ficam inalterados; erros HTTP agora seguem para o `catch` com a
-  mensagem do servidor.
-- **Chromium real:** 200 renderiza 1 linha e 0 toasts; 403 apresenta
-  `Erro ao carregar logs: Sem permissão sintética` (além do aviso global do
-  `robustFetch`, preservado), com `pageerrors: []`.
-- **Testes:** 1 passed, controle negativo **1 failed** e combinado
-  **70 passed em 52,77 s**. Ruff, compileall e `node --check` limpos. Evidência
-  em `docs/EVIDENCIAS_E5_2026-12-01.md`.
-
-## 2026-12-01 - Lote E, sublote E4: autenticação do quiosque mapeada e sync sem timeout curto
-
-- **JS-11:** as 16 rotas sinalizadas pelo scanner foram revisadas nos serviços e
-  classificadas por autoridade efetiva: dispositivo pareado, quiosque fixo,
-  código de pareamento, token de comando ou sessão do portal. `_DEVICE_AUTH_ENDPOINTS`
-  já era a classificação canônica da camada v1; o “SEM AUTH VISÍVEL” era limite da
-  heurística, não conclusão de rota aberta.
-- **Decisão de segurança:** não se aplicou `credentials:'omit'` globalmente, pois
-  fotos têm fallback legítimo para `tablet.manage` e batidas do portal dependem
-  da sessão do funcionário. Credenciais no corpo e validações backend foram
-  preservadas.
-- **JS-13:** `fetchSyncApi` passa a usar **120 s** e `silent: true`; polling e
-  resultado de comandos remotos usam o mesmo wrapper, mantendo cancelamento pelo
-  chamador. A cópia Android e o manifesto foram atualizados (162.426 bytes,
-  SHA-256 `7e1f49be6a4a…`).
-- **Evidência real:** resposta de **16 s** concluída no Chromium (16.019,8 ms),
-  falha de rede propagada com **0 toasts** e `pageerrors: []`. Com sessão admin,
-  credencial inválida recebeu **403 nas três rotas** e não consumiu o comando;
-  a credencial correta retornou 200 e o comando esperado.
-- **Testes:** 3 passed; controle negativo **2 failed / 1 passed**; combinado de
-  tablet/offline/E3/E4 **169 passed em 204,09 s**. Ruff, compileall e
-  `node --check` limpos. Detalhes em `docs/EVIDENCIAS_E4_2026-12-01.md`.
-
-## 2026-12-01 - Lote E, sublote E3: assets por hash e quiosque offline corrigido
-
-- **PE-05/A-06:** `static_asset_version` deixa de usar `mtime` em segundos e
-  passa a usar os 12 primeiros hexadecimais do **SHA-256 do conteúdo**, com cache
-  por assinatura de arquivo. Ausência/path traversal não gera mais versão pelo
-  relógio. O cache imutável agora exige o parâmetro `v` real; `?notv=1` não é
-  mais confundido com versionamento.
-- **Cópia única do controller:** removido `tablet_ponto__context1.js` da árvore
-  web, do pacote offline Android, do gerador e do manifesto. A cópia vigente
-  `_v26.js` permanece com hash/tamanho conferidos. Redução de **151.672 bytes**
-  em cada árvore.
-- **Bug offline real reproduzido e corrigido:** antes, `/tablet/ponto` voltava
-  offline com HTML 200, mas `KioskOfflineFace` estava indefinido e o controller
-  versionado não estava no cache. O service worker `v19` agora extrai do HTML as
-  URLs `/static/...?...v=<hash>` e as pré-cacheia individualmente; APIs seguem
-  fora do cache. Depois da correção, o reload offline executa o controller,
-  encontra a URL no `CacheStorage` com status 200 e renderiza o pareamento.
-- **Testes:** reprodução inicial **4 failed / 1 passed** → **6 passed**;
-  combinado **108 passed em 123,56 s** e páginas/views **6 passed em 36,18 s**.
-  Ruff, compileall e `node --check` limpos. Evidência completa em
-  `docs/EVIDENCIAS_E3_2026-12-01.md`.
-- **Limite:** APK não recompilado (SDK ausente); validação do pacote foi estática
-  e o teste offline foi feito em Chromium com banco sintético, sem biometria real.
-
-## 2026-12-01 - Lote E, sublote E2c: zero campos sem nome acessível nos templates
-
-- **UX-01/UX-02/UX-03 zeradas no detector:** os 50 campos restantes foram
-  tratados — 33 labels visuais associados e 16 controles dinâmicos/filtros com
-  nome contextual. A trajetória medida foi **157 → 103 → 50 → 0**.
-- **Falso positivo corrigido com precisão:** o detector ignora apenas controles
-  técnicos com `aria-hidden="true"` **e** `tabindex="-1"` (username para
-  gerenciador de senhas). Campo `aria-hidden` ainda focável continua sendo
-  reportado e tem teste negativo.
-- **Catraca zerada:** o orçamento por arquivo ficou vazio; qualquer novo campo
-  sem nome em qualquer template falha. Controle negativo real: **1 failed /
-  3 passed**, com restauração byte a byte.
-- **Chromium real:** 16 rotas responderam 200 e os **160 controles** renderizados
-  ficaram nomeados. A seed cobriu 4 metas, 9 etapas de onboarding e 1 revisão de
-  contingência; `pageerrors: []`.
-- **Testes:** 4 passed no detector/catraca e **181 passed em 400,02 s** no
-  combinado de páginas, relatórios, fechamento, vales, contingência, tablet,
-  auth e analytics. Ruff e compileall limpos. Evidência em
-  `docs/EVIDENCIAS_E2C_2026-12-01.md`.
-- **Limite:** não é certificação axe-core de contraste/ordem de foco nem varredura
-  de todo campo criado por JS; essa etapa permanece separada.
-
-## 2026-12-01 - Lote E, sublote E2b: perfil, configurações e funcionários acessíveis
-
-- **53 campos corrigidos:** `perfil.html` **21→0**, `configuracoes.html` **18→0**
-  e `funcionarios.html` **14→0**. Foram 50 labels visíveis associados por `for`
-  e três nomes específicos por `aria-label` (mês/ano do desconto do vale e ano
-  dos feriados), após revisão manual das associações ambíguas.
-- **UX-04 parcial:** cinco campos CPF/CNPJ (`cfg-cnpj`, `mf-cpf`, `mf-cnpj`,
-  `ep-cpf`, `ep-cnpj`) receberam `inputmode="numeric" autocomplete="off"`, com
-  teste específico contra regressão.
-- **Total medido: 103 → 50.** A catraca exata foi reduzida no mesmo commit;
-  nenhum limite foi ampliado e os 50 casos restantes continuam explícitos.
-- **Chromium real:** `/perfil/<fid>`, `/configuracoes` e `/funcionarios`
-  responderam 200 e renderizaram 24/26/23 controles, **todos nomeados**. Todos os
-  53 IDs foram encontrados; os cinco atributos UX-04 foram confirmados no DOM e
-  `get_by_label("Nome *")` resolveu `mf-nome`. `pageerrors: []`.
-- **Testes:** 4 passed no detector/catraca; controle negativo UX-04 real
-  **1 failed / 3 passed**; combinado de funcionários/perfil/configurações/CSP
-  **154 passed em 321,45 s**. Evidência em `docs/EVIDENCIAS_E2B_2026-12-01.md`.
-
-## 2026-12-01 - Lote E, sublote E2a: nomes acessíveis nos formulários de analytics
-
-- **Detector e cenário corrigidos sem afrouxar teste.** A medição real encontrou
-  **157** campos sem nome acessível; o baseline histórico `25` era o placeholder
-  `ADAPTAR` do relatório e o detector importado pelo teste não estava versionado.
-  `tools/check_form_labels.py` agora é versionado, reconhece destinos `label for`
-  em qualquer elemento e tem testes sintéticos positivos/negativos. A antiga
-  comparação global virou **catraca exata por arquivo**, com orçamento zero para
-  arquivos não listados e redução obrigatória a cada correção.
-- **`analytics/gestao.html`: 28 → 0.** Os 28 labels visíveis de regras, escalas e
-  justificativas foram associados aos campos por `for`, sem mudar texto, valores
-  ou layout.
-- **`analytics/gestao_avancada.html`: 26 → 0.** 17 labels visíveis associados e 9
-  controles dinâmicos de anomalias/alertas receberam `aria-label` com o contexto
-  da anomalia/alerta.
-- **Total medido: 157 → 103.** As 103 ocorrências restantes continuam explícitas
-  na catraca; nenhuma foi excluída ou reclassificada como aceitável.
-- **Evidência no Chromium:** as duas telas responderam 200 e renderizaram 33/46
-  controles, **todos com nome acessível**. A seed sintética produziu 1 anomalia e
-  10 alertas, cobrindo também os controles dinâmicos; `get_by_label` resolveu o
-  campo pela computação de acessibilidade e houve **0 pageerrors**.
-- **Testes:** 3 passed no detector/catraca; controle negativo real **1 failed /
-  2 passed**; combinado de analytics/CSP/frontend **56 passed em 75,21 s**. Ruff
-  e compileall limpos. Detalhes em `docs/EVIDENCIAS_E2A_2026-12-01.md`.
-
-## 2026-12-01 - Lote E, sublote E1: JS medido antes de mexer e superfície de bypass removida
-
-- **JS-05 / JS-06 / JS-08 medidos, não reproduzidos.** Como o próprio relatório
-  (§9.4) manda, a medição veio antes do código: `/tablet/ponto` — a tela de
-  quiosque citada — foi instrumentada em Chromium real (com `add_init_script`)
-  contando `setInterval` vivos, `addEventListener` e `MutationObserver`. Banco
-  **sintético** (`set_db_path_for_testing` + `init_db` + `TESTING`). Resultado:
-  **4 timers / 54 listeners / 1 observer, idênticos** na carga, em 5 ciclos
-  `offline → online` e após `reload`; `pageerrors: []`. O app é multi-página e o
-  `init` não reexecuta em reconexão, então **não há vazamento a corrigir** e o
-  helper `FolhaLifecycle` **não** foi introduzido (seria complexidade sem defeito).
-- **JS-07:** `console.log/debug/info/trace` em `static/js` = **0**; fecha por
-  medição e vira ratchet de teste.
-- **JS-12:** `static/js/app-core.js` expunha `window.__nativeFetch` — um `fetch`
-  sem CSRF, sem timeout e sem retry. A exposição foi removida; o binding
-  `nativeFetch` continua **local**, base do `robustFetch`. Prova em Chromium:
-  `typeof window.__nativeFetch === "undefined"` e `window.fetch` segue 200.
-- **JS-02:** `showConfirm`/`showPrompt` devolviam foco sem checar se o elemento
-  ainda estava no DOM. Agora a devolução é guardada por
-  `document.contains(previousFocus)`. Prova em Chromium: com o elemento presente
-  o foco volta (`activeElement.id == "gatilho"`); com o elemento removido durante
-  o overlay resolve normalmente, sem exceção.
-- **6 testes novos** em `tests/test_e1_frontend_hardening_20261201.py` (inclui
-  ratchet contra `__nativeFetch` e `console.log`). **Controle negativo real**:
-  reintroduzir os dois defeitos → **3 failed / 3 passed**. Combinado de
-  regressão de frontend: **43 passed**. `node --check` OK. Evidência em
-  `docs/EVIDENCIAS_E1_2026-12-01.md`.
-- **Pendente neste lote:** JS-09 (`fetch` sem `response.ok` — **103 de 174** call
-  sites, refactor amplo para sublote próprio), JS-11/JS-13 (dependem de N-02) e
-  ESLint de §9.6.
-
-## 2026-12-01 - Lote D, sublote D5: CSP endurecida (S-02 e S-04)
-
-- **S-02:** `style-src-attr` passa de `'unsafe-inline'` para `'none'`. Medido no
-  Chromium real: a diretiva só governa o **atributo** `style` e
-  `setAttribute('style')`; as ~42 atribuições `.style.*` (CSSOM) continuam
-  aplicando. O único atributo inline da aplicação
-  (`static/js/aceite-camera-capture.js`) virou a classe `.aceite-cam-icon-static`.
-- **S-04:** `frame-src` deixa de liberar o host inteiro do Google e passa a
-  `https://maps.google.com/maps` + `https://www.google.com/maps`. Medição
-  decisiva: o embed de `maps.google.com/maps` **redireciona o próprio frame**
-  para `www.google.com/maps/embed`; sem esse caminho o mapa não carrega
-  (`chrome-error`). Cargas diretas em `/search` e na raiz seguem bloqueadas.
-- **Bug de produção corrigido:** o `<style>` injetado por
-  `aceite-camera-capture.js` era **bloqueado por `style-src-elem`**, deixando o
-  overlay de captura facial do aceite sem layout. As 130 linhas de CSS foram
-  movidas para `static/css/pages/aceite_camera.css` (servida por `'self'`),
-  linkada em `templates/funcionario_app_espelho.html`. Paridade verificada por
-  script: **121/121 declarações e 35/35 seletores preservados**.
-- **11 testes novos** em `tests/test_d5_csp_hardening_20261201.py`, incluindo
-  ratchet contra `createElement('style')`/`setAttribute('style')` em `static/js`
-  e contra atributo `style=` em templates. A asserção antiga de
-  `test_unidade7_csp_headers.py` foi **endurecida** (exigia o host por substring).
-- **Evidência de navegador:** folha carregada (200, 37 regras), classe computando
-  `background: rgba(0,0,0,0)` e `pointer-events: none`, shell em
-  `position: fixed`/`display: flex`, `window.capturarFotoFacialAceite` como
-  função, **0 violações de CSP** e **0 respostas 4xx/5xx**.
-- **82 passed** (CSP + infra + latência de headers + CF visitor), **17 passed**
-  (unitários/lote17) e **46 passed** (portais que renderizam o espelho). Ruff e
-  compileall limpos. Evidência em `docs/EVIDENCIAS_S02S04_2026-12-01.md`.
-
-## 2026-12-01 - Lote D, sublote D4: invariante do superadmin travado por teste (P-06/S-05)
-
-- **Sem alteração de aplicação.** O comportamento já era intencional e
-  documentado; o sublote apenas impede regressão.
-- **6 testes novos** em `tests/test_p06_superadmin_invariants_20261201.py`:
-  `add_usuario` recusa `admin`/`"  admin  "`/`"ADMIN"`; usuário comum não pode
-  ser renomeado para `admin`; `get_usuarios()` não lista `admin` mas ele existe
-  na base; `delete_usuario_audited`/`delete_usuario` recusam admin; 
-  `replace_access_policy` recusa admin e não altera permissões nem `profile_key`;
-  reenvio do próprio admin com o mesmo nome continua permitido.
-- **Controle negativo real:** removidas temporariamente as três guardas →
-  **4 failed / 2 passed** (os 2 que passam são os que não dependem delas),
-  arquivo restaurado com árvore limpa.
-- **109 passed / 0 failed / 0 errors / 0 skipped** em 232,72 s no combinado de
-  6 arquivos. Ruff limpo. Evidência em `docs/EVIDENCIAS_P06_2026-12-01.md`.
-
-## 2026-12-01 - Lote D, sublote D3: Flask só como tipo, schema em lista fechada e marcador de teste
-
-- **A-03:** `servicos/security_monitor.py` não importa mais `Flask` em runtime
-  (`from __future__ import annotations` + `if TYPE_CHECKING`). Os quatro
-  serviços que usam `current_app`/`has_request_context` tiveram o requisito de
-  *app context* documentado no docstring.
-- **P-10:** prefixo de schema do tablet passa a vir de lista fechada
-  (`{"": "", "tablet_store": "tablet_store."}`); schema desconhecido levanta
-  `ValueError` antes de montar SQL, em vez de interpolar o valor.
-- **DB-03:** `set_db_path_for_testing` exige `FOLHA_PONTO_TESTING=1`, definido
-  pelo `tests/conftest.py`; uma varredura AST confirma que nenhum arquivo de
-  produção chama a função.
-- **15 testes novos** em `tests/test_d3_hardening_20261201.py`.
-- **182 passed / 0 failed / 0 errors / 0 skipped** em 127,09 s no combinado de
-  17 arquivos; linhas alteradas com cobertura total no recorte; Ruff e
-  compileall limpos. Evidência em `docs/EVIDENCIAS_D3_2026-12-01.md`.
-
-## 2026-12-01 - Lote D, sublote D2: teste de camadas que realmente inspeciona (A-02arq)
-
-- O `tests/test_arquitetura_camadas.py` existente era **no-op**: `ROOT` apontava
-  para `tests/`, onde não existem `modelos/`, `nucleo/` ou `servicos/`. Com a
-  raiz correta, a varredura expõe **10 pares** de inversão de camada que estavam
-  fora da lista de dívida.
-- `ROOT` corrigido; `DIVIDA_CONHECIDA` passa a conter a dívida real (só pode
-  encolher) e dois testes novos impedem regressão do caminho e dívida órfã.
-- O próprio detector ganhou testes em árvore sintética: import no topo **e**
-  import adiado são marcados; fluxo permitido e import relativo não são.
-- `modelos/assinatura_model.py`: removido `from servicos import ponto_service`
-  do topo; o único uso passou a import adiado em `calcular_hash_espelho`
-  (comportamento idêntico, sem carregar `servicos` no import do modelo).
-- Não foi movido `build_ponto_days` para `nucleo/`: ele consulta modelos, então
-  a extração criaria uma inversão pior. Decisão registrada.
-- **23 passed / 0 failed / 0 errors / 0 skipped** em 36,79 s; controle negativo
-  real (arquivo probe em `modelos/`) reprovou o teste como esperado e foi
-  removido. Ruff e compileall limpos. Evidência em
-  `docs/EVIDENCIAS_A02ARQ_2026-12-01.md`.
-
-## 2026-12-01 - Lote D, sublote D1: ciclo de vida de `get_db()` e vazamento no pool (A-04)
-
-- Revalidada a premissa do A-04: `get_db()` **não** é uma segunda API de conexão
-  — delega a `get_conn()` fora do Flask, guarda a mesma conexão em `g` dentro do
-  Flask e é fechada no teardown. Criar uma API paralela foi descartado por
-  aumentar o número de ciclos de vida sem corrigir vazamento demonstrado.
-- **Bug real reproduzido** pelo teste novo: `close_all_connections()` montava
-  `targets` como `(thread, (path, conn))` e desempacotava `(_path, conn)`,
-  chamando `.close()` na tupla. O `AttributeError` era engolido por
-  `contextlib.suppress(Exception)`: o registro saía do pool e o SQLite
-  permanecia aberto.
-- Correção mínima: `for _owner, (_path, conn) in targets`. Nenhum contrato
-  público ou transação alterado.
-- Controle negativo antes da correção: **1 failed / 41 passed**. Depois:
-  **42 passed / 0 failed / 0 errors / 0 skipped** em 26,79 s; Ruff e compileall
-  limpos. Evidência em `docs/EVIDENCIAS_A04_2026-12-01.md`.
-
-## 2026-12-01 - Lote C, sublote C3: revisão de `field_crypto` e propriedades de segurança
-
-- Revisão completa de `nucleo/field_crypto.py` e dos consumidores de
-  `decrypt_text`/`decrypt_decimal`, com matriz de conformidade em
-  `docs/EVIDENCIAS_FIELD_CRYPTO_2026-12-01.md`.
-- **Confirmado por inspeção e teste:** Fernet (CBC + HMAC), IV aleatório por
-  cifragem, rejeição de adulteração/chave errada e ausência de fallback para
-  plaintext depois de falha de autenticação.
-- **Gaps que permanecem abertos:** falta de AAD (tabela/coluna/registro), HKDF por
-  finalidade e identificador/rotação de chave. O documento contém o plano v2 e o
-  motivo técnico para não habilitar uma migração parcial que quebraria leituras
-  legadas. Nenhuma dessas pendências é apresentada como corrigida.
-- **39 passed** (5 propriedades novas + testes existentes de criptografia/chaves);
-  Ruff e compileall limpos. Nenhum código de aplicação ou dado operacional foi
-  alterado neste sublote.
-
-## 2026-12-01 - Lote C, sublote C2: validação numérica por triggers (DB-01)
-
-- **Migração 24 (`numeric_guards`)**: cria 6 triggers idempotentes em
-  `funcionarios`, sem recriar a tabela nem disparar cascades. Recusam valores
-  fora da faixa em `valor_hora`, `salario_mensal`, `carga_horaria` e nas duas
-  representações em centavos introduzidas pela migração 007.
-- Um trigger valida o `INSERT`; os demais usam `BEFORE UPDATE OF <coluna>`
-  para não bloquear a edição de outra coluna quando uma linha legada contém um
-  valor antigo inválido. `RAISE(ABORT)` preserva a transação e vira
-  `sqlite3.IntegrityError`.
-- **14 testes novos** cobrem limites válidos/inválidos, reais e centavos,
-  idempotência, rollback do statement, dado legado e integração com
-  `set_db_path_for_testing` + `init_db()` + bookkeeping real.
-- **80 passed** no combinado com migrações, modelos e fronteira HTTP (a rota v1
-  continua respondendo 400 para valor negativo); Ruff e compileall limpos.
-  Nenhum banco operacional foi acessado.
-
-## 2026-12-01 - Lote C, sublote C1: leitura única e tolerante de `last_seen_at` (P-05py)
-
-- `nucleo/time_utils.py`: novos `parse_last_seen` e `seconds_since`, que
-  normalizam o valor (str ISO, naive ou aware) para datetime **aware em UTC**,
-  evitando o `TypeError` "can't subtract offset-naive and offset-aware" do
-  comportamento antigo (`datetime.now() - last_seen_at` com valor *aware*).
-- `nucleo/auth.py`: as duas subtrações (`datetime.now(last_seen.tzinfo) - last_seen`
-  e `datetime.now() - last_seen_at`) passam a usar `seconds_since` (fail-closed
-  para valor vazio).
-- **77 passed** (5 testes novos de `last_seen` + testes de auth); Ruff limpo.
-
-## 2026-12-01 - Lote B, sublote B3: hardening do PowerShell (ShouldProcess, ACL e hash nos downloads)
-
-- **PS-02 — `SupportsShouldProcess` e `ShouldProcess`** nas 5 funções destrutivas:
-  `Remove-ExistingService` (WinSW e cloudflared), `Stop-And-Remove-Service`,
-  `Set-AndroidSdkLocalProperties`, `New-FolhaShortcut`, `New-FolhaPontoKey`.
-- **PS-01 — `Set-RestrictedAcl`**: as credenciais do túnel (`$targetCredential`)
-  ficam restritas a `SYSTEM` e `Administrators` (herança cortada).
-- **P-05ps — `Invoke-VerifiedDownload`** (em `scripts/windows/lib/`): baixa o
-  arquivo, verifica o **SHA-256** e **aborta a instalação (fail-closed)** se o
-  hash divergir. Usada no Android SDK Command-line Tools e no wrapper WinSW
-  (que já tinham verificação, agora compartilhada).
-- **Validação**: parser PowerShell (`System.Management.Automation.Language.Parser`)
-  aprova a sintaxe de todos os arquivos alterados.
-
-## 2026-12-01 - Lote B, sublote B2: chave de backup com KDF (scrypt + salt por arquivo)
-
-- **`servicos/backup_crypto.py`**: chave Fernet válida usada direto; frase usa
-  **scrypt** (n=2¹⁵, r=8, p=1) com **salt aleatório de 16 bytes por arquivo**,
-  no cabeçalho `FPB2` + salt + token Fernet.
-- **Leitura retrocompatível**: blob sem o cabeçalho `FPB2` é tratado como o
-  formato antigo (SHA-256) — backups existentes continuam abrindo.
-- **Falha fechado**: frase com menos de 16 caracteres é recusada ao configurar.
-- Integração em `backup_service.py`: `backup_db` usa `encrypt_backup`;
-  `_prepare_restore_source` usa `decrypt_backup`.
-- **46 passed** (6 testes novos da KDF + testes existentes de backup) e
-  **37/37 linhas e 10/10 branches cobertos** no módulo novo.
-
-## 2026-12-01 - Lote B, sublote B1: J-01 — ponte do kiosque não confia mais em HTTP
-
-- **`KioskTrustPolicy.java`** (pacote `com.example.folhaponto.ponto`): 3 níveis de
-  confiança — `HTTPS` (host = SHELL_HOST ou mesma origem da base ativa),
-  `LAN_HTTP` (http com `allowLanHttp` só em debug, IPv4 privado literal, mesma
-  origem da base ativa) e `NONE` (user@host, sufixo de domínio, outra porta,
-  `javascript:`, `null`).
-- **Ponte básica** aceita HTTPS ou LAN HTTP limitada; **métodos sensíveis
-  (credencial de pareamento, proxy de rede, atualização de modelos faciais,
-  configurações de conexão) exigem HTTPS** (`allowsSensitiveBridge`).
-- Integração em `LauncherActivity`: `trust()` centraliza a política;
-  `isTrustedOrigin` e `isTrustedTabletUri` delegam a ela.
-- **Validação: 17/17 casos OK em Java puro** (incluindo ataques `user@host`,
-  sufixo de domínio, host parecido, `javascript:`, `null`). Sintaxe do
-  `LauncherActivity` validada por parser Java (sem SDK do Android; o Gradle
-  não compila o APK porque `SDK location not found`).
-
-## 2026-12-01 - Lote A, sublote T-01e: 47 ocorrências tratadas — LOTE A COMPLETO
-
-- **47 ocorrências** em 4 arquivos (rotas_negocio_http, ponto_config_monitor,
-  analytics_tablet_rotas, analytics_config_http).
-- **Scanner final do relatório: `!= 500` = 0 e tautologias = 0.**
-- **LOTE A COMPLETO**:
-  - T-01: **144 `!= 500` eliminadas** (status observados em todos os cenários).
-  - T-02: **21 tautologias eliminadas** (pares permitir/negar e comportamento real).
-  - T-03: `_chamar()` separa bugs reais de erros de negócio.
-  - T-04/T-05: sessão real obrigatória (`sid_real_strict` + controle negativo).
-- Achados adicionais deste sublote: `/api/v1/dashboard` **existe e responde 200**;
-  PUT empresa com payload incompleto **400**; POST feriado inválido **400**;
-  POST backups com payload vazio **400**; restore com rota inexistente **404**;
-  DELETE feriado com data inválida **400**; `/api/v1/configuracao/jobs/1`
-  inexistente **404**.
-- **29 passed** no sublote; Ruff limpo.
-
-## 2026-12-01 - Lote A, sublote T-01d: 35 ocorrências tratadas (relatórios, portal, ponto, analytics)
-
-- **35 ocorrências** em 4 arquivos (cob_relatorios, funcionarios_rotas,
-  ponto_notif_jobs, analytics_rotas).
-- **Achados que o `!= 500` escondia**:
-  - `/api/relatorio/*` e `/api/jornada/*` estão **aposentadas (404)**.
-  - PNG de 1 pixel é rejeitado pela validação de imagem (**400**); GET de foto
-    inexistente retorna **404**; DELETE de foto é idempotente (**200**).
-  - `/api/v1/portal/ponto/*` (batidas/recibos/contexto) **não aceita GET (405)**.
-  - `/api/v1/portal/admin/notices` com admin retorna **200** (admin tem acesso).
-  - `/api/v1/configuracao/jobs/stats` **não existe** (404).
-  - POST `/api/v1/configuracao/backups` retorna **202** (enfileirado para
-    processamento assíncrono).
-  - POST `/api/v1/analytics/revenue/clients` retorna **201** (cliente criado), e
-    `/revenue/contracts` retorna **400** (payload incompleto para a validação de
-    contratos).
-  - `/api/v1/ponto/records` e `/api/v1/analytics/schedules` **não existem** (404).
-- **21 passed** no sublote; Ruff limpo. Restam 47 das 144.
-
-## 2026-12-01 - Lote A, sublote T-01c: 28 ocorrências tratadas (tablet, portal, CRUD)
-
-- **28 ocorrências** em 4 arquivos (cob_tablet_http, tablet_relatorios_http,
-  portal_funcionario_http, funcionarios_crud_http).
-- **Achados que o `!= 500` escondia**:
-  - APIs legadas `/api/tablet-piloto/*` e `/api/relatorio/*` estão **aposentadas
-    (404)** — os testes originais as exercitavam sem notar (o kiosque já migra
-    para `/api/v1/dispositivos/*`).
-  - `/api/avisos-portal` também é **legada aposentada (404)**, não 403.
-  - `/api/v1/portal/avisos` é **somente leitura**: POST retorna **405**, e
-    `/api/v1/portal/avisos/<id>` **não existe** (404) — o CRUD de avisos deve ser
-    feito pelo modelo (`criar_aviso`).
-  - PUT `/api/v1/funcionarios` (sem id) retorna **405**; a atualização real é por
-    `/api/v1/funcionarios/<fid>`.
-  - **CSRF da tela de login não vale após o login**: o CRUD não era exercitado
-    por isso (400 `csrf_invalido`). Corrigido para obter o CSRF de uma página
-    autenticada + `must_change_password=0` no seed.
-- **24 passed** no sublote; Ruff limpo. Restam 82 das 144.
-
-## 2026-12-01 - Lote A, sublote T-01b: mais 23 ocorrências tratadas
-
-- **23 ocorrências** em 6 arquivos (portal_funcionario, portal_funcionario2,
-  vales_v1, config_acoes, permissoes_v1, banco_horas_dashboard).
-- **12 eram redundantes** com o conjunto de status da linha anterior (removidas).
-- **11 convertidas para status observados**:
-  - APIs legadas `/api/portal/*` **aposentadas retornam 404** para todos os
-    métodos (antes o `!= 500` escondia que nada era exercitado).
-  - `/api/avisos-portal` existe e **nega por escopo (403)**, não 404.
-  - `/app/funcionario/espelho` com usuário logado renderiza **200**.
-  - `/recibo-vale/1` retorna **404** (recibo inexistente no seed).
-  - PUT jornada incompleta **400**, PATCH caminhos válido **200**, POST atalhos
-    inválido **400**.
-- **26 passed** no sublote; Ruff limpo. Restam 110 das 144.
-
-## 2026-12-01 - Lote A, sublote T-01a: primeiras 11 conversões de `!= 500`
-
-- **11 das 144** ocorrências convertidas para **status observados** (não mais
-  `!= 500`), em 8 arquivos: exports analytics, config_corpo, relatorios_rotas,
-  aceite_eletronico, rotas_abrangentes, migracao_fotos, portal_legado, cadastros_v1.
-- **Achados que o `!= 500` escondia**:
-  - `/api/v1/configuracao/jobs/list` **não existe** (404) — o teste passava mesmo assim.
-  - `/api/v1/portal/espelho/contestacao` **não existe**: a rota real é
-    `/api/v1/portal/contestacoes` (POST, 200 com a contestação criada).
-  - `/api/v1/funcionarios/.../banco-horas-adjustments` **não existe**: a rota real
-    é `/api/funcionarios/<fid>/banco-horas/ajustes` (legada; 200 com o ajuste
-    lançado com o flag interno, 404 sem ele).
-  - `/api/analytics/comparar?departamento=Administrativo` retorna **400**
-    (departamento inexistente no seed), não 200.
-- **52 passed** no sublote; Ruff limpo.
-
-## 2026-11-30 - Lote A, sublote 2: fim das 21 tautologias (T-02)
-
-- **21 tautologias `assert f() in (True, False)` eliminadas** (scanner do
-  relatório: **21 → 0**), nos 8 arquivos citados. Substituições por
-  verificações reais:
-  - Guards de autorização (`is_admin`, `is_super_admin`, `is_portal_employee`,
-    `has_permission`, `can_delegate_permissions`, `can_access_employee`,
-    `try_authenticate_bearer`) ganharam **pares permitir/negar** com sessão
-    real e contextos controlados (admin, anônimo, portal sem vínculo).
-  - Funções puras passaram a ter comportamento verificado (`_env_bool`,
-    `_request_has_forwarded_headers`, `remove_subscription`, `cache.set/delete`,
-    `aplica_horario_fixo`, `_validacao_facial_aprovada`, `tablet_data_schema_ready`).
-  - `field_key_configured()` **não existia** (a tautologia escondia
-    `AttributeError` via `suppress`): substituída por teste real de
-    `_load_key_material()` (presente/ausente), sem ler o `config.ini` real.
-- Descoberta adicional: `sessao_admin` precisa ser chamada **no mesmo**
-  `test_request_context` das asserções (a sessão não persiste entre contextos).
-- **61 passed** nos 8 arquivos; Ruff limpo.
-
-## 2026-11-30 - Lote A, sublote 1: sessão real obrigatória e isolamento de backup
-
-- **T-04/T-05**: `sid_real_strict()` e `sessao_admin(strict=True)` por padrão —
-  sem sid persistido o teste falha alto em vez de exercitar a rota sem sessão
-  server-side. Opt-out `strict=False` documentado para testes que trocam o banco
-  no meio. **Controle negativo**: cookie com `logged_in`/`role`/`permissions`
-  mas sem sid **não autoriza** (`tests/test_sessao_real_obrigatoria.py`).
-- **T-03**: `_chamar()` da varredura passa a validar aridade com
-  `signature.bind` e a separar **bugs reais** (AssertionError/NameError/…)
-  de erros de negócio, com teste final que reprova bugs encontrados
-  (`test_cob_bastao_modulos.py::test_varredura_nao_encontra_bugs_reais`).
-- **Isolamento estrutural de backup**: `active_db_is_default()` impede que o
-  pacote completo seja gerado lendo `dados/` e configs de produção quando o
-  banco ativo não é o padrão (rota `api_full_backup_create` e job
-  `backup.generate`). Antes, a varredura com sessão real fazia o pacote ler o
-  banco de produção — o guard SQLite bloqueou e revelou o problema.
-- **Cenários desatualizados corrigidos**: portal do funcionário — admin sem
-  funcionário associado recebe 200 com a mensagem correspondente (não mais
-  redirect para `/facial`).
-- **218 passed** no recorte; 100 passed nos arquivos que usam o helper.
-
-## 2026-11-30 - Plano de auditoria consolidado, Etapa 1: baseline + N-01 (escHtml)
-
-- **Baseline verde**: as 13 falhas de 28/11 passam no código atual (1 skip
-  legítimo por exigir admin no Windows).
-- **N-01 (JS-01) corrigido**: a variante `textContent -> innerHTML` não escapava
-  aspas e permitia injeção em atributos HTML (38 usos detectados pelo scanner do
-  relatório). `core/dom-safe.js::htmlEscape` agora usa sempre o mapa `[&<>"']` e
-  expõe a **global canônica `escHtml`**; removidas as 6 redeclarações e a variante
-  insegura de `app-core.js::escapeText`.
-- **Verificação real (Playwright)**: o payload `" autofocus onfocus="alert(1)" x="`
-  passa a gerar **apenas** o atributo `title` (antes criava `autofocus`/`onfocus`).
-- **Testes**: novo `tests/test_esc_html_atributos.py` (5 casos em Node) +
-  `test_escape_html_ratchet.py` (unificação) verdes; **208 passed** no recorte.
-- Acompanhamento do plano A–G em `docs/PLANO_AUDITORIA_CONSOLIDADO_2026-11-30.md`.
-
-## 2026-11-30 - Restauração de backups, retenção e UX de vales (PR #58 + hotfix)
-
-- **PR #58 MERGED** em `main` (merge commit `aa06deb`), após resolução de 11
-  conflitos com `origin/main` (auditoria v31) e **202 testes passando** no
-  recorte pós-merge.
-- **Full backup**: fluxo preparar → reiniciar → aplicar (fim do
-  `destination_exists`), com cancelamento pela UI, saída de emergência
-  (`runtime/discard_restore_requested`) e cópia de segurança em
-  `runtime/restore_safety/`. A restauração aplica **só dados/segredos**, nunca
-  reverte código. Reinício pela UI não derruba mais o serviço Windows.
-- **Upload de backup** (simples e completo) por arquivo do PC ou caminho no
-  servidor. **413 corrigido**: ajuste de limite em `before_request` anterior ao
-  CSRFProtect + `max_request_body_size` no waitress (133 MB → HTTP 200).
-- **Retenção**: apenas os **3 backups mais recentes** e **no máximo 3 dias**;
-  a cópia mais recente nunca é apagada e arquivos enviados não expiram.
-- Pacotes completos migrados para **`dados/full_backups`** (migração automática).
-- **Portal**: modal *Vales recebidos* abre **no mês do resumo** e filtra por mês
-  nos modos Calendário e Lista (contador/total do mês exibido).
-- **Logs**: uma linha legada cifrada com chave antiga não esvazia mais a listagem.
-- **CSS**: regra para `.btn-restore-full` (botão Restaurar full backup).
-- **k8s**: manifests com chaves reais convertidos em templates `.example`
-  sanitizados (`.gitignore` passa a excluir os arquivos com valores reais).
-- **Hotfix pós-merge**: removidas novamente as diretivas
-  `require-trusted-types-for 'script'; trusted-types 'default'` do CSP
-  (reintroduzidas pelo merge da `main`). Elas já haviam sido removidas em
-  2026-11-27 pelo mesmo motivo: o Chromium marca a política como inválida e
-  **bloqueia todos os `innerHTML`**, deixando Configurações, Auditoria e Logs
-  sem linhas. Regressão coberta por teste (`test_unidade7_csp_headers.py`) e
-  verificada no navegador: 85 linhas em Auditoria, 100 em Logs, zero erros de
-  console/HTTP.
-- **Testes**: 32 novos (`tests/test_backup_retencao_e_upload.py`) + 1 no contexto
-  do portal; **223 passed** no recorte, 100% das linhas novas cobertas nos
-  módulos alterados.
-
-## 2026-11-27 - Correção de 502 e instalação PWA (esta sessão)
+## 2026-11-27 — Correção de 502 e instalação PWA (esta sessão)
 
 - **Correção do 502** em `ponto.tail4df93c.ts.net`: processo Python órfão (PID 8552) travado na porta 5000 bloqueava o serviço Windows `FolhaPontoService`; inconsistência de porta no wrapper (`APP_PORT = 5000` vs `.env`/Funnel em 5001). Corrigido `APP_PORT` para 5001 em `scripts/windows/windows_service.py` e `LocalPort`/`LocalServiceUrl` para 5001 em `scripts/windows/Configurar_Servidor_FolhaPonto.ps1`. Backups em `.opencode/safety/502-fix-20261127/`.
 - **Instalação PWA no Chrome Android**: `display: fullscreen` → `standalone` em `static/dg_projetos_manifest.webmanifest` (fullscreen não suportado para installability no Chrome Android). Manifest, SW, ícones e assetlinks verificados (todos 200).
@@ -762,7 +235,7 @@
   travava a renderização de todas as páginas após reinício do servidor
   (`nucleo/security_headers.py`); teste unidade 7 atualizado (6 passed).
 - **Correção do mapeamento de batida de ponto**: saida1 aceita marcacao quando
-  entrada1 ja preenchida, independente do lunch_boundary
+  entrada1 ja preenchida, independende do lunch_boundary
   (`servicos/ponto_import_service.py`); testes atualizados (12 passed).
 - **Renomeação do manifest PWA**: `ponto_tec_corte_manifest.webmanifest` →
   `dg_projetos_manifest.webmanifest` com nome correto da empresa DG Projetos
@@ -884,7 +357,6 @@
 - `app.py`: helpers de segredo/`is_documentation_path`/hosts e git;
 - canônica continua **v20** até a global v21.
 
-
 ## 2026-11-13 — Cobertura lote 3: migrations, database, vales_model, kpi, jobs, monitoring
 
 - nova leva de testes de cobertura (**112 casos**) para `nucleo/migrations.py`
@@ -943,41 +415,77 @@
 - v19 verde: 1.596 passed, 0 falhas. Ressalva: um arquivo de teste editado na medição; canônica segue v18 até conferência da v20;
 - v20 (com a branch congelada) em andamento;
 - artefatos: `docs/coverage_full_2026-11-12_v19.json` e `docs/pytest_full_2026-11-12_v19.xml`.
-- v18 aprovada: 1574 passed, 90,65% linhas e 81,54% branches.
+- v18 aprovada: 1.574 passed, 90,65% linhas e 81,54% branches.
+
+## 2026-11-12 — Limpeza de repositório e instalação
+
+- `#cleanup-coverage-history`: 9 `docs/coverage_full_*.json` históricos removidos (~17,8 MB); canônica continua em `docs/coverage.json`;
+- `#cleanup-duplicate-logos`: 22 PNGs idênticos/órfãos removidos de `static/logo/` (18 logo.png duplicados e 5 cópias do DG.png, mais 2 antigos TEC_CORTE); apenas `1793735248_DG.png` (referenciado pela base) permanece;
+- `#chore-scripts-parameterization`: `Configurar_Servidor_Alemaq_FolhaPonto.ps1` renomeado → `Configurar_Servidor_FolhaPonto.ps1`; GUID de tunnel removido; parâmetros `-TunnelId`, `-TunnelName`, `-Hostname`, etc.
+- `#developer-setup`: novo instalador Linux para desenvolvedor (`setup_developer.sh`); `.env.example` explícito; README documenta o fluxo.
+
+## 2026-11-12 — Cobertura pós-v18
+
+- novos testes de cobertura para ramos de erro em `rotas/relatorios_rotas.py` (`tests/test_relatorios_erros_cobertura.py`);
+- v19 verde: 1.596 passed, 0 falhas. Ressalva: um arquivo de teste editado na medição; canônica segue v18 até conferência da v20;
+- v20 (com a branch congelada) em andamento;
+- artefatos: `docs/coverage_full_2026-11-12_v19.json` e `docs/pytest_full_2026-11-12_v19.xml`.
+- v18 aprovada: 1.574 passed, 90,65% linhas e 81,54% branches.
+
+## 2026-11-12 — Limpeza de repositório e instalação
+
+- `#cleanup-coverage-history`: 9 `docs/coverage_full_*.json` históricos removidos (~17,8 MB); canônica continua em `docs/coverage.json`;
+- `#cleanup-duplicate-logos`: 22 PNGs idênticos/órfãos removidos de `static/logo/` (18 logo.png duplicados e 5 cópias do DG.png, mais 2 antigos TEC_CORTE); apenas `1793735248_DG.png` (referenciado pela base) permanece;
+- `#chore-scripts-parameterization`: `Configurar_Servidor_Alemaq_FolhaPonto.ps1` renomeado → `Configurar_Servidor_FolhaPonto.ps1`; GUID de tunnel removido; parâmetros `-TunnelId`, `-TunnelName`, `-Hostname`, etc.
+- `#developer-setup`: novo instalador Linux para desenvolvedor (`setup_developer.sh`); `.env.example` explícito; README documenta o fluxo.
+
+## 2026-11-12 — Cobertura pós-v18
+
+- novos testes de cobertura para ramos de erro em `rotas/relatorios_rotas.py` (`tests/test_relatorios_erros_cobertura.py`);
+- v19 verde: 1.596 passed, 0 falhas. Ressalva: um arquivo de teste editado na medição; canônica segue v18 até conferência da v20;
+- v20 (com a branch congelada) em andamento;
+- artefatos: `docs/coverage_full_2026-11-12_v19.json` e `docs/pytest_full_2026-11-12_v19.xml`.
+- v18 aprovada: 1.574 passed, 90,65% linhas e 81,54% branches.
 
 ## 2026-11-12 — Governança do GitHub
 
 - `#cleanup-coverage-history`: removidos 9 arquivos `docs/coverage_full_*.json`
   históricos (~17,8 MB); canônica continua em `docs/coverage.json`;
-- `#cleanup-duplicate-logos`: removidos 22 arquivos PNG idênticos/órfãos de
-  `static/logo/` (18 logo.png duplicados e 5 cópias do DG.png, mais 2 antigos
-  TEC_CORTE); apenas `1793735248_DG.png` (referenciado pela base) permanece;
-- `#chore-scripts-parameterization`: renomeado `Configurar_Servidor_Alemaq_FolhaPonto.ps1`
-  → `Configurar_Servidor_FolhaPonto.ps1`; GUID de tunnel removido; parâmetros
-  `-TunnelId`, `-TunnelName`, `-Hostname`, etc.
-- `#developer-setup`: novo instalador Linux para desenvolvedor
-  (`setup_developer.sh`); `.env.example` explícito; README documenta o fluxo;
+- `#cleanup-duplicate-logos`: 22 PNGs idênticos/órfãos removidos de `static/logo/` (18 logo.png duplicados e 5 cópias do DG.png, mais 2 antigos TEC_CORTE); apenas `1793735248_DG.png` (referenciado pela base) permanece;
+- `#chore-scripts-parameterization`: `Configurar_Servidor_Alemaq_FolhaPonto.ps1` renomeado → `Configurar_Servidor_FolhaPonto.ps1`; GUID de tunnel removido; parâmetros `-TunnelId`, `-TunnelName`, `-Hostname`, etc.
+- `#developer-setup`: novo instalador Linux para desenvolvedor (`setup_developer.sh`); `.env.example` explícito; README documenta o fluxo.
 
 ## 2026-11-12 — Cobertura pós-v18
 
-- novos testes de cobertura para ramos de erro em `rotas/relatorios_rotas.py`
-  (`tests/test_relatorios_erros_cobertura.py`);
-- v19 verde: 1.596 passed / 0 failed/errors/skipped. Ressalva: um arquivo de
-  teste foi editado durante a medição; canônica segue v18 até conferência da v20;
+- novos testes de cobertura para ramos de erro em `rotas/relatorios_rotas.py` (`tests/test_relatorios_erros_cobertura.py`);
+- v19 verde: 1.596 passed, 0 falhas. Ressalva: um arquivo de teste editado na medição; canônica segue v18 até conferência da v20;
 - v20 (com a branch congelada) em andamento;
 - artefatos: `docs/coverage_full_2026-11-12_v19.json` e `docs/pytest_full_2026-11-12_v19.xml`.
-- v18 aprovada anteriormente: 1574 passed, 90,65% linhas e 81,54% branches.
+- v18 aprovada: 1.574 passed, 90,65% linhas e 81,54% branches.
 
 ## 2026-11-12 — Governança do GitHub
 
-- novo `docs/GOVERNANCA_GITHUB.md`: fluxo obrigatório de branch → PR → merge →
-  tag/release para produção, dois modos de entrega (A: SSH manual; B: GitHub
-  Actions quando existir), proibição de segredos/dados pessoais, commits claros
-  e changelog obrigatório por PR;
-- novo `.github/pull_request_template.md` com checklist de validação;
-- política permanente: nenhuma mudança entra na `main` por push direto;
-  toda mudança segue o fluxo de PRs e atualiza `CHANGELOG.md`;
-- repositório segue privado neste momento.
+- `#cleanup-coverage-history`: removidos 9 arquivos `docs/coverage_full_*.json`
+  históricos (~17,8 MB); canônica continua em `docs/coverage.json`;
+- `#cleanup-duplicate-logos`: 22 PNGs idênticos/órfãos removidos de `static/logo/` (18 logo.png duplicados e 5 cópias do DG.png, mais 2 antigos TEC_CORTE); apenas `1793735248_DG.png` (referenciado pela base) permanece;
+- `#chore-scripts-parameterization`: `Configurar_Servidor_Alemaq_FolhaPonto.ps1` renomeado → `Configurar_Servidor_FolhaPonto.ps1`; GUID de tunnel removido; parâmetros `-TunnelId`, `-TunnelName`, `-Hostname`, etc.
+- `#developer-setup`: novo instalador Linux para desenvolvedor (`setup_developer.sh`); `.env.example` explícito; README documenta o fluxo.
+
+## 2026-11-12 — Cobertura pós-v18
+
+- novos testes de cobertura para ramos de erro em `rotas/relatorios_rotas.py` (`tests/test_relatorios_erros_cobertura.py`);
+- v19 verde: 1.596 passed, 0 falhas. Ressalva: um arquivo de teste editado na medição; canônica segue v18 até conferência da v20;
+- v20 (com a branch congelada) em andamento;
+- artefatos: `docs/coverage_full_2026-11-12_v19.json` e `docs/pytest_full_2026-11-12_v19.xml`.
+- v18 aprovada: 1.574 passed, 90,65% linhas e 81,54% branches.
+
+## 2026-11-12 — Governança do GitHub
+
+- `#cleanup-coverage-history`: removidos 9 arquivos `docs/coverage_full_*.json`
+  históricos (~17,8 MB); canônica continua em `docs/coverage.json`;
+- `#cleanup-duplicate-logos`: 22 PNGs idênticos/órfãos removidos de `static/logo/` (18 logo.png duplicados e 5 cópias do DG.png, mais 2 antigos TEC_CORTE); apenas `1793735248_DG.png` (referenciado pela base) permanece;
+- `#chore-scripts-parameterization`: `Configurar_Servidor_Alemaq_FolhaPonto.ps1` renomeado → `Configurar_Servidor_FolhaPonto.ps1`; GUID de tunnel removido; parâmetros `-TunnelId`, `-TunnelName`, `-Hostname`, etc.
+- `#developer-setup`: novo instalador Linux para desenvolvedor (`setup_developer.sh`); `.env.example` explícito; README documenta o fluxo.
 
 ## 2026-11-12 — Controle Linux (systemd) e tray opcional
 
@@ -992,7 +500,6 @@
   produção (`pystray`/`Pillow` só para quem quiser o tray).
 - `documentação/` (223 PDFs de pessoas) e `dados/assinaturas_espelho/`
   removidos; referências ao domínio substituídas por `example.com`.
-
 
 ## Download direto do Portal do Funcionário - 2026-11-03
 
@@ -1015,6 +522,8 @@
 - o monitoramento foi alinhado ao catálogo de download na v31; o fallback
   obsoleto v16 e seu APK foram retirados. O APK v24 também foi retirado; sua
   homologação de 14/08/2026 permanece apenas como registro histórico;
+- o APK v24 também foi retirado; sua homologação de 14/08/2026 permanece apenas
+  como registro histórico;
 - perfis históricos de `.agents/agents/` e seu catálogo foram retirados;
   os quatro perfis ativos de `.codex/agents/` e o padrão de handoff permanecem.
 
@@ -1048,8 +557,8 @@
 - o pacote manual cifrado inclui agora fonte da aplicação, templates, arquivos
   estáticos, documentação e fonte Android, sem diretórios transitórios de build;
   criação e restauração passaram em teste focalizado com dados sintéticos;
-- TEC-02, TEC-03, TEC-04, TEC-05 e TEC-07 cumpriram os critérios de aceite das
-  correções e saíram do backlog ativo de correções; a implantação controlada
+- TEC-02, TEC-03, TEC-04, TEC-04, TEC-05 e TEC-07 cumpriram os critérios de aceite
+  das correções e saíram do backlog ativo de correções; a implantação controlada
   continua separada da evidência de testes locais.
 - TEC-08 passou em Chromium com Portal e terminal sob a mesma origem sintética;
   o shell offline do terminal passou a ser gravado antes da resposta online
@@ -1186,7 +695,7 @@ JavaScript e Jinja aprovadas. Testes não foram executados.
   SHA-256
   `9b09e65201b1355bb4ed5eda9773222584f5015d10ed18578ca2b028551f792d`;
 - validação automatizada concluída com 955/955 testes em 449,54 s, `pip check`
-  sem inconsistências e `py_compile` aprovado;
+  sem inconsistências e `assembleRelease` aprovado;
 - pendente: instalar obrigatoriamente a v23 e executar smoke em aparelho e rede
   reais. O backend e a migração podem exigir reinício controlado do servidor
   antes da homologação.
@@ -1203,8 +712,8 @@ JavaScript e Jinja aprovadas. Testes não foram executados.
 - a ação manual `Atualizar faciais locais` consulta no servidor os funcionários
   com biometria cadastrada e encerra com quantidade disponível ou erro; a
   seleção silenciosa de LAN/internet não é apresentada como atualização;
-- o mapa de GPS fixo reutiliza o mesmo iframe enquanto a coordenada não muda e o
-  WebView respeita o cache HTTP normal dos recursos do Google Maps;
+- o mapa fixo continua reutilizando coordenadas, iframe e cache enquanto a
+  localização salva não mudar;
 - modo demonstração preservado e isolado da base operacional;
 - versão Android promovida no código-fonte para `1.0.0-interno.22`
   (`versionCode 22`);
@@ -1228,7 +737,7 @@ JavaScript e Jinja aprovadas. Testes não foram executados.
 - escolha independente entre o servidor pela internet e o servidor da rede
   local, exigindo ao menos um destino ativo;
 - referências faciais mantidas no aparelho, com atualização manual nas
-  configurações e sem reprovisionamento repetitivo a cada operação;
+  configuracoes e sem reprovisionamento repetitivo a cada operação;
 - cadastro e reconhecimento facial baseados somente na foto cadastrada;
 - versão Android promovida para `1.0.0-interno.20` (`versionCode 20`).
 
@@ -1497,7 +1006,7 @@ A instalação e a homologação em aparelho real ainda não foram executadas.
 - correção do carregamento inicial do Registro de Ponto e do Ponto Facial;
 - superfícies administrativa, portal do funcionário e quiosque mantidas
   separadas.
-- aprovação móvel exibe autor/data, exige confirmação e grava auditoria geral;
+- aprovação móvel exibe autor/data, exige confirmação e grava auditoria geral.
 
 ### Analytics e operação
 
