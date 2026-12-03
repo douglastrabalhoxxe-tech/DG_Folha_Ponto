@@ -1,5 +1,22 @@
 # Histórico de versões
 
+## 2026-12-02 - Agente 1: Lotes A e B (testes fortes + segurança deploy/kiosque/backup)
+
+- **Lote A (testes)**: `tools/__init__.py` + `tools/audit_weak_asserts.py`
+  (detector AST) + catraca `tests/test_qualidade_assertions_ratchet.py`;
+  `!= 500` e tautologias `in (True, False)` = 0; baseline regenerado menor;
+  `sid_real()` verifica `is_session_active`; `sid_real_strict`;
+  `sessao_admin(strict=True)`; `_chamar` exige sessão real persistida (não
+  cookie forjado). Nenhum teste removido/afrouxado; dados sintéticos.
+- **Lote B**: J-01 `LauncherActivity.isTrustedOrigin` exige HTTPS
+  (`allowsSensitiveBridge`; não aceita `http://10.0.0.199:5000`); KDF de backup
+  `servicos/backup_crypto.py` scrypt + salt por arquivo + `FPB2`, falha
+  fechada, retrocompat somente-leitura; PowerShell `scripts/dev/lint-all.ps1` +
+  `scripts/dev/verify-dev-tools.ps1` com `SupportsShouldProcess`, `Stop`,
+  `Set-StrictMode`, sem `catch {}` vazia, `throw`, `try/finally`.
+- Evidência: `docs/EVIDENCIAS_AGENT1_LOTE_A_B_2026-12-02.md`;
+  `docs/PLANO_AUDITORIA_CONSOLIDADO_2026-11-30.md`. Ruff + compileall limpos.
+
 ## 2026-12-02 - Lote G, sublote G2 (tablet): sync extraído para `servicos/tablet/`
 
 - Novo pacote `servicos/tablet/` com `sync.py` (`registrar_sync`, listagens e

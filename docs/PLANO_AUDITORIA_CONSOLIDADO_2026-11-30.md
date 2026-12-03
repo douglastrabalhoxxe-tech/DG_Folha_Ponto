@@ -46,6 +46,33 @@ atributo `title` (nada de `autofocus`/`onfocus`/`x`). Páginas `usuarios`,
 `ponto/pendencias`, `configuracoes`, `auditoria` e `logs` **sem erros de
 console** e com as listas renderizadas (88–100 linhas).
 
+## Agente 1 (2026-12-02) — Lotes A e B re-verificados + endurecidos
+
+Branch `audit/agent1-lote-a-b`. Evidência real:
+`docs/EVIDENCIAS_AGENT1_LOTE_A_B_2026-12-02.md`.
+
+- **Lote A** (já completo no checkout; re-verificado + endurecido):
+  - `tools/__init__.py` + `tools/audit_weak_asserts.py` (AST) + catraca
+    `tests/test_qualidade_assertions_ratchet.py`. Scanner: `!= 500 = 0`,
+    tautologias `= 0`. Baseline regenerado **menor** (`totals 0/0`).
+  - `sid_real()` agora verifica `is_session_active(sid)`; `sid_real_strict`;
+    `sessao_admin(strict=True)`; `_chamar` exige sid real + `is_session_active`
+    fora do `try` tolerante. Cookie forjado sem sid não autoriza.
+  - `test_qualidade_assertions_ratchet` 1 passed; `test_sessao_real_obrigatoria`
+    4 passed; `test_cob_todas_views` 2 passed.
+- **Lote B**:
+  - **B1 J-01**: `LauncherActivity.isTrustedOrigin` → `allowsSensitiveBridge`
+    (HTTPS); não aceita `http://10.0.0.199:5000`. `KioskTrustPolicyTest`
+    Java puro TODOS OK (17/17).
+  - **B2 KDF backup**: `servicos/backup_crypto.py` scrypt + salt 16B/arquivo +
+    `FPB2`, falha fechada, retrocompat SHA-256 só-leitura. (scrypt = KDF;
+    não chave estática.) `test_backup_crypto` + `test_backup_service_cobertura`
+    + `test_backup_extra` = 46 passed. (Arquivo real: `backup_crypto.py`.)
+  - **B3 PowerShell**: `scripts/dev/lint-all.ps1` + `scripts/dev/verify-dev-tools.ps1`
+    `SupportsShouldProcess`, `$ErrorActionPreference=Stop`, `Set-StrictMode`,
+    sem `catch {}` vazia, `throw`. Sintaxe OK + execução real OK.
+- ruff + compileall nos alterados OK. Sem teste removido/afrouxado; sintéticos.
+
 ## Regras de continuação
 
 - Um lote por vez, com PR próprio; nunca acumular alterações sem commit.
