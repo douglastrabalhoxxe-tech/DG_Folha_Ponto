@@ -186,6 +186,17 @@ def _chamar(app, view, path, preparar_sessao=sessao_admin):
             query_string={"mes": "1", "ano": "2026"},
         ):
             preparar_sessao(app)
+            # T-04/T-05: a varredura exige sessao REAL persistida no servidor;
+            # cookie forjado sem sid valido nao pode exercitar a rota.
+            from flask import session as _sessao
+
+            from modelos.sessoes_model import is_session_active
+
+            sid = _sessao.get("sid")
+            assert sid and is_session_active(sid), (
+                f"_chamar: sessao real obrigatoria ausente para {view.__name__} "
+                f"({metodo} {concreto}); cookie forjado nao autoriza."
+            )
             try:
                 sig = inspect.signature(view)
                 args = []

@@ -35,13 +35,16 @@ PERMISSOES_ADMIN = [
 def sid_real(username: str = "admin") -> str:
     """Cria uma sessao persistida real (necessaria para passar dos guards).
 
-    Retorna string vazia se o usuario nao existir no banco ativo (alguma view
-    pode trocar o caminho do banco durante o teste).
+    T-04/T-05 do plano: a sessao DEVE existir no servidor (tabela
+    ``sessoes_ativas``). Nunca confia em cookie forjado pelo cliente. Retorna
+    string vazia se o usuario nao existir no banco ativo ou se a sessao criada
+    nao ficar ativa (alguma view pode trocar o caminho do banco durante o
+    teste); quem exige sessao real obrigatoria usa ``sid_real_strict``.
     """
-    from modelos.sessoes_model import create_session
+    from modelos.sessoes_model import create_session, is_session_active
 
     try:
-        return create_session(
+        sid = create_session(
             username,
             funcionario_id=None,
             ip="127.0.0.1",
@@ -50,6 +53,15 @@ def sid_real(username: str = "admin") -> str:
         )
     except Exception:
         return ""
+
+    if not sid:
+        return ""
+    try:
+        if not is_session_active(sid):
+            return ""
+    except Exception:
+        return ""
+    return sid
 
 
 def sid_real_strict(*args, **kwargs) -> str:
