@@ -280,10 +280,11 @@ multi-tenant ou containers por empresa.
 
 ---
 
-## 9. Proposta por etapa (somente após validação)
+## 9. Proposta por etapa (validada em 2026-12-03)
 
-> Nenhuma etapa abaixo foi implementada. A tabela é o plano de execução, com o
-> aceite de cada uma.
+> Nenhuma etapa abaixo foi implementada nesta entrega. A tabela é o plano de
+> execução, com o aceite de cada uma; o detalhamento tarefa a tarefa está em
+> `docs/MULTIEMPRESA_TAREFAS_2026-12-03.md`.
 
 | Etapa | Objetivo | Entregáveis | Aceite |
 |---|---|---|---|
@@ -291,9 +292,10 @@ multi-tenant ou containers por empresa.
 | **2 — Provisionamento idempotente com rollback** | Fechar C-15 e o estado parcial | Restringir `/admin/tenants` à instância de controle; rollback em falha (remover env/nginx/unit/diretórios criados); senhas/chaves cifradas; painel superadmin auditado na porta 5000 | Reexecução não duplica; falha simulada deixa estado limpo; auditoria do painel registrada |
 | **3 — Backup/restauração e migrações por empresa** | Fechar C-13 | Timer systemd por tenant (`folha-ponto-backup@<tenant>.timer`); script de restore por tenant; migrações em sequência parando no primeiro erro; atualização piloto-first | Backup agendado e restore testado em banco sintético; migração interrompe no primeiro erro e não corrompe |
 | **4 — Saúde agregada, remoção e kiosque** | Fechar C-14 e pareamento | Coletor de saúde de todos os tenants; remoção com confirmação forte, backup final e auditoria; pareamento de kiosque por empresa | Saúde consolidada; remoção irreversível só com confirmação; kiosque de uma empresa não pareia em outra |
+| **5 — Paridade Windows/k8s** | Estender o modelo às plataformas hoje single-tenant | Serviço Windows por tenant (ou lançador), Deployment/StatefulSet + PVC + Secret por tenant no k8s, APK/assetlinks por tenant | Duas instâncias sintéticas por plataforma com bancos/dirs/chaves distintos; nenhum DB compartilhado |
 
-**Fora de escopo até nova decisão:** Windows e k8s multiempresa; containers por
-empresa; mudança de schema para `empresa_id` (proibida pelo aceite).
+**Fora de escopo até nova decisão:** containers por empresa como alternativa ao
+processo-por-empresa; mudança de schema para `empresa_id` (proibida pelo aceite).
 
 ---
 
@@ -311,11 +313,14 @@ empresa; mudança de schema para `empresa_id` (proibida pelo aceite).
 - [x] Nenhuma tabela de negócio ganhou `empresa_id`.
 - [x] Nenhum teste removido/afrouxado.
 
-**Pendências para validação:**
+**Validação recebida em 2026-12-03:**
 
-1. Confirmar a ordem das Etapas 1–4 e se Windows/k8s entram no escopo.
-2. Confirmar se o modelo aceita **um Redis por empresa** ou **prefixo por tenant**.
-3. Confirmar se o “piloto-first” de atualização exige código versionado por tenant.
-4. Confirmar o limite operacional aceitável (dezenas vs. centenas de empresas).
+1. Ordem 1→2→3→4 mantida; **Windows e k8s entram no escopo** (Etapa 5).
+2. Redis **compartilhado com prefixo por tenant** (cache e rate limit).
+3. “Piloto-first” decidido como **árvore de código única + marcador de release**,
+   com rollout tenant a tenant e gate de saúde; sem cópia de código por tenant.
+4. Limite aceito: **dezenas de empresas por host** (alvo 20–40; capacidade a medir).
 
-**Parada:** aguardando validação explícita antes de iniciar a Etapa 1.
+O detalhamento em tarefas (A-01..A-18, B-01..B-04, C-01..C-12), com aceite,
+dependências e marcos, está em `docs/MULTIEMPRESA_TAREFAS_2026-12-03.md`.
+A próxima tarefa de implementação é **A-01** (isolamento de recursos sensíveis).
