@@ -1046,3 +1046,98 @@ T1 e T2 são as primeiras tarefas recomendadas. A primeira implementação de ba
 - Plano persistente: `docs/PLANO_MELHORIAS.md`.
 - Trabalhe uma tarefa por vez e mantenha o status diferenciando planejado, implementado, inspecionado e testado.
 - Início recomendado: T1 (baseline de validação) e T2 (testes críticos).
+
+## REGRA OBRIGATÓRIA — COMPATIBILIDADE DE TERMINAL E SISTEMA OPERACIONAL (2026-12-04)
+
+A partir de agora, siga rigorosamente estas regras em todas as operações de terminal, execução de comandos, scripts, automações e tarefas de desenvolvimento deste projeto.
+
+### 1. Ambiente de desenvolvimento
+
+O ambiente principal de desenvolvimento é:
+
+- Sistema operacional: Windows 10/11.
+- Terminal padrão: PowerShell.
+- Projeto: DG_Folha_Ponto.
+- Diretório: `D:\DG_Folha_Ponto`.
+- Editor/agente: OpenCode.
+
+O projeto também deverá manter compatibilidade futura com Linux.
+
+### 2. Identificação obrigatória do terminal
+
+Antes de executar qualquer comando, identifique o shell disponível:
+
+- PowerShell: utilizar sintaxe PowerShell.
+- CMD: utilizar sintaxe do Prompt de Comando.
+- Git Bash: utilizar sintaxe Bash.
+- Linux: utilizar sintaxe Bash.
+
+Nunca presuma que o ambiente possui comandos ou ferramentas de outro sistema operacional.
+
+### 3. Proibição de misturar comandos
+
+Quando estiver utilizando PowerShell, NÃO utilize comandos exclusivos de Bash, como:
+
+- `head`
+- `tail`
+- `grep`
+- `sed`
+- `awk`
+- `cat`
+- `export`
+- `source`
+- `chmod`
+
+Utilize as alternativas nativas do PowerShell:
+
+| Operação | PowerShell |
+|---|---|
+| Ler arquivo | `Get-Content` |
+| Primeiras linhas | `Select-Object -First` |
+| Últimas linhas | `Select-Object -Last` |
+| Pesquisar texto | `Select-String` |
+| Listar arquivos | `Get-ChildItem` |
+| Copiar arquivos | `Copy-Item` |
+| Mover arquivos | `Move-Item` |
+| Excluir arquivos | `Remove-Item` |
+| Variáveis de ambiente | `$env:NOME` |
+| Executar script | `.\script.ps1` |
+
+### 4. Compatibilidade multiplataforma
+
+Sempre que desenvolver scripts, automações ou funcionalidades que serão executados tanto no Windows quanto no Linux:
+
+- Priorize Node.js, Rust ou ferramentas multiplataforma já utilizadas pelo projeto.
+- Evite dependência de comandos específicos de um shell.
+- Utilize APIs multiplataforma para manipulação de arquivos e diretórios.
+- Trate caminhos utilizando bibliotecas apropriadas.
+- Detecte o sistema operacional quando necessário.
+- Não utilize comandos de terminal como dependência da lógica principal da aplicação.
+
+### 5. Tratamento de erros
+
+Se um comando apresentar erro de compatibilidade:
+
+1. Identifique se o erro é causado pelo shell ou pelo sistema operacional.
+2. Corrija o comando utilizando a sintaxe adequada.
+3. Não repita comandos incompatíveis.
+4. Não considere um comando executado com sucesso se houver erro de execução.
+5. Verifique o resultado antes de continuar.
+
+### 6. Regra para execução de comandos
+
+Antes de executar qualquer comando:
+
+- Confirme qual terminal está sendo utilizado.
+- Utilize exclusivamente a sintaxe compatível com ele.
+- Evite encadear comandos Bash em PowerShell.
+- Não utilize `&&` ou pipes com comandos incompatíveis com o shell ativo.
+- Quando necessário, execute comandos separadamente.
+
+### 7. Regra prioritária
+
+Estas instruções têm prioridade sobre exemplos de comandos encontrados em documentações, respostas anteriores, tutoriais ou scripts gerados por IA.
+
+**Nunca gere comandos de Linux/Bash para execução direta no PowerShell.**
+
+O objetivo é manter o desenvolvimento do DG Folha Ponto estável no Windows, preservando a possibilidade de execução futura em Linux, sem erros causados por incompatibilidade de terminal.

@@ -141,13 +141,14 @@ def _ambiente():
     from modelos.funcionarios_model import add_funcionario
     from modelos.ponto_model import upsert_registro
     from modelos.usuarios_model import add_usuario
-    from nucleo.database import get_conn, init_db, set_db_path_for_testing
+    from nucleo.database import get_conn, set_db_path_for_testing
     from nucleo.security_integrity import sign_user
+    from tests._model_db import copy_model_to
 
-    d = tempfile.mkdtemp()
-    db = os.path.join(d, "t.db")
+    tmp = tempfile.mkdtemp()
+    db = os.path.join(tmp, "t.db")
+    copy_model_to(db)
     set_db_path_for_testing(db)
-    init_db()
     fid = add_funcionario(
         "Ana", "11144477735", "", "", "Analista", 50, "2026-01-01", "Ativo",
         tipo_pagamento="mensal",
@@ -231,8 +232,8 @@ def test_todas_views_registradas():
     assert len(nomes) > 100
     preparar_sessao = SessaoAdminReutilizavel()
 
+    set_db_path_for_testing(db_path)
     for nome in nomes:
-        set_db_path_for_testing(db_path)
         view = app.view_functions[nome]
         _chamar(app, view, "/", preparar_sessao)
 
@@ -252,8 +253,8 @@ def test_views_por_rota_do_mapa():
     ]
     assert len(regras) > 100
     preparar_sessao = SessaoAdminReutilizavel()
+    set_db_path_for_testing(db_path)
     for path, view in regras:
         if view is None:
             continue
-        set_db_path_for_testing(db_path)
         _chamar(app, view, path, preparar_sessao)

@@ -35,7 +35,7 @@ def _app():
         conn.commit()
     fid = add_funcionario("Ana", "39053344705", "", "", "Operador", 50, "2026-01-01", "Ativo")
     upsert_registro(fid, "2026-01-05", "08:00", "17:00", "12:00", "13:00", "", "", "Trabalho")
-    return create_app({"TESTING": True, "ENABLE_RETIRED_API_INTERNAL_ROUTES": True})
+    return create_app({"TESTING": True, "ENABLE_RETIRED_API_INTERNAL_ROUTES": True, "WTF_CSRF_SSL_STRICT": False})
 
 
 def _login(c):
@@ -207,7 +207,7 @@ def test_analytics_html_sem_permissao():
         "/analytics/resumo-sistema",
         "/analytics/onboarding",
         "/analytics/estrategico",
-        "/analytics/api/principal",
+        "/api/analytics/principal",
         "/analytics/comparar",
     ):
         r = c.get(p)

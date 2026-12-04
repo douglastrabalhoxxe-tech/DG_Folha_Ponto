@@ -445,6 +445,7 @@ def create_app(config_overrides: ConfigOverrides = None) -> Flask:
         "FUNCIONARIO_APP_SESSION_TIMEOUT_MINUTES": funcionario_app_timeout_minutes,
         "FORCE_HTTPS": False if testing else force_https,
         "WTF_CSRF_ENABLED": True,
+        "WTF_CSRF_SSL_STRICT": False if testing else True,
         "APP_VERSION": APP_VERSION,
         "APP_COMMIT_SHORT": APP_COMMIT_SHORT,
         "APP_WORKTREE_STATE": APP_WORKTREE_STATE,

@@ -267,4 +267,4 @@ def caminhos_sinteticos(tmp_path, monkeypatch):
 def app():
     """Fixture padrão create_app(TESTING=True) para testes que precisam do app Flask."""
     from app import create_app
-    return create_app({"TESTING": True})
+    return create_app({"TESTING": True, "WTF_CSRF_SSL_STRICT": False})
