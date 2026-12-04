@@ -13,6 +13,8 @@ import re
 from pathlib import Path
 from typing import Literal
 
+from nucleo import paths
+
 # Regex para identificadores SQL válidos
 _SQL_IDENTIFIER_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
@@ -103,15 +105,16 @@ def _approved_path_roots() -> tuple[Path, ...]:
 
     A ordem de precedência:
     1. Caminhos em FOLHA_PONTO_ALLOWED_PATH_ROOTS (separados por os.pathsep)
-    2. Diretório base do projeto (D:/DG_Folha_Ponto)
+    2. Raiz do tenant em FOLHA_PONTO_HOME, quando definida
+    3. Diretório base do projeto (D:/DG_Folha_Ponto)
 
     Returns:
         Tupla de objetos Path aprovados
     """
-    _BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     configured = os.getenv("FOLHA_PONTO_ALLOWED_PATH_ROOTS", "").strip()
     values = [item.strip() for item in configured.split(os.pathsep) if item.strip()]
     roots = [Path(item).expanduser().resolve(strict=False) for item in values]
     if not roots:
-        roots.append(Path(_BASE_DIR).resolve(strict=False))
+        home = paths.tenant_home()
+        roots.append(home if home is not None else paths.project_root())
     return tuple(dict.fromkeys(roots))

@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any, TypedDict, cast
 
 from modelos.backup_model import ultimo_backup_evento
+from nucleo import paths
 from nucleo.database import get_conn, get_current_backup_dir, get_current_db_path
 from nucleo.structured_logger import get_logs_recent
 from servicos.android_apk_service import android_apk_info
@@ -133,7 +134,7 @@ ANDROID_KEY_FINGERPRINT_PATH = (
     / "android"
     / "folha-ponto-internal-fingerprint-sha256.txt"
 )
-CONFIG_PATH = BASE_DIR / "config.ini"
+CONFIG_PATH = paths.config_file()
 PLACEHOLDER_SECRET_VALUES = {
     "",
     "sua_chave_secreta_aqui",

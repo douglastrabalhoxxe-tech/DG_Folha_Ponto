@@ -1,3 +1,20 @@
+## 2026-12-03 - A-01 multiempresa: `FOLHA_PONTO_HOME` isola caminhos por tenant
+
+- Novo `nucleo/paths.py` (`tenant_home`, `data_dir`, `config_dir`, `data_path`,
+  `config_path`, `config_file`, `vapid_key_file`) lido em tempo de chamada;
+  17 módulos passaram a derivar banco, backup, `config.ini`, keyrings, fotos,
+  VAPID, banco legado do tablet, biometria e modelos faciais da raiz do tenant.
+- Novos overrides `FOLHA_PONTO_CONFIG_FILE` e `FOLHA_PONTO_VAPID_KEY_FILE`;
+  overrides existentes mantêm precedência sobre o home. Sem `FOLHA_PONTO_HOME`,
+  defaults históricos intactos. `_approved_path_roots` usa o home (ou override
+  explícito) e recusa outro tenant.
+- Testes: `tests/test_multiempresa_home_20261203.py` (11 passed em 15,16 s;
+  inclui dois subprocessos com homes distintos e auditoria de `os.mkdir`);
+  Ruff/compileall limpos. Evidência:
+  `docs/EVIDENCIAS_MULTIEMPRESA_A01_2026-12-03.md`.
+- Branch `feat/multiempresa-etapa1-isolamento-20261203`; dados sintéticos;
+  nenhuma regra de negócio, tabela ou dado operacional alterado.
+
 ## 2026-12-02 - Agente 3 - revalidacao Lotes E/F/G + correcao JS-01b
 
 - Lote E: escHtml unificado em static/js/core/dom-safe.js (htmlEscape escapa & < > " ', null->'' sem document; global unica escHtml; if typeof global.escHtml !== function JS-04; ratchet test_escape_html_ratchet); N-01 find_attr_context_escape 39 usos em atributo seguros; CSRF/N-02 audit_csrf_exempt_routes 19 isentas/16; api_auth_logout revogacao por cookie exige CSRF R-06 _csrf_presente_e_valido; _exempt_public_tablet_csrf; test_r06_logout_csrf; JS-03 window.fetch CSRF+timeout; window.__nativeFetch nao exposto JS-12; JS-05/06/08 medido sem vazamento E1; JS-07/JS-02.

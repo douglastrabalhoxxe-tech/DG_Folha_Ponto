@@ -15,6 +15,7 @@ from contextlib import closing
 from datetime import UTC, datetime, timedelta
 from typing import Any, cast
 
+from nucleo import paths
 from nucleo.database import get_current_backup_dir, get_current_db_path
 
 logger = logging.getLogger(__name__)
@@ -44,9 +45,7 @@ def _current_db_path() -> str:
 
 
 def _config_secret():
-    config_path = os.path.join(
-        os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "config.ini"
-    )
+    config_path = paths.config_file()
     cfg = configparser.ConfigParser()
     cfg.read(config_path, encoding="utf-8")
     return cfg.get("server", "backup_key", fallback="").strip()

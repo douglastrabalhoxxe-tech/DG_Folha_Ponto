@@ -15,6 +15,8 @@ from typing import cast
 from flask import Flask, g, has_app_context
 from werkzeug.security import generate_password_hash
 
+from nucleo import paths
+
 # Re-export validation functions from database_validation for backwards compatibility
 from nucleo.database_validation import (
     validate_managed_path,
@@ -37,11 +39,11 @@ def _approved_path_roots() -> tuple[Path, ...]:
 
 
 _BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-_CONFIG_PATH = os.path.join(_BASE_DIR, "config.ini")
-_DEFAULT_DB_PATH = os.path.join(_BASE_DIR, "dados", "folha_ponto.db")
+_CONFIG_PATH = str(paths.config_file())
+_DEFAULT_DB_PATH = str(paths.data_path("folha_ponto.db"))
 _DEFAULT_DEMO_ROOT = os.path.join(_BASE_DIR, "runtime", "demo")
 _DEFAULT_DEMO_DB_PATH = os.path.join(_DEFAULT_DEMO_ROOT, "folha_ponto_demo.db")
-_DEFAULT_BACKUP_DIR = os.path.join(_BASE_DIR, "dados", "backup")
+_DEFAULT_BACKUP_DIR = str(paths.data_path("backup"))
 _thread_locals = threading.local()
 
 _FLASK_DB_KEY = "_folha_ponto_db"

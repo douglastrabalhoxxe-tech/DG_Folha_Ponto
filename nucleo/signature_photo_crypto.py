@@ -24,9 +24,11 @@ from typing import cast
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
+from nucleo import paths
+
 BASE_DIR = Path(__file__).resolve().parent.parent
-DEFAULT_KEYRING_PATH = BASE_DIR / "config" / "segredos" / "fotos_faciais.keys.json"
-DEFAULT_PHOTO_ROOT = BASE_DIR / "dados" / "assinaturas_espelho"
+DEFAULT_KEYRING_PATH = paths.config_path("segredos", "fotos_faciais.keys.json")
+DEFAULT_PHOTO_ROOT = paths.data_path("assinaturas_espelho")
 LOGICAL_PHOTO_PREFIX = "dados/assinaturas_espelho"
 
 ENVELOPE_MAGIC = b"FPAE\x00\x01"
