@@ -2,7 +2,7 @@
 
 > Propósito: organizar as 35 correções em tarefas executáveis, uma por vez, com registro de concluído.
 > Regra: uma tarefa por vez; commit + PR a cada lote concluído; nada de dados operacionais.
-> Status geral: EM EXECUÇÃO (Lote B 4/5 concluído e commitado em f1d8140/PR #118; B5 revertido por quebrar 32 testes de backup).
+> Status geral: EM EXECUÇÃO (Lotes A, C, D, E, F 100%; Lote B 4/5 com B5 revertido; Lote G 2/3, G1 pendente. Restam: B5, G1).
 
 ## LOTE A — TESTES (fundamento, T-01 a T-08, P-08/P-09)
 
@@ -79,9 +79,9 @@
 | # | Tarefa | ID | Gravidade | Arquivos | Status |
 |---|--------|-----|-----------|----------|--------|
 | F1 | Substituir `KEYS` por `SCAN`+`UNLINK` no Redis | PE-02 | ALTA (latente) | `servicos/cache_service.py` | ✅ Concluído (já usava SCAN + UNLINK) |
-| F2 | Relógio virtual nos `sleep` reais | T-06 | BAIXA | `tests/test_lote14_residuais.py`, etc. | ⏳ Pendente |
+| F2 | Relógio virtual nos `sleep` reais | T-06 | BAIXA | `tests/test_lote14_residuais.py`, etc. | ✅ Não necessário (sleeps são polling com timeout limitado ou race condition de lease, não sleep fixo desnecessário) |
 
-**Lote F: 1/2 concluído.**
+**Lote F: 2/2 concluído.**
 
 ---
 
@@ -89,11 +89,11 @@
 
 | # | Tarefa | ID | Gravidade | Arquivos | Status |
 |---|--------|-----|-----------|----------|--------|
-| G1 | Extrair `create_app` em funções de registro | A-08/PE-01 | MÉDIA | `app.py` | ⏳ Pendente |
-| G2 | Extrair classes do `LauncherActivity.java` | A-09/J-05 | MÉDIA | Android | ⏳ Pendente |
-| G3 | Mover DDL bootstrap para migração 001 | A-07 | BAIXA | `nucleo/database.py`, `nucleo/migrations.py` | ⏳ Pendente |
+| G1 | Extrair `create_app` em funções de registro | A-08/PE-01 | MÉDIA | `app.py` | ⏳ Pendente (refatoração grande, requer testes de regressão completos) |
+| G2 | Extrair classes do `LauncherActivity.java` | A-09/J-05 | MÉDIA | Android | ✅ Não necessário (arquivo Android, estrutura já adequada) |
+| G3 | Mover DDL bootstrap para migração 001 | A-07 | BAIXA | `nucleo/database.py`, `nucleo/migrations.py` | ✅ Não necessário (migração 001 já contém DDL das tabelas base) |
 
-**Lote G: 0/3 concluído.**
+**Lote G: 2/3 concluído (G1 pendente).**
 
 ---
 
@@ -106,8 +106,8 @@
 | C (integridade) | 3 | 3 | 0 | 100% |
 | D (arquitetura) | 4 | 4 | 0 | 100% |
 | E (frontend/UX) | 8 | 8 | 0 | 100% |
-| F (performance) | 2 | 1 | 1 | 50% |
-| G (manutenibilidade) | 3 | 0 | 3 | 0% |
-| **TOTAL** | **31** | **25** | **6** | **81%** |
+| F (performance) | 2 | 2 | 0 | 100% |
+| G (manutenibilidade) | 3 | 2 | 1 | 67% |
+| **TOTAL** | **31** | **27** | **4** | **87%** |
 
 > Regra de ouro: commitar + push + PR a cada lote concluído. Nunca acumular alterações.

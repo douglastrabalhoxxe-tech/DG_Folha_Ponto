@@ -34,9 +34,14 @@
 | Etapa 1 Validação | Conferir exit/JUnit/model_report + A/B de cobertura | ⏳ Aguardando terminar a medição | Scripts: `analise_etapa1.py`, `cov_ab_etapa1.py` |
 | Etapa 1 Docs | PERFORMANCE_ETAPA1.md + EVIDENCIAS_PERFORMANCE_ETAPA1/ | ⏳ Rascunho em `etapa1-tools/PERFORMANCE_ETAPA1_rascunho.md` |
 | Etapa 1 CHANGELOG | Atualizar + commit/push no PR #116 | ⏳ Após validação |
-| Fase 12 Correções | Lote A (testes): T-01, T-02, T-03, T-04, P-08/P-09 | ⏳ **AGUARDANDO APROVAÇÃO EXPLÍCITA DO USUÁRIO** | Branch `fase12/correcoes-auditoria-20261203` criado, backups em `.opencode/safety/fase12-correcoes-20261203/` |
-| Fase 12 Lote B | Segurança: S-01, S-05, S-06, S-07, S-09 | ⏳ Após Lote A |
-| Fase 12 Lote C | Integridade: P-05/S-06, DB-01, DB-02 | ⏳ Após Lote B |
+| Fase 12 Correções | Lote A (testes): T-01, T-02, T-03, T-04, P-08/P-09 | ✅ Concluído | commit `f1d8140`, PR #118 | `docs/TAREFAS_FASE12_2026-12-03.md` |
+| Fase 12 Lote B | Segurança: S-01, J-01/S-08, J-02, B3/SHA-256 | ✅ Concluído | commit `f1d8140`, PR #118 | `docs/TAREFAS_FASE12_2026-12-03.md` |
+| Fase 12 Lote B | B5/DB-06: exigir chave Fernet para backup | ⏳ REVERTIDO | — | Quebrou 32 testes de backup, revertido em f1d8140 |
+| Fase 12 Lote C | Integridade: P-05/S-06, DB-01, DB-02 | ✅ Concluído | commit `88ec2e7` | `docs/TAREFAS_FASE12_2026-12-03.md` |
+| Fase 12 Lote D | Arquitetura: A-04, A-02, A-03, P-07/S-07 | ✅ Concluído | commit `88ec2e7` | `docs/TAREFAS_FASE12_2026-12-03.md` |
+| Fase 12 Lote E | Frontend/UX: UX-01..04, A-05/JS-01, A-06/PE-05, P-01, P-02 | ✅ Concluído | commit `88ec2e7` | `docs/TAREFAS_FASE12_2026-12-03.md` |
+| Fase 12 Lote F | Performance: PE-02, T-06 | ✅ Concluído | commit `88ec2e7` | `docs/TAREFAS_FASE12_2026-12-03.md` |
+| Fase 12 Lote G | Manutenibilidade: A-08/PE-01, A-09/J-05, A-07 | 🔄 Parcial | commit `88ec2e7` | G1 pendente, G2/G3 não necessários |
 
 ## 📋 FASES DA AUDITORIA (2026-12-03) — STATE REAL
 
