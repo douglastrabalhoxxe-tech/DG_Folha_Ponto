@@ -1,3 +1,25 @@
+## 2026-12-03 - Correcao dos 23 testes gap de 02/12 (somente testes)
+
+- tests/test_gap_auth_20261202.py (13 falhas -> 30 passed): _app() tinha definicao
+  DUPLICADA sem endpoints/templates (a 2a sobrescrevia a 1a); removida a duplicata
+  e completado o scaffold (login, conta_seguranca, funcionario_app_login/home,
+  DictLoader error.html/acesso_negado.html). Paths "/" -> "/api/ponto" onde o
+  contrato devolve tupla; _api_unauthorized/api_error devolvem (response, status);
+  role admin exigida por is_super_admin; login_required exige sid persistido +
+  last_activity -> novo helper _sessao_real (usuario + sign_user + create_session).
+- tests/test_gap_auth_final2_20261202.py (4 -> 15 passed): coluna password_hash ->
+  password (schema real); sessao re-semeada apos session.clear() entre ramos;
+  hydrate com touch_session=True e path /api/ (evita teste vacuoso).
+- tests/test_gap_jobs_service_20261202.py (6 -> 17 passed): double local de
+  `threading` para disparar 1 iteracao do heartbeat sem esperar 15 s; casamento do
+  SQL multi-linha (SET status='running'); scheduled_for no passado para o job ser
+  elegivel; atributo real _worker_thread; stop_worker levanta TimeoutError.
+- Contratos reais preservados (nenhum arquivo de producao alterado): drain_outbox,
+  enqueue_backup_job* e UPDATE de _claim_next_job propagam excecao; testes agora
+  verificam a propagacao E o invariante de estado (job segue pending).
+- Validacao: 62 passed em 43,33 s nos 3 arquivos; Ruff limpo; compileall exit 0.
+- Handoff de continuacao: docs/HANDOFF_PERFORMANCE_2026-12-03.md.
+
 ## 2026-12-03 - Trilha B (performance de testes): Etapa 0 medicao
 
 - Medicao da suite completa em ambiente deterministico (TRUST_PROXY/COOKIE_SECURE/
