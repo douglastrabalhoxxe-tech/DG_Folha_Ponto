@@ -173,9 +173,9 @@ def apply_security_headers(response: Response) -> Response:
         # (csp_nonce()/trusted_types_shim); preserva Google Maps no frame-src.
         nonce = csp_nonce()
         script_policy = f"script-src 'self' 'nonce-{nonce}'"
-        if request.path.startswith("/apidocs"):
-            script_policy += " 'unsafe-inline'"
         if request.path == "/tablet/ponto":
+            # S-03 (informativo): foi wasm-unsafe-eval, mantido apenas para ONNX
+            # Runtime Web no quiosque offline. Excecao limitada a esta rota.
             script_policy += " 'wasm-unsafe-eval'"
         response.headers.setdefault(
             "Content-Security-Policy",

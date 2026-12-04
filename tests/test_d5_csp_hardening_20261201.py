@@ -50,10 +50,12 @@ def test_style_src_continua_por_nonce():
     assert "style-src 'unsafe-inline'" not in csp
 
 
-def test_apidocs_mantem_unsafe_inline_apenas_no_script():
+def test_apidocs_sem_unsafe_inline_em_script():
+    # S-01: /apidocs nao recebe mais 'unsafe-inline' (a rota ja exige permissao,
+    # ver app.py:720-721 e testes de acesso em test_backup_retencao_e_upload.py).
     csp = _csp("/apidocs")
     script = csp.split("script-src", 1)[1].split(";", 1)[0]
-    assert "'unsafe-inline'" in script
+    assert "'unsafe-inline'" not in script
     attr = csp.split("style-src-attr", 1)[1].split(";", 1)[0]
     assert "'unsafe-inline'" not in attr
 
