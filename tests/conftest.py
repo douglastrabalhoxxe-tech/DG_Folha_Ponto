@@ -144,7 +144,14 @@ def _android_environment(catalog: dict[str, Path]) -> dict[str, str]:
 
 
 # Precisa anteceder a coleta: database.py resolve caminhos durante o import.
-_sandbox = tempfile.TemporaryDirectory(prefix="folha-pytest-")
+# FOLHA_PONTO_TMPDIR permite forçar uso de RAM disk (tmpfs) para testes mais rápidos.
+_tmp_env = os.getenv("FOLHA_PONTO_TMPDIR")
+if _tmp_env:
+    _tmp_root = Path(_tmp_env)
+    _tmp_root.mkdir(parents=True, exist_ok=True)
+    _sandbox = tempfile.TemporaryDirectory(dir=str(_tmp_root), prefix="folha-pytest-")
+else:
+    _sandbox = tempfile.TemporaryDirectory(prefix="folha-pytest-")
 _root = Path(_sandbox.name)
 _android_catalog = _prepare_android_catalog(_root)
 _sqlite_boundary = SQLiteTestBoundary(_root, Path(__file__).resolve().parents[1], os.getenv("COVERAGE_FILE"))
