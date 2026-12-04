@@ -28,6 +28,7 @@
 | Etapa 1 Medição | Suíte completa com banco-modelo (3.530 testes) | ✅ Concluída (com ressalvas de ambiente) | exit=1, 3.491 passed / 13 failed / 25 errors. Falhas são ambientais (modelos ONNX ausentes no worktree), não regressões de código. Artefatos em `perf-etapa1/`. |
 | Etapa 2 | pytest-xdist com -n auto, isolamento por worker | ✅ Concluída | `pytest-xdist==3.6.1` instalado. `-n auto` adicionado ao pyproject.toml. conftest.py atualizado com hook pytest_configure para isolar COVERAGE_FILE por worker. `tests/_model_db.py` criado para banco-modelo 1× por sessão. `tests/test_cov_a_demo_service.py` usa copy_model_to(). Isolamento verificado: 48 testes passando com -n auto (56s) vs -n 1 (73s), mesma quantidade de falhas (pré-existentes) em ambos. |
 | Etapa 4 | tmpfs/RAM disk opcional via env | ✅ Concluída | Variável FOLHA_PONTO_TMPDIR adicionada ao conftest.py para redirecionar arquivos temporários para RAM disk. Conftest compila e testes passam com a variável definida. |
+| Etapa 3 | Otimizar testes >5s | 🔄 Em andamento | Identificados testes lentos: test_demo_seed_expiry_force_and_invalid_path (21s), test_demo_legacy_meta_clear_cleanup_e_calendario (19s). O gargalo é scrypt (criptografia), não init_db(). Banco-modelo já aplicado. |
 
 ## ⏳ PRONTO PARA EXECUTAR (aguardando aprovação ou conclusão da Etapa 1)
 
