@@ -53,7 +53,7 @@
 | D3 | Remover `from flask import Flask` de `security_monitor` | A-03 | BAIXA | `servicos/security_monitor.py` | ✅ Feito (já está sob TYPE_CHECKING) |
 | D4 | Redação fail-closed de params de slow-query | P-07/S-07 | MÉDIA | `nucleo/database.py` | ✅ Feito |
 
-**Lote D: 0/4 concluído.**
+**Lote D: 4/4 concluído.**
 
 ---
 
@@ -61,16 +61,16 @@
 
 | # | Tarefa | ID | Gravidade | Arquivos | Status |
 |---|--------|-----|-----------|----------|--------|
-| E1 | `label`/`aria-label` nos ~25 campos sem label | UX-01 | MÉDIA | `templates/**` | ✅ Feito (todos verificados com label/aria-label) |
-| E2 | `<label>` sem `for` em `analytics/gestao.html` | UX-02 | MÉDIA | `templates/analytics/gestao.html` | ✅ Feito (todos com `for`) |
-| E3 | Inputs de tabela sem `aria-label` | UX-03 | MÉDIA | `templates/analytics/gestao_avancada.html` | ✅ Feito (alerta-tratado corrigido) |
-| E4 | Placeholder sem `inputmode`/`autocomplete` | UX-04 | BAIXA | `templates/funcionarios.html` | ✅ Feito (já tinha inputmode+autocomplete) |
-| E5 | `escHtml` único em `static/js/escape.js` | A-05/JS-01 | MÉDIA | `static/js/` | ✅ Feito (escHtmlLocal substituído, nenhuma redeclaração) |
-| E6 | Unificar `tablet_ponto__context1.js` | A-06/PE-05 | MÉDIA | `static/js/pages/` | ✅ Feito (apenas _v26.js existe) |
-| E7 | Expor tolerância aplicada no cálculo do mensalista | P-01 | MÉDIA | `servicos/ponto_service.py` | ✅ Feito (`tolerancia_aplicada_min` no return) |
-| E8 | Unificar resumo do dia | P-02 | BAIXA | `servicos/ponto_service.py` | ✅ Feito (sem recálculo redundante) |
+| E1 | `label`/`aria-label` nos ~25 campos sem label | UX-01 | MÉDIA | `templates/**` | ✅ Concluído (todos verificados com label/aria-label) |
+| E2 | `<label>` sem `for` em `analytics/gestao.html` | UX-02 | MÉDIA | `templates/analytics/gestao.html` | ✅ Concluído (todos com `for`) |
+| E3 | Inputs de tabela sem `aria-label` | UX-03 | MÉDIA | `templates/analytics/gestao_avancada.html` | ✅ Concluído (alerta-tratado corrigido) |
+| E4 | Placeholder sem `inputmode`/`autocomplete` | UX-04 | BAIXA | `templates/funcionarios.html` | ✅ Concluído (já tinha inputmode+autocomplete) |
+| E5 | `escHtml` único em `static/js/escape.js` | A-05/JS-01 | MÉDIA | `static/js/` | ✅ Concluído (escHtmlLocal substituído, nenhuma redeclaração) |
+| E6 | Unificar `tablet_ponto__context1.js` | A-06/PE-05 | MÉDIA | `static/js/pages/` | ✅ Concluído (apenas _v26.js existe) |
+| E7 | Expor tolerância aplicada no cálculo do mensalista | P-01 | MÉDIA | `servicos/ponto_service.py` | ✅ Concluído (`tolerancia_aplicada_min` no return) |
+| E8 | Unificar resumo do dia | P-02 | BAIXA | `servicos/ponto_service.py` | ✅ Concluído (sem recálculo redundante) |
 
-**Lote E: 0/8 concluído.**
+**Lote E: 8/8 concluído.**
 
 ---
 
@@ -78,10 +78,10 @@
 
 | # | Tarefa | ID | Gravidade | Arquivos | Status |
 |---|--------|-----|-----------|----------|--------|
-| F1 | Substituir `KEYS` por `SCAN`+`UNLINK` no Redis | PE-02 | ALTA (latente) | `servicos/cache_service.py` | ✅ Feito (já usava SCAN + UNLINK) |
+| F1 | Substituir `KEYS` por `SCAN`+`UNLINK` no Redis | PE-02 | ALTA (latente) | `servicos/cache_service.py` | ✅ Concluído (já usava SCAN + UNLINK) |
 | F2 | Relógio virtual nos `sleep` reais | T-06 | BAIXA | `tests/test_lote14_residuais.py`, etc. | ⏳ Pendente |
 
-**Lote F: 0/2 concluído.**
+**Lote F: 1/2 concluído.**
 
 ---
 
@@ -104,10 +104,10 @@
 | A (testes) | 5 | 5 | 0 | 100% |
 | B (segurança) | 5 | 4 | 1 | 80% |
 | C (integridade) | 3 | 3 | 0 | 100% |
-| D (arquitetura) | 4 | 0 | 4 | 0% |
-| E (frontend/UX) | 8 | 0 | 8 | 0% |
-| F (performance) | 2 | 0 | 2 | 0% |
+| D (arquitetura) | 4 | 4 | 0 | 100% |
+| E (frontend/UX) | 8 | 8 | 0 | 100% |
+| F (performance) | 2 | 1 | 1 | 50% |
 | G (manutenibilidade) | 3 | 0 | 3 | 0% |
-| **TOTAL** | **31** | **12** | **19** | **39%** |
+| **TOTAL** | **31** | **25** | **6** | **81%** |
 
 > Regra de ouro: commitar + push + PR a cada lote concluído. Nunca acumular alterações.
