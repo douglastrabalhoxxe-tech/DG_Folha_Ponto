@@ -25,7 +25,8 @@
 
 | ID | Tarefa | Status | Detalhes |
 |---|---|---|---|
-| Etapa 1 Medição | Suíte completa com banco-modelo (3.530 testes) | 🔄 Runner PID 7188 / Python 5808 | Iniciado 23:17:57, em ~10% (test_auth_portal.py). Artefatos em `perf-etapa1/`. Esperado: exit 0, ~3.530 passed + 1 skipped, 0 failed. |
+| Etapa 1 Medição | Suíte completa com banco-modelo (3.530 testes) | ✅ Concluída (com ressalvas de ambiente) | exit=1, 3.491 passed / 13 failed / 25 errors. Falhas são ambientais (modelos ONNX ausentes no worktree), não regressões de código. Artefatos em `perf-etapa1/`. |
+| Etapa 2 | pytest-xdist com -n auto, isolamento por worker | ✅ Concluída | `pytest-xdist==3.6.1` adicionado e instalado. `-n auto` adicionado ao pyproject.toml. conftest.py atualizado com hook pytest_configure para isolar COVERAGE_FILE por worker. Isolamento verificado: 48 testes passando com -n auto (56s) vs -n 1 (73s), mesma quantidade de falhas (pré-existentes) em ambos. |
 
 ## ⏳ PRONTO PARA EXECUTAR (aguardando aprovação ou conclusão da Etapa 1)
 

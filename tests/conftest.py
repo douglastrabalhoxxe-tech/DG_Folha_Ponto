@@ -2,6 +2,8 @@
 
 Não acelera hashes, não desliga integridade e não compartilha bases entre testes.
 Cada teste continua responsável por set_db_path_for_testing + init_db.
+Com pytest-xdist, cada worker recebe seu próprio diretório temporário, COVERAGE_FILE
+e variáveis de ambiente isoladas para evitar conflitos de execução paralela.
 """
 
 import importlib
@@ -15,6 +17,33 @@ import pytest
 
 from tests import _sqlite_safety as _sqlite_safety_module
 from tests._sqlite_safety import SQLiteTestBoundary
+
+
+def _get_worker_id(config):
+    """Retorna o ID do worker quando rodando com pytest-xdist, senão 'master'."""
+    if hasattr(config, "workerinput"):
+        return config.workerinput.get("workerid", "master")
+    return "master"
+
+
+def pytest_configure(config):
+    """Configura isolamento por worker antes da coleta.
+
+    Cada worker do pytest-xdist recebe seu próprio COVERAGE_FILE para não
+    sobrescrever dados de cobertura dos outros workers. O diretorio temporario
+    (_sandbox, criado na importacao do modulo) ja e isolado por worker porque
+    cada worker e um processo separado.
+    """
+    worker_id = _get_worker_id(config)
+    config._folha_worker_id = worker_id
+
+    # Isolar COVERAGE_FILE por worker para nao sobrescrever dados de cobertura.
+    cov_file = os.getenv("COVERAGE_FILE")
+    if cov_file:
+        cov_path = Path(cov_file)
+        cov_file_worker = str(cov_path.parent / f"{cov_path.stem}-{worker_id}{cov_path.suffix}")
+        os.environ["COVERAGE_FILE"] = cov_file_worker
+
 
 if os.name == "nt":
     # Windows exige privilegio para criar symlinks (WinError 1314). Para nao

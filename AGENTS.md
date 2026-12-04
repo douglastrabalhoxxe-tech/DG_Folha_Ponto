@@ -35,7 +35,9 @@ unidade diretamente.
 
 | Contexto | Estado | Detalhes |
 |---|---|---|
-| **Etapa 1 (performance)** | 🔄 Em andamento | Runner PID 7188 / Python 5808 rodando suíte completa (~3.530 testes) com banco-modelo. Iniciado 23:17:57 de 03/12. ~10% concluído. Artefatos em `perf-etapa1/`. Não tocar em `wt-perf-etapa0` nem `perf-etapa1/`. |
+| **Etapa 1 (performance)** | ✅ Concluída (com ressalvas) | 3.491 passed / 13 failed / 25 errors. Falhas são ambientais (modelos ONNX ausentes no worktree), não regressões de código. Artefatos em `perf-etapa1/`. |
+| **Etapa 2 (performance - xdist)** | ✅ Concluída | `pytest-xdist==3.6.1` instalado. `-n auto` adicionado ao pyproject.toml. conftest.py atualizado com hook pytest_configure para isolar COVERAGE_FILE por worker. Isolamento verificado: 48 testes passando com -n auto (56s) vs -n 1 (73s), mesma quantidade de falhas (pré-existentes) em ambos. |
+| **Fase 12 (correções auditoria)** | 🔄 Em execução | Branch `fase12/correcoes-auditoria-20261203` ativo. Commits `f1d8140` + `88ec2e7` + `c0fb340`, PR #118. Lotes A, C, D, E, F 100% concluídos. Lote B 4/5 (B5/DB-06 revertido). Lote G 2/3 (G1 pendente). Restam: B5, G1. |
 | **Fase 12 (correções auditoria)** | 🔄 Em execução | Branch `fase12/correcoes-auditoria-20261203` ativo. Commits `f1d8140` + `88ec2e7`, PR #118. Lotes A, C, D, E, F 100% concluídos. Lote B 4/5 (B5/DB-06 revertido por quebrar 32 testes). Lote G 2/3 (G1 pendente). Restam: B5, G1. Commits + PR por lote concluído. |
 | **A-01 (multiempresa home)** | ✅ Concluído | Commit `6540e7b`, PR #117 OPEN. 17 arquivos isolam caminhos por tenant via `FOLHA_PONTO_HOME`. |
 | **Etapa 0 + gap 23 testes** | ✅ Concluído | Commits `94bb373`, `d89d267`, `64f05db`, `ff6ae88`, `8a615e7`, `b5b2767` (PRs #114, #116). |
