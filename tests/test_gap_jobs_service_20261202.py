@@ -61,6 +61,8 @@ def test_log_queue_depth_excecao_nao_quebra(monkeypatch):
 
 def test_execute_with_heartbeat_heartbeat_falha_loga(monkeypatch, caplog):
     _db()
+    import types
+
     from servicos.jobs_service import SECURITY_SCAN_JOB_TYPE, jobs_service
 
     jobs_service.lease_seconds = 60
@@ -76,12 +78,47 @@ def test_execute_with_heartbeat_heartbeat_falha_loga(monkeypatch, caplog):
 
     monkeypatch.setattr(jobs_service, "_heartbeat_job", _heartbeat_boom)
 
+    class _EventPrimeiraWaitLivre:
+        """Event cuja 1ª wait() nao bloqueia: dispara 1 iteracao do heartbeat.
+
+        O intervalo real do heartbeat e >=15s (max(15, lease/3)); sem este double
+        o teste ficaria 15s parado ou nunca exercitaria o ramo de erro. A 2ª
+        wait() em diante delega ao Event real, entao a thread volta a dormir ate
+        stop_heartbeat.set(). Somente o nome `threading` de jobs_service e
+        trocado: o modulo threading global e as demais threads ficam intactos.
+        """
+
+        def __init__(self):
+            self._real = threading.Event()
+            self._waits = 0
+
+        def wait(self, timeout=None):
+            self._waits += 1
+            if self._waits == 1:
+                return False
+            return self._real.wait(timeout)
+
+        def set(self):
+            self._real.set()
+
+        def clear(self):
+            self._real.clear()
+
+        def is_set(self):
+            return self._real.is_set()
+
+    fake_threading = types.ModuleType("threading")
+    for _nome in dir(threading):
+        setattr(fake_threading, _nome, getattr(threading, _nome))
+    fake_threading.Event = _EventPrimeiraWaitLivre
+    monkeypatch.setattr("servicos.jobs_service.threading", fake_threading)
+
     with caplog.at_level("ERROR", logger="servicos.jobs_service"):
         result = jobs_service._execute_with_heartbeat(1, SECURITY_SCAN_JOB_TYPE, {})
     assert result == "ok"
-    # Verifica que o erro foi logado (mensagem pode variar)
-    assert len(caplog.records) > 0
-    assert any("heartbeat" in rec.message.lower() or "lease" in rec.message.lower() or "erro" in rec.message.lower() or "falha" in rec.message.lower() for rec in caplog.records)
+    assert any(
+        "renovar lease" in rec.message.lower() for rec in caplog.records
+    ), [rec.message for rec in caplog.records]
 
 
 # ---------------------------------------------------------------------------
@@ -220,11 +257,19 @@ def test_process_next_job_drain_outbox_erro_nao_quebra(monkeypatch):
     from servicos.jobs_service import jobs_service
 
     monkeypatch.setattr("nucleo.maintenance.status", lambda: {"active": False, "reason": "", "active_requests": 0})
+    chamadas = {"drain": 0}
+
     def _drain_boom(limit=50):
+        chamadas["drain"] += 1
         raise RuntimeError("drain boom")
+
     monkeypatch.setattr(jobs_service, "drain_outbox", _drain_boom)
-    # Nao deve levantar
-    assert jobs_service.process_next_job() is None
+    # Contrato real: process_next_job chama drain_outbox ANTES de _claim_next_job
+    # e NAO tem try/except proprio - a excecao sobe. Quem a tolera e o
+    # _worker_loop (servicos/jobs_service.py:432), que loga e aplica backoff.
+    with pytest.raises(RuntimeError, match="drain boom"):
+        jobs_service.process_next_job()
+    assert chamadas["drain"] == 1
 
 
 # ---------------------------------------------------------------------------
@@ -263,28 +308,44 @@ def test_claim_next_job_update_falha(monkeypatch):
         conn.execute(
             "INSERT INTO job_queue (job_type, payload_json, status, priority, created_by, scheduled_for, attempts, max_attempts) "
             "VALUES (?, '{}', 'pending', 100, 'test', ?, 0, 3)",
-            ("test_type", (datetime.now() + timedelta(hours=1)).isoformat()),
+            # Job elegivel: scheduled_for no passado (com scheduled_for futuro o
+            # SELECT nem o escolheria e o ramo do UPDATE nunca seria alcancado).
+            ("test_type", (datetime.now() - timedelta(hours=1)).isoformat()),
         )
         conn.commit()
 
-    # Mock update que falha
+    # O UPDATE real e multi-linha ("UPDATE job_queue\n SET status='running', ..."),
+    # portanto o casamento precisa ser por "SET status='running'".
     original_execute = get_conn().__enter__().execute
+
     def fake_execute(sql, params=()):
-        if "UPDATE job_queue SET status='running'" in sql:
+        if "SET status='running'" in sql:
             raise RuntimeError("update boom")
         return original_execute(sql, params)
 
     class FakeConn:
         def execute(self, sql, params=()):
             return fake_execute(sql, params)
-        def commit(self): pass
-        def __enter__(self): return self
-        def __exit__(self, *a): return False
+
+        def commit(self):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
 
     monkeypatch.setattr("servicos.jobs_service.get_conn", lambda: FakeConn())
-    # Nao deve levantar, job fica como pending para retry
-    result = jobs_service._claim_next_job()
-    assert result is None
+    # Contrato real: _claim_next_job nao captura a excecao do UPDATE - ela sobe
+    # para o chamador. O invariante de seguranca e o job NAO ficar 'running'.
+    with pytest.raises(RuntimeError, match="update boom"):
+        jobs_service._claim_next_job()
+    with get_conn() as conn:
+        status = conn.execute(
+            "SELECT status FROM job_queue WHERE job_type='test_type'"
+        ).fetchone()["status"]
+    assert status == "pending"
 
 
 # ---------------------------------------------------------------------------
@@ -324,32 +385,46 @@ def test_enqueue_backup_job_excecao_nao_quebra(monkeypatch):
     _db()
     from servicos.jobs_service import jobs_service
 
-    def commit_boom():
-        raise RuntimeError("commit boom")
+    class _CursorFake:
+        # O servico chama fetchone() nos SELECTs e lastrowid no INSERT.
+        lastrowid = 1
+
+        def fetchone(self):
+            return None
 
     class FakeConn:
-        def execute(self, *a, **k): return type("C", (), {"lastrowid": 1})()
-        def commit(self): commit_boom()
-        def __enter__(self): return self
-        def __exit__(self, *a): return False
+        def execute(self, *a, **k):
+            return _CursorFake()
+
+        def commit(self):
+            raise RuntimeError("commit boom")
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
 
     monkeypatch.setattr("servicos.jobs_service.get_conn", lambda: FakeConn())
-    # Nao deve levantar
-    job_id = jobs_service.enqueue_backup_job(created_by="test", source="test")
-    assert job_id is not None
+    # Contrato real: enqueue_backup_job -> enqueue_backup_job_with_status nao tem
+    # try/except; a falha do commit propaga para o chamador.
+    with pytest.raises(RuntimeError, match="commit boom"):
+        jobs_service.enqueue_backup_job(created_by="test", source="test")
 
 
 def test_enqueue_backup_job_with_status_excecao(monkeypatch):
     _db()
     from servicos.jobs_service import jobs_service
 
-    def enqueue_boom(*a, **k):
-        raise RuntimeError("enqueue boom")
-
-    monkeypatch.setattr(jobs_service, "enqueue_backup_job", enqueue_boom)
-    job_id, enfileirado, msg = jobs_service.enqueue_backup_job_with_status(created_by="test", source="test")
-    assert enfileirado is False
-    assert "erro" in msg.lower()
+    # enqueue_backup_job_with_status NAO delega em enqueue_backup_job (o grafo e
+    # inverso). Para exercitar a falha, o ponto de injecao e o get_conn.
+    monkeypatch.setattr(
+        "servicos.jobs_service.get_conn",
+        lambda: (_ for _ in ()).throw(RuntimeError("enqueue boom")),
+    )
+    # Contrato real: a excecao propaga; nao existe tupla (id, False, "erro").
+    with pytest.raises(RuntimeError, match="enqueue boom"):
+        jobs_service.enqueue_backup_job_with_status(created_by="test", source="test")
 
 
 # ---------------------------------------------------------------------------
@@ -374,17 +449,26 @@ def test_worker_stop_timeout(monkeypatch):
     from servicos.jobs_service import jobs_service
 
     jobs_service._stop_event = threading.Event()
-    # Thread que nao para
+    liberar = threading.Event()
+
     def _run():
-        while not jobs_service._stop_event.is_set():
-            time.sleep(0.01)
-    jobs_service._thread = threading.Thread(target=_run, daemon=True)
-    jobs_service._thread.start()
-    # stop com timeout curto
-    result = jobs_service.stop_worker(timeout=0.01)
-    assert result is False
-    jobs_service._stop_event.set()
-    jobs_service._thread.join(timeout=1)
+        # Worker que ignora o stop_event: so termina quando o teste liberar,
+        # garantindo que continue vivo apos o join(timeout) do stop_worker.
+        liberar.wait(30)
+
+    worker = threading.Thread(target=_run, daemon=True)
+    worker.start()
+    # O atributo real do servico e _worker_thread (nao _thread), e o contrato de
+    # stop_worker e LEVANTAR TimeoutError quando o worker nao encerra a tempo.
+    jobs_service._worker_thread = worker
+    try:
+        with pytest.raises(TimeoutError):
+            jobs_service.stop_worker(timeout=0.01)
+    finally:
+        liberar.set()
+        worker.join(timeout=5)
+        jobs_service._worker_thread = None
+    assert not worker.is_alive()
 
 
 if __name__ == "__main__":

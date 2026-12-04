@@ -129,7 +129,10 @@ def test_revoke_cookie_session_hydrate_falha(monkeypatch):
     import modelos.sessoes_model as sm
     from nucleo.auth import _revoke_cookie_session
 
-    with _app().test_request_context("/"):
+    # Path de API: a rejeicao e `_api_unauthorized` (tupla response, 401), nao o
+    # redirect de pagina. touch_session precisa ser True, senao a rejeicao ocorre
+    # antes do ramo de hydrate que este teste quer cobrir (ficaria vacuoso).
+    with _app().test_request_context("/api/ponto"):
         from flask import session
         session.clear()
         session["sid"] = "sid123"
@@ -139,10 +142,13 @@ def test_revoke_cookie_session_hydrate_falha(monkeypatch):
         session["client_name"] = ""
         monkeypatch.setattr(sm, "is_session_active", lambda s: True)
         monkeypatch.setattr("nucleo.auth._load_verified_user_row", lambda u: {"username": "admin"})
+        monkeypatch.setattr(sm, "touch_session", lambda s: True)
         monkeypatch.setattr("nucleo.auth._hydrate_session_from_server_row", lambda *a, **k: False)
         resp = _revoke_cookie_session()
         assert resp is not None
         assert resp[1] == 401
+        # A rejeicao limpa a sessao (contrato de _revoke_cookie_session).
+        assert "sid" not in session
 
 
 # ---------------------------------------------------------------------------
@@ -191,7 +197,7 @@ def test_get_validated_portal_funcionario_id_timeout(monkeypatch):
 
     # Cria usuário funcionario no banco
     with get_conn() as conn:
-        conn.execute("INSERT INTO usuarios (username, role, funcionario_id, password_hash, must_change_password) VALUES (?, 'padrao', 1, 'hash', 0)", ("func",))
+        conn.execute("INSERT INTO usuarios (username, role, funcionario_id, password, must_change_password) VALUES (?, 'padrao', 1, 'hash', 0)", ("func",))
         conn.commit()
 
     with _app().test_request_context("/"):
@@ -220,7 +226,7 @@ def test_get_validated_portal_funcionario_id_touch_false(monkeypatch):
 
     # Cria usuário funcionario no banco
     with get_conn() as conn:
-        conn.execute("INSERT INTO usuarios (username, role, funcionario_id, password_hash, must_change_password) VALUES (?, 'padrao', 1, 'hash', 0)", ("func",))
+        conn.execute("INSERT INTO usuarios (username, role, funcionario_id, password, must_change_password) VALUES (?, 'padrao', 1, 'hash', 0)", ("func",))
         conn.commit()
 
     with _app().test_request_context("/"):
@@ -415,7 +421,7 @@ def test_get_validated_portal_funcionario_id_branches(monkeypatch):
 
     # Cria usuário funcionario no banco
     with get_conn() as conn:
-        conn.execute("INSERT INTO usuarios (username, role, funcionario_id, password_hash, must_change_password) VALUES (?, 'padrao', 1, 'hash', 0)", ("func",))
+        conn.execute("INSERT INTO usuarios (username, role, funcionario_id, password, must_change_password) VALUES (?, 'padrao', 1, 'hash', 0)", ("func",))
         conn.commit()
 
     with _app().test_request_context("/"):
@@ -437,6 +443,13 @@ def test_get_validated_portal_funcionario_id_branches(monkeypatch):
             get_validated_portal_funcionario_id()
 
         # Branch 957->958: touch_session False
+        # O ramo de timeout faz session.clear(); sem re-seedar, is_portal_employee()
+        # passa a ser False e a funcao retorna None em vez de validar o touch.
+        session["logged_in"] = True
+        session["username"] = "func"
+        session["role"] = "padrao"
+        session["funcionario_id"] = 1
+        session["sid"] = "sid123"
         from datetime import datetime
         now = datetime.now().isoformat()
         monkeypatch.setattr(sm, "get_session_row_by_token", lambda t: {"username": "func", "funcionario_id": 1, "last_seen_at": now})

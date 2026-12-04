@@ -58,11 +58,62 @@ def _db():
 
 
 def _app():
-    """Flask app com secret_key para sessao funcionar."""
+    """Flask app minimo com os endpoints/templates que os ramos de auth usam.
+
+    Sem esses registros, ``url_for("login")``/``url_for("funcionario_app_home")``
+    lancam BuildError e o ``render_template`` de erro falha; a excecao generica
+    faria o teste exercitar o ramo errado em vez do ramo pretendido.
+    """
+    from jinja2 import DictLoader
+
     a = Flask("test")
     a.config["TESTING"] = True
     a.config["SECRET_KEY"] = "test-secret-key-gap-auth"
+    a.add_url_rule("/login", "login", lambda: "login")
+    a.add_url_rule("/conta/seguranca", "conta_seguranca", lambda: "conta")
+    a.add_url_rule(
+        "/app/funcionario/login", "funcionario_app_login", lambda: "portal-login"
+    )
+    a.add_url_rule(
+        "/app/funcionario/<int:fid>/", "funcionario_app_home", lambda fid: "home"
+    )
+    a.jinja_env.loader = DictLoader(
+        {
+            "error.html": "{{ message }}",
+            "acesso_negado.html": "{{ message }} {{ detail }}",
+        }
+    )
     return a
+
+
+def _sessao_real(username, role="padrao", funcionario_id=None):
+    """Usuario + sessao persistida reais, para atravessar ``login_required``.
+
+    O decorador valida sid persistido, integridade do usuario e last_activity;
+    forjar so o cookie faria o teste parar no 401 antes do ramo pretendido.
+    """
+    from modelos.sessoes_model import create_session
+    from nucleo.database import get_conn
+    from nucleo.security_integrity import sign_user
+
+    with get_conn() as conn:
+        conn.execute(
+            "INSERT OR IGNORE INTO usuarios (username, password, role, funcionario_id, must_change_password) "
+            "VALUES (?, 'hash-sintetico', ?, ?, 0)",
+            (username, role, funcionario_id),
+        )
+        row = conn.execute(
+            "SELECT id FROM usuarios WHERE username=?", (username,)
+        ).fetchone()
+        sign_user(conn, int(row["id"]))
+        conn.commit()
+    return create_session(
+        username,
+        funcionario_id=funcionario_id,
+        ip="127.0.0.1",
+        user_agent="teste-gap-auth",
+        channel="web",
+    )
 
 
 class _FakeRow(dict):
@@ -96,11 +147,9 @@ def _fake_conn_with_user(user_row_or_none):
     return _Conn(user_row_or_none)
 
 
-def _app():
-    a = Flask("test")
-    a.config["TESTING"] = True
-    a.config["SECRET_KEY"] = "test-secret-key-gap-auth"
-    return a
+# NOTA: havia uma segunda definicao de _app() aqui (sem os endpoints/templates),
+# que sobrescrevia a completa da linha 60 e quebrava os ramos de url_for/render.
+# Removida a duplicata; vale a definicao unica acima.
 
 
 # ---------------------------------------------------------------------------
@@ -265,8 +314,9 @@ def test_expired_cookie_session_response_ramos():
     with _app().test_request_context("/"):
         request.path = "/api/ponto"
         resp = _expired_cookie_session_response()
-        assert isinstance(resp, Response)
-        assert resp.status_code == 401
+        # api_error devolve (jsonify(...), 401), nao um Response solto.
+        assert isinstance(resp, tuple)
+        assert resp[1] == 401
 
     with _app().test_request_context("/"):
         request.path = "/app/funcionario/1"
@@ -314,6 +364,9 @@ def test_enforce_password_change_ramos():
         session.clear()
         session["logged_in"] = True
         session["username"] = "admin"
+        # is_super_admin() exige role admin ALEM do username reservado; sem isto
+        # a funcao retorna None e o ramo de 428 nao seria exercitado.
+        session["role"] = "admin"
         session["must_change_password"] = True
         request.path = "/api/ponto"
         resp = _enforce_password_change()
@@ -501,14 +554,15 @@ def test_try_authenticate_bearer_touch_session_false(monkeypatch):
 def test_revoke_cookie_session_sem_sid_ou_username():
     from nucleo.auth import _revoke_cookie_session
 
-    with _app().test_request_context("/"):
+    # Path /api/: a rejeicao devolve (response, 401). Em "/" o contrato seria um
+    # redirect 302 para o login, nao uma tupla com status.
+    with _app().test_request_context("/api/ponto"):
         session.clear()
         resp = _revoke_cookie_session()
         assert resp is not None
-        # resposta de rejeicao
         assert resp[1] == 401
 
-    with _app().test_request_context("/"):
+    with _app().test_request_context("/api/ponto"):
         session.clear()
         session["sid"] = "sid123"
         resp = _revoke_cookie_session()
@@ -520,7 +574,7 @@ def test_revoke_cookie_session_revogada(monkeypatch):
     import modelos.sessoes_model as sm
     from nucleo.auth import _revoke_cookie_session
 
-    with _app().test_request_context("/"):
+    with _app().test_request_context("/api/ponto"):
         session.clear()
         session["sid"] = "sid123"
         session["username"] = "admin"
@@ -535,7 +589,7 @@ def test_revoke_cookie_session_usuario_sem_integridade(monkeypatch):
     import nucleo.auth as auth
     from nucleo.auth import _revoke_cookie_session
 
-    with _app().test_request_context("/"):
+    with _app().test_request_context("/api/ponto"):
         session.clear()
         session["sid"] = "sid123"
         session["username"] = "admin"
@@ -550,7 +604,7 @@ def test_revoke_cookie_session_touch_false(monkeypatch):
     import modelos.sessoes_model as sm
     from nucleo.auth import _revoke_cookie_session
 
-    with _app().test_request_context("/"):
+    with _app().test_request_context("/api/ponto"):
         session.clear()
         session["sid"] = "sid123"
         session["username"] = "admin"
@@ -569,7 +623,7 @@ def test_revoke_cookie_session_excecao_503(monkeypatch):
     import modelos.sessoes_model as sm
     from nucleo.auth import _revoke_cookie_session
 
-    with _app().test_request_context("/"):
+    with _app().test_request_context("/api/ponto"):
         session.clear()
         session["sid"] = "sid123"
         session["username"] = "admin"
@@ -647,7 +701,8 @@ def test_login_required_bearer_invalido_401(monkeypatch):
 
 
 def test_permission_required_sem_permissao():
-    from nucleo.auth import permission_required
+    _db()
+    from nucleo.auth import permission_required, utc_now_iso
 
     app = _app()
 
@@ -661,14 +716,18 @@ def test_permission_required_sem_permissao():
         session["username"] = "user"
         session["role"] = "padrao"
         session["permissions"] = []
-        session["sid"] = "sid123"
+        # sid persistido + last_activity: sem eles login_required rejeita com 401
+        # antes de avaliar a permissao, e o alvo deste teste (403) nao ocorre.
+        session["sid"] = _sessao_real("user")
+        session["last_activity"] = utc_now_iso()
         resp = _view()
         assert isinstance(resp, tuple)
         assert resp[1] == 403
 
 
 def test_admin_required_portal_employee_redirect():
-    from nucleo.auth import admin_required
+    _db()
+    from nucleo.auth import admin_required, utc_now_iso
 
     app = _app()
 
@@ -676,21 +735,25 @@ def test_admin_required_portal_employee_redirect():
     def _view():
         return "OK"
 
-    with app.test_request_context("/api/admin"):
+    # Path de pagina (nao /api/): para funcionario do portal o contrato e o
+    # redirect para a home dele; em /api/ a resposta seria 403 JSON. O retorno
+    # de redirect() e um Response, nao uma tupla (response, status).
+    with app.test_request_context("/dashboard"):
         session.clear()
         session["logged_in"] = True
         session["username"] = "func"
         session["role"] = "padrao"
         session["funcionario_id"] = 1
-        session["sid"] = "sid123"
+        session["sid"] = _sessao_real("func", funcionario_id=1)
+        session["last_activity"] = utc_now_iso()
         resp = _view()
-        assert isinstance(resp, tuple)
-        assert resp[1] == 302
+        assert resp.status_code == 302
         assert "/app/funcionario/1" in resp.location
 
 
 def test_admin_required_admin_acesso():
-    from nucleo.auth import admin_required
+    _db()
+    from nucleo.auth import admin_required, utc_now_iso
 
     app = _app()
 
@@ -703,7 +766,8 @@ def test_admin_required_admin_acesso():
         session["logged_in"] = True
         session["username"] = "admin"
         session["role"] = "admin"
-        session["sid"] = "sid123"
+        session["sid"] = _sessao_real("admin", role="admin")
+        session["last_activity"] = utc_now_iso()
         resp = _view()
         assert resp == "OK"
 
@@ -714,15 +778,14 @@ def test_admin_required_admin_acesso():
 
 
 def test_api_unauthorized_e_access_denied():
-    from flask import Response
-
     from nucleo.auth import _api_unauthorized, access_denied
 
     with _app().test_request_context("/"):
         request.path = "/api/ponto"
         resp = _api_unauthorized("msg", "err")
-        assert isinstance(resp, Response)
-        assert resp.status_code == 401
+        # api_error devolve (jsonify(...), 401).
+        assert isinstance(resp, tuple)
+        assert resp[1] == 401
 
     with _app().test_request_context("/"):
         resp = access_denied("msg")
