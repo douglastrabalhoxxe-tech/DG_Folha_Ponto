@@ -24,6 +24,7 @@ from __future__ import annotations
 import collections
 import contextlib
 import hashlib
+import inspect
 import json
 import os
 import sqlite3
@@ -179,6 +180,20 @@ def install(boundary: Any, root: Path, project_root: Path | None = None) -> None
     state.installed = True
 
 
+def _same_target(current: Any, original: Any) -> bool:
+    """Compara funcoes enxergando wrappers transparentes de instrumentacao.
+
+    Plugins de medicao (ex.: ``perf_phase_plugin``) embrulham funcoes e expoem
+    ``__wrapped__``; isso nao altera o bootstrap. Qualquer monkeypatch de teste
+    (lambda/def sem ``__wrapped__``) continua sendo detectado e cai no
+    ``init_db`` real.
+    """
+    try:
+        return inspect.unwrap(current) is inspect.unwrap(original)
+    except Exception:
+        return current is original
+
+
 def _make_wrapper(state: _State) -> Callable[[], Any]:
     original = state.originals["database.init_db"]
 
@@ -235,7 +250,7 @@ def _ineligibility(state: _State) -> str:
         ("ponto_integrity.migrate_ponto_integrity", ponto_integrity.migrate_ponto_integrity),
     )
     for name, current in checks:
-        if current is not state.originals[name]:
+        if not _same_target(current, state.originals[name]):
             return f"monkeypatch:{name}"
     if not _model_valid(state):
         return "modelo_indisponivel"

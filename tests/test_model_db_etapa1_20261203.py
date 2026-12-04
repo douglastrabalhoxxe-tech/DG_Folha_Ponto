@@ -262,6 +262,27 @@ def test_monkeypatch_de_run_migrations_cai_no_init_db_real(tmp_path, monkeypatch
     assert chamadas
 
 
+def test_wrapper_transparente_de_instrumentacao_nao_desliga_o_modelo(tmp_path, monkeypatch):
+    # Plugins de medicao embrulham funcoes expondo __wrapped__; isso nao muda o
+    # bootstrap e nao pode forcar o fallback (senao a medicao desliga o modelo).
+    original = migrations.run_migrations
+    chamadas = []
+
+    def counting(conn):
+        chamadas.append(1)
+        return original(conn)
+
+    counting.__wrapped__ = original
+    monkeypatch.setattr(migrations, "run_migrations", counting)
+    before = _seeded()
+    before_fallback = _reason("monkeypatch:migrations.run_migrations")
+    _fresh_target(tmp_path, "instrumentado.db")
+    database.init_db()
+    assert _seeded() == before + 1
+    assert _reason("monkeypatch:migrations.run_migrations") == before_fallback
+    assert chamadas  # o init_db pos-copia executou o wrapper normalmente
+
+
 def test_monkeypatch_utc_now_iso_aplica_migracoes_com_hora_fixa(tmp_path, monkeypatch):
     monkeypatch.setattr(migrations, "utc_now_iso", lambda *a, **k: "2026-12-03T00:00:00Z")
     before = _reason("monkeypatch:migrations.utc_now_iso")
