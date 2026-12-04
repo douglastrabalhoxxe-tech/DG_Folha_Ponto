@@ -356,16 +356,9 @@ def waitress_serve_kwargs() -> dict[str, object]:
     return kwargs
 
 
-def create_app(config_overrides: ConfigOverrides = None) -> Flask:
-    cfg = _load_runtime_config()
-    app = Flask(__name__)
-    # Em servidor local de producao, refletir edicoes de template sem exigir
-    # restart do servico Windows (custo operacional). Sem impacto em seguranca.
-    app.config["TEMPLATES_AUTO_RELOAD"] = True
+def _apply_base_config(app: Flask, cfg: _cp.ConfigParser, config_overrides: ConfigOverrides) -> bool:
+    """Config base, secret, sessao, init_database_app e rota de teste (TESTING)."""
     trust_proxy = _env_bool("FOLHA_PONTO_TRUST_PROXY", False)
-    if trust_proxy:
-        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_port=1)
-
     secret = _resolve_secret(cfg, config_overrides)
     testing = bool((config_overrides or {}).get("TESTING"))
     # Auditoria e controle de seguranca: exige FOLHA_PONTO_AUDIT_KEY no boot
@@ -445,7 +438,7 @@ def create_app(config_overrides: ConfigOverrides = None) -> Flask:
         "FUNCIONARIO_APP_SESSION_TIMEOUT_MINUTES": funcionario_app_timeout_minutes,
         "FORCE_HTTPS": False if testing else force_https,
         "WTF_CSRF_ENABLED": True,
-        "WTF_CSRF_SSL_STRICT": False if testing else True,
+        "WTF_CSRF_SSL_STRICT": not testing,
         "APP_VERSION": APP_VERSION,
         "APP_COMMIT_SHORT": APP_COMMIT_SHORT,
         "APP_WORKTREE_STATE": APP_WORKTREE_STATE,
@@ -480,7 +473,11 @@ def create_app(config_overrides: ConfigOverrides = None) -> Flask:
             raise RuntimeError("Teste de tratamento de erro 500")
 
         app.add_url_rule("/__test__/raise-error", view_func=_test_error_route)
+    return testing
 
+
+def _register_upload_guard(app: Flask) -> None:
+    """before_request ANTES do CSRF: eleva o teto em rotas de restore grande."""
     # Uploads de restauracao (pacotes de backup com centenas de MB) precisam de
     # um teto maior que o MAX_CONTENT_LENGTH global de 16 MB. O ajuste tem de
     # acontecer ANTES do CSRFProtect: o CSRF le request.form para validar o
@@ -490,10 +487,17 @@ def create_app(config_overrides: ConfigOverrides = None) -> Flask:
         if request.path in LARGE_RESTORE_UPLOAD_PATHS:
             request.max_content_length = restore_upload_max_bytes()
 
+
+def _init_csrf(app: Flask) -> CSRFProtect:
+    """CSRFProtect + isencao de /static."""
     csrf = CSRFProtect(app)
     # Isentar arquivos estáticos do CSRF (evita acesso à session → Vary: Cookie)
     csrf.exempt("static")
+    return csrf
 
+
+def _register_prometheus(app: Flask) -> None:
+    """Metricas Prometheus em /metrics (somente fora de TESTING)."""
     # Observabilidade: métricas Prometheus
     if not app.config.get("TESTING", False):
         try:
@@ -538,6 +542,9 @@ def create_app(config_overrides: ConfigOverrides = None) -> Flask:
         except Exception as exc:
             logger.warning("Prometheus client não disponível ou erro ao inicializar: %s", exc)
 
+
+def _register_asset_version_processor(app: Flask) -> None:
+    """Context processor de versao de assets estaticos."""
     def inject_asset_version() -> ContextValues:
         static_root = os.path.abspath(
             app.static_folder or os.path.join(app.root_path, "static")
@@ -562,8 +569,9 @@ def create_app(config_overrides: ConfigOverrides = None) -> Flask:
 
     app.context_processor(inject_asset_version)
 
-    configure_app_docs(app)
 
+def _bootstrap_database(app: Flask, testing: bool) -> None:
+    """init_db/tablet, migracao legada, seed demo e job de analytics."""
     # Otimizacao interna da suite: nunca permite pular migracoes fora de TESTING.
     skip_db_bootstrap = testing and bool(
         _app_config_value(app, "SKIP_DB_BOOTSTRAP", False)
@@ -612,6 +620,9 @@ def create_app(config_overrides: ConfigOverrides = None) -> Flask:
                 exc,
             )
 
+
+def _register_request_hooks(app: Flask, testing: bool) -> None:
+    """before_request (sessao/manutencao/docs) e teardown de manutencao."""
     def sync_db_session() -> ResponseReturnValue | None:
         from nucleo.maintenance import register_request
         from nucleo.maintenance import status as maintenance_status
@@ -737,6 +748,9 @@ def create_app(config_overrides: ConfigOverrides = None) -> Flask:
 
     app.teardown_request(release_maintenance_request)
 
+
+def _register_response_hooks(app: Flask) -> None:
+    """after_request: metricas de runtime, security headers, no-cache em HTML/JS."""
     def capture_request_metrics(response: Response) -> Response:
         started_at = getattr(g, "request_started_at", None)
         if started_at is not None and not request.path.startswith("/static/"):
@@ -781,6 +795,9 @@ def create_app(config_overrides: ConfigOverrides = None) -> Flask:
             response.headers["Pragma"] = "no-cache"
         return response
 
+
+def _register_context_processors(app: Flask) -> None:
+    """Context processors de permissoes, empresa, demo, csp_nonce e config."""
     def inject_security_helpers() -> ContextValues:
         return {"has_permission": has_permission}
 
@@ -836,6 +853,9 @@ def create_app(config_overrides: ConfigOverrides = None) -> Flask:
 
     app.context_processor(inject_config)
 
+
+def _register_template_filter(app: Flask) -> None:
+    """Filtro Jinja horas_hm."""
     def horas_hm(valor: object) -> str:
         try:
             val = float(str(valor))
@@ -852,6 +872,9 @@ def create_app(config_overrides: ConfigOverrides = None) -> Flask:
 
     app.add_template_filter(horas_hm, "horas_hm")
 
+
+def _register_health_routes(app: Flask) -> None:
+    """Probes /health, /live, /ready (+ mirrors /api/v1/system/*)."""
     def health() -> Response:
         # Liveness nao consulta SQLite, Redis, auditoria ou servicos externos.
         return jsonify({"status": "ok"})
@@ -877,6 +900,9 @@ def create_app(config_overrides: ConfigOverrides = None) -> Flask:
     app.add_url_rule("/ready", endpoint="ready", view_func=ready)
     app.add_url_rule("/api/v1/system/ready", endpoint="ready", view_func=ready)
 
+
+def _register_error_handlers(app: Flask) -> None:
+    """Handlers 403, CSRFError e Exception."""
     def handle_forbidden(exc: Exception) -> ResponseReturnValue:
         from nucleo.auth import access_denied
 
@@ -963,6 +989,9 @@ def create_app(config_overrides: ConfigOverrides = None) -> Flask:
 
     app.register_error_handler(Exception, handle_generic_exception)
 
+
+def _register_app_routes(app: Flask) -> None:
+    """Rotas dos blueprints, retirement de APIs legadas, OpenAPI e guards."""
     init_app_routes(app)
 
     retired_api_routes = retire_legacy_api_routes(app)
@@ -982,6 +1011,9 @@ def create_app(config_overrides: ConfigOverrides = None) -> Flask:
 
     register_access_guards(app)
 
+
+def _register_cli_commands(app: Flask) -> None:
+    """Comandos CLI db-migrate e db-migration-status."""
     def db_migrate_command() -> None:
         """Aplica migracoes pendentes e falha se alguma nao puder ser concluida."""
         import click
@@ -1014,15 +1046,43 @@ def create_app(config_overrides: ConfigOverrides = None) -> Flask:
 
     app.cli.command("db-migration-status")(db_migration_status_command)
 
+
+def create_app(config_overrides: ConfigOverrides = None) -> Flask:
+    """Orquestra o registro do app em funcoes dedicadas (G1/A-08/PE-01)."""
+    cfg = _load_runtime_config()
+    app = Flask(__name__)
+    # Em servidor local de producao, refletir edicoes de template sem exigir
+    # restart do servico Windows (custo operacional). Sem impacto em seguranca.
+    app.config["TEMPLATES_AUTO_RELOAD"] = True
+    if _env_bool("FOLHA_PONTO_TRUST_PROXY", False):
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_port=1)
+
+    testing = _apply_base_config(app, cfg, config_overrides)
+    _register_upload_guard(app)
+    csrf = _init_csrf(app)
+    _register_prometheus(app)
+    _register_asset_version_processor(app)
+    configure_app_docs(app)
+    _bootstrap_database(app, testing)
+    _register_request_hooks(app, testing)
+    _register_response_hooks(app)
+    _register_context_processors(app)
+    _register_template_filter(app)
+    _register_health_routes(app)
+    _register_error_handlers(app)
+    _register_app_routes(app)
+    _register_cli_commands(app)
     _exempt_public_tablet_csrf(app, csrf)
     _start_background_services(app)
 
-    # O teardown da conexão já é registrado por `init_database_app(app)` acima.
-    # Não fechar conexões de outras threads aqui: cada requisição tem sua
-    # própria conexão thread-local e fechar a de outra thread viva corrompe o
-    # módulo _sqlite3 (SIGSEGV).
+    # O teardown da conexao ja e registrado por `init_database_app(app)` em
+    # _apply_base_config. Nao fechar conexoes de outras threads aqui: cada
+    # requisicao tem sua propria conexao thread-local e fechar a de outra
+    # thread viva corrompe o modulo _sqlite3 (SIGSEGV).
 
     return app
+
+
 
 
 def _exempt_public_tablet_csrf(app: Flask, csrf: CSRFProtect) -> None:
