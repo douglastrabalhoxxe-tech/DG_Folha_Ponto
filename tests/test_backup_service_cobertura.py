@@ -101,21 +101,62 @@ def test_fernet_sem_chave(monkeypatch):
     assert svc._fernet() is None
 
 
-def test_fernet_chave_invalida_derivada(monkeypatch):
-    import base64
-    import hashlib
+def test_fernet_chave_nao_fernet_nao_deriva(monkeypatch):
+    """DB-06/S-09: sem fallback sha256 — chave nao-Fernet nao vira chave fraca.
 
+    _fernet() so retorna Fernet para chave valida; frases sao tratadas pelo
+    KDF scrypt+salt de backup_crypto (encrypt_backup/decrypt_backup).
+    """
     import servicos.backup_service as svc
 
     monkeypatch.setenv("FOLHA_PONTO_BACKUP_KEY", "chave-sintetica-nao-base64!!")
     monkeypatch.setattr(svc, "_config_secret", lambda: "")
-    fernet = svc._fernet()
-    assert fernet is not None
-    # a chave derivada deve operar sobre o mesmo segredo
-    derived = base64.urlsafe_b64encode(hashlib.sha256(b"chave-sintetica-nao-base64!!").digest())
-    from cryptography.fernet import Fernet
+    assert svc._backup_secret() == "chave-sintetica-nao-base64!!"
+    assert svc._fernet() is None
 
-    assert Fernet(derived).decrypt(fernet.encrypt(b"x")) == b"x"
+
+def test_backup_frase_fraca_recusada_fail_closed(monkeypatch, tmp_path):
+    """Frase < 16 caracteres nao produz backup: levanta e nao publica nada."""
+    import servicos.backup_service as svc
+
+    monkeypatch.setenv("FOLHA_PONTO_BACKUP_KEY", "curta")
+    monkeypatch.setattr(svc, "_config_secret", lambda: "")
+    monkeypatch.setattr(svc, "get_current_backup_dir", lambda: str(tmp_path))
+    db = _temp_db(str(tmp_path / "origem.db"))
+    monkeypatch.setattr(svc, "get_current_db_path", lambda: db)
+    try:
+        svc.backup_db(str(tmp_path / "b.db.enc"))
+        raise AssertionError()
+    except ValueError as exc:
+        assert "fraca" in str(exc)
+    assert not (tmp_path / "b.db.enc").exists()
+    assert not (tmp_path / "b.db.enc.manifest.json").exists()
+
+
+def test_backup_frase_longa_usa_kdf_scrypt_com_salt(monkeypatch, tmp_path):
+    """Frase >= 16 caracteres criptografa com cabecalho FPB2 (salt por arquivo)."""
+    import servicos.backup_service as svc
+    from servicos.backup_crypto import MAGIC
+
+    frase = "frase-sintetica-longa-para-teste-kdf"
+    monkeypatch.setenv("FOLHA_PONTO_BACKUP_KEY", frase)
+    monkeypatch.setattr(svc, "_config_secret", lambda: "")
+    monkeypatch.setattr(svc, "get_current_backup_dir", lambda: str(tmp_path))
+    db = _temp_db(str(tmp_path / "origem.db"))
+    monkeypatch.setattr(svc, "get_current_db_path", lambda: db)
+
+    destino = svc.backup_db(str(tmp_path / "b.db"))
+    assert destino.endswith(".db.enc")
+    with open(destino, "rb") as fh:
+        blob = fh.read()
+    assert blob.startswith(MAGIC)
+    # restore consegue reidratar com a mesma frase (leitura FPB2)
+    restore_source, temp_plain = svc._prepare_restore_source(destino)
+    try:
+        assert os.path.getsize(restore_source) > 0
+    finally:
+        if temp_plain and os.path.exists(temp_plain):
+            os.remove(temp_plain)
 
 
 def test_fernet_chave_valida(monkeypatch):
@@ -565,7 +606,8 @@ def test_prepare_restore_source_sem_chave(monkeypatch, tmp_path):
 
     enc = tmp_path / "backup.db.enc"
     enc.write_bytes(b"ciphertext")
-    monkeypatch.setattr(svc, "_fernet", lambda: None)
+    monkeypatch.delenv("FOLHA_PONTO_BACKUP_KEY", raising=False)
+    monkeypatch.setattr(svc, "_config_secret", lambda: "")
     try:
         svc.validate_backup(str(enc))
         raise AssertionError()
