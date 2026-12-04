@@ -2,7 +2,7 @@
 
 > Propósito: organizar as 35 correções em tarefas executáveis, uma por vez, com registro de concluído.
 > Regra: uma tarefa por vez; commit + PR a cada lote concluído; nada de dados operacionais.
-> Status geral: EM EXECUÇÃO (Lote B iniciado com S-01 concluído).
+> Status geral: EM EXECUÇÃO (Lote B 4/5 concluído e commitado em f1d8140/PR #118; B5 revertido por quebrar 32 testes de backup).
 
 ## LOTE A — TESTES (fundamento, T-01 a T-08, P-08/P-09)
 
@@ -22,13 +22,13 @@
 
 | # | Tarefa | ID | Gravidade | Arquivos | Status |
 |---|--------|-----|-----------|----------|--------|
-| B1 | Remover `unsafe-inline` de `/apidocs` | S-01 | MÉDIA | `nucleo/security_headers.py`, `tests/test_d5_csp_hardening_20261201.py` | ✅ Feito (12 testes verde) |
-| B2 | `MIXED_CONTENT_COMPATIBILITY_MODE` + remover `usesCleartextTraffic` no kiosque Android | J-01/S-08 | ALTA | Android `LauncherActivity.java` + manifest | ✅ Feito |
-| B3 | Verificar SHA-256 dos downloads nos scripts PowerShell | P-05(PS) | MÉDIA | `scripts/windows/*.ps1` | ✅ Feito (Invoke-VerifiedDownload já usado) |
-| B4 | `allowBackup="false"` no TWA do portal | J-02 | MÉDIA | Android `AndroidManifest.xml` | ✅ Feito |
-| B5 | Exigir chave Fernet válida ou KDF com salt para backup | DB-06/S-09 | MÉDIA | `servicos/backup_service.py` | ✅ Feito |
+| B1 | Remover `unsafe-inline` de `/apidocs` | S-01 | MÉDIA | `nucleo/security_headers.py`, `tests/test_d5_csp_hardening_20261201.py` | ✅ Concluído (commit f1d8140, PR #118) |
+| B2 | `MIXED_CONTENT_COMPATIBILITY_MODE` + remover `usesCleartextTraffic` no kiosque Android | J-01/S-08 | ALTA | Android `LauncherActivity.java` + manifest | ✅ Concluído (commit f1d8140, PR #118) |
+| B3 | Verificar SHA-256 dos downloads nos scripts PowerShell | P-05(PS) | MÉDIA | `scripts/windows/*.ps1` | ✅ Concluído (Invoke-VerifiedDownload já usado) |
+| B4 | `allowBackup="false"` no TWA do portal | J-02 | MÉDIA | Android `AndroidManifest.xml` | ✅ Concluído (commit f1d8140, PR #118) |
+| B5 | Exigir chave Fernet válida ou KDF com salt para backup | DB-06/S-09 | MÉDIA | `servicos/backup_service.py` | ⏳ REVERTIDO — quebrou 32 testes de backup. Reabrir com teste de regressão primeiro. |
 
-**Lote B: 1/5 concluído (B1/S-01 feito).**
+**Lote B: 4/5 concluído (B1-B4 commitados em f1d8140, PR #118; B5 revertido).**
 
 ---
 
@@ -102,12 +102,12 @@
 | Lote | Total | Concluído | Pendente | % |
 |------|-------|-----------|----------|---|
 | A (testes) | 5 | 5 | 0 | 100% |
-| B (segurança) | 5 | 1 | 4 | 20% |
-| C (integridade) | 3 | 2 | 1 | 67% |
+| B (segurança) | 5 | 4 | 1 | 80% |
+| C (integridade) | 3 | 3 | 0 | 100% |
 | D (arquitetura) | 4 | 0 | 4 | 0% |
 | E (frontend/UX) | 8 | 0 | 8 | 0% |
 | F (performance) | 2 | 0 | 2 | 0% |
 | G (manutenibilidade) | 3 | 0 | 3 | 0% |
-| **TOTAL** | **31** | **8** | **23** | **26%** |
+| **TOTAL** | **31** | **12** | **19** | **39%** |
 
 > Regra de ouro: commitar + push + PR a cada lote concluído. Nunca acumular alterações.

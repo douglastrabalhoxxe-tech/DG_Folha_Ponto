@@ -36,7 +36,7 @@ unidade diretamente.
 | Contexto | Estado | Detalhes |
 |---|---|---|
 | **Etapa 1 (performance)** | 🔄 Em andamento | Runner PID 7188 / Python 5808 rodando suíte completa (~3.530 testes) com banco-modelo. Iniciado 23:17:57 de 03/12. ~10% concluído. Artefatos em `perf-etapa1/`. Não tocar em `wt-perf-etapa0` nem `perf-etapa1/`. |
-| **Fase 12 (correções auditoria)** | 🔄 Em execução | Branch `fase12/correcoes-auditoria-20261203` ativo. Backups em `.opencode/safety/fase12-correcoes-20261203/`. Plano em `docs/TAREFAS_FASE12_2026-12-03.md`. Lote A (testes) 100% concluído. Lote B (segurança) 4/5 concluído (S-01, J-01/S-08, J-02, DB-06/S-09 feitos). Lote C 2/3 (C2/DB-01 pendente). Lotes D, E, F, G pendentes. Commits + PR por lote concluído. |
+| **Fase 12 (correções auditoria)** | 🔄 Em execução | Branch `fase12/correcoes-auditoria-20261203` ativo. Commit `f1d8140` + PR #118. Lote A (testes) 100% concluído. Lote B (segurança) 4/5 concluído (S-01, J-01/S-08, J-02, B3/SHA-256 feitos; B5/DB-06 revertido por quebrar 32 testes). Lote C 3/3 concluído. Lotes D, E, F, G pendentes. Commits + PR por lote concluído. |
 | **A-01 (multiempresa home)** | ✅ Concluído | Commit `6540e7b`, PR #117 OPEN. 17 arquivos isolam caminhos por tenant via `FOLHA_PONTO_HOME`. |
 | **Etapa 0 + gap 23 testes** | ✅ Concluído | Commits `94bb373`, `d89d267`, `64f05db`, `ff6ae88`, `8a615e7`, `b5b2767` (PRs #114, #116). |
 

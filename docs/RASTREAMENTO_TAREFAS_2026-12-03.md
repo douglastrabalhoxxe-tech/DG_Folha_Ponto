@@ -7,10 +7,10 @@
 
 | ID | Tarefa | Status | Commit/PR | Evidência | Data |
 |---|---|---|---|---|---|
-| S-01 | Segurança: CSP /apidocs sem unsafe-inline | ✅ Concluído | commit pendente (Lote B) | `tests/test_d5_csp_hardening_20261201.py` atualizado (12 passed) | 03/12 |
-| J-01/S-08 | Segurança: MIXED_CONTENT_COMPATIBILITY_MODE + remover usesCleartextTraffic no kiosque Android | ✅ Concluído | commit pendente (Lote B) | `LauncherActivity.java` + `AndroidManifest.xml` alterados | 03/12 |
-| J-02 | Segurança: allowBackup="false" no TWA do portal | ✅ Concluído | commit pendente (Lote B) | `AndroidManifest.xml` alterado | 03/12 |
-| DB-06/S-09 | Segurança: exigir chave Fernet válida para backup | ✅ Concluído | commit pendente (Lote B) | `servicos/backup_service.py` alterado (remoção da derivação fraca) | 03/12 |
+| S-01 | Segurança: CSP /apidocs sem unsafe-inline | ✅ Concluído | commit `f1d8140`, PR #118 | `tests/test_d5_csp_hardening_20261201.py` atualizado (12 passed) | 03/12 |
+| J-01/S-08 | Segurança: MIXED_CONTENT_COMPATIBILITY_MODE + remover usesCleartextTraffic no kiosque Android | ✅ Concluído | commit `f1d8140`, PR #118 | `LauncherActivity.java` + `AndroidManifest.xml` alterados | 03/12 |
+| J-02 | Segurança: allowBackup="false" no TWA do portal | ✅ Concluído | commit `f1d8140`, PR #118 | `AndroidManifest.xml` alterado | 03/12 |
+| DB-06/S-09 | Segurança: exigir chave Fernet válida para backup | ⏳ REVERTIDO | — | Revertido em f1d8140 (quebrou 32 testes de backup) | 04/12 |
 | S-03 | Segurança: bind padrão local-only | ✅ Concluído | commit `0db0f40`, PR #113 | `docs/EVIDENCIAS_SEGURANCA_2026-12-03.md` | 03/12 |
 | Etapa 0 | Multiempresa: modelo entregue | ✅ Concluído | commit `94bb373`, PR #114 | `docs/MULTIEMPRESA_ETAPA0_2026-12-03.md` | 03/12 |
 | Tarefas | Decisões + tarefas D-01..D-05, A-01..A-18, B-01..B-04, C-01..C-12 | ✅ Concluído | commit `d89d267`, PR #114 | `docs/MULTIEMPRESA_TAREFAS_2026-12-03.md` | 03/12 |
