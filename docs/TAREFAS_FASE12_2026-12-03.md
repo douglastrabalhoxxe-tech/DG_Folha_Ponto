@@ -2,7 +2,7 @@
 
 > Propósito: organizar as 35 correções em tarefas executáveis, uma por vez, com registro de concluído.
 > Regra: uma tarefa por vez; commit + PR a cada lote concluído; nada de dados operacionais.
-> Status geral: EM EXECUÇÃO (Lotes A, C, D, E, F 100%; Lote B 4/5 com B5 revertido; Lote G 2/3, G1 pendente. Restam: B5, G1).
+> Status geral: EM EXECUÇÃO (Lotes A, C, D, E, F 100%; Lote B 4/5 com B5 revertido; Lote G 2/3, G1 pendente - refatoração grande não crítica para segurança. Restam: B5, G1 opcional).
 
 ## LOTE A — TESTES (fundamento, T-01 a T-08, P-08/P-09)
 
