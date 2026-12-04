@@ -1,0 +1,69 @@
+# RASTREAMENTO DE TAREFAS — DG Folha Ponto (2026-12-03)
+
+> **Propósito:** evitar refazer tarefas já concluídas. Atualizar sempre que algo for efetivamente terminado (commitado/documentado/testado).
+> **Regra:** se não tem commit + PR + evidência, não está concluído.
+
+## ✅ CONCLUÍDO (commitado + PR + evidência)
+
+| ID | Tarefa | Status | Commit/PR | Evidência | Data |
+|---|---|---|---|---|---|
+| S-01 | Segurança: CSP de docs sem unsafe-inline | ✅ Concluído | commit `0db0f40`, PR #113 | `docs/EVIDENCIAS_SEGURANCA_2026-12-03.md` | 03/12 |
+| S-03 | Segurança: bind padrão local-only | ✅ Concluído | commit `0db0f40`, PR #113 | `docs/EVIDENCIAS_SEGURANCA_2026-12-03.md` | 03/12 |
+| Etapa 0 | Multiempresa: modelo entregue | ✅ Concluído | commit `94bb373`, PR #114 | `docs/MULTIEMPRESA_ETAPA0_2026-12-03.md` | 03/12 |
+| Tarefas | Decisões + tarefas D-01..D-05, A-01..A-18, B-01..B-04, C-01..C-12 | ✅ Concluído | commit `d89d267`, PR #114 | `docs/MULTIEMPRESA_TAREFAS_2026-12-03.md` | 03/12 |
+| Etapa 0 Perf | Performance baseline medido | ✅ Concluído | commit `64f05db`, PR #116 | `docs/PERFORMANCE_ETAPA0_2026-12-03.md` | 03/12 |
+| Gap 23 testes | Correção dos 23 testes de 02/12 (3 arquivos) | ✅ Concluído | commit `ff6ae88`, PR #116 | `docs/HANDOFF_PERFORMANCE_2026-12-03.md` | 03/12 |
+| Etapa 1 | Banco-modelo 1× por sessão + conftest wrapper + 18 regressões | ✅ Concluído | commit `8a615e7`, PR #116 | `tests/_model_db.py`, `tests/test_model_db_etapa1_20261203.py` | 03/12 |
+| Etapa 1 Fix | Elegibilidade sob instrumentação corrigida | ✅ Concluído | commit `b5b2767`, PR #116 | smoke 35 passed, seeded=17 | 03/12 |
+| A-01 | FOLHA_PONTO_HOME isola caminhos por tenant (17 arquivos) | ✅ Concluído | commit `6540e7b`, **PR #117 OPEN** | `docs/EVIDENCIAS_MULTIEMPRESA_A01_2026-12-03.md`, `tests/test_multiempresa_home_20261203.py` (11 passed) | 03/12 |
+| S-01/S-03 | Validação com wrapper do modelo (11 testes) | ✅ Concluído | `wt-val-s0103` em `0db0f40` | 11 passed em 14,49 s | 03/12 |
+
+## 🔄 EM ANDAMENTO (não iniciar outra tarefa pesada até terminar)
+
+| ID | Tarefa | Status | Detalhes |
+|---|---|---|---|
+| Etapa 1 Medição | Suíte completa com banco-modelo (3.530 testes) | 🔄 Runner PID 7188 / Python 5808 | Iniciado 23:17:57, em ~10% (test_auth_portal.py). Artefatos em `perf-etapa1/`. Esperado: exit 0, ~3.530 passed + 1 skipped, 0 failed. |
+
+## ⏳ PRONTO PARA EXECUTAR (aguardando aprovação ou conclusão da Etapa 1)
+
+| ID | Tarefa | Status | Detalhes |
+|---|---|---|---|
+| Etapa 1 Validação | Conferir exit/JUnit/model_report + A/B de cobertura | ⏳ Aguardando terminar a medição | Scripts: `analise_etapa1.py`, `cov_ab_etapa1.py` |
+| Etapa 1 Docs | PERFORMANCE_ETAPA1.md + EVIDENCIAS_PERFORMANCE_ETAPA1/ | ⏳ Rascunho em `etapa1-tools/PERFORMANCE_ETAPA1_rascunho.md` |
+| Etapa 1 CHANGELOG | Atualizar + commit/push no PR #116 | ⏳ Após validação |
+| Fase 12 Correções | Lote A (testes): T-01, T-02, T-03, T-04, P-08/P-09 | ⏳ **AGUARDANDO APROVAÇÃO EXPLÍCITA DO USUÁRIO** | Branch `fase12/correcoes-auditoria-20261203` criado, backups em `.opencode/safety/fase12-correcoes-20261203/` |
+| Fase 12 Lote B | Segurança: S-01, S-05, S-06, S-07, S-09 | ⏳ Após Lote A |
+| Fase 12 Lote C | Integridade: P-05/S-06, DB-01, DB-02 | ⏳ Após Lote B |
+
+## 📋 FASES DA AUDITORIA (2026-12-03) — STATE REAL
+
+Todas as fases 0-11 estão **concluídas (análise estática)**. Fase 12 (correções) aguarda aprovação.
+
+| Fase | Nome | Modelo | Status | Achados de risco |
+|---|---|---|---|---|
+| 0 | Resumo executivo | — | Concluído | — |
+| 1 | Mapeamento | laguna-xs-2.1 | Concluído | — |
+| 2 | Python | laguna-xs-2.1 | Concluído | P-01..P-11 (11 achados) |
+| 3 | SQLite | nemotron-3.5-lightning | Concluído | DB-01, DB-03, DB-04, DB-06 (4 achados) |
+| 4 | JavaScript | nemotron-3.5-lightning | Concluído | JS-01, JS-01b, JS-05, JS-06, JS-08, JS-09, JS-11 (7 achados) |
+| 5 | HTML/CSS/UX | deepseek-v4.1-flash | Concluído | UX-01, UX-02, UX-03, UX-04 (4 achados) |
+| 6 | Java/PowerShell | deepseek-v4.1-flash | Concluído | J-01, J-02 (2 achados) |
+| 7 | Segurança | nemotron-3.5-lightning | Concluído | S-01..S-09 (9 achados) |
+| 8 | Desempenho | step-5-preview | Concluído | PE-01..PE-06 (6 achados) |
+| 9 | Testes | laguna-xs-2.1 | Concluído | T-01..T-08 (8 achados) |
+| 10 | Arquitetura | step-5-preview | Concluído | — |
+| 11 | Relatório | step-5-preview | Concluído | — |
+| 12 | Correções | laguna-xs-2.1 | ⏳ Aguardando aprovação | 35 achados únicos (2 ALTA, 19 MÉDIA, 12 BAIXA, 2 INFO) |
+
+## 📁 ARQUIVOS DE BACKUP / SAFETY (fase 12)
+
+- `.opencode/safety/fase12-correcoes-20261203/manifest_before.json` — 14 arquivos com SHA-256
+- Lote A (9 arquivos de teste): `test_cob_app_auth.py`, `test_cob_monitoring_auth.py`, `test_cob_ponto_notif_jobs.py`, `test_cob_push_timeline_cache.py`, `test_cob_servicos_auxiliares.py`, `test_dominio.py`, `test_tablet_piloto_unitario.py`, `_cob_helpers.py`, `test_cob_bastao_modulos.py`
+- Lote B/C (5 arquivos de app): `security_headers.py`, `auth.py`, `database.py`, `sessoes_model.py`, `backup_service.py`
+
+## ⚠️ BLOQUEIOS / LIMITES
+
+- Nenhuma correção da fase 12 pode ser executada sem aprovação explícita do usuário (fase 12 status: AGUARDANDO APROVAÇÃO).
+- Nenhum dado operacional (`.env`, `dados/`, `config.ini`, chaves, fotos) foi ou será tocado.
+- Nenhum teste removido/afrouxado para passar (regra de ouro).
+- Commit + PR a cada lote (regra de ouro 2026-11-27).

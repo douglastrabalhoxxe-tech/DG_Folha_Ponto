@@ -27,6 +27,19 @@ e no doc de tarefas. Nunca encerrar a sessão com trabalho pendente por causa de
 cota; se todos os free de `opencode`/`nvidia` falharem, o coordenador executa a
 unidade diretamente.
 
+## RASTREAMENTO DE TAREFAS — VERIFICAR PRIMEIRO (2026-12-03)
+
+> Antes de iniciar qualquer trabalho, ler **`docs/RASTREAMENTO_TAREFAS_2026-12-03.md`**.
+> Ele lista o que já está concluído (commit + PR + evidência), o que está em andamento
+> e o que está pronto para executar. **Não refazer tarefas marcadas como concluídas.**
+
+| Contexto | Estado | Detalhes |
+|---|---|---|
+| **Etapa 1 (performance)** | 🔄 Em andamento | Runner PID 7188 / Python 5808 rodando suíte completa (~3.530 testes) com banco-modelo. Iniciado 23:17:57 de 03/12. ~10% concluído. Artefatos em `perf-etapa1/`. Não tocar em `wt-perf-etapa0` nem `perf-etapa1/`. |
+| **Fase 12 (correções auditoria)** | ⏳ Aguardando aprovação | Branch `fase12/correcoes-auditoria-20261203` criado a partir de `main`. Backups em `.opencode/safety/fase12-correcoes-20261203/`. Plano em `docs/FASE12_PREPARACAO_2026-12-03.md`. **Não editar aplicação/testes sem aprovação explícita do usuário.** |
+| **A-01 (multiempresa home)** | ✅ Concluído | Commit `6540e7b`, PR #117 OPEN. 17 arquivos isolam caminhos por tenant via `FOLHA_PONTO_HOME`. |
+| **Etapa 0 + gap 23 testes** | ✅ Concluído | Commits `94bb373`, `d89d267`, `64f05db`, `ff6ae88`, `8a615e7`, `b5b2767` (PRs #114, #116). |
+
 ## GLOBAL v30 APROVADA — canônica vigente (2026-11-17) — 100% / 100%
 
 - **TOTALIDADE: 100,00% de linhas (26.798/26.798) e 100,00% de branches

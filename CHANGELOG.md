@@ -1,3 +1,12 @@
+## 2026-12-03 - Preparação de rastreamento e fase 12
+
+- `docs/RASTREAMENTO_TAREFAS_2026-12-03.md`: criado para evitar refazer tarefas concluídas. Lista estado real (concluído/em andamento/pronto) de Etapa 1, Fase 12, A-01 e Etapas 0.
+- `docs/FASE12_PREPARACAO_2026-12-03.md`: backups + reservas + plano detalhado da Fase 12 (Lotes A–G, 35 achados únicos). **Aguardando aprovação explícita do usuário para iniciar correções.**
+- `AGENTS.md`: seção "RASTREAMENTO DE TAREFAS — VERIFICAR PRIMEIRO" adicionada após a Regra de Ouro.
+- Branch `fase12/correcoes-auditoria-20261203` criado a partir de `main` (atualizada). Working tree limpo.
+- Backups de safety em `.opencode/safety/fase12-correcoes-20261203/manifest_before.json` (14 arquivos com SHA-256: lotes A, B e C).
+- **Nenhuma edição de aplicação/teste feita ainda na Fase 12.** Aguardando aprovação.
+
 ## 2026-12-02 - Agente 3 - revalidacao Lotes E/F/G + correcao JS-01b
 
 - Lote E: escHtml unificado em static/js/core/dom-safe.js (htmlEscape escapa & < > " ', null->'' sem document; global unica escHtml; if typeof global.escHtml !== function JS-04; ratchet test_escape_html_ratchet); N-01 find_attr_context_escape 39 usos em atributo seguros; CSRF/N-02 audit_csrf_exempt_routes 19 isentas/16; api_auth_logout revogacao por cookie exige CSRF R-06 _csrf_presente_e_valido; _exempt_public_tablet_csrf; test_r06_logout_csrf; JS-03 window.fetch CSRF+timeout; window.__nativeFetch nao exposto JS-12; JS-05/06/08 medido sem vazamento E1; JS-07/JS-02.
