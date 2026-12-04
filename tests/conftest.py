@@ -18,6 +18,14 @@ import pytest
 from tests import _sqlite_safety as _sqlite_safety_module
 from tests._sqlite_safety import SQLiteTestBoundary
 
+# Garantir que os modelos faciais ONNX (YuNet/SFace) sejam encontrados.
+# O diretório padrão é BASE_DIR/dados/modelos_face, mas em worktrees de teste
+# o diretório dados/ é gitignored. Aponta para o diretório do worktree principal.
+_MAIN_ROOT = Path(__file__).resolve().parent.parent
+_FACE_MODELS_DIR = _MAIN_ROOT / "dados" / "modelos_face"
+if _FACE_MODELS_DIR.exists():
+    os.environ.setdefault("FOLHA_PONTO_FACE_MODELS_DIR", str(_FACE_MODELS_DIR))
+
 
 def _get_worker_id(config):
     """Retorna o ID do worker quando rodando com pytest-xdist, senão 'master'."""
