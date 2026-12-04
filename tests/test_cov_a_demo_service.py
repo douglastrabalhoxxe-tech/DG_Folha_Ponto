@@ -36,10 +36,11 @@ def test_demo_seed_expiry_force_and_invalid_path(monkeypatch):
     root, db = _paths(tmp)
     os.makedirs(root, exist_ok=True)
 
-    from nucleo.database import get_conn, init_db, set_db_path_for_testing
+    from nucleo.database import get_conn, set_db_path_for_testing
+    from tests._model_db import copy_model_to
 
+    copy_model_to(db)
     set_db_path_for_testing(db)
-    init_db()
     monkeypatch.setenv("FOLHA_PONTO_DEMO_MODE", "1")
     monkeypatch.setenv("FOLHA_PONTO_DEMO_ROOT", root)
     monkeypatch.setenv("FOLHA_PONTO_DEMO_DB", db)
@@ -96,10 +97,11 @@ def test_demo_legacy_meta_clear_cleanup_e_calendario(monkeypatch):
     root, db = _paths(tmp)
     os.makedirs(root, exist_ok=True)
 
-    from nucleo.database import get_conn, init_db, set_db_path_for_testing
+    from nucleo.database import get_conn, set_db_path_for_testing
+    from tests._model_db import copy_model_to
 
+    copy_model_to(db)
     set_db_path_for_testing(db)
-    init_db()
     monkeypatch.setenv("FOLHA_PONTO_DEMO_MODE", "1")
     monkeypatch.setenv("FOLHA_PONTO_DEMO_ROOT", root)
     monkeypatch.setenv("FOLHA_PONTO_DEMO_DB", db)
