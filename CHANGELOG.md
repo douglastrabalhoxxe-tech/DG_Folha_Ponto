@@ -1,3 +1,12 @@
+## 2026-12-04 - Fase 12 concluída: B5/DB-06 + G1 + port de testes (branch fase12/correcoes-auditoria-20261203)
+
+- `5fd13f8` test(gap): porta correção `ff6ae88` dos 3 arquivos de teste de 02/12 para a branch fase12 (62 passed; ruff+compileall limpos).
+- `d732a86` security(backup) B5/DB-06 fail-closed: `_fernet()` não deriva mais sha256 sem salt; `backup_db`/restore decidem por `_backup_secret()` e criptografam só via `servicos/backup_crypto` (Fernet válida direta ou scrypt n=2^15 + salt 16B por arquivo, cabeçalho `FPB2`; frase <16 chars recusada). Leitura de backups antigos segue só no decrypt (retrocompat). Testes reescritos ao novo contrato + 2 novos (frase fraca não publica nada; frase longa gera FPB2 e restaura). 81 passed (4 arquivos de backup) + 72 passed (config/corpo/analytics). Backup: `.opencode/safety/b5-db06-20261204/`.
+- `1103a36` refactor(app) G1/A-08/PE-01: `create_app` extraído em 14 funções de registro no nível do módulo (`_apply_base_config`, `_register_upload_guard`, `_init_csrf`, `_register_prometheus`, `_register_asset_version_processor`, `_bootstrap_database`, `_register_request_hooks`, `_register_response_hooks`, `_register_context_processors`, `_register_template_filter`, `_register_health_routes`, `_register_error_handlers`, `_register_app_routes`, `_register_cli_commands`) — pure move, mesma ordem e mesmos nomes. Snapshot regravado (`tests/_app_snapshot.json`); diff normalizado antes/depois confirma estrutura preservada (só qualname mudou). 83 passed (app/snapshot/sistema) + 27 passed (views/rotas/painel/streaming). Backup: `.opencode/safety/g1-app-20261204/`.
+- Etapa 1 (performance) validada: A/B de cobertura fast ON/OFF equivalente nos 6 módulos alvo (cov_ab_etapa1.py); comparativo baseline→etapa1 em `etapa1-tools/analise-out/` (23 falhas corrigidas; mediana 0,547s→0,241s). Falhas restantes da medición são ambientais (ONNX ausente no worktree) + flakes de data em notificações. Doc: `docs/PERFORMANCE_ETAPA1_2026-12-03.md`.
+- Rastreamento atualizado: `docs/RASTREAMENTO_TAREFAS_2026-12-03.md`, `docs/TAREFAS_FASE12_2026-12-03.md` (Fase 12 100%).
+- Nenhum dado operacional tocado; nenhum teste removido/afrouxado; ruff + compileall limpos nos alterados.
+
 ## 2026-12-03 - Preparação de rastreamento e fase 12
 
 - `docs/RASTREAMENTO_TAREFAS_2026-12-03.md`: criado para evitar refazer tarefas concluídas. Lista estado real (concluído/em andamento/pronto) de Etapa 1, Fase 12, A-01 e Etapas 0.

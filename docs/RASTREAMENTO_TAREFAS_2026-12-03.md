@@ -10,7 +10,7 @@
 | S-01 | Segurança: CSP /apidocs sem unsafe-inline | ✅ Concluído | commit `f1d8140`, PR #118 | `tests/test_d5_csp_hardening_20261201.py` atualizado (12 passed) | 03/12 |
 | J-01/S-08 | Segurança: MIXED_CONTENT_COMPATIBILITY_MODE + remover usesCleartextTraffic no kiosque Android | ✅ Concluído | commit `f1d8140`, PR #118 | `LauncherActivity.java` + `AndroidManifest.xml` alterados | 03/12 |
 | J-02 | Segurança: allowBackup="false" no TWA do portal | ✅ Concluído | commit `f1d8140`, PR #118 | `AndroidManifest.xml` alterado | 03/12 |
-| DB-06/S-09 | Segurança: exigir chave Fernet válida para backup | ⏳ REVERTIDO | — | Revertido em f1d8140 (quebrou 32 testes de backup) | 04/12 |
+| DB-06/S-09 (B5) | Segurança: backup fail-closed sem sha256 sem salt | ✅ Concluído | commit `d732a86` (branch fase12) | `_fernet()` só Fernet válida; criptografia via backup_crypto scrypt+salt FPB2; 81+72 testes verdes; backup `.opencode/safety/b5-db06-20261204/` | 04/12 |
 | S-03 | Segurança: bind padrão local-only | ✅ Concluído | commit `0db0f40`, PR #113 | `docs/EVIDENCIAS_SEGURANCA_2026-12-03.md` | 03/12 |
 | Etapa 0 | Multiempresa: modelo entregue | ✅ Concluído | commit `94bb373`, PR #114 | `docs/MULTIEMPRESA_ETAPA0_2026-12-03.md` | 03/12 |
 | Tarefas | Decisões + tarefas D-01..D-05, A-01..A-18, B-01..B-04, C-01..C-12 | ✅ Concluído | commit `d89d267`, PR #114 | `docs/MULTIEMPRESA_TAREFAS_2026-12-03.md` | 03/12 |
@@ -39,12 +39,13 @@
 | Etapa 1 CHANGELOG | Atualizar + commit/push no PR #116 | ⏳ Após validação |
 | Fase 12 Correções | Lote A (testes): T-01, T-02, T-03, T-04, P-08/P-09 | ✅ Concluído | commit `f1d8140`, PR #118 | `docs/TAREFAS_FASE12_2026-12-03.md` |
 | Fase 12 Lote B | Segurança: S-01, J-01/S-08, J-02, B3/SHA-256 | ✅ Concluído | commit `f1d8140`, PR #118 | `docs/TAREFAS_FASE12_2026-12-03.md` |
-| Fase 12 Lote B | B5/DB-06: exigir chave Fernet para backup | ⏳ REVERTIDO | — | Quebrou 32 testes de backup, revertido em f1d8140 |
+| Fase 12 Lote B | B5/DB-06: backup fail-closed (Fernet válida ou KDF scrypt+salt) | ✅ Concluído | commit `d732a86` | Testes reescritos para o novo contrato + 2 novos (frase fraca recusada, frase longa FPB2); 81 passed backup + 72 config | 04/12 |
+| Fase 12 Lote G | G1/A-08/PE-01: extrair create_app em funções de registro | ✅ Concluído | commit `1103a36` | 14 funções de registro (pure move); snapshot regravado e conferido; 83+27 testes verdes; backup `.opencode/safety/g1-app-20261204/` | 04/12 |
 | Fase 12 Lote C | Integridade: P-05/S-06, DB-01, DB-02 | ✅ Concluído | commit `88ec2e7` | `docs/TAREFAS_FASE12_2026-12-03.md` |
 | Fase 12 Lote D | Arquitetura: A-04, A-02, A-03, P-07/S-07 | ✅ Concluído | commit `88ec2e7` | `docs/TAREFAS_FASE12_2026-12-03.md` |
 | Fase 12 Lote E | Frontend/UX: UX-01..04, A-05/JS-01, A-06/PE-05, P-01, P-02 | ✅ Concluído | commit `88ec2e7` | `docs/TAREFAS_FASE12_2026-12-03.md` |
 | Fase 12 Lote F | Performance: PE-02, T-06 | ✅ Concluído | commit `88ec2e7` | `docs/TAREFAS_FASE12_2026-12-03.md` |
-| Fase 12 Lote G | Manutenibilidade: A-08/PE-01, A-09/J-05, A-07 | 🔄 Parcial | commit `88ec2e7` | G1 pendente, G2/G3 não necessários |
+| Fase 12 Lote G | Manutenibilidade: A-08/PE-01, A-09/J-05, A-07 | ✅ Concluído | commits `88ec2e7` + `1103a36` | G1 feito (1103a36), G2/G3 não necessários | 04/12 |
 
 ## 📋 FASES DA AUDITORIA (2026-12-03) — STATE REAL
 

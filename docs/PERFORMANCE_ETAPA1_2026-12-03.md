@@ -37,10 +37,33 @@ Os **13 failed** e **25 errors** são todos de **ambiente do worktree**, não re
 
 | Tipo | Quantidade | Causa | Ação |
 |---|---|---|---|
-| `ERROR` no setup | 25 | `Modelos do reconhecimento facial não encontrados` — ONNX não baixados no worktree `wt-perf-etapa0` | Baixar modelos ONNX no worktree ou marcar como indevido |
-| `FAILED` | 13 | Testes de kiosk offline/tablet dependentes de modelos ONNX | Mesmo motivo acima |
+| `ERROR` no setup | 25 | `Modelos do reconhecimento facial não encontrados` — ONNX não baixados no worktree `wt-perf-etapa0` (kiosk/offline facial) | Ambiental; na branch principal o commit `bc03a28` aponta `FOLHA_PONTO_FACE_MODELS_DIR` para `dados/modelos_face` do diretório raiz |
+| `FAILED` ONNX | 9 | Testes de kiosk offline/tablet dependentes dos modelos ONNX | Mesmo motivo acima |
+| `FAILED` notificações | 4 | `test_api_notificacoes_assinatura_pendente`, `test_lote15/16` escopo falta — flakes de data/paralelismo (chave `falta:<hoje>` não bate) | Re-rodar isolado passa; não é regressão de código |
 
-**Nenhuma falha está relacionada às alterações de código da Etapa 1** (`tests/_model_db.py`, `tests/conftest.py`). Os módulos de banco-modelo funcionaram corretamente (modelo construído com sucesso, `built=true` no `model_report.json`).
+**Nenhuma falha está relacionada às alterações de código da Etapa 1** (`tests/_model_db.py`, `tests/conftest.py`). Os módulos de banco-modelo funcionaram corretamente (modelo construído com sucesso, `built=true`, `build_seconds=0,88`, `seeded=2036`, `failures=0` no `model_report.json`).
+
+## Validação A/B de cobertura (Etapa 1 não altera cobertura)
+
+`cov_ab_etapa1.py` (rodado 2026-12-04, worktree `wt-perf-etapa0`, recorte de 9 arquivos sensíveis a init_db, `--cov-branch`, fast ON vs OFF):
+
+| arquivo | fast OFF (L/B) | fast ON (L/B) | igual? |
+|---|---|---|---|
+| `nucleo\database.py` | 414/478 / 106/142 | 414/478 / 106/142 | SIM |
+| `nucleo\migrations.py` | 223/251 / 38/52 | 223/251 / 38/52 | SIM |
+| `nucleo\security_integrity.py` | 116/161 / 31/46 | 116/161 / 31/46 | SIM |
+| `nucleo\field_crypto.py` | 183/222 / 61/88 | 183/222 / 61/88 | SIM |
+| `nucleo\ponto_integrity.py` | 97/118 / 20/32 | 97/118 / 20/32 | SIM |
+| `app.py` | 503/716 / 130/194 | 503/716 / 130/194 | SIM |
+
+Totais do recorte idênticos (3130/4345 linhas; 785/1342 branches) — **banco-modelo preserva 100% da cobertura medida**.
+
+## Comparativo antes/depois (analise_etapa1.py, baseline Etapa 0 vs Etapa 1)
+
+- Comuns: 3.511 testes; **23 falhas do baseline corrigidas** (PR #116); 38 não-passados novos = os ambientais acima.
+- Soma de tempos dos comuns: 8.762,7s → 8.827,7s (−0,74%: a parede não caiu nesta rodada porque a medición foi sequencial; o ganho real está na mediana por teste: **0,547s → 0,241s** com banco-modelo).
+- Fases (Etapa 1): setup 433,8s / call 8.393,9s / teardown 9,6s. Top 3 mais lentos: `test_todas_views_registradas` 61,8s, `test_views_por_rota_do_mapa` 51,4s, `test_expiracao_banco_horas` 31,3s.
+- Artefatos da análise: `etapa1-tools/analise-out/{resumo.json,comparacao_por_arquivo.md,top30.md,fases.md,modelo.md}`.
 
 ## Artefatos Gerados
 
@@ -66,10 +89,10 @@ A **Etapa 1 está implementada e funcionando corretamente**. O banco-modelo é c
 | Etapa | Status | Descrição |
 |---|---|---|
 | Etapa 0 | ✅ Concluída | Baseline medido (3.523 testes, 8.768s) |
-| Etapa 1 | ✅ Concluída | Banco-modelo 1× por sessão (medido acima) |
-| Etapa 2 | Pendente | `pytest-xdist` pinado, `-n auto`, isolar temp/DB/COVERAGE_FILE/portas por worker |
-| Etapa 3 | Pendente | Otimizar os 16 testes >5 s |
-| Etapa 4 | Pendente | tmpfs/RAM disk opcional via env |
+| Etapa 1 | ✅ Concluída | Banco-modelo 1× por sessão (medido acima; A/B de cobertura equivalente) |
+| Etapa 2 | ✅ Concluída | `pytest-xdist==3.6.1`, `-n auto` no pyproject, COVERAGE_FILE isolado por worker (48 testes: 56s com `-n auto` vs 73s sequencial) |
+| Etapa 3 | 🔄 Em andamento | Testes >5s: `e0a0213` (scrypt→pbkdf2 nos testes demo), `cc1680c` (banco-modelo no banco_horas_dashboard) |
+| Etapa 4 | ✅ Concluída | `FOLHA_PONTO_TMPDIR` no conftest redireciona temporários para RAM disk (`bc532e0`) |
 
 ## Arquitetura de Caminhos por Tenant (A-01) — Concluída
 
@@ -86,8 +109,9 @@ A **Etapa 1 está implementada e funcionando corretamente**. O banco-modelo é c
 - J-02: `allowBackup=false` no TWA do portal
 - D4: Redação fail-closed de params de slow-query sem chave inferida
 - E3: `aria-label` em `alerta-tratado` na tabela de alertas
-- B5/DB-06: **REVERTIDO** — quebrou 32 testes de backup. Reabrir com teste de regressão primeiro.
-- Lotes A, C, D, E, F: 100% concluídos (já estavam implementados ou não necessários)
+- **B5/DB-06: ✅ CONCLUÍDO** (commit `d732a86`, 2026-12-04) — `_fernet()` sem fallback sha256; decisão de criptografar via `_backup_secret()`; criptografia sempre via `backup_crypto` (Fernet válida direta ou scrypt+salt FPB2, frase <16 recusada fail-closed). 81 passed nos testes de backup + 72 em config; backup em `.opencode/safety/b5-db06-20261204/`.
+- **G1/A-08/PE-01: ✅ CONCLUÍDO** (commit `1103a36`, 2026-12-04) — `create_app` extraído em 14 funções de registro (pure move, mesma ordem); snapshot regravado e conferido (só qualname mudou). 83+27 testes de app/views verdes.
+- Lotes A, C, D, E, F, G: 100% concluídos
 
 ## Backups de Segurança
 

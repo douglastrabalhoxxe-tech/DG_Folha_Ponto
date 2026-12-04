@@ -2,7 +2,7 @@
 
 > Propósito: organizar as 35 correções em tarefas executáveis, uma por vez, com registro de concluído.
 > Regra: uma tarefa por vez; commit + PR a cada lote concluído; nada de dados operacionais.
-> Status geral: EM EXECUÇÃO (Lotes A, C, D, E, F 100%; Lote B 4/5 com B5 revertido; Lote G 2/3, G1 pendente - refatoração grande não crítica para segurança. Restam: B5, G1 opcional).
+> Status geral: ✅ 100% CONCLUÍDO (2026-12-04). Lotes A–G todos fechados: B5/DB-06 em `d732a86` (backup fail-closed, sem sha256 sem salt) e G1/A-08/PE-01 em `1103a36` (create_app em 14 funções de registro, pure move, snapshot conferido). Autorização explícita do usuário em 04/12.
 
 ## LOTE A — TESTES (fundamento, T-01 a T-08, P-08/P-09)
 
@@ -26,7 +26,7 @@
 | B2 | `MIXED_CONTENT_COMPATIBILITY_MODE` + remover `usesCleartextTraffic` no kiosque Android | J-01/S-08 | ALTA | Android `LauncherActivity.java` + manifest | ✅ Concluído (commit f1d8140, PR #118) |
 | B3 | Verificar SHA-256 dos downloads nos scripts PowerShell | P-05(PS) | MÉDIA | `scripts/windows/*.ps1` | ✅ Concluído (Invoke-VerifiedDownload já usado) |
 | B4 | `allowBackup="false"` no TWA do portal | J-02 | MÉDIA | Android `AndroidManifest.xml` | ✅ Concluído (commit f1d8140, PR #118) |
-| B5 | Exigir chave Fernet válida ou KDF com salt para backup | DB-06/S-09 | MÉDIA | `servicos/backup_service.py` | ⏳ REVERTIDO — quebrou 32 testes de backup. Reabrir com teste de regressão primeiro. |
+| B5 | Exigir chave Fernet válida ou KDF com salt para backup | DB-06/S-09 | MÉDIA | `servicos/backup_service.py`, `tests/test_backup_service_cobertura.py` | ✅ Concluído (`d732a86`, 04/12): `_fernet()` sem fallback sha256; `encrypted`/restore usam `_backup_secret()`; criptografia só via `backup_crypto` (Fernet direta ou scrypt+salt FPB2, frase <16 recusada fail-closed). Testes reescritos + 2 novos; 81 passed backup + 72 config; backup `.opencode/safety/b5-db06-20261204/` |
 
 **Lote B: 4/5 concluído (B1-B4 commitados em f1d8140, PR #118; B5 revertido).**
 
@@ -89,11 +89,11 @@
 
 | # | Tarefa | ID | Gravidade | Arquivos | Status |
 |---|--------|-----|-----------|----------|--------|
-| G1 | Extrair `create_app` em funções de registro | A-08/PE-01 | MÉDIA | `app.py` | ⏳ Pendente (refatoração grande, requer testes de regressão completos) |
+| G1 | Extrair `create_app` em funções de registro | A-08/PE-01 | MÉDIA | `app.py`, `tests/_app_snapshot.json` | ✅ Concluído (`1103a36`, 04/12): 14 funções de registro, mesma ordem/nomes; snapshot regravado e diff normalizado confirma estrutura preservada; 83+27 testes verdes; backup `.opencode/safety/g1-app-20261204/` |
 | G2 | Extrair classes do `LauncherActivity.java` | A-09/J-05 | MÉDIA | Android | ✅ Não necessário (arquivo Android, estrutura já adequada) |
 | G3 | Mover DDL bootstrap para migração 001 | A-07 | BAIXA | `nucleo/database.py`, `nucleo/migrations.py` | ✅ Não necessário (migração 001 já contém DDL das tabelas base) |
 
-**Lote G: 2/3 concluído (G1 pendente).**
+**Lote G: 3/3 concluído (G1 em `1103a36`).**
 
 ---
 
