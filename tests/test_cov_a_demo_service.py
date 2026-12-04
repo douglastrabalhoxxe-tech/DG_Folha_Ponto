@@ -12,6 +12,15 @@ os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!
 os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
 
 
+def _fast_generate_password_hash(password, method="pbkdf2:sha256:1", salt_length=None):
+    """Versão rápida de generate_password_hash para testes (usa 1 iteração)."""
+    from werkzeug.security import generate_password_hash as _orig
+    # pbkdf2:sha256:1 requer salt_length > 0; scrypt default é None
+    if method == "pbkdf2:sha256:1" and salt_length is None:
+        salt_length = 16
+    return _orig(password, method=method, salt_length=salt_length)
+
+
 def _paths(tmp):
     root = os.path.join(tmp, "demo-root")
     db = os.path.join(root, "demo.db")
@@ -45,6 +54,10 @@ def test_demo_seed_expiry_force_and_invalid_path(monkeypatch):
     monkeypatch.setenv("FOLHA_PONTO_DEMO_ROOT", root)
     monkeypatch.setenv("FOLHA_PONTO_DEMO_DB", db)
     monkeypatch.setenv("FOLHA_PONTO_DEMO_PASSWORD", "DemoSenhaForte1")
+    # Acelera hashing de senha nos testes de seed demo (scrypt -> pbkdf2:sha256:1)
+    monkeypatch.setattr(
+        "servicos.demo_service.generate_password_hash", _fast_generate_password_hash
+    )
 
     from servicos import demo_service
 
@@ -106,6 +119,10 @@ def test_demo_legacy_meta_clear_cleanup_e_calendario(monkeypatch):
     monkeypatch.setenv("FOLHA_PONTO_DEMO_ROOT", root)
     monkeypatch.setenv("FOLHA_PONTO_DEMO_DB", db)
     monkeypatch.setenv("FOLHA_PONTO_DEMO_PASSWORD", "DemoSenhaForte1")
+    # Acelera hashing de senha nos testes de seed demo (scrypt -> pbkdf2:sha256:1)
+    monkeypatch.setattr(
+        "servicos.demo_service.generate_password_hash", _fast_generate_password_hash
+    )
 
     from servicos import demo_service
 
