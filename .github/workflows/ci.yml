@@ -263,27 +263,16 @@ jobs:
             --cov-append \
             -k "facial or kiosk or tablet" \
             2>&1 | tee "$D/pytest2.log"
-      - name: Run synthetic test suite - batch 3 (remaining)
-        run: |
-          D=/tmp/ci-cov
-          TMPDIR="$D" TMP="$D" COVERAGE_FILE="$D/coverage.data" \
-          XDG_CACHE_HOME="$D/xdg" \
-          .ci-venv/bin/python -m pytest -q \
-            --basetemp "$D/basetemp3" \
-            -o cache_dir="$D/pytest-cache3" \
-            --cov=app --cov=nucleo --cov=servicos --cov=modelos --cov=rotas \
-            --cov-branch \
-            --cov-report=json:"$D/coverage3.json" \
-            --cov-append \
-            --ignore=tests/test_cov_a_facial*.py --ignore=tests/test_facial*.py \
-            --ignore=tests/test_kiosk_offline*.py --ignore=tests/test_tablet*.py \
-            2>&1 | tee "$D/pytest3.log"
+      # Nao existe "batch 3": o antigo lote "remaining" tinha exatamente a mesma
+      # selecao do batch 1 (mesmos --ignore, sem -k) e reexecutava 3555 testes
+      # sem acrescentar cobertura. Batch 1 (tudo menos facial/tablet) + batch 2
+      # (facial/tablet) cobrem a suite inteira uma unica vez.
       # Com pytest-xdist (-n auto no addopts), o conftest dá a cada worker seu
       # próprio COVERAGE_FILE (coverage-<worker>.data) e o coverage grava com
       # sufixo .host.pid.rand — esses arquivos NAO casam com o padrão
       # "coverage.data.*" do combine automático do controller, então o
       # coverage.data final ficava quase vazio. Aqui combinamos
-      # explicitamente todos os datafiles por worker dos 3 lotes.
+      # explicitamente todos os datafiles por worker dos 2 lotes.
       - name: Consolidate coverage report
         run: |
           set -euo pipefail
