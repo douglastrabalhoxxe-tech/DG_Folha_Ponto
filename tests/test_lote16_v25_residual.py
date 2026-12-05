@@ -151,8 +151,8 @@ def test_notificacoes_escopo_nao_admin_falta_e_turno_direto():
     _novo_user(app, "u.direto", "padrao", fid)
     # Usa dias úteis corrente/vigente pois o código pula fim de semana (sem data fixa)
     hoje = date.today()
-    while hoje.weekday() >= 5:
-        hoje += timedelta(days=1)
+    while hoje.weekday() >= 5:  # fim de semana -> ultimo dia util (sexta)
+        hoje -= timedelta(days=1)
     ontem = hoje - timedelta(days=1)
     while ontem.weekday() >= 5:
         ontem -= timedelta(days=1)

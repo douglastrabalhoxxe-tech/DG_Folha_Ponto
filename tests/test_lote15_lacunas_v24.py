@@ -389,8 +389,8 @@ def test_api_notificacoes_escopo_funcionario_e_dispensas():
     _novo_user(app, "notif.escopo", "padrao", fid)
     # Usa um dia útil corrente pois o código pula fim de semana (sem data fixa)
     hoje = date.today()
-    while hoje.weekday() >= 5:
-        hoje += timedelta(days=1)
+    while hoje.weekday() >= 5:  # fim de semana -> ultimo dia util (sexta)
+        hoje -= timedelta(days=1)
 
     _registro(fid, hoje.isoformat(), status_dia="Falta")
 

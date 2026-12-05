@@ -36,6 +36,8 @@ def _popular_dados(app, fid, fid2):
     from nucleo.security_integrity import sign_user
 
     hoje = date.today()
+    while hoje.weekday() >= 5:  # no fim de semana o servico usa o ultimo dia util
+        hoje -= timedelta(days=1)
 
     # Faltas recentes (poucas, para não estourar o limite de 10 notificações)
     for delta in range(1, 4):
@@ -540,7 +542,41 @@ def test_api_notificacoes_job_falha():
 
 
 def test_api_notificacoes_assinatura_pendente():
-    app, _, _ = _app_com_dados()
+    """Cenario minimo: so um fechamento 'pago' sem assinatura valida.
+
+    A rota devolve no maximo 10 notificacoes (notifs[:10]); com o cenario
+    denso de _app_com_dados as demais alertas ocupavam todas as vagas antes
+    do fechamento. Aqui o fechamento e o unico alerta computado relevante.
+    """
+    from modelos.funcionarios_model import add_funcionario
+    from nucleo.database import get_conn, set_current_session
+    from nucleo.security_integrity import sign_user
+
+    app = _criar_app_base()
+    with app.app_context():
+        fid = add_funcionario(
+            "Pendente Assinatura", "99988877766", "", "", "Analista", 50,
+            "2026-01-01", "Ativo", tipo_pagamento="mes",
+            departamento="Operacao", assinatura_digital_ativa=1,
+        )
+        hoje = date.today()
+        while hoje.weekday() >= 5:  # fim de semana -> ultimo dia util
+            hoje -= timedelta(days=1)
+        mes_passado = hoje.replace(day=1) - timedelta(days=60)
+        with get_conn() as conn:
+            conn.execute(
+                "UPDATE usuarios SET must_change_password=0 WHERE username='admin'"
+            )
+            sign_user(
+                conn,
+                int(conn.execute("SELECT id FROM usuarios WHERE username='admin'").fetchone()[0]),
+            )
+            conn.execute(
+                "INSERT INTO fechamentos_mensais (funcionario_id, mes, ano, valor_liquido, status, observacao, criado_por, criado_em, atualizado_em, valor_liquido_centavos) VALUES (?, ?, ?, 3200, 'pago', 'Liberado', 'admin', ?, ?, 320000)",
+                (fid, mes_passado.month, mes_passado.year, hoje.isoformat() + "T10:00:00", hoje.isoformat() + "T10:00:00"),
+            )
+            conn.commit()
+        set_current_session("admin", "admin", None)
 
     c = app.test_client()
     _login_admin(c)
