@@ -110,6 +110,30 @@ def _run_probe(home: Path | None, extra_env: dict[str, str] | None = None) -> di
     env["FOLHA_PONTO_DISABLE_REDIS"] = "1"
     if home is not None:
         env["FOLHA_PONTO_HOME"] = str(home)
+        # Impede que um .env local do projeto vaze para o subprocesso com
+        # home sintetico: _load_local_env() so preenche variaveis ausentes
+        # (getenv is None). Cada override aponta para o proprio caminho
+        # esperado dentro do tenant, preservando os asserts abaixo.
+        tenant_overrides = {
+            "FOLHA_PONTO_CONFIG_FILE": str(home / "config.ini"),
+            "FOLHA_PONTO_DB": str(home / "dados" / "folha_ponto.db"),
+            "FOLHA_PONTO_BACKUP_DIR": str(home / "dados" / "backup"),
+            "FOLHA_PONTO_VAPID_KEY_FILE": str(home / "dados" / "vapid_keys.json"),
+            "FOLHA_PONTO_SIGNATURE_PHOTO_KEY_FILE": str(
+                home / "config" / "segredos" / "fotos_faciais.keys.json"
+            ),
+            "FOLHA_PONTO_SIGNATURE_PHOTO_DIR": str(
+                home / "dados" / "assinaturas_espelho"
+            ),
+            "FOLHA_PONTO_TABLET_DATA_KEY_FILE": str(
+                home / "config" / "segredos" / "tablet_dados.keys.json"
+            ),
+            "FOLHA_PONTO_FACE_MODELS_DIR": str(home / "dados" / "modelos_face"),
+            "FOLHA_PONTO_ALLOWED_PATH_ROOTS": str(home),
+            "FOLHA_PONTO_DEMO_MODE": "0",
+            "FOLHA_PONTO_DEMO_DB": str(home / "dados" / "folha_ponto_demo.db"),
+        }
+        env.update(tenant_overrides)
     if extra_env:
         env.update(extra_env)
     completed = subprocess.run(
