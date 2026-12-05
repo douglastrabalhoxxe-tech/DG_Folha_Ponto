@@ -117,6 +117,7 @@ def base_sintetica(tmp_path, monkeypatch):
     base = tmp_path / "base_rotas"
     (base / "runtime").mkdir(parents=True)
     monkeypatch.setattr(config_rotas, "BASE_DIR", base)
+    monkeypatch.setenv("FOLHA_PONTO_HOME", str(base))
     return base
 
 
@@ -406,6 +407,7 @@ def test_job_backup_generate_com_retencao_e_full(tmp_path, monkeypatch):
     (base / "dados").mkdir(parents=True)
     (base / "runtime").mkdir()
     monkeypatch.setattr(js, "BASE_DIR", base)
+    monkeypatch.setenv("FOLHA_PONTO_HOME", str(base))
     monkeypatch.setenv("FOLHA_PONTO_BACKUP_DIR", str(tmp_path / "backups"))
     monkeypatch.setenv("FOLHA_PONTO_FULL_BACKUP_KEY", TEST_FULL_KEY)
 
@@ -646,6 +648,7 @@ def test_full_backup_dir_migra_pacotes_legados(tmp_path, monkeypatch):
     antigo = legado / "backup_sistema_20260101_000000_x.tar.gz.aesgcm"
     antigo.write_bytes(b"pacote-antigo")
     monkeypatch.setattr(config_rotas, "BASE_DIR", base)
+    monkeypatch.setenv("FOLHA_PONTO_HOME", str(base))
 
     destino = config_rotas._full_backup_dir()
 

@@ -284,6 +284,7 @@ def caminhos_sinteticos(tmp_path, monkeypatch):
     android_apk._cached_apk_sha256.cache_clear()
     monkeypatch.setattr(apk_release, "BASE_DIR", tmp_path)
     monkeypatch.setenv("FOLHA_PONTO_DOCUMENTACAO_DIR", str(tmp_path / "documentacao"))
+    monkeypatch.setenv("FOLHA_PONTO_HOME", str(tmp_path))
     monkeypatch.setenv("FOLHA_PONTO_BACKUP_DIR", str(tmp_path / "backup"))
     monkeypatch.setenv("FOLHA_PONTO_BRANDING_DIR", str(tmp_path / "branding"))
 

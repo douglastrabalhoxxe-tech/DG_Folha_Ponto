@@ -107,7 +107,7 @@ def test_redact_value_bytes(value):
 def test_redact_value_none_e_escalar():
     assert database._redact_slow_query_value(None) is None
     assert database._redact_slow_query_value(42) == 42
-    assert database._redact_slow_query_value("Bearer abc123") == "Bearer [REDACTED]"
+    assert database._redact_slow_query_value("Bearer abc123") == "[REDACTED]"
 
 
 def test_redact_value_fallback_de_import(monkeypatch):
@@ -165,7 +165,7 @@ def test_format_params_tupla_sem_chaves_e_vazia():
     out = ast.literal_eval(
         database._format_slow_query_params(query, ("admin", b"xy"))
     )
-    assert out == ("admin", "<2 bytes>")
+    assert out == ("[REDACTED]", "<2 bytes>")
     assert database._format_slow_query_params(query, ()) == "()"
     assert database._format_slow_query_params("", 42) == "42"
 

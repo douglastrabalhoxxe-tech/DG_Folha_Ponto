@@ -1,3 +1,12 @@
+## 2026-12-05 - Determinismo da suíte global pós-integração (verde)
+
+- Suíte global: **3553 passed / 0 failed / 0 errors / 1 skipped, exit=0** (3994s, JUnit 3554/0/0/1).
+- `tests/conftest.py` fixa `FOLHA_PONTO_HOME` sintético por teste (isola caminhos por tenant).
+- `tests/_sqlite_safety.py` aceita no guard apenas artefatos `coverage-*-gwN.data*` do xdist dentro do TMPDIR da suíte (bloqueio fora das áreas sintéticas preservado).
+- Testes de notificações usam dias úteis dinâmicos (fim de semana → último dia útil) e `assinatura_pendente` usa cenário mínimo (limite `notifs[:10]`).
+- Testes de redaction alinhados ao contrato fail-closed; full-backup resolve `dados/full_backups` via tenant home.
+- Branch `fix/global-suite-deterministica-20261204`; dados sintéticos; nenhum teste afrouxado.
+
 ## 2026-12-03 - Segurança: S-01 (CSP docs), S-02 (pip-audit/bandit no CI), S-03 (bind local-only)
 
 - **S-01**: removida a exceção `'unsafe-inline'` para `/apidocs` em
