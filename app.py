@@ -153,6 +153,7 @@ from modelos.auditoria_model import audit_key_configured
 from modelos.empresa_model import get_empresa
 from nucleo import app_metrics as _app_metrics
 from nucleo import app_responses as _app_responses
+from nucleo import paths as _paths
 from nucleo.api_retirement import (
     is_retired_api_path,
     public_probe_paths,
@@ -213,7 +214,7 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 _BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-_CONFIG_PATH = os.path.join(_BASE_DIR, "config.ini")
+_CONFIG_PATH = str(_paths.config_file())
 _default_app: Flask | None = None
 _STARTED_AT = datetime.now().astimezone()
 _PROBE_PATHS = public_probe_paths()

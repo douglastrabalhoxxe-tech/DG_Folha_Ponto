@@ -14,12 +14,13 @@ from pathlib import Path
 from typing import Any, cast
 from urllib.parse import urlencode, urlsplit, urlunsplit
 
+from nucleo import paths
 from nucleo.database import get_conn
 
 logger = logging.getLogger(__name__)
 
 _BASE_DIR = Path(__file__).resolve().parent.parent
-_VAPID_PATH = _BASE_DIR / "dados" / "vapid_keys.json"
+_VAPID_PATH = paths.vapid_key_file()
 _PUSH_ALLOWED_HOSTS = {
     "fcm.googleapis.com",
     "updates.push.services.mozilla.com",

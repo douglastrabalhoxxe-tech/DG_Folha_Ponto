@@ -8,8 +8,10 @@ from os import PathLike
 from pathlib import Path
 from typing import Any, cast
 
+from nucleo import paths
+
 BASE_DIR = Path(__file__).resolve().parent.parent
-LEGACY_TABLET_DB_PATH = BASE_DIR / "dados" / "ponto_tablet_piloto.db"
+LEGACY_TABLET_DB_PATH = paths.data_path("ponto_tablet_piloto.db")
 _INIT_LOCK = threading.RLock()
 _INITIALIZED_DB_PATHS: set[str] = set()
 
@@ -919,11 +921,8 @@ def migrate_legacy_tablet_db(
 
     if archive:
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        archive_path = (
-            BASE_DIR
-            / "dados"
-            / "backup"
-            / f"ponto_tablet_piloto_antes_unificacao_{timestamp}.db"
+        archive_path = paths.data_path("backup") / (
+            f"ponto_tablet_piloto_antes_unificacao_{timestamp}.db"
         )
         _backup_sqlite(source_path, archive_path)
         result["archived_to"] = str(archive_path)

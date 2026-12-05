@@ -24,8 +24,10 @@ from typing import cast
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
+from nucleo import paths
+
 BASE_DIR = Path(__file__).resolve().parent.parent
-DEFAULT_KEYRING_PATH = BASE_DIR / "config" / "segredos" / "tablet_dados.keys.json"
+DEFAULT_KEYRING_PATH = paths.config_path("segredos", "tablet_dados.keys.json")
 TOKEN_PREFIX = "tablet:enc:v1:"
 KEYRING_VERSION = 1
 ENVELOPE_VERSION = 1
