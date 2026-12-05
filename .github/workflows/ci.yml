@@ -274,15 +274,20 @@ jobs:
             --ignore=tests/test_cov_a_facial*.py --ignore=tests/test_facial*.py \
             --ignore=tests/test_kiosk_offline*.py --ignore=tests/test_tablet*.py \
             2>&1 | tee "$D/pytest3.log"
-      # Os três lotes já compartilham o mesmo COVERAGE_FILE e usam --cov-append,
-      # portanto os dados de cobertura vivo já estão consolidados em
-      # "$D/coverage.data". `coverage combine` só aceita datafiles (SQLite) e
-      # recebia os JSONs de relatório, abortando com "No usable data files"
-      # (exit 1) — era por isso que o portão de cobertura nunca chegava a rodar.
+      # Com pytest-xdist (-n auto no addopts), o conftest dá a cada worker seu
+      # próprio COVERAGE_FILE (coverage-<worker>.data) e o coverage grava com
+      # sufixo .host.pid.rand — esses arquivos NAO casam com o padrão
+      # "coverage.data.*" do combine automático do controller, então o
+      # coverage.data final ficava quase vazio. Aqui combinamos
+      # explicitamente todos os datafiles por worker dos 3 lotes.
       - name: Consolidate coverage report
         run: |
+          set -euo pipefail
           D=/tmp/ci-cov
-          COVERAGE_FILE="$D/coverage.data" .ci-venv/bin/coverage json -o "$D/coverage.json"
+          COV="$GITHUB_WORKSPACE/.ci-venv/bin/coverage"
+          rm -f "$D/coverage.data"
+          COVERAGE_FILE="$D/coverage.data" "$COV" combine "$D"/coverage-*.data.*
+          COVERAGE_FILE="$D/coverage.data" "$COV" json -o "$D/coverage.json"
           ls -l "$D/coverage.data" "$D/coverage.json"
       # --cov-fail-under só olha linhas, por isso o portão lê os totais do JSON
       # e exige zero linhas E zero branches descobertas.
