@@ -12,7 +12,7 @@ import os
 import sqlite3
 import sys
 import tempfile
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
@@ -387,8 +387,10 @@ def test_api_notificacoes_escopo_funcionario_e_dispensas():
     app = _base_db()
     fid = _novo_func(app, "Notif Escopo", "87425152014")
     _novo_user(app, "notif.escopo", "padrao", fid)
-    # Usa uma data de dia útil (sexta-feira) pois o código pula fim de semana
-    hoje = date(2026, 11, 27)  # sexta-feira
+    # Usa um dia útil corrente pois o código pula fim de semana (sem data fixa)
+    hoje = date.today()
+    while hoje.weekday() >= 5:
+        hoje += timedelta(days=1)
 
     _registro(fid, hoje.isoformat(), status_dia="Falta")
 

@@ -41,7 +41,15 @@ class SQLiteTestBoundary:
         safe_parent = base.parent.is_relative_to(self.temporary_base) or (base.parent == self.project_root and base.name == ".coverage")
         if not safe_parent or self._operational(base):
             return False
-        return path.parent == base.parent and (path.name == base.name or path.name.startswith(base.name + "."))
+        if path.parent != base.parent:
+            return False
+        if path.name == base.name or path.name.startswith(base.name + "."):
+            return True
+        # xdist/coverage criam artefatos paralelos no mesmo diretorio seguro do
+        # COVERAGE_FILE (ex.: coverage-master-gw0.data.<host>.pid...). So libera
+        # sufixos de worker (-gwN), nunca nomes arbitrarios como coverage.data-x.
+        name = path.name
+        return name.startswith(base.stem + "-") and "-gw" in name and ".data" in name
 
     def permits_database(self, database):
         try:

@@ -149,9 +149,15 @@ def test_notificacoes_escopo_nao_admin_falta_e_turno_direto():
     fid = _novo_func(app, "Notif Direta", "24681357911")
     outro = _novo_func(app, "Notif Direta Outro", "13579246810")
     _novo_user(app, "u.direto", "padrao", fid)
-    # Usa datas de dias úteis (sexta e quinta) pois o código pula fim de semana
-    hoje = "2026-11-27"  # sexta-feira
-    ontem = "2026-11-26"  # quinta-feira
+    # Usa dias úteis corrente/vigente pois o código pula fim de semana (sem data fixa)
+    hoje = date.today()
+    while hoje.weekday() >= 5:
+        hoje += timedelta(days=1)
+    ontem = hoje - timedelta(days=1)
+    while ontem.weekday() >= 5:
+        ontem -= timedelta(days=1)
+    hoje = hoje.isoformat()
+    ontem = ontem.isoformat()
     _registro(fid, hoje, status_dia="Falta")
     _registro(fid, ontem, entrada1="08:00", saida1="")
     _registro(outro, hoje, status_dia="Falta")
