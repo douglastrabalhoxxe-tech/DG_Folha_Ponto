@@ -18,7 +18,11 @@ concurrency:
 jobs:
   lint:
     name: Ruff
-    runs-on: ubuntu-24.04
+    # Forma de array obrigatoria: com string unica ("ubuntu-24.04") o job nao
+    # casa com o label custom do runner self-hosted e falha em 2s sem runner
+    # (runner_id=0). Testado em 2026-12-05: [self-hosted, Linux, X64,
+    # ubuntu-24.04] despacha para o runner self-hosted; self-hosted tambem.
+    runs-on: [self-hosted, Linux, X64, ubuntu-24.04]
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -37,7 +41,11 @@ jobs:
 
   security:
     name: Security (pip-audit + bandit)
-    runs-on: ubuntu-24.04
+    # Forma de array obrigatoria: com string unica ("ubuntu-24.04") o job nao
+    # casa com o label custom do runner self-hosted e falha em 2s sem runner
+    # (runner_id=0). Testado em 2026-12-05: [self-hosted, Linux, X64,
+    # ubuntu-24.04] despacha para o runner self-hosted; self-hosted tambem.
+    runs-on: [self-hosted, Linux, X64, ubuntu-24.04]
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -60,7 +68,11 @@ jobs:
 
   javascript:
     name: JavaScript (ESLint)
-    runs-on: ubuntu-24.04
+    # Forma de array obrigatoria: com string unica ("ubuntu-24.04") o job nao
+    # casa com o label custom do runner self-hosted e falha em 2s sem runner
+    # (runner_id=0). Testado em 2026-12-05: [self-hosted, Linux, X64,
+    # ubuntu-24.04] despacha para o runner self-hosted; self-hosted tambem.
+    runs-on: [self-hosted, Linux, X64, ubuntu-24.04]
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -78,7 +90,11 @@ jobs:
 
   test:
     name: pytest (suíte sintética)
-    runs-on: ubuntu-24.04
+    # Forma de array obrigatoria: com string unica ("ubuntu-24.04") o job nao
+    # casa com o label custom do runner self-hosted e falha em 2s sem runner
+    # (runner_id=0). Testado em 2026-12-05: [self-hosted, Linux, X64,
+    # ubuntu-24.04] despacha para o runner self-hosted; self-hosted tambem.
+    runs-on: [self-hosted, Linux, X64, ubuntu-24.04]
     timeout-minutes: 300
     env:
       FOLHA_PONTO_DISABLE_REDIS: "1"
