@@ -1,0 +1,8 @@
+   Random listing order was used
+   List reduced from 7493 to 1 due to restriction <'time.sleep'>
+
+Function                      was called by...
+                                  ncalls  tottime  cumtime
+{built-in method time.sleep}  <-      10    4.998    4.998  D:\DG_Folha_Ponto\rotas\tablet_rotas.py:1016(stream)
+
+

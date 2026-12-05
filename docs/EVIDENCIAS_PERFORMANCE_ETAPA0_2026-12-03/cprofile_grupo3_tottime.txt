@@ -1,0 +1,50 @@
+Thu Dec  3 20:18:32 2026    C:\Users\DOUGLA~1\AppData\Local\Temp\opencode\perf-20261203\grupo.prof
+
+         3969628 function calls (3900064 primitive calls) in 18.414 seconds
+
+   Ordered by: internal time
+   List reduced from 7493 to 40 due to restriction <40>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+       10    4.998    0.500    4.998    0.500 {built-in method time.sleep}
+        8    2.009    0.251    2.062    0.258 {built-in method _hashlib.scrypt}
+      805    1.021    0.001    1.021    0.001 {built-in method _io.open_code}
+    10467    0.795    0.000    0.795    0.000 {built-in method builtins.compile}
+     2127    0.625    0.000    0.625    0.000 {function _LoggingConnection.execute at 0x000001FBC3EAA770}
+        6    0.520    0.087    0.520    0.087 {function _LoggingConnection.executescript at 0x000001FBC3EAAA30}
+   215015    0.425    0.000    0.895    0.000 D:\DG_Folha_Ponto\tools\python\Lib\ast.py:280(iter_child_nodes)
+     3969    0.389    0.000    0.457    0.000 {built-in method nt.stat}
+     3072    0.362    0.000    2.934    0.001 D:\DG_Folha_Ponto\.venv\Lib\site-packages\werkzeug\routing\rules.py:739(_compile_builder)
+   807696    0.287    0.000    0.293    0.000 {built-in method builtins.isinstance}
+      805    0.241    0.000    0.241    0.000 {built-in method marshal.loads}
+   352182    0.233    0.000    0.327    0.000 D:\DG_Folha_Ponto\tools\python\Lib\ast.py:268(iter_fields)
+   118096    0.233    0.000    1.361    0.000 D:\DG_Folha_Ponto\tools\python\Lib\ast.py:386(walk)
+        2    0.197    0.098    0.197    0.098 {built-in method _wmi.exec_query}
+362027/361954    0.165    0.000    0.182    0.000 {built-in method builtins.getattr}
+        2    0.164    0.082    0.164    0.082 {built-in method gc.collect}
+     1777    0.148    0.000    0.152    0.000 {built-in method nt.lstat}
+  109/108    0.147    0.001    0.011    0.000 {method 'read' of '_io.TextIOWrapper' objects}
+   3988/1    0.144    0.000   18.460   18.460 {built-in method builtins.exec}
+   113874    0.139    0.000    1.057    0.000 {method 'extend' of 'collections.deque' objects}
+     6144    0.136    0.000    0.345    0.000 D:\DG_Folha_Ponto\.venv\Lib\site-packages\werkzeug\routing\rules.py:768(_parts)
+     8396    0.125    0.000    0.182    0.000 <frozen importlib._bootstrap_external>:101(_path_join)
+     8859    0.110    0.000    0.205    0.000 D:\DG_Folha_Ponto\.venv\Lib\site-packages\werkzeug\routing\rules.py:605(_parse_rule)
+      951    0.097    0.000    0.097    0.000 {method 'read' of '_io.BufferedReader' objects}
+2485/2467    0.079    0.000    0.329    0.000 {built-in method builtins.__build_class__}
+    36248    0.076    0.000    0.076    0.000 {method 'match' of 're.Pattern' objects}
+    22437    0.075    0.000    0.130    0.000 D:\DG_Folha_Ponto\tools\python\Lib\urllib\parse.py:976(quote_from_bytes)
+      380    0.074    0.000    0.087    0.000 {built-in method _io.open}
+    32310    0.063    0.000    0.139    0.000 D:\DG_Folha_Ponto\.venv\Lib\site-packages\jinja2\nodes.py:169(iter_child_nodes)
+     3987    0.060    0.000    0.590    0.000 D:\DG_Folha_Ponto\.venv\Lib\site-packages\werkzeug\routing\rules.py:299(_prefix_names)
+     1536    0.059    0.000    3.271    0.002 D:\DG_Folha_Ponto\.venv\Lib\site-packages\werkzeug\routing\rules.py:698(compile)
+     1088    0.057    0.000    0.084    0.000 {built-in method nt._path_isfile}
+     6396    0.057    0.000    0.127    0.000 D:\DG_Folha_Ponto\.venv\Lib\site-packages\jinja2\lexer.py:669(tokeniter)
+        5    0.056    0.011    0.056    0.011 {method 'close' of 'sqlite3.Connection' objects}
+   118722    0.055    0.000    0.055    0.000 {method 'append' of 'list' objects}
+        3    0.054    0.018    0.054    0.018 {built-in method psutil_windows.net_if_addrs}
+28976/28798    0.053    0.000    0.072    0.000 {built-in method __new__ of type object at 0x00007FFF17C04D90}
+121456/117460    0.051    0.000    0.053    0.000 {built-in method builtins.len}
+    22533    0.050    0.000    0.202    0.000 D:\DG_Folha_Ponto\tools\python\Lib\urllib\parse.py:900(quote)
+   117023    0.049    0.000    0.049    0.000 {method 'popleft' of 'collections.deque' objects}
+
+

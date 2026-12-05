@@ -1,0 +1,50 @@
+Thu Dec  3 20:18:32 2026    C:\Users\DOUGLA~1\AppData\Local\Temp\opencode\perf-20261203\grupo.prof
+
+         3969628 function calls (3900064 primitive calls) in 18.414 seconds
+
+   Ordered by: cumulative time
+   List reduced from 7493 to 40 due to restriction <40>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+   3988/1    0.144    0.000   18.460   18.460 {built-in method builtins.exec}
+        1    0.000    0.000   18.460   18.460 <frozen runpy>:201(run_module)
+        1    0.000    0.000   17.679   17.679 <frozen runpy>:65(_run_code)
+        1    0.000    0.000   17.679   17.679 D:\DG_Folha_Ponto\.venv\Lib\site-packages\pytest\__main__.py:1(<module>)
+        1    0.000    0.000   17.679   17.679 D:\DG_Folha_Ponto\.venv\Lib\site-packages\_pytest\config\__init__.py:279(_console_main)
+        1    0.000    0.000   17.679   17.679 D:\DG_Folha_Ponto\.venv\Lib\site-packages\_pytest\config\__init__.py:234(_main)
+  1393/66    0.003    0.000   17.560    0.266 D:\DG_Folha_Ponto\.venv\Lib\site-packages\pluggy\_manager.py:174(_hookexec)
+  1393/66    0.014    0.000   17.560    0.266 D:\DG_Folha_Ponto\.venv\Lib\site-packages\pluggy\_execution.py:89(_multicall)
+   1187/2    0.007    0.000   17.549    8.774 D:\DG_Folha_Ponto\.venv\Lib\site-packages\pluggy\_caller.py:181(__call__)
+        1    0.000    0.000   16.356   16.356 D:\DG_Folha_Ponto\.venv\Lib\site-packages\_pytest\main.py:379(pytest_cmdline_main)
+        1    0.000    0.000   16.356   16.356 D:\DG_Folha_Ponto\.venv\Lib\site-packages\_pytest\main.py:320(wrap_session)
+        1    0.000    0.000   15.828   15.828 D:\DG_Folha_Ponto\.venv\Lib\site-packages\_pytest\main.py:383(_main)
+    13/10    0.000    0.000   15.815    1.581 D:\DG_Folha_Ponto\.venv\Lib\site-packages\_pytest\runner.py:340(from_call)
+        1    0.000    0.000   15.221   15.221 D:\DG_Folha_Ponto\.venv\Lib\site-packages\_pytest\main.py:400(pytest_runtestloop)
+        3    0.000    0.000   15.219    5.073 D:\DG_Folha_Ponto\.venv\Lib\site-packages\_pytest\runner.py:115(pytest_runtest_protocol)
+        3    0.000    0.000   15.216    5.072 D:\DG_Folha_Ponto\.venv\Lib\site-packages\_pytest\runner.py:123(runtestprotocol)
+        9    0.000    0.000   15.216    1.691 D:\DG_Folha_Ponto\.venv\Lib\site-packages\_pytest\runner.py:236(call_and_report)
+        9    0.000    0.000   15.211    1.690 D:\DG_Folha_Ponto\.venv\Lib\site-packages\_pytest\runner.py:250(<lambda>)
+        3    0.000    0.000   12.989    4.330 D:\DG_Folha_Ponto\.venv\Lib\site-packages\_pytest\runner.py:173(pytest_runtest_call)
+        3    0.000    0.000   12.989    4.330 D:\DG_Folha_Ponto\.venv\Lib\site-packages\_pytest\python.py:1796(runtest)
+        3    0.000    0.000   12.989    4.330 D:\DG_Folha_Ponto\.venv\Lib\site-packages\_pytest\python.py:180(pytest_pyfunc_call)
+        1    0.000    0.000    7.520    7.520 D:\DG_Folha_Ponto\tests\test_tablet_rotas_cobertura.py:1005(test_eventos_sse_stream_com_evento)
+        3    0.000    0.000    5.793    1.931 D:\DG_Folha_Ponto\tests\test_tablet_rotas_cobertura.py:18(_nova_app)
+        2    0.000    0.000    5.104    2.552 D:\DG_Folha_Ponto\tests\test_tablet_rotas_cobertura.py:96(_admin_web)
+        7    0.000    0.000    5.001    0.714 D:\DG_Folha_Ponto\.venv\Lib\site-packages\werkzeug\wrappers\response.py:268(get_data)
+        7    0.000    0.000    5.001    0.714 D:\DG_Folha_Ponto\.venv\Lib\site-packages\werkzeug\wrappers\response.py:316(_ensure_sequence)
+    91/73    0.000    0.000    5.001    0.069 D:\DG_Folha_Ponto\.venv\Lib\site-packages\werkzeug\wrappers\response.py:31(_iter_encoded)
+        7    0.000    0.000    5.000    0.714 D:\DG_Folha_Ponto\.venv\Lib\site-packages\werkzeug\wrappers\response.py:341(make_sequence)
+    58/40    0.000    0.000    5.000    0.125 D:\DG_Folha_Ponto\.venv\Lib\site-packages\werkzeug\wsgi.py:271(__next__)
+       14    0.000    0.000    5.000    0.357 D:\DG_Folha_Ponto\.venv\Lib\site-packages\flask\helpers.py:114(generator)
+       13    0.000    0.000    5.000    0.385 D:\DG_Folha_Ponto\rotas\tablet_rotas.py:1016(stream)
+       10    4.998    0.500    4.998    0.500 {built-in method time.sleep}
+   937/51    0.016    0.000    4.352    0.085 <frozen importlib._bootstrap>:1360(_find_and_load)
+   907/34    0.015    0.000    4.348    0.128 <frozen importlib._bootstrap>:1308(_find_and_load_unlocked)
+        3    0.001    0.000    4.336    1.445 D:\DG_Folha_Ponto\app.py:359(create_app)
+   871/35    0.011    0.000    4.314    0.123 <frozen importlib._bootstrap>:914(_load_unlocked)
+   804/33    0.008    0.000    4.224    0.128 <frozen importlib._bootstrap_external>:753(exec_module)
+  2347/69    0.005    0.000    4.210    0.061 <frozen importlib._bootstrap>:483(_call_with_frames_removed)
+2931/2904    0.020    0.000    3.478    0.001 D:\DG_Folha_Ponto\.venv\Lib\site-packages\flask\sansio\scaffold.py:45(wrapper_func)
+     1530    0.008    0.000    3.459    0.002 D:\DG_Folha_Ponto\.venv\Lib\site-packages\flasgger\utils.py:976(wrapper)
+
+

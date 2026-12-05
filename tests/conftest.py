@@ -13,6 +13,7 @@ from pathlib import Path
 
 import pytest
 
+from tests import _model_db as _model_db_module
 from tests import _sqlite_safety as _sqlite_safety_module
 from tests._sqlite_safety import SQLiteTestBoundary
 
@@ -160,6 +161,11 @@ for _name, _value in {
 }.items():
     os.environ[_name] = _value
 
+# Etapa 1: banco-modelo migrado uma vez por sessao; cada teste continua com
+# set_db_path_for_testing + init_db e banco proprio. Instalado antes dos
+# imports de servicos para alcancar tambem `from nucleo.database import init_db`.
+_model_db_module.install(_sqlite_boundary, _root)
+
 # O serviço resolve o arquivo VAPID no import. Fixar também antes da coleta,
 # sem inspecionar existência/conteúdo da chave operacional padrão.
 _push_service = importlib.import_module("servicos.push_notification_service")
@@ -174,6 +180,17 @@ _android_apk_service.ANDROID_APK_DEFINITIONS["portal"]["fallback"] = _android_ca
 _android_apk_service.ANDROID_APK_DEFINITIONS["ponto"]["fallback"] = _android_catalog["ponto"]
 _apk_release_service = importlib.import_module("servicos.apk_release_service")
 _apk_release_service.BASE_DIR = _root
+
+
+def pytest_sessionstart(session):
+    """Constroi o banco-modelo da Etapa 1 (uma vez por processo)."""
+    _model_db_module.start_session(
+        collectonly=bool(getattr(session.config.option, "collectonly", False))
+    )
+
+
+def pytest_sessionfinish(session, exitstatus):
+    _model_db_module.finish_session()
 
 
 @pytest.fixture(scope="session")
