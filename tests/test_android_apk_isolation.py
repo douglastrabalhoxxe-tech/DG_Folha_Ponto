@@ -328,13 +328,16 @@ def test_apk_ilegivel_sem_mime_estrito_nao_quebra(tmp_path, monkeypatch):
 
 
 def test_erro_de_stat_simulado_nao_quebra(tmp_path, monkeypatch):
-    # Deterministico em Python 3.12 (CI) e 3.14 (local): em 3.12 o
-    # Path.is_file() ja passa pelo Path.stat monkeypatchado e o fluxo
-    # retorna cedo; em 3.14 o stat explicito e o primeiro a falhar.
+    # Deterministico em Python 3.12 (CI) e 3.14 (local): is_file e fixado
+    # para nao depender da implementacao interna (em 3.12.16 o is_file
+    # propaga OSError do stat; em 3.14 ele usa os.stat direto), e o stat
+    # explicito de android_apk_info e o primeiro a falhar (ramo except OSError).
     target = tmp_path / "runtime" / "apk" / "Kiosque-Fixo-9.9.6-interno.96.apk"
     target.write_bytes(b"PK\x03\x04synthetic-stat-race")
     original_stat = Path.stat
     calls = {"target": 0}
+
+    monkeypatch.setattr(Path, "is_file", lambda self: True)
 
     def flaky_stat(path, *args, **kwargs):
         if path == target:
