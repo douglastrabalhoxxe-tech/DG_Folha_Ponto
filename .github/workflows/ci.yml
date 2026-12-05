@@ -159,6 +159,12 @@ jobs:
       FOLHA_PONTO_API_LOGIN_RATE: "100000 per minute"
     steps:
       - uses: actions/checkout@v4
+      # Alguns testes de JS avaliam os helpers com `node -e`; nas imagens
+      # hosted o node ja vem instalado, no runner self-hosted (WSL) nao.
+      - name: Set up Node.js 22 (testes de JS chamam `node -e`)
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
       - name: Set up Python 3.12
         id: setup-python
         uses: actions/setup-python@v5

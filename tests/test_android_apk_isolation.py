@@ -328,25 +328,18 @@ def test_apk_ilegivel_sem_mime_estrito_nao_quebra(tmp_path, monkeypatch):
 
 
 def test_erro_de_stat_simulado_nao_quebra(tmp_path, monkeypatch):
+    # Deterministico em Python 3.12 (CI) e 3.14 (local): em 3.12 o
+    # Path.is_file() ja passa pelo Path.stat monkeypatchado e o fluxo
+    # retorna cedo; em 3.14 o stat explicito e o primeiro a falhar.
     target = tmp_path / "runtime" / "apk" / "Kiosque-Fixo-9.9.6-interno.96.apk"
     target.write_bytes(b"PK\x03\x04synthetic-stat-race")
     original_stat = Path.stat
-    original_open = Path.open
-    calls = {"target": 0, "open": 0}
-
-    def unreadable(self, *args, **kwargs):
-        if self == target:
-            calls["open"] += 1
-            raise OSError("corrida de leitura simulada")
-        return original_open(self, *args, **kwargs)
-
-    monkeypatch.setattr(Path, "open", unreadable)
+    calls = {"target": 0}
 
     def flaky_stat(path, *args, **kwargs):
         if path == target:
             calls["target"] += 1
-            if calls["target"] >= 2:
-                raise OSError("corrida de stat simulada")
+            raise OSError("corrida de stat simulada")
         return original_stat(path, *args, **kwargs)
 
     monkeypatch.setattr(Path, "stat", flaky_stat)
@@ -355,6 +348,29 @@ def test_erro_de_stat_simulado_nao_quebra(tmp_path, monkeypatch):
     info = apk.android_apk_info("ponto")
 
     assert calls["target"] >= 1
+    assert info["available"] is False
+    assert info["exists"] is False
+
+
+def test_erro_de_leitura_simulado_nao_quebra(tmp_path, monkeypatch):
+    # Cobre o except OSError do _cached_apk_sha256 (leitura do APK falha
+    # depois de stat OK) nos dois Pythons suportados.
+    target = tmp_path / "runtime" / "apk" / "Kiosque-Fixo-9.9.6-interno.96.apk"
+    target.write_bytes(b"PK\x03\x04synthetic-open-race")
+    original_open = Path.open
+    calls = {"open": 0}
+
+    def unreadable(self, *args, **kwargs):
+        if self == target:
+            calls["open"] += 1
+            raise OSError("corrida de leitura simulada")
+        return original_open(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", unreadable)
+    monkeypatch.setenv("FOLHA_PONTO_ANDROID_APK_PATH_PONTO", str(target))
+
+    info = apk.android_apk_info("ponto")
+
     assert calls["open"] >= 1
     assert info["available"] is False
     assert info["exists"] is False

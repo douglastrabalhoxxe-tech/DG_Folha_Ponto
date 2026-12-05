@@ -12,3 +12,7 @@ ruff==0.17.4
 pip-audit==2.10.1
 bandit==1.9.4
 pytest-xdist==3.6.1
+# Usado pelos testes de discover_local_network_hosts (app.py importa psutil
+# opcionalmente). Nas imagens hosted o psutil ja vem instalado; no runner
+# self-hosted (WSL) precisa estar no venv do CI.
+psutil==7.2.2
