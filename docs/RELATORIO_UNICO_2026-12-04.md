@@ -16,7 +16,7 @@ Este é o único relatório narrativo vigente. Relatórios antigos foram removid
 - Ruff global: **0 diagnósticos** (`ruff check app.py nucleo modelos servicos rotas tests`).
 - `compileall -q app.py nucleo modelos servicos rotas tests`: exit 0.
 - Recorte de integração (conflitos/segurança/multiempresa/backup/model-db): **92 passed** em 25,89s.
-- Suíte global pós-integração: ver artefatos da rodada em andamento (JUnit/coverage) — nenhuma falha de código admitida; falhas ambientais (ONNX ausente em worktree antigo) foram corrigidas apontando `FOLHA_PONTO_FACE_MODELS_DIR` para os modelos locais com SHA-256 conferido.
+- **Suíte global pós-integração (2026-12-05, branch `fix/global-suite-deterministica-20261204`): 3553 passed / 0 failed / 0 errors / 1 skipped, exit=0, 3994,20s (1:06:34); JUnit 3554/0/0/1.** Reparos aplicados para determinismo: `FOLHA_PONTO_HOME` sintético no conftest (isola caminhos por tenant nos testes), guard SQLite aceitando apenas artefatos `coverage-*-gwN.data*` do xdist dentro do TMPDIR da suíte, testes de notificações com dias úteis dinâmicos (fim de semana → último dia útil), teste `assinatura_pendente` com cenário mínimo por causa do limite `notifs[:10]`, expectativas de redaction alinhadas ao fail-closed e full-backup por tenant home. Artefatos: `global-fix2-20261204/` (pytest.log, junit.xml, coverage combinada). Falhas ambientais anteriores (ONNX ausente em worktree) corrigidas apontando `FOLHA_PONTO_FACE_MODELS_DIR` para os modelos locais com SHA-256 conferido.
 
 ## Regras preservadas
 

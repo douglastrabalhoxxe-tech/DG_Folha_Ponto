@@ -18,17 +18,17 @@
 | Gap 23 testes | Correção dos 23 testes de 02/12 (3 arquivos) | ✅ Concluído | commit `ff6ae88`, PR #116 | `docs/HANDOFF_PERFORMANCE_2026-12-03.md` | 03/12 |
 | Etapa 1 | Banco-modelo 1× por sessão + conftest wrapper + 18 regressões | ✅ Concluído | commit `8a615e7`, PR #116 | `tests/_model_db.py`, `tests/test_model_db_etapa1_20261203.py` | 03/12 |
 | Etapa 1 Fix | Elegibilidade sob instrumentação corrigida | ✅ Concluído | commit `b5b2767`, PR #116 | smoke 35 passed, seeded=17 | 03/12 |
-| A-01 | FOLHA_PONTO_HOME isola caminhos por tenant (17 arquivos) | ✅ Concluído | commit `6540e7b`, **PR #117 OPEN** | `docs/EVIDENCIAS_MULTIEMPRESA_A01_2026-12-03.md`, `tests/test_multiempresa_home_20261203.py` (11 passed) | 03/12 |
+| A-01 | FOLHA_PONTO_HOME isola caminhos por tenant (17 arquivos) | ✅ Concluído | commit `6540e7b`, PR #117 mergeada | `docs/EVIDENCIAS_MULTIEMPRESA_A01_2026-12-03.md`, `tests/test_multiempresa_home_20261203.py` (11 passed) | 03/12 |
 | S-01/S-03 | Validação com wrapper do modelo (11 testes) | ✅ Concluído | `wt-val-s0103` em `0db0f40` | 11 passed em 14,49 s | 03/12 |
 
-## 🔄 EM ANDAMENTO (não iniciar outra tarefa pesada até terminar)
+## ✅ TODAS AS ETAPAS CONCLUÍDAS (2026-12-05) — nenhuma tarefa em andamento
 
 | ID | Tarefa | Status | Detalhes |
 |---|---|---|---|
 | Etapa 1 Medição | Suíte completa com banco-modelo (3.530 testes) | ✅ Concluída (com ressalvas de ambiente) | exit=1, 3.491 passed / 13 failed / 25 errors. Falhas são ambientais (modelos ONNX ausentes no worktree), não regressões de código. Artefatos em `perf-etapa1/`. |
 | Etapa 2 | pytest-xdist com -n auto, isolamento por worker | ✅ Concluída | `pytest-xdist==3.6.1` instalado. `-n auto` adicionado ao pyproject.toml. conftest.py atualizado com hook pytest_configure para isolar COVERAGE_FILE por worker. `tests/_model_db.py` criado para banco-modelo 1× por sessão. `tests/test_cov_a_demo_service.py` usa copy_model_to(). Isolamento verificado: 48 testes passando com -n auto (56s) vs -n 1 (73s), mesma quantidade de falhas (pré-existentes) em ambos. |
 | Etapa 4 | tmpfs/RAM disk opcional via env | ✅ Concluída | Variável FOLHA_PONTO_TMPDIR adicionada ao conftest.py para redirecionar arquivos temporários para RAM disk. Conftest compila e testes passam com a variável definida. |
-| Etapa 3 | Otimizar testes >5s | 🔄 Em andamento | Identificados testes lentos: test_demo_seed_expiry_force_and_invalid_path (21s), test_demo_legacy_meta_clear_cleanup_e_calendario (19s). O gargalo é scrypt (criptografia), não init_db(). Banco-modelo já aplicado. |
+| Etapa 3 | Otimizar testes >5s + determinismo da global | ✅ Concluída 05/12 | Suíte global verde: 3553 passed / 0 failed / 0 errors / 1 skipped, exit=0 (1:06:34). Reparos: FOLHA_PONTO_HOME sintético no conftest, guard aceita coverage-*-gwN.data do xdist, datas dynamiques em notificações, cenário mínimo em assinatura_pendente. Branch `fix/global-suite-deterministica-20261204`. |
 
 ## ⏳ PRONTO PARA EXECUTAR (aguardando aprovação ou conclusão da Etapa 1)
 
