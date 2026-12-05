@@ -2,17 +2,17 @@
  "after_request": {
   "None": [
    "flasgger.base.Swagger.add_headers.<locals>.after_request",
-   "app.create_app.<locals>.capture_request_metrics",
-   "app.create_app.<locals>._no_cache_html",
+   "app._register_response_hooks.<locals>.capture_request_metrics",
+   "app._register_response_hooks.<locals>._no_cache_html",
    "functools.functools.partial(<function Limiter.__inject_headers at 0xMEMORY>, <flask_limiter._extension.Limiter object at 0xMEMORY>)"
   ]
  },
  "before_request": {
   "None": [
-   "app.create_app.<locals>._allow_large_restore_uploads",
+   "app._register_upload_guard.<locals>._allow_large_restore_uploads",
    "flask_wtf.csrf.CSRFProtect.init_app.<locals>.csrf_protect",
-   "app.create_app.<locals>.sync_db_session",
-   "app.create_app.<locals>._proteger_documentacao",
+   "app._register_request_hooks.<locals>.sync_db_session",
+   "app._register_request_hooks.<locals>._proteger_documentacao",
    "flask_limiter._extension.Limiter._check_request_limit",
    "nucleo.auth.register_access_guards.<locals>._portal_employee_guard"
   ]
@@ -77,12 +77,12 @@
   "None": [
    "flask.templating._default_template_ctx_processor",
    "flask_wtf.csrf.CSRFProtect.init_app.<locals>.<lambda>",
-   "app.create_app.<locals>.inject_asset_version",
-   "app.create_app.<locals>.inject_security_helpers",
-   "app.create_app.<locals>.inject_empresa_global",
-   "app.create_app.<locals>.inject_demo_mode",
-   "app.create_app.<locals>.inject_csp_nonce",
-   "app.create_app.<locals>.inject_config"
+   "app._register_asset_version_processor.<locals>.inject_asset_version",
+   "app._register_context_processors.<locals>.inject_security_helpers",
+   "app._register_context_processors.<locals>.inject_empresa_global",
+   "app._register_context_processors.<locals>.inject_demo_mode",
+   "app._register_context_processors.<locals>.inject_csp_nonce",
+   "app._register_context_processors.<locals>.inject_config"
   ],
   "flasgger": [
    "flask.templating._default_template_ctx_processor"
@@ -408,7 +408,7 @@
  ],
  "teardown": {
   "None": [
-   "app.create_app.<locals>.release_maintenance_request",
+   "app._register_request_hooks.<locals>.release_maintenance_request",
    "flask_limiter._extension.Limiter.__release_context"
   ]
  }

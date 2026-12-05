@@ -30,7 +30,7 @@ def _app():
         uid = int(conn.execute("SELECT id FROM usuarios WHERE username='admin'").fetchone()[0])
         sign_user(conn, uid)
         conn.commit()
-    return create_app({"TESTING": True})
+    return create_app({"TESTING": True, "WTF_CSRF_SSL_STRICT": False})
 
 
 def _login(c):

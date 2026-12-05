@@ -16,13 +16,14 @@ def _app():
     from app import create_app
     from modelos.funcionarios_model import add_funcionario
     from modelos.ponto_model import upsert_registro
-    from nucleo.database import get_conn, init_db, set_db_path_for_testing
+    from nucleo.database import get_conn, set_db_path_for_testing
     from nucleo.security_integrity import sign_user
+    from tests._model_db import copy_model_to
 
     d = tempfile.mkdtemp()
     db = os.path.join(d, "t.db")
+    copy_model_to(db)
     set_db_path_for_testing(db)
-    init_db()
     fid = add_funcionario("Ana", "11144477735", "", "", "Analista", 50, "2026-01-01", "Ativo")
     upsert_registro(fid, "2026-01-05", "08:00", "17:00", "", "", "", "", "Trabalho")
     with get_conn() as conn:

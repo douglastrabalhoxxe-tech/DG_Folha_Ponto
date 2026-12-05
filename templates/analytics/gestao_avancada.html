@@ -352,7 +352,7 @@
                                             <textarea class="form-control form-control-sm alerta-evidencia" rows="2" placeholder="Evidência para revisão humana" aria-label="Evidência para revisão do alerta {{ item.titulo }}">{{ item.decisao.evidencia|default(item.descricao) }}</textarea>
                                             <input class="form-control form-control-sm alerta-comentario" value="{{ item.decisao.comentario }}" placeholder="Comentário manual" aria-label="Comentário manual do alerta {{ item.titulo }}">
                                             <label class="small text-muted d-flex align-items-center gap-2 mb-0">
-                                                <input class="form-check-input alerta-tratado" type="checkbox" {% if item.decisao.tratado_manualmente %}checked{% endif %}>
+                                                <input class="form-check-input alerta-tratado" type="checkbox" aria-label="Marcar alerta {{ item.titulo }} como tratado manualmente" {% if item.decisao.tratado_manualmente %}checked{% endif %}>
                                                 Tratado manualmente
                                             </label>
                                             {% if item.decisao.concluido_em|default('') %}

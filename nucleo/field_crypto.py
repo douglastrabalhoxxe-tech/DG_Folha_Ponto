@@ -12,10 +12,12 @@ from typing import cast
 
 from cryptography.fernet import Fernet, InvalidToken
 
+from nucleo import paths
+
 ENC_PREFIX = "enc:v1:"
 
 _BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-_CONFIG_PATH = os.path.join(_BASE_DIR, "config.ini")
+_CONFIG_PATH = str(paths.config_file())
 _fernet_instance: Fernet | None = None
 _key_bytes_cache: bytes | None = None
 _hmac_key_cache: tuple[bytes, bytes] | None = None

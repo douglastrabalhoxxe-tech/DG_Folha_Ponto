@@ -77,6 +77,9 @@ def test_http_pagina_e_api_com_sessao_real(active_db):
         sign_user(conn, uid)
         conn.commit()
 
+    # Ensure CSRF works in tests
+    active_db.app.config["WTF_CSRF_SSL_STRICT"] = False
+
     with active_db.app.test_client() as client:
         login_page = client.get("/login").get_data(as_text=True)
         csrf = re.search(r'name="csrf_token" value="([^"]+)"', login_page)

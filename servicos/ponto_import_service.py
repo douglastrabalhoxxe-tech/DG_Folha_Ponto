@@ -7,6 +7,7 @@ from typing import Any, cast
 
 from modelos.funcionarios_model import get_funcionario, get_funcionarios
 from modelos.ponto_model import upsert_registro
+from nucleo import paths
 from nucleo.database import get_conn
 from nucleo.ponto_integrity import decrypt_ponto_row
 from nucleo.utils import row_to_dict, rows_to_list
@@ -17,7 +18,7 @@ PONTO_SLOT_FIELDS = ("entrada1", "saida1", "entrada2", "saida2", "entrada3", "sa
 PONTO_DUPLICATE_TOLERANCE_SECONDS = 3 * 60
 TIME_RE = re.compile(r"^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$")
 BASE_DIR = Path(__file__).resolve().parent.parent
-CONFIG_PATH = BASE_DIR / "config.ini"
+CONFIG_PATH = paths.config_file()
 DEFAULT_EXPECTED_SCHEDULE = {
     "entrada1": "07:30",
     "saida1": "11:45",

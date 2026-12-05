@@ -68,7 +68,7 @@ def _app():
     d = tempfile.mkdtemp()
     set_db_path_for_testing(os.path.join(d, "t.db"))
     init_db()
-    return create_app({"TESTING": True, "ENABLE_RETIRED_API_INTERNAL_ROUTES": True})
+    return create_app({"TESTING": True, "ENABLE_RETIRED_API_INTERNAL_ROUTES": True, "WTF_CSRF_SSL_STRICT": False})
 
 
 def _admin_web():
@@ -96,7 +96,8 @@ def _padrao_web():
         grant_permission("cfg.user", "ponto.view")
     c = app.test_client()
     _login_web(c, "cfg.user")
-    token = _csrf_fresco(c, ("/conta/seguranca",))
+    # Get CSRF token from login page (which we just accessed during login)
+    token = _csrf_fresco(c, ("/login", "/ponto", "/conta/seguranca"))
     return app, _CsrfClient(c, token)
 
 

@@ -2,6 +2,8 @@
 
 Não acelera hashes, não desliga integridade e não compartilha bases entre testes.
 Cada teste continua responsável por set_db_path_for_testing + init_db.
+Com pytest-xdist, cada worker recebe seu próprio diretório temporário, COVERAGE_FILE
+e variáveis de ambiente isoladas para evitar conflitos de execução paralela.
 """
 
 import importlib
@@ -13,8 +15,44 @@ from pathlib import Path
 
 import pytest
 
+from tests import _model_db as _model_db_module
 from tests import _sqlite_safety as _sqlite_safety_module
 from tests._sqlite_safety import SQLiteTestBoundary
+
+# Garantir que os modelos faciais ONNX (YuNet/SFace) sejam encontrados.
+# O diretório padrão é BASE_DIR/dados/modelos_face, mas em worktrees de teste
+# o diretório dados/ é gitignored. Aponta para o diretório do worktree principal.
+_MAIN_ROOT = Path(__file__).resolve().parent.parent
+_FACE_MODELS_DIR = _MAIN_ROOT / "dados" / "modelos_face"
+if _FACE_MODELS_DIR.exists():
+    os.environ.setdefault("FOLHA_PONTO_FACE_MODELS_DIR", str(_FACE_MODELS_DIR))
+
+
+def _get_worker_id(config):
+    """Retorna o ID do worker quando rodando com pytest-xdist, senão 'master'."""
+    if hasattr(config, "workerinput"):
+        return config.workerinput.get("workerid", "master")
+    return "master"
+
+
+def pytest_configure(config):
+    """Configura isolamento por worker antes da coleta.
+
+    Cada worker do pytest-xdist recebe seu próprio COVERAGE_FILE para não
+    sobrescrever dados de cobertura dos outros workers. O diretorio temporario
+    (_sandbox, criado na importacao do modulo) ja e isolado por worker porque
+    cada worker e um processo separado.
+    """
+    worker_id = _get_worker_id(config)
+    config._folha_worker_id = worker_id
+
+    # Isolar COVERAGE_FILE por worker para nao sobrescrever dados de cobertura.
+    cov_file = os.getenv("COVERAGE_FILE")
+    if cov_file:
+        cov_path = Path(cov_file)
+        cov_file_worker = str(cov_path.parent / f"{cov_path.stem}-{worker_id}{cov_path.suffix}")
+        os.environ["COVERAGE_FILE"] = cov_file_worker
+
 
 if os.name == "nt":
     # Windows exige privilegio para criar symlinks (WinError 1314). Para nao
@@ -115,7 +153,14 @@ def _android_environment(catalog: dict[str, Path]) -> dict[str, str]:
 
 
 # Precisa anteceder a coleta: database.py resolve caminhos durante o import.
-_sandbox = tempfile.TemporaryDirectory(prefix="folha-pytest-")
+# FOLHA_PONTO_TMPDIR permite forçar uso de RAM disk (tmpfs) para testes mais rápidos.
+_tmp_env = os.getenv("FOLHA_PONTO_TMPDIR")
+if _tmp_env:
+    _tmp_root = Path(_tmp_env)
+    _tmp_root.mkdir(parents=True, exist_ok=True)
+    _sandbox = tempfile.TemporaryDirectory(dir=str(_tmp_root), prefix="folha-pytest-")
+else:
+    _sandbox = tempfile.TemporaryDirectory(prefix="folha-pytest-")
 _root = Path(_sandbox.name)
 _android_catalog = _prepare_android_catalog(_root)
 _sqlite_boundary = SQLiteTestBoundary(_root, Path(__file__).resolve().parents[1], os.getenv("COVERAGE_FILE"))
@@ -160,6 +205,11 @@ for _name, _value in {
 }.items():
     os.environ[_name] = _value
 
+# Etapa 1: banco-modelo migrado uma vez por sessao; cada teste continua com
+# set_db_path_for_testing + init_db e banco proprio. Instalado antes dos
+# imports de servicos para alcancar tambem `from nucleo.database import init_db`.
+_model_db_module.install(_sqlite_boundary, _root)
+
 # O serviço resolve o arquivo VAPID no import. Fixar também antes da coleta,
 # sem inspecionar existência/conteúdo da chave operacional padrão.
 _push_service = importlib.import_module("servicos.push_notification_service")
@@ -174,6 +224,17 @@ _android_apk_service.ANDROID_APK_DEFINITIONS["portal"]["fallback"] = _android_ca
 _android_apk_service.ANDROID_APK_DEFINITIONS["ponto"]["fallback"] = _android_catalog["ponto"]
 _apk_release_service = importlib.import_module("servicos.apk_release_service")
 _apk_release_service.BASE_DIR = _root
+
+
+def pytest_sessionstart(session):
+    """Constroi o banco-modelo da Etapa 1 (uma vez por processo)."""
+    _model_db_module.start_session(
+        collectonly=bool(getattr(session.config.option, "collectonly", False))
+    )
+
+
+def pytest_sessionfinish(session, exitstatus):
+    _model_db_module.finish_session()
 
 
 @pytest.fixture(scope="session")
@@ -231,4 +292,4 @@ def caminhos_sinteticos(tmp_path, monkeypatch):
 def app():
     """Fixture padrão create_app(TESTING=True) para testes que precisam do app Flask."""
     from app import create_app
-    return create_app({"TESTING": True})
+    return create_app({"TESTING": True, "WTF_CSRF_SSL_STRICT": False})

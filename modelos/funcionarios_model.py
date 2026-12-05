@@ -6,6 +6,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, cast
 
+from nucleo import paths
 from nucleo.access_scope import can_access_employee, employee_scope_clause
 from nucleo.database import (
     get_conn,
@@ -23,7 +24,7 @@ from nucleo.money import MoneyInput
 from nucleo.utils import row_has_key
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-FUNCIONARIO_FOTO_DIR = BASE_DIR / "dados" / "funcionarios_fotos"
+FUNCIONARIO_FOTO_DIR = paths.data_path("funcionarios_fotos")
 _FOTO_DATA_URL_RE = re.compile(
     r"^data:(image/(png|jpeg));base64,(.+)$", re.IGNORECASE | re.DOTALL
 )

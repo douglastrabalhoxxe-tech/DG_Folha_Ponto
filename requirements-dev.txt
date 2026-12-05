@@ -11,3 +11,4 @@ ruff==0.17.4
 # bandit reprova apenas severidade ALTA (-lll), sem silenciar B608 (MEDIUM).
 pip-audit==2.10.1
 bandit==1.9.4
+pytest-xdist==3.6.1

@@ -1,0 +1,50 @@
+Thu Dec  3 20:13:02 2026    C:\Users\DOUGLA~1\AppData\Local\Temp\opencode\perf-20261203\typical.prof
+
+         2034275 function calls (1996408 primitive calls) in 8.421 seconds
+
+   Ordered by: cumulative time
+   List reduced from 7432 to 40 due to restriction <40>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+   1932/1    0.119    0.000    8.439    8.439 {built-in method builtins.exec}
+        1    0.000    0.000    8.439    8.439 <frozen runpy>:201(run_module)
+        1    0.000    0.000    7.547    7.547 <frozen runpy>:65(_run_code)
+        1    0.000    0.000    7.546    7.546 D:\DG_Folha_Ponto\.venv\Lib\site-packages\pytest\__main__.py:1(<module>)
+        1    0.000    0.000    7.546    7.546 D:\DG_Folha_Ponto\.venv\Lib\site-packages\_pytest\config\__init__.py:279(_console_main)
+        1    0.000    0.000    7.546    7.546 D:\DG_Folha_Ponto\.venv\Lib\site-packages\_pytest\config\__init__.py:234(_main)
+  1347/66    0.003    0.000    7.409    0.112 D:\DG_Folha_Ponto\.venv\Lib\site-packages\pluggy\_manager.py:174(_hookexec)
+  1347/66    0.012    0.000    7.409    0.112 D:\DG_Folha_Ponto\.venv\Lib\site-packages\pluggy\_execution.py:89(_multicall)
+   1141/2    0.007    0.000    7.395    3.697 D:\DG_Folha_Ponto\.venv\Lib\site-packages\pluggy\_caller.py:181(__call__)
+        1    0.000    0.000    6.000    6.000 D:\DG_Folha_Ponto\.venv\Lib\site-packages\_pytest\main.py:379(pytest_cmdline_main)
+        1    0.000    0.000    6.000    6.000 D:\DG_Folha_Ponto\.venv\Lib\site-packages\_pytest\main.py:320(wrap_session)
+        1    0.000    0.000    5.574    5.574 D:\DG_Folha_Ponto\.venv\Lib\site-packages\_pytest\main.py:383(_main)
+      7/4    0.000    0.000    5.568    1.392 D:\DG_Folha_Ponto\.venv\Lib\site-packages\_pytest\runner.py:340(from_call)
+        1    0.000    0.000    5.095    5.095 D:\DG_Folha_Ponto\.venv\Lib\site-packages\_pytest\main.py:400(pytest_runtestloop)
+        1    0.000    0.000    5.094    5.094 D:\DG_Folha_Ponto\.venv\Lib\site-packages\_pytest\runner.py:115(pytest_runtest_protocol)
+        1    0.000    0.000    5.093    5.093 D:\DG_Folha_Ponto\.venv\Lib\site-packages\_pytest\runner.py:123(runtestprotocol)
+        3    0.000    0.000    5.093    1.698 D:\DG_Folha_Ponto\.venv\Lib\site-packages\_pytest\runner.py:236(call_and_report)
+        3    0.000    0.000    5.091    1.697 D:\DG_Folha_Ponto\.venv\Lib\site-packages\_pytest\runner.py:250(<lambda>)
+   937/51    0.016    0.000    4.927    0.097 <frozen importlib._bootstrap>:1360(_find_and_load)
+   907/34    0.015    0.000    4.923    0.145 <frozen importlib._bootstrap>:1308(_find_and_load_unlocked)
+   871/35    0.010    0.000    4.883    0.140 <frozen importlib._bootstrap>:914(_load_unlocked)
+   804/33    0.009    0.000    4.782    0.145 <frozen importlib._bootstrap_external>:753(exec_module)
+  2347/69    0.005    0.000    4.762    0.069 <frozen importlib._bootstrap>:483(_call_with_frames_removed)
+  579/215    0.004    0.000    2.829    0.013 {built-in method builtins.__import__}
+        1    0.000    0.000    2.695    2.695 D:\DG_Folha_Ponto\.venv\Lib\site-packages\_pytest\runner.py:173(pytest_runtest_call)
+        1    0.000    0.000    2.695    2.695 D:\DG_Folha_Ponto\.venv\Lib\site-packages\_pytest\python.py:1796(runtest)
+        1    0.000    0.000    2.695    2.695 D:\DG_Folha_Ponto\.venv\Lib\site-packages\_pytest\python.py:180(pytest_pyfunc_call)
+        1    0.000    0.000    2.695    2.695 D:\DG_Folha_Ponto\tests\test_tablet_rotas_cobertura.py:929(test_sync_ok_400_403)
+        1    0.000    0.000    2.680    2.680 D:\DG_Folha_Ponto\tests\test_tablet_rotas_cobertura.py:96(_admin_web)
+        1    0.000    0.000    2.391    2.391 D:\DG_Folha_Ponto\.venv\Lib\site-packages\_pytest\runner.py:168(pytest_runtest_setup)
+        1    0.000    0.000    2.391    2.391 D:\DG_Folha_Ponto\.venv\Lib\site-packages\_pytest\runner.py:520(setup)
+        1    0.000    0.000    2.391    2.391 D:\DG_Folha_Ponto\.venv\Lib\site-packages\_pytest\python.py:1800(setup)
+        1    0.000    0.000    2.391    2.391 D:\DG_Folha_Ponto\.venv\Lib\site-packages\_pytest\fixtures.py:873(_fillfixtures)
+     10/5    0.000    0.000    2.391    0.478 D:\DG_Folha_Ponto\.venv\Lib\site-packages\_pytest\fixtures.py:675(getfixturevalue)
+     15/5    0.001    0.000    2.391    0.478 D:\DG_Folha_Ponto\.venv\Lib\site-packages\_pytest\fixtures.py:718(_get_active_fixturedef)
+      4/2    0.000    0.000    2.390    1.195 D:\DG_Folha_Ponto\.venv\Lib\site-packages\_pytest\fixtures.py:1240(execute)
+        4    0.000    0.000    2.388    0.597 D:\DG_Folha_Ponto\.venv\Lib\site-packages\_pytest\fixtures.py:1384(pytest_fixture_setup)
+        4    0.000    0.000    2.387    0.597 D:\DG_Folha_Ponto\.venv\Lib\site-packages\_pytest\fixtures.py:1060(call_fixture_func)
+        1    0.000    0.000    2.365    2.365 D:\DG_Folha_Ponto\tests\conftest.py:185(caminhos_sinteticos)
+        1    0.000    0.000    2.352    2.352 D:\DG_Folha_Ponto\app.py:1(<module>)
+
+

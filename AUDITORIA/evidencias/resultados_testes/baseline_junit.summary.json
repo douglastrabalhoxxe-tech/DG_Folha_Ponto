@@ -1,0 +1,346 @@
+{
+  "tests": 3120,
+  "total_time_s": 3361.646,
+  "mean_s": 1.0775,
+  "median_s": 0.628,
+  "p90_s": 2.486,
+  "p95_s": 2.925,
+  "p99_s": 4.105,
+  "max_s": 42.657,
+  "under_1s": {
+    "count": 1815,
+    "sum_s": 444.288
+  },
+  "under_0.1s": {
+    "count": 1056,
+    "sum_s": 28.458
+  },
+  "over_5s": {
+    "count": 16,
+    "sum_s": 210.684
+  },
+  "failures": 13,
+  "errors": 0,
+  "skipped": 0,
+  "top_30": [
+    {
+      "time_s": 42.657,
+      "classname": "tests.test_cob_todas_views",
+      "name": "test_todas_views_registradas"
+    },
+    {
+      "time_s": 32.673,
+      "classname": "tests.test_cob_todas_views",
+      "name": "test_views_por_rota_do_mapa"
+    },
+    {
+      "time_s": 20.364,
+      "classname": "tests.test_cob_banco_horas_dashboard",
+      "name": "test_expiracao_banco_horas"
+    },
+    {
+      "time_s": 17.836,
+      "classname": "tests.test_lote14_residuais",
+      "name": "test_jobs_lease_perdido_na_conclusao"
+    },
+    {
+      "time_s": 14.35,
+      "classname": "tests.test_cov_a_demo_service",
+      "name": "test_demo_seed_expiry_force_and_invalid_path"
+    },
+    {
+      "time_s": 13.631,
+      "classname": "tests.test_cob_views_publicas_sessao",
+      "name": "test_todas_rotas_publicas_com_sessao_real"
+    },
+    {
+      "time_s": 12.621,
+      "classname": "tests.test_cov_a_demo_service",
+      "name": "test_demo_legacy_meta_clear_cleanup_e_calendario"
+    },
+    {
+      "time_s": 8.709,
+      "classname": "tests.test_app_lote7",
+      "name": "test_demo_boot_loga_ativacao"
+    },
+    {
+      "time_s": 7.24,
+      "classname": "tests.test_cob_analytics_rotas",
+      "name": "test_todas_apis_analytics_get_sem_500"
+    },
+    {
+      "time_s": 6.777,
+      "classname": "tests.test_tenant_provisioning_lote8",
+      "name": "test_admin_tenants_post_senha_fraca"
+    },
+    {
+      "time_s": 6.584,
+      "classname": "tests.test_tablet_rotas_cobertura",
+      "name": "test_eventos_sse_stream_com_evento"
+    },
+    {
+      "time_s": 5.865,
+      "classname": "tests.test_cov_a_analytics_rotas_errors",
+      "name": "test_get_safe_analytics_routes_sem_500"
+    },
+    {
+      "time_s": 5.526,
+      "classname": "tests.test_cob_views_retiradas",
+      "name": "test_views_retiradas_com_argumentos_numericos"
+    },
+    {
+      "time_s": 5.406,
+      "classname": "tests.test_portal_privacidade_documentos",
+      "name": "test_desbloqueio_exige_senha_real_expira_e_pode_ser_revogado"
+    },
+    {
+      "time_s": 5.223,
+      "classname": "tests.test_cob_rotas_mega",
+      "name": "test_todas_rotas_admin_sem_500"
+    },
+    {
+      "time_s": 5.222,
+      "classname": "tests.test_portal_feriados_reais",
+      "name": "test_cache_de_feriado_nao_atravessa_bases"
+    },
+    {
+      "time_s": 4.925,
+      "classname": "tests.test_lote14_residuais",
+      "name": "test_jobs_worker_backoff_idle_e_excecao"
+    },
+    {
+      "time_s": 4.907,
+      "classname": "tests.test_config_rotas_cobertura",
+      "name": "test_configuracoes_admin_200_e_padrao_403"
+    },
+    {
+      "time_s": 4.894,
+      "classname": "tests.test_cob_funcionarios_rotas",
+      "name": "test_crud_funcionario_via_api_v1"
+    },
+    {
+      "time_s": 4.707,
+      "classname": "tests.test_cob_relatorios",
+      "name": "test_relatorio_challenge_foto_erros_e_jornada"
+    },
+    {
+      "time_s": 4.652,
+      "classname": "tests.test_cob_funcionarios_rotas",
+      "name": "test_foto_funcionario_v1"
+    },
+    {
+      "time_s": 4.619,
+      "classname": "tests.test_cob_servicos_diretos",
+      "name": "test_metodos_de_servicos"
+    },
+    {
+      "time_s": 4.559,
+      "classname": "tests.test_portal_solicitacoes_contratos",
+      "name": "test_aprovacao_aplica_so_o_campo_cifrado_e_audita_atomicamente[telefone]"
+    },
+    {
+      "time_s": 4.484,
+      "classname": "tests.test_cov_a_tablet_rotas_errors",
+      "name": "test_admin_simple_read_endpoints"
+    },
+    {
+      "time_s": 4.446,
+      "classname": "tests.test_dashboard_rotas_cobertura",
+      "name": "test_index_redirect_com_login"
+    },
+    {
+      "time_s": 4.437,
+      "classname": "tests.test_lote13_varie",
+      "name": "test_api_ok_caminho_v1"
+    },
+    {
+      "time_s": 4.306,
+      "classname": "tests.test_cob_funcionarios_rotas",
+      "name": "test_avisos_portal_crud"
+    },
+    {
+      "time_s": 4.262,
+      "classname": "tests.test_tablet_rotas_cobertura",
+      "name": "test_rotas_admin_negam_acesso_nao_admin[PATCH-/api/tablet-piloto/dispositivos/1]"
+    },
+    {
+      "time_s": 4.221,
+      "classname": "tests.test_r02_sessao_login",
+      "name": "test_falha_ao_criar_sessao_nao_gera_cookie_autenticado"
+    },
+    {
+      "time_s": 4.121,
+      "classname": "tests.test_cov_a_funcionarios_portal_completo",
+      "name": "test_paginas_do_portal_autenticado"
+    }
+  ],
+  "top_files": [
+    {
+      "file": "test_tablet_rotas_cobertura",
+      "tests": 88,
+      "time_s": 169.377
+    },
+    {
+      "file": "test_lote14_residuais",
+      "tests": 115,
+      "time_s": 156.169
+    },
+    {
+      "file": "test_auth_rotas_cobertura",
+      "tests": 60,
+      "time_s": 150.91
+    },
+    {
+      "file": "test_api_v1_cadastros_cobertura",
+      "tests": 63,
+      "time_s": 141.216
+    },
+    {
+      "file": "test_dashboard_rotas_cobertura",
+      "tests": 42,
+      "time_s": 125.298
+    },
+    {
+      "file": "test_config_rotas_cobertura",
+      "tests": 62,
+      "time_s": 111.263
+    },
+    {
+      "file": "test_lote10_admin_portal",
+      "tests": 45,
+      "time_s": 106.317
+    },
+    {
+      "file": "test_funcionarios_rotas_cobertura",
+      "tests": 61,
+      "time_s": 105.542
+    },
+    {
+      "file": "test_cob_todas_views",
+      "tests": 2,
+      "time_s": 75.33
+    },
+    {
+      "file": "test_vales_rotas_cobertura",
+      "tests": 34,
+      "time_s": 63.797
+    },
+    {
+      "file": "test_lote20_v29_100",
+      "tests": 66,
+      "time_s": 62.703
+    },
+    {
+      "file": "test_relatorios_cobertura_lote2",
+      "tests": 32,
+      "time_s": 56.793
+    },
+    {
+      "file": "test_lote15_lacunas_v24",
+      "tests": 33,
+      "time_s": 54.565
+    },
+    {
+      "file": "test_relatorios_rotas_cobertura",
+      "tests": 29,
+      "time_s": 51.963
+    },
+    {
+      "file": "test_lote18_v26_100",
+      "tests": 28,
+      "time_s": 47.35
+    },
+    {
+      "file": "test_analytics_rotas_lote5",
+      "tests": 22,
+      "time_s": 43.85
+    },
+    {
+      "file": "test_app_lote7",
+      "tests": 17,
+      "time_s": 37.867
+    },
+    {
+      "file": "test_kpi_service_cobertura",
+      "tests": 29,
+      "time_s": 34.445
+    },
+    {
+      "file": "test_cob_banco_horas_dashboard",
+      "tests": 7,
+      "time_s": 34.102
+    },
+    {
+      "file": "test_tablet_sensitive_protection_contracts",
+      "tests": 52,
+      "time_s": 33.13
+    }
+  ],
+  "failure_list": [
+    {
+      "classname": "tests.test_cob_ponto_notif_jobs",
+      "name": "test_view_ponto_post_direta",
+      "message": "UnboundLocalError: cannot access local variable 'datetime' where it is not associated with a value"
+    },
+    {
+      "classname": "tests.test_cov_a_ponto_rotas_completo",
+      "name": "test_views_diretas_do_funcionario_e_negacoes",
+      "message": "assert 200 == 403\n +  where 200 = <function test_views_diretas_do_funcionario_e_negacoes.<locals>._status at 0x000001A48C24E820>('\\ufeff<!DOCTYPE html>\\n<html l"
+    },
+    {
+      "classname": "tests.test_cov_a_tablet_data_migration",
+      "name": "test_schema15_refuses_active_and_blank_approval",
+      "message": "sqlite3.OperationalError: no such table: tablet_dispositivos"
+    },
+    {
+      "classname": "tests.test_cov_a_tablet_data_migration",
+      "name": "test_schema15_migrates_and_readback_synthetic_data",
+      "message": "sqlite3.OperationalError: no such table: tablet_dispositivos"
+    },
+    {
+      "classname": "tests.test_cov_a_tablet_data_migration",
+      "name": "test_schema15_existing_protected_tokens_no_rewrite",
+      "message": "sqlite3.OperationalError: no such table: tablet_dispositivos"
+    },
+    {
+      "classname": "tests.test_cov_a_tablet_data_migration",
+      "name": "test_schema15_target_missing_readback_invalid_and_rollback",
+      "message": "sqlite3.OperationalError: no such table: tablet_dispositivos"
+    },
+    {
+      "classname": "tests.test_cov_a_tablet_rotas_errors",
+      "name": "test_unique_exception_idempotente_and_portal_sessions",
+      "message": "assert 302 == 403\n +  where 302 = <function test_unique_exception_idempotente_and_portal_sessions.<locals>._status at 0x000001A4B50881A0>(<Response 199 bytes [3"
+    },
+    {
+      "classname": "tests.test_lote15_lacunas_v24",
+      "name": "test_api_notificacoes_escopo_funcionario_e_dispensas",
+      "message": "AssertionError: assert 'falta:2026-11-28:Notif Escopo' in {'alerta:1', 'backup:desatualizado'}"
+    },
+    {
+      "classname": "tests.test_lote16_v25_residual",
+      "name": "test_notificacoes_escopo_nao_admin_falta_e_turno_direto",
+      "message": "AssertionError: assert 'falta:2026-11-28:Notif Direta' in {'turno_incompleto:1:2026-11-27:1° turno'}"
+    },
+    {
+      "classname": "tests.test_lote9_residuais",
+      "name": "test_apply_import_items_acumula_erros_sem_500",
+      "message": "assert 1 == 0"
+    },
+    {
+      "classname": "tests.test_opencode_audit_config",
+      "name": "test_reservas_iniciais_nao_liberam_edicao_concorrente",
+      "message": "KeyError: 'model'"
+    },
+    {
+      "classname": "tests.test_signature_migration_contracts",
+      "name": "test_resolucao_de_path_e_guardas_de_confirmacao",
+      "message": "Failed: DID NOT RAISE SignaturePhotoMigrationError"
+    },
+    {
+      "classname": "tests.test_signature_migration_contracts",
+      "name": "test_origem_orfa_redirecionada_por_symlink_e_recusada[before_activate]",
+      "message": "nucleo.signature_photo_crypto.SignaturePhotoIntegrityError: Arquivo facial órfão fora do limite seguro."
+    }
+  ]
+}

@@ -25,6 +25,7 @@ from modelos import auditoria_model as _auditoria_model
 from modelos import funcionarios_model as _funcionarios_model
 from modelos import ponto_model as _ponto_model
 from nucleo import field_crypto as _field_crypto
+from nucleo import paths
 from nucleo import ponto_integrity as _ponto_integrity
 from nucleo.database import get_conn, get_current_db_path, get_current_user
 from nucleo.jornada import eh_mensalista
@@ -332,7 +333,7 @@ calcular_mensalista_dia = cast(
 )
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-BIOMETRIA_DIR = BASE_DIR / "dados" / "tablet_biometria"
+BIOMETRIA_DIR = paths.data_path("tablet_biometria")
 SLOTS_PONTO = ("entrada1", "saida1", "entrada2", "saida2", "entrada3", "saida3")
 BATIDA_MIN_INTERVAL_MINUTES = 2
 RECONHECIMENTO_TOKEN_MAX_AGE_SECONDS = 120

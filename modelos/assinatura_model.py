@@ -11,6 +11,7 @@ from typing import Any, cast
 
 from modelos.financeiro_model import get_ajustes
 from modelos.vales_model import get_vales
+from nucleo import paths
 from nucleo.database import get_conn
 from nucleo.signature_photo_crypto import (
     LOGICAL_PHOTO_PREFIX,
@@ -21,7 +22,7 @@ from nucleo.signature_photo_crypto import (
 )
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-ASSINATURAS_FOTO_DIR = BASE_DIR / "dados" / "assinaturas_espelho"
+ASSINATURAS_FOTO_DIR = paths.data_path("assinaturas_espelho")
 _FOTO_DATA_URL_RE = re.compile(
     r"^data:image/(png|jpeg|jpg);base64,(.+)$", re.IGNORECASE | re.DOTALL
 )

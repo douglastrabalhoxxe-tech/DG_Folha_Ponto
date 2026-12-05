@@ -179,6 +179,8 @@ def apply_security_headers(response: Response) -> Response:
         # ``/apidocs`` não serve conteúdo (redirect/404), então não precisa de
         # exceção de CSP. Ver tests/test_s01_docs_csp_20261203.py.
         if request.path == "/tablet/ponto":
+            # S-03 (informativo): foi wasm-unsafe-eval, mantido apenas para ONNX
+            # Runtime Web no quiosque offline. Excecao limitada a esta rota.
             script_policy += " 'wasm-unsafe-eval'"
         response.headers.setdefault(
             "Content-Security-Policy",

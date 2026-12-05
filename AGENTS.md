@@ -27,6 +27,21 @@ e no doc de tarefas. Nunca encerrar a sessão com trabalho pendente por causa de
 cota; se todos os free de `opencode`/`nvidia` falharem, o coordenador executa a
 unidade diretamente.
 
+## RASTREAMENTO DE TAREFAS — VERIFICAR PRIMEIRO (2026-12-03)
+
+> Antes de iniciar qualquer trabalho, ler **`docs/RASTREAMENTO_TAREFAS_2026-12-03.md`**.
+> Ele lista o que já está concluído (commit + PR + evidência), o que está em andamento
+> e o que está pronto para executar. **Não refazer tarefas marcadas como concluídas.**
+
+| Contexto | Estado | Detalhes |
+|---|---|---|
+| **Etapa 1 (performance)** | ✅ Concluída (com ressalvas) | 3.491 passed / 13 failed / 25 errors. Falhas são ambientais (modelos ONNX ausentes no worktree), não regressões de código. Artefatos em `perf-etapa1/`. |
+| **Etapa 2 (performance - xdist + banco-modelo)** | ✅ Concluída | `pytest-xdist==3.6.1` instalado. `-n auto` adicionado ao pyproject.toml. conftest.py atualizado com hook pytest_configure para isolar COVERAGE_FILE por worker. `tests/_model_db.py` criado para banco-modelo 1× por sessão. `tests/test_cov_a_demo_service.py` usa copy_model_to(). Isolamento verificado: 48 testes passando com -n auto (56s) vs -n 1 (73s), mesma quantidade de falhas (pré-existentes) em ambos. |
+| **Etapa 4 (performance - tmpfs)** | ✅ Concluída | Variável FOLHA_PONTO_TMPDIR adicionada ao conftest.py para redirecionar arquivos temporários para RAM disk. |
+| **Fase 12 (correções auditoria)** | 🔄 Em execução | Branch `fase12/correcoes-auditoria-20261203` ativo. Commits `f1d8140` + `88ec2e7` + `c0fb340`, PR #118. Lotes A, C, D, E, F 100% concluídos. Lote B 4/5 (B5/DB-06 revertido por quebrar 32 testes). Lote G 2/3 (G1 pendente). Restam: B5, G1. Commits + PR por lote concluído. |
+| **A-01 (multiempresa home)** | ✅ Concluído | Commit `6540e7b`, PR #117 OPEN. 17 arquivos isolam caminhos por tenant via `FOLHA_PONTO_HOME`. |
+| **Etapa 0 + gap 23 testes** | ✅ Concluído | Commits `94bb373`, `d89d267`, `64f05db`, `ff6ae88`, `8a615e7`, `b5b2767` (PRs #114, #116). |
+
 ## GLOBAL v30 APROVADA — canônica vigente (2026-11-17) — 100% / 100%
 
 - **TOTALIDADE: 100,00% de linhas (26.798/26.798) e 100,00% de branches
@@ -1031,3 +1046,98 @@ T1 e T2 são as primeiras tarefas recomendadas. A primeira implementação de ba
 - Plano persistente: `docs/PLANO_MELHORIAS.md`.
 - Trabalhe uma tarefa por vez e mantenha o status diferenciando planejado, implementado, inspecionado e testado.
 - Início recomendado: T1 (baseline de validação) e T2 (testes críticos).
+
+## REGRA OBRIGATÓRIA — COMPATIBILIDADE DE TERMINAL E SISTEMA OPERACIONAL (2026-12-04)
+
+A partir de agora, siga rigorosamente estas regras em todas as operações de terminal, execução de comandos, scripts, automações e tarefas de desenvolvimento deste projeto.
+
+### 1. Ambiente de desenvolvimento
+
+O ambiente principal de desenvolvimento é:
+
+- Sistema operacional: Windows 10/11.
+- Terminal padrão: PowerShell.
+- Projeto: DG_Folha_Ponto.
+- Diretório: `D:\DG_Folha_Ponto`.
+- Editor/agente: OpenCode.
+
+O projeto também deverá manter compatibilidade futura com Linux.
+
+### 2. Identificação obrigatória do terminal
+
+Antes de executar qualquer comando, identifique o shell disponível:
+
+- PowerShell: utilizar sintaxe PowerShell.
+- CMD: utilizar sintaxe do Prompt de Comando.
+- Git Bash: utilizar sintaxe Bash.
+- Linux: utilizar sintaxe Bash.
+
+Nunca presuma que o ambiente possui comandos ou ferramentas de outro sistema operacional.
+
+### 3. Proibição de misturar comandos
+
+Quando estiver utilizando PowerShell, NÃO utilize comandos exclusivos de Bash, como:
+
+- `head`
+- `tail`
+- `grep`
+- `sed`
+- `awk`
+- `cat`
+- `export`
+- `source`
+- `chmod`
+
+Utilize as alternativas nativas do PowerShell:
+
+| Operação | PowerShell |
+|---|---|
+| Ler arquivo | `Get-Content` |
+| Primeiras linhas | `Select-Object -First` |
+| Últimas linhas | `Select-Object -Last` |
+| Pesquisar texto | `Select-String` |
+| Listar arquivos | `Get-ChildItem` |
+| Copiar arquivos | `Copy-Item` |
+| Mover arquivos | `Move-Item` |
+| Excluir arquivos | `Remove-Item` |
+| Variáveis de ambiente | `$env:NOME` |
+| Executar script | `.\script.ps1` |
+
+### 4. Compatibilidade multiplataforma
+
+Sempre que desenvolver scripts, automações ou funcionalidades que serão executados tanto no Windows quanto no Linux:
+
+- Priorize Node.js, Rust ou ferramentas multiplataforma já utilizadas pelo projeto.
+- Evite dependência de comandos específicos de um shell.
+- Utilize APIs multiplataforma para manipulação de arquivos e diretórios.
+- Trate caminhos utilizando bibliotecas apropriadas.
+- Detecte o sistema operacional quando necessário.
+- Não utilize comandos de terminal como dependência da lógica principal da aplicação.
+
+### 5. Tratamento de erros
+
+Se um comando apresentar erro de compatibilidade:
+
+1. Identifique se o erro é causado pelo shell ou pelo sistema operacional.
+2. Corrija o comando utilizando a sintaxe adequada.
+3. Não repita comandos incompatíveis.
+4. Não considere um comando executado com sucesso se houver erro de execução.
+5. Verifique o resultado antes de continuar.
+
+### 6. Regra para execução de comandos
+
+Antes de executar qualquer comando:
+
+- Confirme qual terminal está sendo utilizado.
+- Utilize exclusivamente a sintaxe compatível com ele.
+- Evite encadear comandos Bash em PowerShell.
+- Não utilize `&&` ou pipes com comandos incompatíveis com o shell ativo.
+- Quando necessário, execute comandos separadamente.
+
+### 7. Regra prioritária
+
+Estas instruções têm prioridade sobre exemplos de comandos encontrados em documentações, respostas anteriores, tutoriais ou scripts gerados por IA.
+
+**Nunca gere comandos de Linux/Bash para execução direta no PowerShell.**
+
+O objetivo é manter o desenvolvimento do DG Folha Ponto estável no Windows, preservando a possibilidade de execução futura em Linux, sem erros causados por incompatibilidade de terminal.

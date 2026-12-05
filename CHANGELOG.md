@@ -20,6 +20,108 @@
   limpos; dados sintéticos; `.env`/banco/serviços não tocados. `README.md` e
   `docs/DOCUMENTACAO_GERAL.md` tinham alterações prévias e não foram alterados.
 
+## 2026-12-03 - Multiempresa: Etapa 0 (mapeamento) + decisoes e tarefas
+
+- Entrega da Etapa 0 (somente leitura): fluxo de provisionamento ponta a ponta,
+  itens ja isolados, compartilhados indevidamente, suposicoes de empresa unica,
+  divergencias e limite de viabilidade (`docs/MULTIEMPRESA_ETAPA0_2026-12-03.md`).
+- Decisoes validadas: Windows/k8s no escopo (Etapa 5), Redis com prefixo por
+  tenant, piloto-first com arvore unica + release marker, dezenas de empresas
+  por host. Registro de tarefas A-01..A-18, B-01..B-04 e C-01..C-12 em
+  `docs/MULTIEMPRESA_TAREFAS_2026-12-03.md`.
+- PR #114 (branch `docs/multiempresa-etapa0-20261203`). Nenhuma alteracao de
+  aplicacao/testes; nenhum dado operacional/servico/infra tocado.
+
+## 2026-12-03 - Auditoria independente: fase 1 (mapeamento)
+
+- `AUDITORIA/2026-12-03/01_MAPEAMENTO.md`: fluxo multiempresa ponta a ponta,
+  itens compartilhados indevidamente, suposicoes de empresa unica, divergencias
+  e limite de viabilidade; 17 achados (1 critico, 4 altos, 7 medios, 3 baixos,
+  2 informativos).
+- PR #115 (branch `audit/2026-12-03-auditoria-100`). Somente documentacao;
+  nenhum dado operacional/servico/infra tocado.
+
+## 2026-12-03 - Correcao dos 23 testes gap de 02/12 (somente testes)
+
+- tests/test_gap_auth_20261202.py (13 falhas -> 30 passed): _app() tinha definicao
+  DUPLICADA sem endpoints/templates (a 2a sobrescrevia a 1a); removida a duplicata
+  e completado o scaffold (login, conta_seguranca, funcionario_app_login/home,
+  DictLoader error.html/acesso_negado.html). Paths "/" -> "/api/ponto" onde o
+  contrato devolve tupla; _api_unauthorized/api_error devolvem (response, status);
+  role admin exigida por is_super_admin; login_required exige sid persistido +
+  last_activity -> novo helper _sessao_real (usuario + sign_user + create_session).
+- tests/test_gap_auth_final2_20261202.py (4 -> 15 passed): coluna password_hash ->
+  password (schema real); sessao re-semeada apos session.clear() entre ramos;
+  hydrate com touch_session=True e path /api/ (evita teste vacuoso).
+- tests/test_gap_jobs_service_20261202.py (6 -> 17 passed): double local de
+  `threading` para disparar 1 iteracao do heartbeat sem esperar 15 s; casamento do
+  SQL multi-linha (SET status='running'); scheduled_for no passado para o job ser
+  elegivel; atributo real _worker_thread; stop_worker levanta TimeoutError.
+- Contratos reais preservados (nenhum arquivo de producao alterado): drain_outbox,
+  enqueue_backup_job* e UPDATE de _claim_next_job propagam excecao; testes agora
+  verificam a propagacao E o invariante de estado (job segue pending).
+- Validacao: 62 passed em 43,33 s nos 3 arquivos; Ruff limpo; compileall exit 0.
+- Handoff de continuacao: docs/HANDOFF_PERFORMANCE_2026-12-03.md.
+
+## 2026-12-03 - Trilha B (performance de testes): Etapa 0 medicao
+
+- Medicao da suite completa em ambiente deterministico (TRUST_PROXY/COOKIE_SECURE/
+  FORCE_HTTPS/FORCE_HSTS=0, Redis off, senha/chave de teste), sem alterar codigo,
+  testes, guards ou dados. Commit medido 0db0f40.
+- Rodada anterior (16:30) descartada: `.env` operacional vaza para os testes
+  (app._load_local_env so preenche variaveis ausentes; conftest nao fixa os 4
+  flags) -> HTTPS + WTF_CSRF_SSL_STRICT -> login 400 em massa (~258 F + ~468 E).
+  Documentado; nao e regressao.
+- B-01: 3523 coletados, 3499 passed / 23 failed / 1 skipped, 8786,96 s (2h26).
+  Fases setup 458,8 / call 8302,1 / teardown 7,6 s. Contadores: init_db 3588,
+  create_app 604, scrypt 3547, create_session 1762.
+- Diagnostico: distribuicao bimodal (812 testes >5 s = 84% do tempo; p90 8,87 s),
+  create_app 1,445 s (Flasgger/Werkzeug), scrypt 0,235 s por hash, init_db fresco
+  0,727 s vs inicializado 0,010 s; sleeps so no SSE (10x0,5 s); sem vazamento de
+  handlers de log. Mesmo teste custa ~2,5-3x mais na suite longa (~30% CPU).
+- 23 falhas concentradas em testes novos de 02/12 (test_gap_auth_20261202,
+  test_gap_auth_final2_20261202, test_gap_jobs_service_20261202) - divergencia
+  relatada antes de otimizar; as 13 falhas do baseline de 28/11 passam agora.
+- Evidencias: docs/PERFORMANCE_ETAPA0_2026-12-03.md,
+  docs/EVIDENCIAS_PERFORMANCE_ETAPA0_2026-12-03/ (plugin + parser + cProfile),
+  AUDITORIA/evidencias/resultados_testes/perf_etapa0_20261203_*.
+- Sem otimizacao aplicada nesta etapa; docs/coverage.json inalterado.
+
+## 2026-12-03 - A-01 multiempresa: `FOLHA_PONTO_HOME` isola caminhos por tenant
+
+- Novo `nucleo/paths.py` (`tenant_home`, `data_dir`, `config_dir`, `data_path`,
+  `config_path`, `config_file`, `vapid_key_file`) lido em tempo de chamada;
+  17 módulos passaram a derivar banco, backup, `config.ini`, keyrings, fotos,
+  VAPID, banco legado do tablet, biometria e modelos faciais da raiz do tenant.
+- Novos overrides `FOLHA_PONTO_CONFIG_FILE` e `FOLHA_PONTO_VAPID_KEY_FILE`;
+  overrides existentes mantêm precedência sobre o home. Sem `FOLHA_PONTO_HOME`,
+  defaults históricos intactos. `_approved_path_roots` usa o home (ou override
+  explícito) e recusa outro tenant.
+- Testes: `tests/test_multiempresa_home_20261203.py` (11 passed em 15,16 s;
+  inclui dois subprocessos com homes distintos e auditoria de `os.mkdir`);
+  Ruff/compileall limpos. Evidência:
+  `docs/EVIDENCIAS_MULTIEMPRESA_A01_2026-12-03.md`.
+- Branch `feat/multiempresa-etapa1-isolamento-20261203`; dados sintéticos;
+  nenhuma regra de negócio, tabela ou dado operacional alterado.
+
+## 2026-12-04 - Fase 12 concluída: B5/DB-06 + G1 + port de testes (branch fase12/correcoes-auditoria-20261203)
+
+- `5fd13f8` test(gap): porta correção `ff6ae88` dos 3 arquivos de teste de 02/12 para a branch fase12 (62 passed; ruff+compileall limpos).
+- `d732a86` security(backup) B5/DB-06 fail-closed: `_fernet()` não deriva mais sha256 sem salt; `backup_db`/restore decidem por `_backup_secret()` e criptografam só via `servicos/backup_crypto` (Fernet válida direta ou scrypt n=2^15 + salt 16B por arquivo, cabeçalho `FPB2`; frase <16 chars recusada). Leitura de backups antigos segue só no decrypt (retrocompat). Testes reescritos ao novo contrato + 2 novos (frase fraca não publica nada; frase longa gera FPB2 e restaura). 81 passed (4 arquivos de backup) + 72 passed (config/corpo/analytics). Backup: `.opencode/safety/b5-db06-20261204/`.
+- `1103a36` refactor(app) G1/A-08/PE-01: `create_app` extraído em 14 funções de registro no nível do módulo (`_apply_base_config`, `_register_upload_guard`, `_init_csrf`, `_register_prometheus`, `_register_asset_version_processor`, `_bootstrap_database`, `_register_request_hooks`, `_register_response_hooks`, `_register_context_processors`, `_register_template_filter`, `_register_health_routes`, `_register_error_handlers`, `_register_app_routes`, `_register_cli_commands`) — pure move, mesma ordem e mesmos nomes. Snapshot regravado (`tests/_app_snapshot.json`); diff normalizado antes/depois confirma estrutura preservada (só qualname mudou). 83 passed (app/snapshot/sistema) + 27 passed (views/rotas/painel/streaming). Backup: `.opencode/safety/g1-app-20261204/`.
+- Etapa 1 (performance) validada: A/B de cobertura fast ON/OFF equivalente nos 6 módulos alvo (cov_ab_etapa1.py); comparativo baseline→etapa1 em `etapa1-tools/analise-out/` (23 falhas corrigidas; mediana 0,547s→0,241s). Falhas restantes da medición são ambientais (ONNX ausente no worktree) + flakes de data em notificações. Doc: `docs/PERFORMANCE_ETAPA1_2026-12-03.md`.
+- Rastreamento atualizado: `docs/RASTREAMENTO_TAREFAS_2026-12-03.md`, `docs/TAREFAS_FASE12_2026-12-03.md` (Fase 12 100%).
+- Nenhum dado operacional tocado; nenhum teste removido/afrouxado; ruff + compileall limpos nos alterados.
+
+## 2026-12-03 - Preparação de rastreamento e fase 12
+
+- `docs/RASTREAMENTO_TAREFAS_2026-12-03.md`: criado para evitar refazer tarefas concluídas. Lista estado real (concluído/em andamento/pronto) de Etapa 1, Fase 12, A-01 e Etapas 0.
+- `docs/FASE12_PREPARACAO_2026-12-03.md`: backups + reservas + plano detalhado da Fase 12 (Lotes A–G, 35 achados únicos). **Aguardando aprovação explícita do usuário para iniciar correções.**
+- `AGENTS.md`: seção "RASTREAMENTO DE TAREFAS — VERIFICAR PRIMEIRO" adicionada após a Regra de Ouro.
+- Branch `fase12/correcoes-auditoria-20261203` criado a partir de `main` (atualizada). Working tree limpo.
+- Backups de safety em `.opencode/safety/fase12-correcoes-20261203/manifest_before.json` (14 arquivos com SHA-256: lotes A, B e C).
+- **Nenhuma edição de aplicação/teste feita ainda na Fase 12.** Aguardando aprovação.
+
 ## 2026-12-02 - Agente 3 - revalidacao Lotes E/F/G + correcao JS-01b
 
 - Lote E: escHtml unificado em static/js/core/dom-safe.js (htmlEscape escapa & < > " ', null->'' sem document; global unica escHtml; if typeof global.escHtml !== function JS-04; ratchet test_escape_html_ratchet); N-01 find_attr_context_escape 39 usos em atributo seguros; CSRF/N-02 audit_csrf_exempt_routes 19 isentas/16; api_auth_logout revogacao por cookie exige CSRF R-06 _csrf_presente_e_valido; _exempt_public_tablet_csrf; test_r06_logout_csrf; JS-03 window.fetch CSRF+timeout; window.__nativeFetch nao exposto JS-12; JS-05/06/08 medido sem vazamento E1; JS-07/JS-02.

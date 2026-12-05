@@ -22,6 +22,7 @@ from werkzeug.utils import secure_filename
 from modelos.backup_model import listar_backup_eventos, registrar_backup_evento
 from modelos.empresa_model import get_empresa, save_empresa
 from modelos.feriados_model import add_feriado, delete_feriado, get_feriados
+from nucleo import paths
 from nucleo.api_response import api_v1_error, api_v1_ok
 from nucleo.auth import access_denied, has_permission, login_required
 from nucleo.database import (
@@ -48,7 +49,7 @@ logger = logging.getLogger(__name__)
 ALLOWED_LOGO_EXTENSIONS = {"png", "jpg", "jpeg", "gif", "webp"}
 MAX_LOGO_BYTES = 2 * 1024 * 1024
 BASE_DIR = Path(__file__).resolve().parent.parent
-CONFIG_PATH = BASE_DIR / "config.ini"
+CONFIG_PATH = paths.config_file()
 WINDOWS_SCRIPTS_DIR = BASE_DIR / "scripts" / "windows"
 TRAY_TASK_NAME = "FolhaPontoTray"
 TASKBAR_SHORTCUT = "Folha Ponto - Painel dos Servidores.lnk"
@@ -247,7 +248,7 @@ def _full_backup_dir() -> Path:
     Antes ficavam em runtime/full_backups; a migracao dos arquivos existentes
     e' feita na primeira chamada para nao perder pacotes ja gerados.
     """
-    directory = BASE_DIR / "dados" / "full_backups"
+    directory = paths.data_path("full_backups")
     directory.mkdir(parents=True, exist_ok=True)
     legacy = BASE_DIR / "runtime" / "full_backups"
     if legacy.is_dir() and legacy.resolve() != directory.resolve():

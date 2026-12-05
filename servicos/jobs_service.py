@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any, cast
 
 from modelos.backup_model import registrar_backup_evento
+from nucleo import paths
 from nucleo.database import get_conn
 from nucleo.maintenance import status as maintenance_status
 from nucleo.time_utils import local_today, utc_now, utc_now_iso
@@ -922,7 +923,7 @@ class JobsService:
                     }
                 from scripts.full_backup_package import create as full_backup_create
 
-                full_output_dir = BASE_DIR / "dados" / "full_backups"
+                full_output_dir = paths.data_path("full_backups")
                 full_output_dir.mkdir(parents=True, exist_ok=True)
                 full_backup_path = full_backup_create(BASE_DIR, full_output_dir)
                 registrar_backup_evento(

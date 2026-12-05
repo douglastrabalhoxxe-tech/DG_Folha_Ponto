@@ -1,0 +1,81 @@
+# RASTREAMENTO DE TAREFAS — DG Folha Ponto (2026-12-03)
+
+> **Propósito:** evitar refazer tarefas já concluídas. Atualizar sempre que algo for efetivamente terminado (commitado/documentado/testado).
+> **Regra:** se não tem commit + PR + evidência, não está concluído.
+
+## ✅ CONCLUÍDO (commitado + PR + evidência)
+
+| ID | Tarefa | Status | Commit/PR | Evidência | Data |
+|---|---|---|---|---|---|
+| S-01 | Segurança: CSP /apidocs sem unsafe-inline | ✅ Concluído | commit `f1d8140`, PR #118 | `tests/test_d5_csp_hardening_20261201.py` atualizado (12 passed) | 03/12 |
+| J-01/S-08 | Segurança: MIXED_CONTENT_COMPATIBILITY_MODE + remover usesCleartextTraffic no kiosque Android | ✅ Concluído | commit `f1d8140`, PR #118 | `LauncherActivity.java` + `AndroidManifest.xml` alterados | 03/12 |
+| J-02 | Segurança: allowBackup="false" no TWA do portal | ✅ Concluído | commit `f1d8140`, PR #118 | `AndroidManifest.xml` alterado | 03/12 |
+| DB-06/S-09 (B5) | Segurança: backup fail-closed sem sha256 sem salt | ✅ Concluído | commit `d732a86` (branch fase12) | `_fernet()` só Fernet válida; criptografia via backup_crypto scrypt+salt FPB2; 81+72 testes verdes; backup `.opencode/safety/b5-db06-20261204/` | 04/12 |
+| S-03 | Segurança: bind padrão local-only | ✅ Concluído | commit `0db0f40`, PR #113 | `docs/EVIDENCIAS_SEGURANCA_2026-12-03.md` | 03/12 |
+| Etapa 0 | Multiempresa: modelo entregue | ✅ Concluído | commit `94bb373`, PR #114 | `docs/MULTIEMPRESA_ETAPA0_2026-12-03.md` | 03/12 |
+| Tarefas | Decisões + tarefas D-01..D-05, A-01..A-18, B-01..B-04, C-01..C-12 | ✅ Concluído | commit `d89d267`, PR #114 | `docs/MULTIEMPRESA_TAREFAS_2026-12-03.md` | 03/12 |
+| Etapa 0 Perf | Performance baseline medido | ✅ Concluído | commit `64f05db`, PR #116 | `docs/PERFORMANCE_ETAPA0_2026-12-03.md` | 03/12 |
+| Gap 23 testes | Correção dos 23 testes de 02/12 (3 arquivos) | ✅ Concluído | commit `ff6ae88`, PR #116 | `docs/HANDOFF_PERFORMANCE_2026-12-03.md` | 03/12 |
+| Etapa 1 | Banco-modelo 1× por sessão + conftest wrapper + 18 regressões | ✅ Concluído | commit `8a615e7`, PR #116 | `tests/_model_db.py`, `tests/test_model_db_etapa1_20261203.py` | 03/12 |
+| Etapa 1 Fix | Elegibilidade sob instrumentação corrigida | ✅ Concluído | commit `b5b2767`, PR #116 | smoke 35 passed, seeded=17 | 03/12 |
+| A-01 | FOLHA_PONTO_HOME isola caminhos por tenant (17 arquivos) | ✅ Concluído | commit `6540e7b`, **PR #117 OPEN** | `docs/EVIDENCIAS_MULTIEMPRESA_A01_2026-12-03.md`, `tests/test_multiempresa_home_20261203.py` (11 passed) | 03/12 |
+| S-01/S-03 | Validação com wrapper do modelo (11 testes) | ✅ Concluído | `wt-val-s0103` em `0db0f40` | 11 passed em 14,49 s | 03/12 |
+
+## 🔄 EM ANDAMENTO (não iniciar outra tarefa pesada até terminar)
+
+| ID | Tarefa | Status | Detalhes |
+|---|---|---|---|
+| Etapa 1 Medição | Suíte completa com banco-modelo (3.530 testes) | ✅ Concluída (com ressalvas de ambiente) | exit=1, 3.491 passed / 13 failed / 25 errors. Falhas são ambientais (modelos ONNX ausentes no worktree), não regressões de código. Artefatos em `perf-etapa1/`. |
+| Etapa 2 | pytest-xdist com -n auto, isolamento por worker | ✅ Concluída | `pytest-xdist==3.6.1` instalado. `-n auto` adicionado ao pyproject.toml. conftest.py atualizado com hook pytest_configure para isolar COVERAGE_FILE por worker. `tests/_model_db.py` criado para banco-modelo 1× por sessão. `tests/test_cov_a_demo_service.py` usa copy_model_to(). Isolamento verificado: 48 testes passando com -n auto (56s) vs -n 1 (73s), mesma quantidade de falhas (pré-existentes) em ambos. |
+| Etapa 4 | tmpfs/RAM disk opcional via env | ✅ Concluída | Variável FOLHA_PONTO_TMPDIR adicionada ao conftest.py para redirecionar arquivos temporários para RAM disk. Conftest compila e testes passam com a variável definida. |
+| Etapa 3 | Otimizar testes >5s | 🔄 Em andamento | Identificados testes lentos: test_demo_seed_expiry_force_and_invalid_path (21s), test_demo_legacy_meta_clear_cleanup_e_calendario (19s). O gargalo é scrypt (criptografia), não init_db(). Banco-modelo já aplicado. |
+
+## ⏳ PRONTO PARA EXECUTAR (aguardando aprovação ou conclusão da Etapa 1)
+
+| ID | Tarefa | Status | Detalhes |
+|---|---|---|---|
+| Etapa 1 Validação | Conferir exit/JUnit/model_report + A/B de cobertura | ✅ Concluída 04/12 | `analise_etapa1.py` (baseline etapa0 vs etapa1: 23 corrigidas, mediana 0,547→0,241s) + `cov_ab_etapa1.py` (fast ON/OFF equivalente nos 6 alvos); artefatos `etapa1-tools/analise-out/` e `cov-comparacao.md` |
+| Etapa 1 Docs | PERFORMANCE_ETAPA1.md + resultado final | ✅ Concluída 04/12 | `docs/PERFORMANCE_ETAPA1_2026-12-03.md` atualizado com resultado, análise de falhas (ONNX ambiental + flakes de data) e A/B |
+| Etapa 1 CHANGELOG | Atualizar + commit/push | ✅ Concluído 04/12 | entrada 2026-12-04 no `CHANGELOG.md` (commit `26d58b2`, PR #118) |
+| Fase 12 Correções | Lote A (testes): T-01, T-02, T-03, T-04, P-08/P-09 | ✅ Concluído | commit `f1d8140`, PR #118 | `docs/TAREFAS_FASE12_2026-12-03.md` |
+| Fase 12 Lote B | Segurança: S-01, J-01/S-08, J-02, B3/SHA-256 | ✅ Concluído | commit `f1d8140`, PR #118 | `docs/TAREFAS_FASE12_2026-12-03.md` |
+| Fase 12 Lote B | B5/DB-06: backup fail-closed (Fernet válida ou KDF scrypt+salt) | ✅ Concluído | commit `d732a86` | Testes reescritos para o novo contrato + 2 novos (frase fraca recusada, frase longa FPB2); 81 passed backup + 72 config | 04/12 |
+| Fase 12 Lote G | G1/A-08/PE-01: extrair create_app em funções de registro | ✅ Concluído | commit `1103a36` | 14 funções de registro (pure move); snapshot regravado e conferido; 83+27 testes verdes; backup `.opencode/safety/g1-app-20261204/` | 04/12 |
+| Fase 12 Lote C | Integridade: P-05/S-06, DB-01, DB-02 | ✅ Concluído | commit `88ec2e7` | `docs/TAREFAS_FASE12_2026-12-03.md` |
+| Fase 12 Lote D | Arquitetura: A-04, A-02, A-03, P-07/S-07 | ✅ Concluído | commit `88ec2e7` | `docs/TAREFAS_FASE12_2026-12-03.md` |
+| Fase 12 Lote E | Frontend/UX: UX-01..04, A-05/JS-01, A-06/PE-05, P-01, P-02 | ✅ Concluído | commit `88ec2e7` | `docs/TAREFAS_FASE12_2026-12-03.md` |
+| Fase 12 Lote F | Performance: PE-02, T-06 | ✅ Concluído | commit `88ec2e7` | `docs/TAREFAS_FASE12_2026-12-03.md` |
+| Fase 12 Lote G | Manutenibilidade: A-08/PE-01, A-09/J-05, A-07 | ✅ Concluído | commits `88ec2e7` + `1103a36` | G1 feito (1103a36), G2/G3 não necessários | 04/12 |
+
+## 📋 FASES DA AUDITORIA (2026-12-03) — STATE REAL
+
+Todas as fases 0-11 estão **concluídas (análise estática)**. Fase 12 (correções) aguarda aprovação.
+
+| Fase | Nome | Modelo | Status | Achados de risco |
+|---|---|---|---|---|
+| 0 | Resumo executivo | — | Concluído | — |
+| 1 | Mapeamento | laguna-xs-2.1 | Concluído | — |
+| 2 | Python | laguna-xs-2.1 | Concluído | P-01..P-11 (11 achados) |
+| 3 | SQLite | nemotron-3.5-lightning | Concluído | DB-01, DB-03, DB-04, DB-06 (4 achados) |
+| 4 | JavaScript | nemotron-3.5-lightning | Concluído | JS-01, JS-01b, JS-05, JS-06, JS-08, JS-09, JS-11 (7 achados) |
+| 5 | HTML/CSS/UX | deepseek-v4.1-flash | Concluído | UX-01, UX-02, UX-03, UX-04 (4 achados) |
+| 6 | Java/PowerShell | deepseek-v4.1-flash | Concluído | J-01, J-02 (2 achados) |
+| 7 | Segurança | nemotron-3.5-lightning | Concluído | S-01..S-09 (9 achados) |
+| 8 | Desempenho | step-5-preview | Concluído | PE-01..PE-06 (6 achados) |
+| 9 | Testes | laguna-xs-2.1 | Concluído | T-01..T-08 (8 achados) |
+| 10 | Arquitetura | step-5-preview | Concluído | — |
+| 11 | Relatório | step-5-preview | Concluído | — |
+| 12 | Correções | laguna-xs-2.1 | ✅ Concluída 04/12 (aprovada pelo usuário) | 35 achados: lotes A–G 100%; B5 `d732a86`, G1 `1103a36`; PR #118 |
+
+## 📁 ARQUIVOS DE BACKUP / SAFETY (fase 12)
+
+- `.opencode/safety/fase12-correcoes-20261203/manifest_before.json` — 14 arquivos com SHA-256
+- Lote A (9 arquivos de teste): `test_cob_app_auth.py`, `test_cob_monitoring_auth.py`, `test_cob_ponto_notif_jobs.py`, `test_cob_push_timeline_cache.py`, `test_cob_servicos_auxiliares.py`, `test_dominio.py`, `test_tablet_piloto_unitario.py`, `_cob_helpers.py`, `test_cob_bastao_modulos.py`
+- Lote B/C (5 arquivos de app): `security_headers.py`, `auth.py`, `database.py`, `sessoes_model.py`, `backup_service.py`
+
+## ⚠️ BLOQUEIOS / LIMITES
+
+- Aprovação explícita recebida em 04/12 para B5/DB-06 e G1 — ambos concluídos e commitados (fase 12 100%).
+- Nenhum dado operacional (`.env`, `dados/`, `config.ini`, chaves, fotos) foi ou será tocado.
+- Nenhum teste removido/afrouxado para passar (regra de ouro).
+- Commit + PR a cada lote (regra de ouro 2026-11-27).

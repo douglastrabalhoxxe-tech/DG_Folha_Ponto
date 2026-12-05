@@ -11,9 +11,11 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+from nucleo import paths
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 MODELOS_DIR = Path(
-    os.getenv("FOLHA_PONTO_FACE_MODELS_DIR", BASE_DIR / "dados" / "modelos_face")
+    os.getenv("FOLHA_PONTO_FACE_MODELS_DIR", str(paths.data_path("modelos_face")))
 ).resolve()
 DETECTOR_MODEL = MODELOS_DIR / "face_detection_yunet_2023mar.onnx"
 RECOGNIZER_MODEL = MODELOS_DIR / "face_recognition_sface_2021dec.onnx"

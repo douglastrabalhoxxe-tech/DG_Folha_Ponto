@@ -15,6 +15,8 @@ from typing import cast
 from flask import Flask, g, has_app_context
 from werkzeug.security import generate_password_hash
 
+from nucleo import paths
+
 # Re-export validation functions from database_validation for backwards compatibility
 from nucleo.database_validation import (
     validate_managed_path,
@@ -37,11 +39,11 @@ def _approved_path_roots() -> tuple[Path, ...]:
 
 
 _BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-_CONFIG_PATH = os.path.join(_BASE_DIR, "config.ini")
-_DEFAULT_DB_PATH = os.path.join(_BASE_DIR, "dados", "folha_ponto.db")
+_CONFIG_PATH = str(paths.config_file())
+_DEFAULT_DB_PATH = str(paths.data_path("folha_ponto.db"))
 _DEFAULT_DEMO_ROOT = os.path.join(_BASE_DIR, "runtime", "demo")
 _DEFAULT_DEMO_DB_PATH = os.path.join(_DEFAULT_DEMO_ROOT, "folha_ponto_demo.db")
-_DEFAULT_BACKUP_DIR = os.path.join(_BASE_DIR, "dados", "backup")
+_DEFAULT_BACKUP_DIR = str(paths.data_path("backup"))
 _thread_locals = threading.local()
 
 _FLASK_DB_KEY = "_folha_ponto_db"
@@ -381,6 +383,13 @@ def _redact_slow_query_value(value: object, key: str = "") -> object:
     normalized = str(key or "").strip().lower().replace("-", "_")
     if normalized in _SLOW_QUERY_SENSITIVE_KEYS:
         return "[REDACTED]"
+    # S-07/P-07: falha fechada — sem chave inferida ou chave não reconhecida,
+    # redigir valores de texto livre para não expor PII acidentalmente.
+    if normalized == "" or normalized == "__sem_chave__":
+        if isinstance(value, str):
+            return "[REDACTED]"
+        if isinstance(value, (bytes, bytearray, memoryview)):
+            return f"<{len(value)} bytes>"
     if value is None:
         return None
     if isinstance(value, (bytes, bytearray, memoryview)):
@@ -412,7 +421,7 @@ def _format_slow_query_params(query: str, params: object) -> str:
         keys = _slow_query_param_keys(query)
         safe_values: list[object] | tuple[object, ...] = [
             _redact_slow_query_value(
-                value, key=keys[index] if index < len(keys) else ""
+                value, key=keys[index] if index < len(keys) and keys[index] else "__sem_chave__"
             )
             for index, value in enumerate(params)
         ]

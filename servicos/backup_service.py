@@ -1,4 +1,3 @@
-import base64
 import configparser
 import contextlib
 import hashlib
@@ -15,6 +14,7 @@ from contextlib import closing
 from datetime import UTC, datetime, timedelta
 from typing import Any, cast
 
+from nucleo import paths
 from nucleo.database import get_current_backup_dir, get_current_db_path
 
 logger = logging.getLogger(__name__)
@@ -44,9 +44,7 @@ def _current_db_path() -> str:
 
 
 def _config_secret():
-    config_path = os.path.join(
-        os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "config.ini"
-    )
+    config_path = paths.config_file()
     cfg = configparser.ConfigParser()
     cfg.read(config_path, encoding="utf-8")
     return cfg.get("server", "backup_key", fallback="").strip()
@@ -64,6 +62,13 @@ def backup_encryption_configured():
 
 
 def _fernet():
+    """Fernet direto SOMENTE para chave Fernet válida (44 chars, 32 bytes).
+
+    DB-06/S-09: nenhuma derivacao sha256 sem salt aqui. Frase de operador vai
+    pelo KDF scrypt + salt por arquivo de ``servicos.backup_crypto``
+    (encrypt_backup/decrypt_backup). Chave que nao e Fernet retorna None; a
+    decisao de criptografar ou nao usa ``_backup_secret()``, nao este helper.
+    """
     secret = _backup_secret()
     if not secret:
         return None
@@ -75,12 +80,10 @@ def _fernet():
             "cryptography não instalado. Instale as dependências para usar backup criptografado."
         ) from exc
 
-    key = secret.encode("utf-8")
     try:
-        return Fernet(key)
+        return Fernet(secret.encode("utf-8"))
     except Exception:
-        derived = base64.urlsafe_b64encode(hashlib.sha256(key).digest())
-        return Fernet(derived)
+        return None
 
 
 def _is_encrypted_backup(path: Any):
@@ -177,8 +180,9 @@ def _write_backup_manifest(backup_path: Any, validation: Any) -> dict[str, objec
 
 def backup_db(destino: Any=None):
     _ensure_backup_dir()
-    fernet = _fernet()
-    encrypted = fernet is not None
+    # Qualquer segredo configurado criptografa (Fernet direta ou KDF scrypt
+    # com salt via backup_crypto, que recusa frase fraca em fail-closed).
+    encrypted = bool(_backup_secret())
     allow_plaintext = str(
         os.getenv("FOLHA_PONTO_ALLOW_PLAINTEXT_BACKUP") or ""
     ).lower() in {"1", "true", "yes", "on"}
@@ -399,8 +403,7 @@ def _prepare_restore_source(backup_filepath: Any):
     if _is_encrypted_backup(backup_filepath):
         from servicos.backup_crypto import decrypt_backup
 
-        fernet = _fernet()
-        if fernet is None:
+        if not _backup_secret():
             raise RuntimeError(
                 "Chave de backup não configurada para restaurar arquivo criptografado."
             )
