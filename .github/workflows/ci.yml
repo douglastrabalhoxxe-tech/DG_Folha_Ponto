@@ -51,8 +51,11 @@ jobs:
           ln -sf python3 "$DEST/bin/python"
           echo "$DEST/bin" >> "$GITHUB_PATH"
           echo "LD_LIBRARY_PATH=$DEST/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" >> "$GITHUB_ENV"
-          python --version
-          python -m pip --version
+          # GITHUB_PATH/GITHUB_ENV so valem no step SEGUINTE; dentro deste step
+          # o PATH ainda tem o python quebrado do setup-python, donc usar
+          # caminho absoluto + LD_LIBRARY_PATH explicito no teste de fumaça.
+          LD_LIBRARY_PATH="$DEST/lib" "$DEST/bin/python" --version
+          LD_LIBRARY_PATH="$DEST/lib" "$DEST/bin/python" -m pip --version
       - name: Install ruff (version pinned in requirements-dev.txt)
         run: python -m pip install --no-cache-dir "ruff==0.17.4"
       # Usa a configuração do pyproject.toml (E,F,I,UP,B,SIM; E501 ignorado e
@@ -97,8 +100,11 @@ jobs:
           ln -sf python3 "$DEST/bin/python"
           echo "$DEST/bin" >> "$GITHUB_PATH"
           echo "LD_LIBRARY_PATH=$DEST/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" >> "$GITHUB_ENV"
-          python --version
-          python -m pip --version
+          # GITHUB_PATH/GITHUB_ENV so valem no step SEGUINTE; dentro deste step
+          # o PATH ainda tem o python quebrado do setup-python, donc usar
+          # caminho absoluto + LD_LIBRARY_PATH explicito no teste de fumaça.
+          LD_LIBRARY_PATH="$DEST/lib" "$DEST/bin/python" --version
+          LD_LIBRARY_PATH="$DEST/lib" "$DEST/bin/python" -m pip --version
       # Versões pinadas em requirements-dev.txt (mesmos pins usados aqui).
       - name: Install security tooling (pinned)
         run: python -m pip install --no-cache-dir "pip-audit==2.10.1" "bandit==1.9.4"
@@ -178,8 +184,11 @@ jobs:
           ln -sf python3 "$DEST/bin/python"
           echo "$DEST/bin" >> "$GITHUB_PATH"
           echo "LD_LIBRARY_PATH=$DEST/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" >> "$GITHUB_ENV"
-          python --version
-          python -m pip --version
+          # GITHUB_PATH/GITHUB_ENV so valem no step SEGUINTE; dentro deste step
+          # o PATH ainda tem o python quebrado do setup-python, donc usar
+          # caminho absoluto + LD_LIBRARY_PATH explicito no teste de fumaça.
+          LD_LIBRARY_PATH="$DEST/lib" "$DEST/bin/python" --version
+          LD_LIBRARY_PATH="$DEST/lib" "$DEST/bin/python" -m pip --version
       - name: Create isolated venv and install dependencies
         run: |
           python -m venv .ci-venv
