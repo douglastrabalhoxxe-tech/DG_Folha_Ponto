@@ -457,3 +457,43 @@ def original_init_db() -> Any:
     if state is None:
         raise RuntimeError("banco-modelo nao instalado")
     return state.originals["database.init_db"]()
+
+
+# --- Compatibilidade fase12: copia explicita do banco-modelo -----------------
+# Alguns testes (fase12) chamam ``copy_model_to(dst)`` diretamente em vez de
+# depender do wrapper de ``init_db``. Mantemos as duas APIs sobre o mesmo modelo.
+def get_model_db() -> str:
+    """Retorna o caminho do banco-modelo, construindo se necessario."""
+    state = _state()
+    if state is None:
+        raise RuntimeError("banco-modelo nao instalado")
+    start_session()
+    if not _model_valid(state):
+        _build_model(state)
+    if not state.built or not state.model_path.exists():
+        raise RuntimeError(f"banco-modelo indisponivel: {state.build_error}")
+    return str(state.model_path)
+
+
+def copy_model_to(dst_path: str) -> str:
+    """Copia o banco-modelo (com WAL) para ``dst_path`` via backup SQLite."""
+    src = get_model_db()
+    dst = Path(dst_path)
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    src_conn = sqlite3.connect(src)
+    try:
+        dst_conn = sqlite3.connect(dst_path)
+        try:
+            with dst_conn:
+                src_conn.backup(dst_conn)
+        finally:
+            dst_conn.close()
+    finally:
+        src_conn.close()
+    return dst_path
+
+
+def expected_migrations() -> int:
+    """Numero de migracoes esperadas no modelo construido."""
+    state = _state()
+    return state.expected_migrations if state is not None else 0

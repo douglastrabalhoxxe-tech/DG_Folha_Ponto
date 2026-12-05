@@ -393,7 +393,11 @@ public class LauncherActivity extends Activity {
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
-        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+        // S-08/J-01: modo de conteúdo misto restrito. Apenas conteúdo HTTPS é
+        // permitido carregar páginas seguras; recursos HTTP ativos são bloqueados,
+        // evitando injeção de script em rede hostil. O Google Maps segue permitido
+        // via frame-src na CSP do servidor e domínio confiável do quiosque.
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
         // Recursos empacotados continuam com no-store em packagedResource().
         // Para recursos externos permitidos, como o Google Maps, respeita o cache
         // HTTP normal e evita baixar novamente a mesma base a cada abertura.

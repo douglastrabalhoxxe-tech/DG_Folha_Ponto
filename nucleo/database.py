@@ -383,6 +383,13 @@ def _redact_slow_query_value(value: object, key: str = "") -> object:
     normalized = str(key or "").strip().lower().replace("-", "_")
     if normalized in _SLOW_QUERY_SENSITIVE_KEYS:
         return "[REDACTED]"
+    # S-07/P-07: falha fechada — sem chave inferida ou chave não reconhecida,
+    # redigir valores de texto livre para não expor PII acidentalmente.
+    if normalized == "" or normalized == "__sem_chave__":
+        if isinstance(value, str):
+            return "[REDACTED]"
+        if isinstance(value, (bytes, bytearray, memoryview)):
+            return f"<{len(value)} bytes>"
     if value is None:
         return None
     if isinstance(value, (bytes, bytearray, memoryview)):
@@ -414,7 +421,7 @@ def _format_slow_query_params(query: str, params: object) -> str:
         keys = _slow_query_param_keys(query)
         safe_values: list[object] | tuple[object, ...] = [
             _redact_slow_query_value(
-                value, key=keys[index] if index < len(keys) else ""
+                value, key=keys[index] if index < len(keys) and keys[index] else "__sem_chave__"
             )
             for index, value in enumerate(params)
         ]
