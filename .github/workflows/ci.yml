@@ -233,6 +233,10 @@ jobs:
       - name: Run synthetic test suite - batch 1 (core, no ONNX)
         run: |
           D=/tmp/ci-cov
+          # O runner self-hosted reaproveita /tmp/ci-cov entre execucoes. Sem
+          # limpar, o "coverage combine" do portao somaria datafiles de runs
+          # antigos (medidos contra outra revisao) e poderia mascarar lacunas.
+          rm -rf "$D"
           mkdir -p "$D"
           TMPDIR="$D" TMP="$D" COVERAGE_FILE="$D/coverage.data" \
           XDG_CACHE_HOME="$D/xdg" \
