@@ -173,8 +173,11 @@ def apply_security_headers(response: Response) -> Response:
         # (csp_nonce()/trusted_types_shim); preserva Google Maps no frame-src.
         nonce = csp_nonce()
         script_policy = f"script-src 'self' 'nonce-{nonce}'"
-        if request.path.startswith("/apidocs"):
-            script_policy += " 'unsafe-inline'"
+        # S-01 (2026-12-03): nenhuma rota recebe 'unsafe-inline'. A UI do
+        # Flasgger é servida em /api/docs e usa os templates customizados
+        # ``templates/flasgger/{head,swagger}.html`` com ``{{ csp_nonce() }}``.
+        # ``/apidocs`` não serve conteúdo (redirect/404), então não precisa de
+        # exceção de CSP. Ver tests/test_s01_docs_csp_20261203.py.
         if request.path == "/tablet/ponto":
             script_policy += " 'wasm-unsafe-eval'"
         response.headers.setdefault(

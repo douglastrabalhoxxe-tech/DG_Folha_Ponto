@@ -50,10 +50,17 @@ def test_style_src_continua_por_nonce():
     assert "style-src 'unsafe-inline'" not in csp
 
 
-def test_apidocs_mantem_unsafe_inline_apenas_no_script():
+def test_apidocs_tambem_sem_unsafe_inline_no_script():
+    """S-01 (2026-12-03): /apidocs não serve conteúdo e perdeu a exceção de CSP.
+
+    A UI real do Flasgger fica em /api/docs; os templates customizados
+    ``templates/flasgger/{head,swagger}.html`` usam ``{{ csp_nonce() }}``.
+    A cobertura de integração (rotas reais e sessão admin) está em
+    ``tests/test_s01_docs_csp_20261203.py``.
+    """
     csp = _csp("/apidocs")
     script = csp.split("script-src", 1)[1].split(";", 1)[0]
-    assert "'unsafe-inline'" in script
+    assert "'unsafe-inline'" not in script
     attr = csp.split("style-src-attr", 1)[1].split(";", 1)[0]
     assert "'unsafe-inline'" not in attr
 

@@ -35,6 +35,29 @@ jobs:
       - name: Ruff check (configuração do projeto — zero diagnósticos)
         run: ruff check app.py nucleo modelos servicos rotas tests
 
+  security:
+    name: Security (pip-audit + bandit)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # Versões pinadas em requirements-dev.txt (mesmos pins usados aqui).
+      - name: Install security tooling (pinned)
+        run: python -m pip install --no-cache-dir "pip-audit==2.10.1" "bandit==1.9.4"
+      # Falha em QUALQUER vulnerabilidade conhecida nas dependências de runtime.
+      # `--progress-spinner off` evita ruído em log de CI não interativo.
+      - name: pip-audit (requirements.txt - qualquer vulnerabilidade reprova)
+        run: python -m pip_audit -r requirements.txt --progress-spinner off
+      # `-lll` = apenas severidade ALTA. B608 (SQL por string) é MEDIUM no
+      # Bandit 1.9.4: permanece visível no relatório, mas não reprova o CI,
+      # evitando `# nosec` em massa. Config de exclusões em bandit.yml.
+      - name: bandit (reprova apenas severidade ALTA)
+        run: python -m bandit -c bandit.yml -r app.py nucleo modelos servicos rotas -lll
+
   javascript:
     name: JavaScript (ESLint)
     runs-on: ubuntu-24.04

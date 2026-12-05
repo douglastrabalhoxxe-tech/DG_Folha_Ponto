@@ -77,7 +77,9 @@ Acesse: http://localhost:5000
 
 ### Publicar em https://ponto.tail4df93c.ts.net/ (Tailscale Funnel)
 
-O container escuta em `0.0.0.0:5000` e confia nos cabeçalhos `X-Forwarded-*`
+O container escuta em `0.0.0.0:5000` (definido explicitamente por
+`FOLHA_PONTO_HOST=0.0.0.0` no `Dockerfile`/`docker-compose.yml`; o padrao da
+aplicacao e `127.0.0.1`) e confia nos cabecalhos `X-Forwarded-*`
 (`FOLHA_PONTO_TRUST_PROXY=1`), portanto o Tailscale Funnel pode terminar o HTTPS
 na frente dele, como antes:
 

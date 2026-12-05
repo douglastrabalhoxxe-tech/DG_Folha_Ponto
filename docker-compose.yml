@@ -22,6 +22,9 @@ services:
     environment:
       - FLASK_ENV=production
       - FLASK_APP=app.py
+      # S-03: o padrao da aplicacao e 127.0.0.1 (local-only). Dentro do
+      # container o bind precisa ser 0.0.0.0 para o mapeamento de portas.
+      - FOLHA_PONTO_HOST=0.0.0.0
       - FOLHA_PONTO_DB=/app/dados/folha_ponto.db
       - FOLHA_PONTO_DISABLE_REDIS=1
       - FOLHA_PONTO_ALLOW_MEMORY_RATELIMIT=1

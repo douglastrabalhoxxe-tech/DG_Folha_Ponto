@@ -79,6 +79,11 @@ Escolha um escopo só: uma unit em `~/.config/systemd/user/` não é vista por
 `systemctl --user`. A unit usa o `.venv` do projeto, `FOLHA_PONTO_USE_WAITRESS=1`,
 e `Restart=always`.
 
+> **Bind (S-03, 2026-12-03)**: o padrão da aplicação é `FOLHA_PONTO_HOST=127.0.0.1`
+> (local-only). O template da unit systemd define `FOLHA_PONTO_HOST=0.0.0.0`
+> explicitamente para o servidor atender a LAN/tablet. Se você remover essa
+> linha, o serviço passa a aceitar apenas conexões locais.
+
 ## 7. Proxy reverso (nginx)
 
 ```nginx
