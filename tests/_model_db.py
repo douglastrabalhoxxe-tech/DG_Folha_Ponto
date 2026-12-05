@@ -8,8 +8,6 @@ de cada teste sem alterar regras de negocio, asserts ou integridade.
 from __future__ import annotations
 
 import os
-import shutil
-import sqlite3
 import tempfile
 from pathlib import Path
 
@@ -30,8 +28,6 @@ def _build_model_db() -> str:
     e retorna o caminho. Os testes posteriores copiam este arquivo em vez de
     rodar init_db do zero.
     """
-    import os as _os
-
     os.environ.setdefault("FOLHA_PONTO_TESTING", "1")
     os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
     os.environ.setdefault("FOLHA_PONTO_FIELD_KEY", _FIELD_KEY)
@@ -51,7 +47,8 @@ def _build_model_db() -> str:
     # O SQLite usa WAL por padrão; as mudanças podem estar no WAL, não no
     # arquivo principal. Faz checkpoint para garantir que o arquivo copiado
     # contenha todas as tabelas e dados.
-    from nucleo.database import close_all_connections, get_conn
+    from nucleo.database import close_all_connections
+
     close_all_connections()
     with get_conn() as conn:
         conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
