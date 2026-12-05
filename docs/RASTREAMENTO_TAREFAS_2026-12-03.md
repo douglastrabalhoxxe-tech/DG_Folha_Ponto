@@ -34,9 +34,9 @@
 
 | ID | Tarefa | Status | Detalhes |
 |---|---|---|---|
-| Etapa 1 Validação | Conferir exit/JUnit/model_report + A/B de cobertura | ⏳ Aguardando terminar a medição | Scripts: `analise_etapa1.py`, `cov_ab_etapa1.py` |
-| Etapa 1 Docs | PERFORMANCE_ETAPA1.md + EVIDENCIAS_PERFORMANCE_ETAPA1/ | ⏳ Rascunho em `etapa1-tools/PERFORMANCE_ETAPA1_rascunho.md` |
-| Etapa 1 CHANGELOG | Atualizar + commit/push no PR #116 | ⏳ Após validação |
+| Etapa 1 Validação | Conferir exit/JUnit/model_report + A/B de cobertura | ✅ Concluída 04/12 | `analise_etapa1.py` (baseline etapa0 vs etapa1: 23 corrigidas, mediana 0,547→0,241s) + `cov_ab_etapa1.py` (fast ON/OFF equivalente nos 6 alvos); artefatos `etapa1-tools/analise-out/` e `cov-comparacao.md` |
+| Etapa 1 Docs | PERFORMANCE_ETAPA1.md + resultado final | ✅ Concluída 04/12 | `docs/PERFORMANCE_ETAPA1_2026-12-03.md` atualizado com resultado, análise de falhas (ONNX ambiental + flakes de data) e A/B |
+| Etapa 1 CHANGELOG | Atualizar + commit/push | ✅ Concluído 04/12 | entrada 2026-12-04 no `CHANGELOG.md` (commit `26d58b2`, PR #118) |
 | Fase 12 Correções | Lote A (testes): T-01, T-02, T-03, T-04, P-08/P-09 | ✅ Concluído | commit `f1d8140`, PR #118 | `docs/TAREFAS_FASE12_2026-12-03.md` |
 | Fase 12 Lote B | Segurança: S-01, J-01/S-08, J-02, B3/SHA-256 | ✅ Concluído | commit `f1d8140`, PR #118 | `docs/TAREFAS_FASE12_2026-12-03.md` |
 | Fase 12 Lote B | B5/DB-06: backup fail-closed (Fernet válida ou KDF scrypt+salt) | ✅ Concluído | commit `d732a86` | Testes reescritos para o novo contrato + 2 novos (frase fraca recusada, frase longa FPB2); 81 passed backup + 72 config | 04/12 |
@@ -65,7 +65,7 @@ Todas as fases 0-11 estão **concluídas (análise estática)**. Fase 12 (corre�
 | 9 | Testes | laguna-xs-2.1 | Concluído | T-01..T-08 (8 achados) |
 | 10 | Arquitetura | step-5-preview | Concluído | — |
 | 11 | Relatório | step-5-preview | Concluído | — |
-| 12 | Correções | laguna-xs-2.1 | ⏳ Aguardando aprovação | 35 achados únicos (2 ALTA, 19 MÉDIA, 12 BAIXA, 2 INFO) |
+| 12 | Correções | laguna-xs-2.1 | ✅ Concluída 04/12 (aprovada pelo usuário) | 35 achados: lotes A–G 100%; B5 `d732a86`, G1 `1103a36`; PR #118 |
 
 ## 📁 ARQUIVOS DE BACKUP / SAFETY (fase 12)
 
@@ -75,7 +75,7 @@ Todas as fases 0-11 estão **concluídas (análise estática)**. Fase 12 (corre�
 
 ## ⚠️ BLOQUEIOS / LIMITES
 
-- Nenhuma correção da fase 12 pode ser executada sem aprovação explícita do usuário (fase 12 status: AGUARDANDO APROVAÇÃO).
+- Aprovação explícita recebida em 04/12 para B5/DB-06 e G1 — ambos concluídos e commitados (fase 12 100%).
 - Nenhum dado operacional (`.env`, `dados/`, `config.ini`, chaves, fotos) foi ou será tocado.
 - Nenhum teste removido/afrouxado para passar (regra de ouro).
 - Commit + PR a cada lote (regra de ouro 2026-11-27).
