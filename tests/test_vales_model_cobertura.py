@@ -413,3 +413,71 @@ def test_delete_vale_com_ciencia_bloqueado(tmp_path):
         raise AssertionError()
     except vm.ValeComCienciaError:
         pass
+
+
+def test_delete_vale_com_ciencia_forcado_preserva_auditoria(tmp_path):
+    """Exclusao forcada do gestor remove o vale aceito mas preserva a prova."""
+    app = _db(tmp_path)
+    fid = _funcionario(app)
+
+    from modelos import vales_model as vm
+    from nucleo.database import get_conn, set_current_session
+
+    with app.app_context():
+        set_current_session("admin", "admin", None)
+        vid = vm.add_vale(fid, "2026-11-13", 100.0, "vale ciencia forcado")
+
+    with get_conn() as conn:
+        conn.execute(
+            "INSERT INTO ciencia_vales_itens("
+            "vale_id, funcionario_id, vale_fingerprint, valor_vale, "
+            "assinado_em, assinado_por, termo_versao, observacao"
+            ") VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                vid,
+                fid,
+                "fingerprint-forcado",
+                100.0,
+                "2026-11-13T10:00:00",
+                "funcionario",
+                "v1",
+                "aceite sintetico",
+            ),
+        )
+        conn.commit()
+
+    set_current_session("admin", "admin", None)
+    assert vm.delete_vale(vid, actor="admin", reason="teste", force=True) is True
+
+    with get_conn() as conn:
+        assert (
+            conn.execute("SELECT 1 FROM vales WHERE id=?", (vid,)).fetchone()
+            is None
+        )
+        assert (
+            conn.execute(
+                "SELECT 1 FROM ciencia_vales_itens WHERE vale_id=?", (vid,)
+            ).fetchone()
+            is None
+        )
+        ledger = conn.execute(
+            "SELECT vale_snapshot_json FROM controle_fluxo_vales_cancelados "
+            "WHERE vale_id_original=? ORDER BY id DESC LIMIT 1",
+            (vid,),
+        ).fetchone()
+        assert ledger is not None
+        audit = conn.execute(
+            "SELECT detalhes FROM auditoria_log WHERE acao='DELETE' AND tabela='vales' "
+            "AND registro_id=? ORDER BY id DESC LIMIT 1",
+            (vid,),
+        ).fetchone()
+    assert audit is not None
+    from nucleo.field_crypto import decrypt_json
+
+    detalhes = decrypt_json(audit["detalhes"])
+    aceite = detalhes["aceite_preservado"]
+    assert aceite["total"] == 1
+    assert aceite["exclusao_forcada"] is True
+    assert aceite["ultimo"]["vale_fingerprint"] == "fingerprint-forcado"
+    assert aceite["ultimo"]["assinado_em"] == "2026-11-13T10:00:00"
+

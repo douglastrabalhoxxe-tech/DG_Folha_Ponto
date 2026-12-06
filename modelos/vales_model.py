@@ -271,7 +271,7 @@ def update_vale(
         conn.commit()
 
 
-def delete_vale(vid: Any, *, actor: Any=None, reason: Any=None):
+def delete_vale(vid: Any, *, actor: Any=None, reason: Any=None, force: bool=False):
     from modelos.auditoria_model import log_acao
 
     with get_conn() as conn:
@@ -293,20 +293,20 @@ def delete_vale(vid: Any, *, actor: Any=None, reason: Any=None):
             row["mes_desconto"],
             row["ano_desconto"],
         )
-        acceptance = conn.execute(
+        acceptance_rows = conn.execute(
             """
-            SELECT id
+            SELECT *
             FROM ciencia_vales_itens
             WHERE vale_id=?
             ORDER BY id DESC
-            LIMIT 1
             """,
             (vid,),
-        ).fetchone()
-        if acceptance:
+        ).fetchall()
+        if acceptance_rows and not force:
             raise ValeComCienciaError(
                 "Vale com ciencia registrada nao pode ser excluido. "
-                "A prova de aceite foi preservada."
+                "A prova de aceite foi preservada. Use a exclusao forcada "
+                "do gestor para remover um lancamento de teste."
             )
 
         _ensure_vale_cancellation_ledger(conn)
@@ -343,6 +343,15 @@ def delete_vale(vid: Any, *, actor: Any=None, reason: Any=None):
                 snapshot_hash,
             ),
         )
+        if acceptance_rows:
+            # Exclusao forcada de um vale ja aceito: a prova fisica e removida
+            # junto com o vale, mas o resumo do aceite fica registrado no log de
+            # auditoria abaixo. A remocao explicita garante determinismo mesmo
+            # se o ON DELETE CASCADE da FK nao estiver ativo na conexao.
+            conn.execute(
+                "DELETE FROM ciencia_vales_itens WHERE vale_id=?",
+                (vid,),
+            )
         deleted = conn.execute("DELETE FROM vales WHERE id=?", (vid,))
         if deleted.rowcount != 1:
             raise RuntimeError(
@@ -352,16 +361,33 @@ def delete_vale(vid: Any, *, actor: Any=None, reason: Any=None):
         if cancellation.lastrowid is None:
             raise RuntimeError("O cancelamento foi inserido sem identificador.")
         cancelamento_id = int(cancellation.lastrowid)
+        log_details: dict[str, Any] = {
+            "funcionario_id": int(row["funcionario_id"]),
+            "cancelamento_id": cancelamento_id,
+            "snapshot_sha256": snapshot_hash,
+        }
+        if acceptance_rows:
+            latest_acceptance = acceptance_rows[0]
+            log_details["aceite_preservado"] = {
+                "total": len(acceptance_rows),
+                "exclusao_forcada": True,
+                "ultimo": {
+                    "id": int(latest_acceptance["id"]),
+                    "vale_fingerprint": str(
+                        latest_acceptance["vale_fingerprint"] or ""
+                    ),
+                    "valor_vale": float(latest_acceptance["valor_vale"] or 0),
+                    "assinado_em": str(latest_acceptance["assinado_em"] or ""),
+                    "assinado_por": str(latest_acceptance["assinado_por"] or ""),
+                    "termo_versao": str(latest_acceptance["termo_versao"] or ""),
+                },
+            }
         log_acao(
             actor_name or "system",
             "DELETE",
             "vales",
             registro_id=int(vid),
-            detalhes={
-                "funcionario_id": int(row["funcionario_id"]),
-                "cancelamento_id": cancelamento_id,
-                "snapshot_sha256": snapshot_hash,
-            },
+            detalhes=log_details,
             conn=conn,
             raise_on_error=True,
         )

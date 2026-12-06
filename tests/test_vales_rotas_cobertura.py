@@ -239,6 +239,44 @@ def test_v1_delete_vale_com_ciencia_409(monkeypatch):
     assert r.status_code == 409
 
 
+def test_v1_delete_vale_com_ciencia_forcado_200():
+    app, c, h = _admin_web()
+    criado = _criar_vale_em_app(c, h)
+    vid = int(criado["id"])
+    from nucleo.database import get_conn
+
+    with get_conn() as conn:
+        conn.execute(
+            "INSERT INTO ciencia_vales_itens("
+            "vale_id, funcionario_id, vale_fingerprint, valor_vale, assinado_em"
+            ") VALUES (?, ?, ?, ?, ?)",
+            (vid, 1, "fp-route-force", 100.0, "2026-11-13T10:00:00"),
+        )
+        conn.commit()
+
+    # Sem force: bloqueia (409) preservando a prova.
+    bloqueado = c.delete(f"/api/v1/vales/{vid}", headers=h)
+    assert bloqueado.status_code == 409
+    assert bloqueado.get_json()["error"]["code"] == "vale_com_ciencia"
+
+    # Com force explicito do gestor: exclui e preserva a prova na auditoria.
+    r = c.delete(f"/api/v1/vales/{vid}?force=1", headers=h)
+    assert r.status_code == 200
+    assert r.get_json()["ok"] is True
+    with get_conn() as conn:
+        assert (
+            conn.execute("SELECT 1 FROM vales WHERE id=?", (vid,)).fetchone()
+            is None
+        )
+        assert (
+            conn.execute(
+                "SELECT 1 FROM ciencia_vales_itens WHERE vale_id=?", (vid,)
+            ).fetchone()
+            is None
+        )
+
+
+
 def test_legado_post_padrao_403():
     app = _app()
     c, h = _padrao_web(app)
