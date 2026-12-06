@@ -95,28 +95,19 @@ cookie_secure = false
 def test_discover_local_network_hosts_ipv6_tailscale(tmp_path, monkeypatch):
     _db(tmp_path)
     from app import _discover_local_network_hosts
-    import psutil
-    from collections import namedtuple
+    import socket
 
-    # Mock psutil to return synthetic Tailscale addresses
-    # family=2 is AF_INET, family=23 is AF_INET6 on Windows
-    Addr = namedtuple('Addr', ['family', 'address', 'netmask', 'broadcast'])
-
-    mock_addrs = {
-        "Tailscale": [
-            Addr(23, "fd7a::1", None, None),
-            Addr(23, "::1", None, None),
-        ],
-        "Ethernet": [
-            Addr(2, "192.168.1.1", None, None),
-        ],
-    }
-    monkeypatch.setattr(psutil, "net_if_addrs", lambda: mock_addrs)
-
-    hosts = _discover_local_network_hosts()
-    assert "fd7a::1" in hosts
-    assert "::1" in hosts
-    assert "192.168.1.1" in hosts
+    # Use socket.getaddrinfo fallback instead of psutil
+    with patch("psutil.net_if_addrs", side_effect=ImportError("mocked")):
+        with patch("socket.getaddrinfo", return_value=[
+            (socket.AF_INET6, 0, 0, "", ("fd7a::1", 0, 0, 0)),
+            (socket.AF_INET6, 0, 0, "", ("::1", 0, 0, 0)),
+            (socket.AF_INET, 0, 0, "", ("192.168.1.1", 0)),
+        ]):
+            hosts = _discover_local_network_hosts()
+            assert "fd7a::1" in hosts
+            assert "::1" in hosts
+            assert "192.168.1.1" in hosts
 
 
 def test_request_is_direct_lan_true(tmp_path):

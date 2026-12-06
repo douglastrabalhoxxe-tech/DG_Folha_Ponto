@@ -57,7 +57,9 @@ def test_ponto_self_adjust_sem_permissao(tmp_path, monkeypatch):
             sess["role"] = "admin"
             sess["funcionario_id"] = 1
             sess["sid"] = "sid123"
-            sess["last_activity"] = "2026-06-15T10:00:00Z"
+            # UTC now ISO format for session last_activity
+            from nucleo.time_utils import utc_now_iso
+            sess["last_activity"] = utc_now_iso()
 
         # Admin sem permissao ponto.import (simulado via patch)
         with patch("rotas.ponto_rotas.has_permission", return_value=False):
