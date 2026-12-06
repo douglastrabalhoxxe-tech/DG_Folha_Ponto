@@ -230,8 +230,14 @@ jobs:
           cd dados/modelos_face
           echo "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4  face_detection_yunet_2023mar.onnx" | sha256sum -c -
           echo "0ba9fbfa01b5270c96627c4ef784da859931e02f04419c829e83484087c34e79  face_recognition_sface_2021dec.onnx" | sha256sum -c -
-      - name: Run synthetic test suite - batch 1 (core, no ONNX)
+      # Uma unica execucao da suite inteira. O split anterior usava
+      # --ignore=glob, que o pytest NAO expande: o "batch 1" rodava a suite
+      # completa (3555 testes) e o batch 2 reexecutava 611 testes com -k,
+      # mascarando falhas por falta de pipefail. Uma execucao unica elimina a
+      # duplicacao e cobre 100% da suite exatamente uma vez.
+      - name: Run synthetic test suite
         run: |
+          set -euo pipefail
           D=/tmp/ci-cov
           # O runner self-hosted reaproveita /tmp/ci-cov entre execucoes. Sem
           # limpar, o "coverage combine" do portao somaria datafiles de runs
@@ -241,47 +247,33 @@ jobs:
           TMPDIR="$D" TMP="$D" COVERAGE_FILE="$D/coverage.data" \
           XDG_CACHE_HOME="$D/xdg" \
           .ci-venv/bin/python -m pytest -q \
-            --basetemp "$D/basetemp1" \
-            -o cache_dir="$D/pytest-cache1" \
+            --basetemp "$D/basetemp" \
+            -o cache_dir="$D/pytest-cache" \
             --cov=app --cov=nucleo --cov=servicos --cov=modelos --cov=rotas \
             --cov-branch \
-            --cov-report=json:"$D/coverage1.json" \
-            --ignore=tests/test_cov_a_facial*.py --ignore=tests/test_facial*.py \
-            --ignore=tests/test_kiosk_offline*.py --ignore=tests/test_tablet*.py \
-            2>&1 | tee "$D/pytest1.log"
-      - name: Run synthetic test suite - batch 2 (facial/tablet/ONNX)
-        run: |
-          D=/tmp/ci-cov
-          TMPDIR="$D" TMP="$D" COVERAGE_FILE="$D/coverage.data" \
-          XDG_CACHE_HOME="$D/xdg" \
-          .ci-venv/bin/python -m pytest -q \
-            --basetemp "$D/basetemp2" \
-            -o cache_dir="$D/pytest-cache2" \
-            --cov=app --cov=nucleo --cov=servicos --cov=modelos --cov=rotas \
-            --cov-branch \
-            --cov-report=json:"$D/coverage2.json" \
-            --cov-append \
-            -k "facial or kiosk or tablet" \
-            2>&1 | tee "$D/pytest2.log"
-      # Nao existe "batch 3": o antigo lote "remaining" tinha exatamente a mesma
-      # selecao do batch 1 (mesmos --ignore, sem -k) e reexecutava 3555 testes
-      # sem acrescentar cobertura. Batch 1 (tudo menos facial/tablet) + batch 2
-      # (facial/tablet) cobrem a suite inteira uma unica vez.
-      # Com pytest-xdist (-n auto no addopts), o conftest dá a cada worker seu
-      # próprio COVERAGE_FILE (coverage-<worker>.data) e o coverage grava com
-      # sufixo .host.pid.rand — esses arquivos NAO casam com o padrão
-      # "coverage.data.*" do combine automático do controller, então o
-      # coverage.data final ficava quase vazio. Aqui combinamos
-      # explicitamente todos os datafiles por worker dos 2 lotes.
+            2>&1 | tee "$D/pytest.log"
+      # Com pytest-xdist (-n auto no addopts), o conftest da a cada worker seu
+      # proprio COVERAGE_FILE. O controller grava "$D/coverage.data" e os
+      # workers gravam "coverage-master-<worker>.data.<host>.<pid>.<rand>".
+      # O combine automatico do pytest-cov so enxerga o padrao do controller e
+      # descarta os workers; por isso combinamos explicitamente as duas fontes
+      # num target distinto (nunca no mesmo arquivo de entrada).
       - name: Consolidate coverage report
         run: |
           set -euo pipefail
           D=/tmp/ci-cov
           COV="$GITHUB_WORKSPACE/.ci-venv/bin/coverage"
-          rm -f "$D/coverage.data"
-          COVERAGE_FILE="$D/coverage.data" "$COV" combine "$D"/coverage-*.data.*
-          COVERAGE_FILE="$D/coverage.data" "$COV" json -o "$D/coverage.json"
-          ls -l "$D/coverage.data" "$D/coverage.json"
+          rm -f "$D/coverage-combined.data" "$D/coverage.json"
+          shopt -s nullglob
+          datafiles=("$D"/coverage.data "$D"/coverage-master-*.data.*)
+          if [ ${#datafiles[@]} -eq 0 ]; then
+            echo "FALHA: nenhum datafile de cobertura encontrado em $D" >&2
+            exit 1
+          fi
+          printf 'combinando %d datafile(s)\n' "${#datafiles[@]}"
+          COVERAGE_FILE="$D/coverage-combined.data" "$COV" combine "${datafiles[@]}"
+          COVERAGE_FILE="$D/coverage-combined.data" "$COV" json -o "$D/coverage.json"
+          ls -l "$D/coverage-combined.data" "$D/coverage.json"
       # --cov-fail-under só olha linhas, por isso o portão lê os totais do JSON
       # e exige zero linhas E zero branches descobertas.
       - name: Coverage gate (100% lines and branches)
@@ -337,6 +329,6 @@ jobs:
       - name: Coverage summary
         if: always()
         env:
-          COVERAGE_FILE: /tmp/ci-cov/coverage.data
+          COVERAGE_FILE: /tmp/ci-cov/coverage-combined.data
         run: |
           .ci-venv/bin/coverage report --skip-empty --show-missing 2>/dev/null || true
