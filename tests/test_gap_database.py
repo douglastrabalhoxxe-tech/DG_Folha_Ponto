@@ -4,12 +4,8 @@ Cobertura alvo: controller + workers combinados (union_gaps.py).
 """
 
 import os
-import sys
 import sqlite3
-from pathlib import Path
-from unittest.mock import patch
-
-import pytest
+import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
@@ -36,7 +32,6 @@ def _db(tmp_path):
 def test_get_security_pragmas_database_error(tmp_path):
     _db(tmp_path)
     from nucleo.database import get_security_pragmas
-    import sqlite3
 
     class BadConn:
         def execute(self, *a, **k):
@@ -48,10 +43,9 @@ def test_get_security_pragmas_database_error(tmp_path):
 
 def test_redact_slow_query_value_sem_redact_log_value(tmp_path):
     _db(tmp_path)
-    from nucleo.database import _redact_slow_query_value
-
     # Remove atributo para forcar ImportError
     import nucleo.structured_logger as sl
+    from nucleo.database import _redact_slow_query_value
     orig = getattr(sl, "_redact_log_value", None)
     if hasattr(sl, "_redact_log_value"):
         delattr(sl, "_redact_log_value")
@@ -67,7 +61,6 @@ def test_redact_slow_query_value_sem_redact_log_value(tmp_path):
 def test_logging_connection_executemany_typeerror_len(tmp_path):
     _db(tmp_path)
     from nucleo.database import _LoggingConnection
-    import sqlite3
 
     conn = _LoggingConnection(":memory:")
     conn.row_factory = sqlite3.Row
@@ -93,7 +86,6 @@ def test_logging_connection_executemany_typeerror_len(tmp_path):
 def test_prepare_connection_row_factory_set(tmp_path):
     _db(tmp_path)
     from nucleo.database import _prepare_connection, get_conn
-    import sqlite3
 
     conn = get_conn()
     # Force row_factory to something else

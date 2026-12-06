@@ -5,7 +5,6 @@ Cobertura alvo: controller + workers combinados (union_gaps.py).
 
 import os
 import sys
-from pathlib import Path
 from unittest.mock import patch
 
 import pytest
@@ -66,13 +65,15 @@ def test_limite_pareamento_shared_get_getter_exception(tmp_path):
 
 def test_limite_pareamento_verificar_max_compartilhado_local(tmp_path):
     _db(tmp_path)
-    from nucleo.limite_pareamento import verificar, LimitePareamentoExcedido, MAX_FAILURES
+    from nucleo.limite_pareamento import MAX_FAILURES, LimitePareamentoExcedido, verificar
 
     class ClienteMock:
         def get(self, k):
             return MAX_FAILURES  # compartilhado >= MAX_FAILURES
 
-    with patch("nucleo.limite_pareamento._redis", return_value=ClienteMock()):
-        with patch("nucleo.limite_pareamento._shared_local_count", return_value=1):
-            with pytest.raises(LimitePareamentoExcedido):
-                verificar("ident", "127.0.0.1")
+    with (
+        patch("nucleo.limite_pareamento._redis", return_value=ClienteMock()),
+        patch("nucleo.limite_pareamento._shared_local_count", return_value=1),
+        pytest.raises(LimitePareamentoExcedido),
+    ):
+        verificar("ident", "127.0.0.1")

@@ -3,14 +3,11 @@
 Cobertura alvo: controller + workers combinados (union_gaps.py).
 """
 
-import os
-import sys
-import socket
 import configparser
-from pathlib import Path
+import os
+import socket
+import sys
 from unittest.mock import patch
-
-import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
@@ -41,9 +38,8 @@ def _app():
 
 def test_resolve_cookie_secure_auto(tmp_path, monkeypatch):
     _db(tmp_path)
+
     from app import _resolve_cookie_secure
-    import configparser
-    import os
 
     # Env var takes precedence over config - set it to 'auto' to test auto mode
     monkeypatch.setenv("FOLHA_PONTO_COOKIE_SECURE", "auto")
@@ -61,7 +57,6 @@ cookie_secure = true
 def test_resolve_cookie_secure_true(tmp_path, monkeypatch):
     _db(tmp_path)
     from app import _resolve_cookie_secure
-    import configparser
 
     monkeypatch.delenv("FOLHA_PONTO_COOKIE_SECURE", raising=False)
 
@@ -78,7 +73,6 @@ cookie_secure = true
 def test_resolve_cookie_secure_env_true(tmp_path, monkeypatch):
     _db(tmp_path)
     from app import _resolve_cookie_secure
-    import configparser
 
     monkeypatch.setenv("FOLHA_PONTO_COOKIE_SECURE", "true")
 
@@ -95,25 +89,24 @@ cookie_secure = false
 def test_discover_local_network_hosts_ipv6_tailscale(tmp_path, monkeypatch):
     _db(tmp_path)
     from app import _discover_local_network_hosts
-    import socket
 
     # Use socket.getaddrinfo fallback instead of psutil
-    with patch("psutil.net_if_addrs", side_effect=ImportError("mocked")):
-        with patch("socket.getaddrinfo", return_value=[
-            (socket.AF_INET6, 0, 0, "", ("fd7a::1", 0, 0, 0)),
-            (socket.AF_INET6, 0, 0, "", ("::1", 0, 0, 0)),
-            (socket.AF_INET, 0, 0, "", ("192.168.1.1", 0)),
-        ]):
-            hosts = _discover_local_network_hosts()
-            assert "fd7a::1" in hosts
-            assert "::1" in hosts
-            assert "192.168.1.1" in hosts
+    with patch("psutil.net_if_addrs", side_effect=ImportError("mocked")), patch("socket.getaddrinfo", return_value=[
+        (socket.AF_INET6, 0, 0, "", ("fd7a::1", 0, 0, 0)),
+        (socket.AF_INET6, 0, 0, "", ("::1", 0, 0, 0)),
+        (socket.AF_INET, 0, 0, "", ("192.168.1.1", 0)),
+    ]):
+        hosts = _discover_local_network_hosts()
+        assert "fd7a::1" in hosts
+        assert "::1" in hosts
+        assert "192.168.1.1" in hosts
 
 
 def test_request_is_direct_lan_true(tmp_path):
     _db(tmp_path)
-    from app import _request_is_direct_lan
     from flask import Flask
+
+    from app import _request_is_direct_lan
 
     app = Flask(__name__)
     app.config["LOCAL_NETWORK_HOSTS"] = {"192.168.1.1", "10.0.0.1"}
@@ -125,8 +118,9 @@ def test_request_is_direct_lan_true(tmp_path):
 
 def test_request_is_direct_lan_false_host_not_in_local(tmp_path):
     _db(tmp_path)
-    from app import _request_is_direct_lan
     from flask import Flask
+
+    from app import _request_is_direct_lan
 
     app = Flask(__name__)
     app.config["LOCAL_NETWORK_HOSTS"] = {"192.168.1.1"}
@@ -138,8 +132,9 @@ def test_request_is_direct_lan_false_host_not_in_local(tmp_path):
 
 def test_request_is_direct_lan_false_remote_public(tmp_path):
     _db(tmp_path)
-    from app import _request_is_direct_lan
     from flask import Flask
+
+    from app import _request_is_direct_lan
 
     app = Flask(__name__)
     app.config["LOCAL_NETWORK_HOSTS"] = {"192.168.1.1"}

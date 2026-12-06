@@ -6,10 +6,7 @@ Cobertura alvo: controller + workers combinados (union_gaps.py).
 import os
 import sys
 from datetime import date
-from pathlib import Path
 from unittest.mock import patch
-
-import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 

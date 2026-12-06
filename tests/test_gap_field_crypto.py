@@ -5,8 +5,6 @@ Cobertura alvo: controller + workers combinados (union_gaps.py).
 
 import os
 import sys
-from pathlib import Path
-from unittest.mock import patch
 
 import pytest
 
@@ -32,10 +30,9 @@ def _db(tmp_path):
 
 def test_hmac_key_bytes_dedicated_material_invalido(tmp_path, monkeypatch):
     _db(tmp_path)
-    from nucleo.field_crypto import _hmac_key_bytes, _hmac_key_cache
-
     # Clear cache to ensure fresh validation
     import nucleo.field_crypto as fc
+    from nucleo.field_crypto import _hmac_key_bytes
     fc._hmac_key_cache = None
 
     monkeypatch.setenv("FOLHA_PONTO_HMAC_KEY", "curto")

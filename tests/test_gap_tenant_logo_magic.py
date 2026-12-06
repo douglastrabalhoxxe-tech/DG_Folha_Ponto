@@ -2,7 +2,6 @@
 
 import os
 import sys
-import tempfile
 from pathlib import Path
 from unittest.mock import MagicMock
 
@@ -56,7 +55,7 @@ def test_tenant_logo_magic_bytes_webp(tmp_path):
 
 def test_tenant_logo_extension_invalida(tmp_path):
     _db(tmp_path)
-    from rotas.tenant_provisioning_rotas import _save_logo, _LOGO_INVALIDA
+    from rotas.tenant_provisioning_rotas import _LOGO_INVALIDA, _save_logo
 
     class BadExt:
         filename = "logo.exe"
@@ -69,7 +68,7 @@ def test_tenant_logo_extension_invalida(tmp_path):
 
 def test_tenant_logo_stream_none(tmp_path):
     _db(tmp_path)
-    from rotas.tenant_provisioning_rotas import _save_logo, _LOGO_INVALIDA
+    from rotas.tenant_provisioning_rotas import _LOGO_INVALIDA, _save_logo
 
     class NoStream:
         filename = "logo.png"
@@ -81,7 +80,7 @@ def test_tenant_logo_stream_none(tmp_path):
 
 def test_tenant_logo_read_error(tmp_path):
     _db(tmp_path)
-    from rotas.tenant_provisioning_rotas import _save_logo, _LOGO_INVALIDA
+    from rotas.tenant_provisioning_rotas import _LOGO_INVALIDA, _save_logo
 
     class ReadError:
         filename = "logo.png"
@@ -94,7 +93,7 @@ def test_tenant_logo_read_error(tmp_path):
 
 def test_tenant_logo_excede_limite(tmp_path):
     _db(tmp_path)
-    from rotas.tenant_provisioning_rotas import _save_logo, MAX_LOGO_BYTES
+    from rotas.tenant_provisioning_rotas import MAX_LOGO_BYTES, _save_logo
 
     class TooBig:
         filename = "logo.png"
@@ -107,7 +106,7 @@ def test_tenant_logo_excede_limite(tmp_path):
 
 def test_tenant_logo_magic_invalido(tmp_path):
     _db(tmp_path)
-    from rotas.tenant_provisioning_rotas import _save_logo, _LOGO_INVALIDA
+    from rotas.tenant_provisioning_rotas import _LOGO_INVALIDA, _save_logo
 
     class BadMagic:
         filename = "logo.png"
@@ -129,10 +128,8 @@ def test_tenant_logo_magic_unknown_extension(tmp_path):
 
 def test_tenant_logo_save_success(tmp_path):
     _db(tmp_path)
-    from rotas.tenant_provisioning_rotas import _save_logo
-
     # Clean up existing files from previous tests
-    from rotas.tenant_provisioning_rotas import UPLOAD_ROOT
+    from rotas.tenant_provisioning_rotas import UPLOAD_ROOT, _save_logo
     if (UPLOAD_ROOT / "tenant1").exists():
         for f in (UPLOAD_ROOT / "tenant1").glob("*"):
             f.unlink()

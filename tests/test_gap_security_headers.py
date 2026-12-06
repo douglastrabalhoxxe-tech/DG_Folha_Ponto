@@ -5,10 +5,6 @@ Cobertura alvo: controller + workers combinados (union_gaps.py).
 
 import os
 import sys
-from pathlib import Path
-from unittest.mock import patch
-
-import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
@@ -55,8 +51,9 @@ def test_trusted_types_shim_retorna_html_com_nonce(tmp_path):
 
 def test_apply_security_headers_static_vary_cookie_removido(tmp_path):
     _db(tmp_path)
-    from nucleo.security_headers import apply_security_headers
     from flask import Flask, Response
+
+    from nucleo.security_headers import apply_security_headers
 
     app = Flask(__name__)
 
@@ -71,8 +68,9 @@ def test_apply_security_headers_static_vary_cookie_removido(tmp_path):
 
 def test_apply_security_headers_static_sem_vary(tmp_path):
     _db(tmp_path)
-    from nucleo.security_headers import apply_security_headers
     from flask import Flask, Response
+
+    from nucleo.security_headers import apply_security_headers
 
     app = Flask(__name__)
 

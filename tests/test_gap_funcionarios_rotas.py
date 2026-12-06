@@ -5,10 +5,7 @@ Cobertura alvo: controller + workers combinados (union_gaps.py).
 
 import os
 import sys
-from pathlib import Path
 from unittest.mock import patch
-
-import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
@@ -103,11 +100,13 @@ def test_avisos_portal_page_sem_permissao_denied(tmp_path):
             sess["funcionario_id"] = None
             sess["sid"] = "sid123"
 
-        with patch("rotas.funcionarios_rotas.is_portal_employee", return_value=False):
-            with patch("nucleo.auth.has_permission", return_value=False):
-                resp = client.get("/avisos-portal")
-                # Pode redirecionar para login se sessao invalida
-                assert resp.status_code in (302, 403)
+        with (
+            patch("rotas.funcionarios_rotas.is_portal_employee", return_value=False),
+            patch("nucleo.auth.has_permission", return_value=False),
+        ):
+            resp = client.get("/avisos-portal")
+            # Pode redirecionar para login se sessao invalida
+            assert resp.status_code in (302, 403)
 
 
 def test_api_avisos_portal_admin_portal_employee_denied(tmp_path):

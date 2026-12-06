@@ -6,8 +6,6 @@ Cobertura alvo: controller + workers combinados (union_gaps.py).
 import os
 import sys
 from datetime import datetime, timedelta
-from pathlib import Path
-from unittest.mock import MagicMock, patch
 
 import pytest
 
