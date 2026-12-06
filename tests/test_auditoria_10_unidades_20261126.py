@@ -104,6 +104,7 @@ def test_field_key_sem_fallback_e_valida_placeholder(monkeypatch, tmp_path):
     monkeypatch.setenv("FOLHA_PONTO_FIELD_KEY", "k" * 40)
     monkeypatch.setattr(field_crypto, "_key_bytes_cache", None)
     monkeypatch.setattr(field_crypto, "_fernet_instance", None)
+    monkeypatch.setattr(field_crypto, "_hmac_key_cache", None)
     assert field_crypto._key_bytes() == field_crypto._hmac_key_bytes()
 
 

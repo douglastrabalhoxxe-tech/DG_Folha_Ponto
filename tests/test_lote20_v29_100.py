@@ -543,7 +543,7 @@ def test_recibo_batida_portal_none_inclui_tablet():
     import servicos.tablet_piloto_service as svc
 
     svc.init_tablet_piloto_db()
-    dev_id = _seed_tablet_device2(svc, "chave-nonportal", "Tablet NonPortal")
+    dev_id = _seed_tablet_device2(svc, "chave-nonportal", "Tablet NonPortal", modo_kiosk=1)
     with svc.get_tablet_conn(None) as tconn:
         tconn.execute(
             """INSERT OR IGNORE INTO tablet_funcionarios
