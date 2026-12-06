@@ -229,7 +229,17 @@ jobs:
           COV="$GITHUB_WORKSPACE/.ci-venv/bin/coverage"
           rm -f "$D/coverage-combined.data" "$D/coverage.json"
           shopt -s nullglob
-          datafiles=("$D"/coverage.data "$D"/coverage-master-*.data.*)
+          # O conftest renomeia o COVERAGE_FILE por worker para
+          # "coverage-<workerid>.data" (master/gw0/gw1...); com xdist o
+          # pytest-cov ainda pode anexar ".<host>.<pid>.<rand>". O glob
+          # amplo abaixo pega TODOS os datafiles por worker, nao so o
+          # controller — o padrao antigo (coverage.data + coverage-master-*.data.*)
+          # deixava de fora os workers gwN e o portao falhava com lacunas falsas.
+          datafiles=()
+          for f in "$D"/coverage*.data*; do
+            [ "$(basename "$f")" = "coverage-combined.data" ] && continue
+            datafiles+=("$f")
+          done
           if [ ${#datafiles[@]} -eq 0 ]; then
             echo "FALHA: nenhum datafile de cobertura encontrado em $D" >&2
             exit 1
