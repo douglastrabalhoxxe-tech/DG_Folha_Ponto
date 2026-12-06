@@ -16,6 +16,14 @@
 - **Ruff (testes de gap)**: autofix nos `tests/test_gap_*.py` herdados do PR #123
   (imports não usados/ordenação/redefinições e `with` aninhados combinados);
   Ruff do escopo completo fica em zero diagnósticos.
+- **Fix de flake (isolamento de worker)**: `tests/test_gap_field_crypto.py`
+  alterava `FOLHA_PONTO_HMAC_KEY` via `setenv`+`delenv` no mesmo teste e deixava
+  `_hmac_key_cache` sujo; sob xdist isso fazia o teste seguinte
+  (`test_usuarios_model_cobertura::test_replace_access_policy_admin_reservado`)
+  falhar com "Integridade do usuario invalida" (assinatura do admin copiada do
+  banco-modelo conferida com HMAC errado). Agora os 3 testes restauram env e
+  cache via `monkeypatch` (teardown garantido). Reproduzido e corrigido:
+  66 passed com `-n 4`.
 - Ruff/YAML/compileall limpos; nenhuma regra de negócio alterada.
 
 ## 2026-12-06 - Vales: exclusão de lançamento com aceite (gestor) + erro real na UI

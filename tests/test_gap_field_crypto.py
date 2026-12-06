@@ -30,42 +30,41 @@ def _db(tmp_path):
 
 def test_hmac_key_bytes_dedicated_material_invalido(tmp_path, monkeypatch):
     _db(tmp_path)
-    # Clear cache to ensure fresh validation
+    # Clear cache to ensure fresh validation. Usar monkeypatch para o cache
+    # garante restauracao do valor original no teardown (evita envenenar o
+    # worker: a assinatura do admin copiada do banco-modelo depende do HMAC).
     import nucleo.field_crypto as fc
     from nucleo.field_crypto import _hmac_key_bytes
-    fc._hmac_key_cache = None
 
+    monkeypatch.setattr(fc, "_hmac_key_cache", None)
     monkeypatch.setenv("FOLHA_PONTO_HMAC_KEY", "curto")
-    try:
-        with pytest.raises(RuntimeError, match="invalida"):
-            _hmac_key_bytes()
-    finally:
-        monkeypatch.delenv("FOLHA_PONTO_HMAC_KEY", raising=False)
-        fc._hmac_key_cache = None
+    with pytest.raises(RuntimeError, match="invalida"):
+        _hmac_key_bytes()
 
 
 def test_hmac_key_bytes_dedicated_material_valido(tmp_path, monkeypatch):
     _db(tmp_path)
+    import nucleo.field_crypto as fc
     from nucleo.field_crypto import _hmac_key_bytes
 
+    # O cache de HMAC e chaveado apenas pela chave de campos; trocar so o
+    # FOLHA_PONTO_HMAC_KEY nao o invalida. Restaurar via monkeypatch evita
+    # envenenar o worker (assinatura de usuarios passaria a usar outro HMAC).
+    monkeypatch.setattr(fc, "_hmac_key_cache", None)
     monkeypatch.setenv("FOLHA_PONTO_HMAC_KEY", "C" * 32)
-    try:
-        key = _hmac_key_bytes()
-        assert isinstance(key, bytes)
-        assert len(key) == 32
-    finally:
-        monkeypatch.delenv("FOLHA_PONTO_HMAC_KEY", raising=False)
+    key = _hmac_key_bytes()
+    assert isinstance(key, bytes)
+    assert len(key) == 32
 
 
 def test_hmac_key_bytes_cache_reutilizado(tmp_path, monkeypatch):
     _db(tmp_path)
-    from nucleo.field_crypto import _hmac_key_bytes, _hmac_key_cache
+    import nucleo.field_crypto as fc
+    from nucleo.field_crypto import _hmac_key_bytes
 
+    monkeypatch.setattr(fc, "_hmac_key_cache", None)
     monkeypatch.setenv("FOLHA_PONTO_HMAC_KEY", "D" * 32)
-    try:
-        key1 = _hmac_key_bytes()
-        assert _hmac_key_cache is not None
-        key2 = _hmac_key_bytes()
-        assert key1 is key2
-    finally:
-        monkeypatch.delenv("FOLHA_PONTO_HMAC_KEY", raising=False)
+    key1 = _hmac_key_bytes()
+    assert fc._hmac_key_cache is not None
+    key2 = _hmac_key_bytes()
+    assert key1 is key2
