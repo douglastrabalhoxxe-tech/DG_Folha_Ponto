@@ -26,9 +26,14 @@
   66 passed com `-n 4`; CI: 3610 passed / 0 failed.
 - **CI (combine de cobertura)**: o glob do passo "Consolidate coverage report"
   (`coverage.data` + `coverage-master-*.data.*`) não casava com os datafiles
-  por worker `coverage-gwN.data.*` gerados pelo conftest, deixando o portão de
-  100% com lacunas falsas (51 linhas/42 branches de workers não combinados).
-  Agora o combine varre todos os `coverage*.data*` em `/tmp/ci-cov`.
+  por worker `coverage-gwN.data.*` gerados pelo conftest; agora o combine varre
+  todos os `coverage*.data*` em `/tmp/ci-cov`.
+- **CI (suite sequencial)**: o `addopts` do pyproject força `-n auto` (xdist),
+  mas a canônica de cobertura 100% (v30) foi medida sequencial — sob xdist,
+  testes que dependem de estado de outro teste no mesmo processo perdem
+  cobertura (run #234: 3610 passed mas portão falhou com 51 linhas/42 branches
+  falsas em 23 arquivos). O job pytest agora sobrescreve addopts
+  (`-o addopts="-v --tb=short"`), reproduzindo a medição canônica.
 - Ruff/YAML/compileall limpos; nenhuma regra de negócio alterada.
 
 ## 2026-12-06 - Vales: exclusão de lançamento com aceite (gestor) + erro real na UI
