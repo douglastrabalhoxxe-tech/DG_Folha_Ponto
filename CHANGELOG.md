@@ -13,6 +13,9 @@
   `access_denied` de `POST /api/v1/configuracao/feriados-importar` com usuário
   real de painel sem `config.manage` (linha 643 e arco 642→643, antes
   descobertos; o 403 vem da view, não do guard de portal).
+- **Ruff (testes de gap)**: autofix nos `tests/test_gap_*.py` herdados do PR #123
+  (imports não usados/ordenação/redefinições e `with` aninhados combinados);
+  Ruff do escopo completo fica em zero diagnósticos.
 - Ruff/YAML/compileall limpos; nenhuma regra de negócio alterada.
 
 ## 2026-12-06 - Vales: exclusão de lançamento com aceite (gestor) + erro real na UI
