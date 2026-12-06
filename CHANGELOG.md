@@ -23,7 +23,12 @@
   falhar com "Integridade do usuario invalida" (assinatura do admin copiada do
   banco-modelo conferida com HMAC errado). Agora os 3 testes restauram env e
   cache via `monkeypatch` (teardown garantido). Reproduzido e corrigido:
-  66 passed com `-n 4`.
+  66 passed com `-n 4`; CI: 3610 passed / 0 failed.
+- **CI (combine de cobertura)**: o glob do passo "Consolidate coverage report"
+  (`coverage.data` + `coverage-master-*.data.*`) não casava com os datafiles
+  por worker `coverage-gwN.data.*` gerados pelo conftest, deixando o portão de
+  100% com lacunas falsas (51 linhas/42 branches de workers não combinados).
+  Agora o combine varre todos os `coverage*.data*` em `/tmp/ci-cov`.
 - Ruff/YAML/compileall limpos; nenhuma regra de negócio alterada.
 
 ## 2026-12-06 - Vales: exclusão de lançamento com aceite (gestor) + erro real na UI
