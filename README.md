@@ -388,3 +388,4 @@ movida para representar outro codigo; correcoes posteriores usam nova versao.
 individuais de pessoas (223 PDFs) e foi removida em 2026-11-12 por ser dados
 pessoais desnecessários ao código. Anexos de funcionários são dados operacionais
 e não entram no repositório; permanência e backups pertencem ao operador.
+# CI trigger
