@@ -1,3 +1,20 @@
+## 2026-12-06 - CI self-hosted: Python 3.12 portátil + ramo access_denied coberto
+
+- **CI (runner self-hosted)**: os jobs Ruff, Security e pytest deixam de usar
+  `actions/setup-python`. O build linux-26.04 baixado pelo action exige AVX2 e
+  falhava na CPU do runner (WSL, apenas SSE4.2): "CPU ISA level is lower than
+  required". Passam a provisionar o build baseline x86-64 do
+  python-build-standalone (CPython 3.12.16, release 20261201), verificado por
+  SHA-256 fixo (`ed82eead6b80ced86c75b6c7ecaa204e2dc4cb5b780eea0475f68414595afe55`),
+  com `python`/`pip` iguais em todos os jobs.
+- **Integração**: a correção de exclusão de vale com aceite (PR #124) foi
+  mesclada na base do PR #123 (runner self-hosted + testes de gaps).
+- **Cobertura**: novo `tests/test_config_rotas_deny_20261206.py` cobre o ramo
+  `access_denied` de `POST /api/v1/configuracao/feriados-importar` com usuário
+  real de painel sem `config.manage` (linha 643 e arco 642→643, antes
+  descobertos; o 403 vem da view, não do guard de portal).
+- Ruff/YAML/compileall limpos; nenhuma regra de negócio alterada.
+
 ## 2026-12-06 - Vales: exclusão de lançamento com aceite (gestor) + erro real na UI
 
 - **Causa raiz do "Erro ao excluir."**: excluir um vale já aceito no portal era
