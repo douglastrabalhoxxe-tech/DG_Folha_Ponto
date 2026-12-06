@@ -131,6 +131,13 @@ def test_tenant_logo_save_success(tmp_path):
     _db(tmp_path)
     from rotas.tenant_provisioning_rotas import _save_logo
 
+    # Clean up existing files from previous tests
+    from rotas.tenant_provisioning_rotas import UPLOAD_ROOT
+    if (UPLOAD_ROOT / "tenant1").exists():
+        for f in (UPLOAD_ROOT / "tenant1").glob("*"):
+            f.unlink()
+        (UPLOAD_ROOT / "tenant1").rmdir()
+
     class ValidUpload:
         filename = "logo.png"
         stream = MagicMock()

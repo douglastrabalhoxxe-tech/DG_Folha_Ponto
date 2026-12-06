@@ -93,7 +93,7 @@ def test_allowlist_publica_e_metricas_nunca_publicas(monkeypatch):
 def test_field_key_sem_fallback_e_valida_placeholder(monkeypatch, tmp_path):
     cfg = tmp_path / "sem-config.ini"
     monkeypatch.setattr(field_crypto, "_CONFIG_PATH", str(cfg))
-    for name in ("FOLHA_PONTO_FIELD_KEY", "FOLHA_PONTO_BACKUP_KEY", "FOLHA_PONTO_SECRET"):
+    for name in ("FOLHA_PONTO_FIELD_KEY", "FOLHA_PONTO_BACKUP_KEY", "FOLHA_PONTO_SECRET", "FOLHA_PONTO_HMAC_KEY"):
         monkeypatch.delenv(name, raising=False)
     for valor in ("changeme", "<gere-uma-chave>", "curta"):
         monkeypatch.setenv("FOLHA_PONTO_BACKUP_KEY", "b" * 40)
@@ -105,6 +105,9 @@ def test_field_key_sem_fallback_e_valida_placeholder(monkeypatch, tmp_path):
     monkeypatch.setattr(field_crypto, "_key_bytes_cache", None)
     monkeypatch.setattr(field_crypto, "_fernet_instance", None)
     monkeypatch.setattr(field_crypto, "_hmac_key_cache", None)
+    # Also clear the HMAC key material cache if exists
+    if hasattr(field_crypto, "_dedicated_hmac_material_cache"):
+        monkeypatch.setattr(field_crypto, "_dedicated_hmac_material_cache", None)
     assert field_crypto._key_bytes() == field_crypto._hmac_key_bytes()
 
 

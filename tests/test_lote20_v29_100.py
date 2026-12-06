@@ -570,6 +570,15 @@ def test_recibo_batida_portal_none_inclui_tablet():
     c = app.test_client()
     # admin não é funcionário do portal → branch portal_funcionario_id is None
 
+    # Ensure admin user has must_change_password=0 and integrity signed
+    with app.app_context():
+        from nucleo.database import get_conn
+        from nucleo.security_integrity import sign_user
+        with get_conn() as conn:
+            conn.execute("UPDATE usuarios SET must_change_password=0 WHERE username='admin'")
+            sign_user(conn, int(conn.execute("SELECT id FROM usuarios WHERE username='admin'").fetchone()[0]))
+            conn.commit()
+
     page = c.get("/login").get_data(as_text=True)
     m = re.search(r'name="csrf_token" value="([^"]+)"', page)
     c.post(
