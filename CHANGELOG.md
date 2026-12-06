@@ -1,4 +1,34 @@
+## 2026-12-06 - Vales: exclusão de lançamento com aceite (gestor) + erro real na UI
+
+- **Causa raiz do "Erro ao excluir."**: excluir um vale já aceito no portal era
+  bloqueado pela regra de preservação da prova de aceite
+  (`ValeComCienciaError`), mas o frontend descartava a mensagem/HTTP do servidor
+  e mostrava um aviso genérico. O usuário não via o motivo real nem tinha como
+  remover um lançamento de teste.
+- **Correção (backend)**: `modelos/vales_model.py::delete_vale` aceita
+  `force=True` para gestor. O bloqueio padrão continua intacto (sem `force`
+  permanece `ValeComCienciaError`). Na exclusão forçada de um vale aceito: a
+  prova física é removida junto ao vale, mas o resumo do último aceite
+  (fingerprint, valor, assinado_em/por, termo) fica registrado no `auditoria_log`
+  em `detalhes["aceite_preservado"]`; a remoção explícita de
+  `ciencia_vales_itens` garante determinismo mesmo sem FK cascade.
+- **Correção (rotas/UI)**: `DELETE /api/v1/vales/<id>` e a rota legada
+  `DELETE /api/vales` aceitam `force=1` (query ou corpo) apenas com
+  `vales.manage`/admin. O JS `delVale` passa a exibir a mensagem real do
+  servidor e, em `409 vale_com_ciencia`, pede confirmação explícita e refaz a
+  exclusão forçada preservando a prova.
+- **Testes** (sintéticos, sem dados reais):
+  `test_delete_vale_com_ciencia_forcado_preserva_auditoria` (modelo: remove vale,
+  remove ciência, grava ledger + `aceite_preservado`, mantém bloqueio sem force)
+  e `test_v1_delete_vale_com_ciencia_forcado_200` (rota: 409 sem force, 200 com
+  force). Bloqueio padrão permanece coberto por
+  `test_delete_vale_com_ciencia_bloqueado`/`test_v1_delete_vale_com_ciencia_409`.
+- Ruff + compileall + `node --check` limpos; `test_vales_model_cobertura` +
+  `test_vales_rotas_cobertura`: **52 passed**. Branch
+  `fix/vales-exclusao-aceite-20261206`.
+
 ## 2026-12-05 - Determinismo da suíte global pós-integração (verde)
+
 
 - Suíte global: **3553 passed / 0 failed / 0 errors / 1 skipped, exit=0** (3994s, JUnit 3554/0/0/1).
 - `tests/conftest.py` fixa `FOLHA_PONTO_HOME` sintético por teste (isola caminhos por tenant).
