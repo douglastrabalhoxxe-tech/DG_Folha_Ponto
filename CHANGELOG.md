@@ -1,3 +1,26 @@
+## 2026-12-07 - Gate de cobertura 100% no CI (PR #125 mergeada) + producao em main
+
+- **Cobertura 100% no portao do CI**: novo `tests/test_gap2_20261206.py`
+  (34 testes, commit `a058aa1`) fecha os 51 linhas / 42 branches que o run
+  47706462429 listou em 23 arquivos. CI run 47856592005 (head `a058aa1`):
+  **3644 passed / 0 failed / 0 errors**, portao
+  `linhas 28648/28648 (faltam 0); branches 8234/8234 (faltam 0)`; jobs
+  ESLint, Ruff, Security e pytest todos `success`.
+- **Merge**: PR #125 mergeada em `main` (`155e177c`); issues #123 e #124
+  fechadas como incluidas. Nenhum PR/issue aberto no repositorio.
+- **Producao local**: `D:\DG_Folha_Ponto` atualizado para `main@155e177c`
+  (fast-forward de 28 commits, arvore identica ao head do PR); 3 testes
+  soltos arquivados em `.opencode/safety/untracked-tests-20261207/`
+  (SHA-256 registrado); servico `FolhaPontoService` reiniciado com o codigo
+  novo; validacao: `/health` -> 200 `{"status":"ok"}`, `/vales` -> 302
+  `/login` (rota existe, guard de auth ativo), `/login` -> 200.
+- **Verificacao local do gap**: recorte com
+  `--cov=app nucleo modelos servicos rotas --cov-branch` confirma que todas
+  as linhas/arcos do gate ficam cobertos pelo novo arquivo; combinado com
+  3 arquivos de teste existentes: 57 passed, sem vazamento. Ruff e
+  compileall limpos. Sem mudanca de regra de negocio; dados sinteticos;
+  sessoes reais; nenhum skip/pragma/mock de regra.
+
 ## 2026-12-06 - CI self-hosted: Python 3.12 portátil + ramo access_denied coberto
 
 - **CI (runner self-hosted)**: os jobs Ruff, Security e pytest deixam de usar

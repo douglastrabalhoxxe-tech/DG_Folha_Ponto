@@ -79,3 +79,9 @@ Todas as fases 0-11 estão **concluídas (análise estática)**. Fase 12 (corre�
 - Nenhum dado operacional (`.env`, `dados/`, `config.ini`, chaves, fotos) foi ou será tocado.
 - Nenhum teste removido/afrouxado para passar (regra de ouro).
 - Commit + PR a cada lote (regra de ouro 2026-11-27).
+
+## ✅ 2026-12-07 - GAP2-CI: gate de cobertura 100% no CI (PR #125 mergeada)
+
+| ID | Tarefa | Status | Commit/PR | Evidência | Data |
+|---|---|---|---|---|---|
+| GAP2-CI | Fechar 51 linhas / 42 branches do run 47706462429 (23 arquivos) | ✅ Concluído | commit `a058aa1`, PR #125 mergeada em `main` (`155e177c`) | CI run 47856592005: **3644 passed**, portão `linhas 28648/28648 (faltam 0); branches 8234/8234 (faltam 0)`; local: `tests/test_gap2_20261206.py` 34/34 + recorte `--cov` conferindo todos os gaps cobertos + combinado 57 passed; issues #123/#124 fechadas; produção local em `main@155e177c`, serviço reiniciado, `/health` 200 e `/vales` 302→`/login` | 07/12 |
