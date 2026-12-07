@@ -20,6 +20,10 @@
   3 arquivos de teste existentes: 57 passed, sem vazamento. Ruff e
   compileall limpos. Sem mudanca de regra de negocio; dados sinteticos;
   sessoes reais; nenhum skip/pragma/mock de regra.
+- **README**: atualizado para o estado de 2026-12-07 — porta 5001, CI verde em
+  `main`, portão de cobertura 28.648/28.648 linhas e 8.234/8.234 branches
+  (faltam 0), 3.644 testes no CI (PR #125), e comandos oficiais de validação
+  em PowerShell no Windows (com equivalente Linux).
 
 ## 2026-12-06 - CI self-hosted: Python 3.12 portátil + ramo access_denied coberto
 

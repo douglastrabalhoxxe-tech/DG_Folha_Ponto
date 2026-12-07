@@ -4,7 +4,7 @@ Sistema interno de jornada, funcionários, fechamento, vales, auditoria,
 analytics e ponto facial. A aplicação usa Flask, Waitress e SQLite e atende o
 painel administrativo, o portal do funcionário e os terminais de ponto.
 
-## Estado operacional (2026-11-24)
+## Estado operacional (2026-12-07)
 
 O aplicativo separado de folha de pagamento foi cancelado em 30/10/2026 e
 retirado do código ativo. Código e planos foram arquivados reversivelmente;
@@ -16,18 +16,22 @@ a `example.com` neste arquivo e no código-fonte são **placeholders** do domín
 original, substituídos por um marcador público não utilizado no acesso.
  
 - URL pública: `https://example.com` (placeholder — não há exposição externa)
-- URL no servidor: `http://127.0.0.1:5000`
+- URL no servidor: `http://127.0.0.1:5001` (porta 5001 desde a correção do 502 em 2026-11-27)
 - Serviço web: `FolhaPontoService`
 - Banco ativo: `dados/folha_ponto.db`
 - Backup criptografado: `dados/backup_dg_projetos/` (ou caminho em `config.ini`)
 - Versão: arquivo `VERSION` (3.3.1)
 
-### Estado da Cobertura (v30 - 2026-11-17) ✅
+### Estado da Cobertura (portão do CI, 2026-12-07; canônica local v30 de 2026-11-17) ✅
 
-- **Cobertura**: **100.0% linhas** (26.798/26.798), 0 linhas faltando
-- 7.690 branches cobertos, 0 branches faltando
-- 2985 testes passando, 0 falhas/erros/skips
+- **Cobertura no portão do CI (2026-12-07)**: **100,00% linhas (28.648/28.648, faltam 0)** e
+  **100,00% branches (8.234/8.234, faltam 0)** — o job pytest exige 0 faltando nas duas
+  métricas e está verde em `main` (run de push 47873272680, head `e00b4c5`)
+- **Testes no CI**: **3.644 passed / 0 failed / 0 errors / 0 skipped**
+  (run 47856592005, PR #125, head `a058aa1`)
+- Canônica local v30 (2026-11-17): 26.798/26.798 linhas, 7.690/7.690 branches, 2.985 testes
 - Artefatos: `docs/coverage.json`, `docs/coverage_full_2026-11-17_v30.json`, `docs/pytest_full_2026-11-17_v30.xml`
+  (canônica local); CI e portão de cobertura em `.github/workflows/ci.yml`
 
 ### Correções de Performance Concluídas ✅
 
@@ -47,7 +51,10 @@ Repositório e governança (2026-11-24):
 - o domínio original de produção foi substituído por `example.com` nos
   arquivos desta cópia;
 - correções de performance aplicadas com sucesso;
-- CI configurado em `.github/workflows/ci.yml`.
+- CI configurada em `.github/workflows/ci.yml` e **verde em `main`**: jobs ESLint, Ruff,
+  Security (pip-audit + bandit) e pytest (suíte sintética sequencial em runner self-hosted
+  com Python 3.12 portátil verificado por SHA-256), com portão de cobertura que exige
+  0 linhas e 0 branches faltando.
 
 Histórico anterior (2026-11-12):
 
@@ -243,20 +250,27 @@ chaves.
 
 Comandos oficiais de validação (executar a partir da raiz do projeto):
 
+```powershell
+# Windows (PowerShell), a partir da raiz do projeto:
+$env:FOLHA_PONTO_DISABLE_REDIS="1"
+.venv\Scripts\python.exe -m pytest -q
+.venv\Scripts\ruff.exe check app.py nucleo modelos servicos rotas tests
+.venv\Scripts\python.exe -m compileall -q app.py nucleo modelos servicos rotas tests
+.venv\Scripts\python.exe -m pip check
+```
 ```bash
-.venv/bin/python -m pytest -q
-.venv/bin/ruff check app.py nucleo modelos servicos rotas tests
-.venv/bin/python -m compileall -q app.py nucleo modelos servicos rotas tests
-.venv/bin/pip check
+# Linux: mesma sequencia com .venv/bin/ (ex.: FOLHA_PONTO_DISABLE_REDIS=1 .venv/bin/python -m pytest -q)
 ```
 
 O repositório contém a suíte de testes (`tests/`) e histórico de cobertura.
-Não há CI configurada. O número de testes do checkout atual é dado por
-`pytest --collect-only -q` — na v18 foram **1.574 testes**. O histórico de
+Há CI configurada e verde em `main` (`.github/workflows/ci.yml`, portão de cobertura 100%). O número de testes do checkout atual é dado por
+`pytest --collect-only -q` — na v18 foram **3.644 testes** no CI (2026-12-07; na v18 eram 1.574). O histórico de
 validações está no [changelog](CHANGELOG.md) e nas evidências por versão em `docs/`.
 
-Baseline de referência (v18, aprovada): **1.574 passed**, cobertura
-**90,65%** de linhas e **81,54%** de branches.
+Baseline atual (CI em `main`, 2026-12-07, PR #125): **3.644 passed**, portão de cobertura
+**28.648/28.648 linhas** e **8.234/8.234 branches** (faltam 0).
+Histórico: v18 (2026-11-12) tinha **1.574 passed**, 90,65% linhas / 81,54% branches;
+canônica local v30 (2026-11-17): 2.985 testes, 100% linhas/branches medidas localmente.
 
 Arquivos de cobertura, caches e relatórios de teste são descartáveis e não
 devem permanecer no projeto após a validação.
