@@ -529,8 +529,16 @@ def test_api_notificacoes_backup_desatualizado():
     assert any(key == "backup:desatualizado" for key in chaves)
 
 
-def test_api_notificacoes_job_falha():
+def test_api_notificacoes_job_falha(monkeypatch):
     app, _, _ = _app_com_dados()
+
+    # Evita alertas de tablet/APK que podem empurrar job_failed para fora do top 10
+    import servicos.tablet_piloto_service as tps
+    monkeypatch.setattr(tps, "get_tablet_conn", lambda *a, **k: _fake_tablet_conn())
+    monkeypatch.setattr("servicos.tablet_piloto_service.get_tablet_conn", lambda *a, **k: _fake_tablet_conn())
+    import servicos.monitoring_service as ms
+    monkeypatch.setattr(ms, "build_operational_readiness_snapshot", lambda: {"checks": []})
+    monkeypatch.setattr("servicos.monitoring_service.build_operational_readiness_snapshot", lambda: {"checks": []})
 
     c = app.test_client()
     _login_admin(c)
@@ -539,6 +547,18 @@ def test_api_notificacoes_job_falha():
     payload = r.get_json()
     chaves = {item.get("key", "") for item in payload}
     assert any(key.startswith("job_failed:") for key in chaves)
+
+
+def _fake_tablet_conn():
+    """Retorna conexao SQLite em memoria com tabelas tablet vazias."""
+    import sqlite3
+    conn = sqlite3.connect(":memory:")
+    conn.row_factory = sqlite3.Row
+    conn.execute("CREATE TABLE tablet_batidas (id INTEGER PRIMARY KEY, dispositivo_id INTEGER, funcionario_id_sistema INTEGER, data_hora_local TEXT, validacao_status TEXT, status_revisao TEXT, status_aplicacao TEXT, modo_kiosk INTEGER, horario_suspeito INTEGER, localizacao_status TEXT, status_sync TEXT, origem TEXT, status_revisao TEXT)")
+    conn.execute("CREATE TABLE tablet_dispositivos (id INTEGER PRIMARY KEY, modo_kiosk INTEGER)")
+    conn.execute("CREATE TABLE tablet_funcionarios (funcionario_id_sistema INTEGER PRIMARY KEY, autorizado_piloto INTEGER)")
+    conn.execute("CREATE TABLE tablet_configuracoes (chave TEXT PRIMARY KEY, valor TEXT)")
+    return conn
 
 
 def test_api_notificacoes_assinatura_pendente():

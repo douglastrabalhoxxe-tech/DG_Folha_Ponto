@@ -311,6 +311,7 @@ def test_row_dict_e_required_row_dict():
 
 
 def test_tablet_data_protection_enabled_sem_coluna_e_com_versao():
+    _ctx()
     from nucleo.database import get_conn
     from servicos.tablet_piloto_service import _tablet_data_protection_enabled
 

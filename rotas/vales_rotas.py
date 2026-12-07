@@ -106,6 +106,7 @@ class _DeleteVale(Protocol):
         *,
         actor: str | None = None,
         reason: str | None = None,
+        force: bool = False,
     ) -> bool: ...
 
 
@@ -265,12 +266,24 @@ def init_vales_routes(app: Flask) -> None:
     def _delete_existing_vale(
         vid: int,
         vale: Mapping[str, object],
+        *,
+        force: bool = False,
     ) -> None:
-        delete_vale(vid, actor=str(session.get("username") or "desconhecido"))
+        delete_vale(
+            vid,
+            actor=str(session.get("username") or "desconhecido"),
+            force=force,
+        )
         _refresh_analytics(
             vale.get("funcionario_id"),
             _vale_periodo(vale),
         )
+
+    def _force_requested(payload: Mapping[str, object] | None = None) -> bool:
+        raw: object = request.args.get("force")
+        if raw is None and payload is not None:
+            raw = payload.get("force")
+        return str(raw).strip().lower() in {"1", "true", "yes", "on", "sim"}
 
     def _validate_v1_payload(
         data: object,
@@ -435,7 +448,9 @@ def init_vales_routes(app: Flask) -> None:
             if not vale:
                 return access_denied()
             try:
-                _delete_existing_vale(vid, vale)
+                _delete_existing_vale(
+                    vid, vale, force=_force_requested(d)
+                )
             except ValeComCienciaError as exc:
                 return (
                     jsonify(
@@ -649,8 +664,15 @@ def init_vales_routes(app: Flask) -> None:
             return api_v1_error(
                 "vale_nao_encontrado", "Vale nao encontrado.", status=404
             )
+        body = _request_json()
         try:
-            _delete_existing_vale(vid, vale)
+            _delete_existing_vale(
+                vid,
+                vale,
+                force=_force_requested(
+                    body if isinstance(body, dict) else None
+                ),
+            )
             return api_v1_ok(
                 {"id": vid},
                 message="Vale excluido com sucesso.",

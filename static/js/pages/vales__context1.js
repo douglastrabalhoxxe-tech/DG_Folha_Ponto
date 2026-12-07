@@ -235,16 +235,71 @@ if (btnAddVale) btnAddVale.addEventListener('click', async () => {
 
 window.delVale = async function(id) {
     if (!canManageVales) return;
-    { const _ok = await showConfirm('Excluir este vale?'); if (!_ok) return; }
-    const r = await fetch(`/api/v1/vales/${id}`, {
-        method: 'DELETE',
-        headers: {
-            'Content-Type':'application/json',
-            'X-CSRFToken': window.csrfToken
+    const deleteUrl = (forcar) => `/api/v1/vales/${id}` + (forcar ? '?force=1' : '');
+    const headers = {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': window.csrfToken
+    };
+
+    const vale = valesById.get(Number(id)) || {};
+    // aceito ou desatualizado = já existe prova de aceite registrada
+    const temAceite = !!vale.assinado
+        || vale.status_ciencia === 'aceito'
+        || vale.status_ciencia === 'desatualizado';
+    let force = false;
+    if (temAceite) {
+        const okAceite = await showConfirm(
+            'Este vale já tem aceite registrado pelo funcionário no portal. ' +
+            'A prova de aceite será preservada na auditoria e o lançamento será removido. ' +
+            'Deseja excluir mesmo assim?'
+        );
+        if (!okAceite) return;
+        force = true;
+    } else {
+        const ok = await showConfirm('Excluir este vale?');
+        if (!ok) return;
+    }
+
+    const executar = async (forcar) => fetch(deleteUrl(forcar), { method: 'DELETE', headers });
+    const lerErro = async (resp) => {
+        try {
+            const data = await resp.json();
+            return {
+                code: (data && data.error && data.error.code) || '',
+                message: (data && data.error && data.error.message)
+                    || (data && data.message) || 'Erro ao excluir.'
+            };
+        } catch (e) {
+            return { code: '', message: 'Erro ao excluir.' };
         }
-    });
-    if (r.ok) loadVales();
-    else showToast('Erro ao excluir.', 'error');
+    };
+
+    let r = await executar(force);
+    if (r.ok) {
+        showToast('Vale excluído.', 'success');
+        loadVales();
+        return;
+    }
+    const primeiroErro = await lerErro(r);
+    // Se o servidor recusou por causa do aceite e ainda não tentamos forçado,
+    // pede confirmação explícita e refaz a exclusão preservando a prova.
+    if (!force && r.status === 409 && primeiroErro.code === 'vale_com_ciencia') {
+        const okForce = await showConfirm(
+            primeiroErro.message + '\n\nDeseja excluir mesmo assim? ' +
+            'A prova de aceite será preservada na auditoria.'
+        );
+        if (!okForce) return;
+        r = await executar(true);
+        if (r.ok) {
+            showToast('Vale excluído.', 'success');
+            loadVales();
+            return;
+        }
+        const segundoErro = await lerErro(r);
+        showToast(segundoErro.message, 'error');
+        return;
+    }
+    showToast(primeiroErro.message, 'error');
 };
 
 window.editVale = function(id) {
