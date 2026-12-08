@@ -355,7 +355,8 @@ def test_ler_foto_com_payload_corrompido(tmp_path):
 
         from nucleo.field_crypto import encrypt_json
 
-        alvo = pid / foto_path
+        alvo = fm._safe_foto_path(foto_path)
+        assert alvo is not None
         alvo.write_text(encrypt_json({"data_b64": "!!!not-b64!!!"}), encoding="utf-8")
         assert fm.ler_foto_funcionario(fid) is None
     finally:
