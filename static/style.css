@@ -1648,16 +1648,18 @@ textarea:focus-visible,
 }
 
 .perm-item {
+    position: relative;
     display: grid;
-    grid-template-columns: 20px minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     align-items: start;
     column-gap: 6px;
     row-gap: 3px;
     margin: 0;
     padding: 8px;
+    border: 1px solid transparent;
     border-radius: 8px;
     cursor: pointer;
-    transition: background-color 0.12s ease;
+    transition: background-color 0.12s ease, border-color 0.12s ease;
 }
 
 .perm-item:hover,
@@ -1667,6 +1669,60 @@ textarea:focus-visible,
 
 .perm-item.is-selected {
     background: var(--accent-subtle);
+    border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+}
+
+/* Marca "X" visivel no canto do card selecionado, para identificacao rapida. */
+.perm-item.is-selected::after {
+    content: "\2715";
+    position: absolute;
+    top: 6px;
+    right: 8px;
+    color: var(--danger);
+    font-size: 14px;
+    font-weight: 900;
+    line-height: 1;
+    pointer-events: none;
+}
+
+/* Caixa de marcacao custom do card: mostra "X" quando selecionada. */
+.perm-item .permission-checkbox {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    flex: 0 0 auto;
+    border: 2px solid var(--border);
+    border-radius: 5px;
+    background-color: var(--surface);
+    background-image: none;
+    position: relative;
+    cursor: pointer;
+    transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.perm-item .permission-checkbox:checked {
+    background-color: var(--danger);
+    background-image: none;
+    border-color: var(--danger);
+}
+
+.perm-item .permission-checkbox:checked::after {
+    content: "\2715";
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    color: var(--surface);
+    font-size: 12px;
+    font-weight: 900;
+    line-height: 1;
+}
+
+.perm-item .permission-checkbox:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
 }
 
 .perm-item-main {
@@ -1683,14 +1739,14 @@ textarea:focus-visible,
 }
 
 .perm-item-description {
-    grid-column: 2;
+    grid-column: 1;
     color: var(--text-secondary);
     font-size: 10.5px;
     line-height: 1.35;
 }
 
 .perm-key {
-    grid-column: 2;
+    grid-column: 1;
     justify-self: start;
     color: var(--text-secondary);
     font-size: 10px;

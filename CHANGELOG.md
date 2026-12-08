@@ -1,3 +1,18 @@
+## 2026-12-08 - UI: cards de permissão sem sobreposição e com marca "X" ao selecionar (branch fix/perm-cards-x-mark-20261208)
+
+- **Sobreposicao corrigida**: `.perm-item` em `static/style.css` usava grid de
+  2 colunas (20px + 1fr) mas o `.perm-item-main` (checkbox+rotulo) caia na coluna
+  de 20px e o `.perm-item-description` na mesma linha -> texto colado. Agora o
+  card e uma unica coluna (rotulo em cima, descricao e chave abaixo).
+- **Marca "X" no card selecionado**: checkbox do card passa a ser custom
+  (`.perm-item .permission-checkbox`) e exibe "✕" quando marcado; alem disso o
+  card `.is-selected` ganha um badge "✕" vermelho no canto superior direito e
+  borda de destaque, facilitando a identificacao visual.
+- Validado com Playwright no tenant demo (5002): sem sobreposicao (label e
+  descricao em linhas distintas) e "✕" presente no checkbox marcado e no canto
+  do card selecionado. Testes de frontend (e1/d3/d5/ratchet) 32 passed.
+- Somente CSS alterado (static/style.css); nenhum JS/template mudado.
+
 ## 2026-12-07 - Gate de cobertura 100% no CI (PR #125 mergeada) + producao em main
 
 - **Cobertura 100% no portao do CI**: novo `tests/test_gap2_20261206.py`
