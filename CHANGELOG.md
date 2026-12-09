@@ -1,3 +1,17 @@
+## 2026-12-09 - Responsividade tablet/ponto (branch fix/tablet-ponto-responsividade-20261209)
+
+- **Problema**: scroll horizontal em mobile e card estreito em desktop na tela de ponto.
+- **CSS** (`static/css/pages/tablet_ponto.css`):
+  - `body overflow-x: hidden` para bloquear scroll horizontal
+  - `tablet-card` widened: `min(430px,100%)` → `min(480px,100%)`, altura 850px → 900px
+  - `tablet-gps-map`: aspect-ratio 16/8 → 16/9
+  - `tablet-status`: `overflow: hidden`, pills menores em mobile
+  - Novo breakpoint `@media max-width: 380px` para telas extra-pequenas (320-375px)
+  - `camera-guide` e `camera-guide-line` mais estreitos
+  - `captured-thumb`: `right: 12px`, `max-width: calc(100vw - 24px)`
+  - `fingerprint-button` menor em mobile (70px altura)
+- **Testes**: 134 passed (e3, tablet_rotas, tablet_fluxo, tablet_errors, portal_funcionario2, portal_completo, e1, d5)
+
 ## 2026-12-09 - PWA: experiência offline completa no Portal (branch feat/offline-portal-complete-experience)
 
 - **Objetivo**: modo offline idêntico ao online — reconhecimento facial local (YuNet/SFace via ONNX Runtime Web), GPS obrigatório, criptografia AES-GCM no IndexedDB, provas ECDSA P-256 com nonce anti-replay, sincronização em lote automática, retenção 15 dias com limpeza pós-sincronização confirmada.

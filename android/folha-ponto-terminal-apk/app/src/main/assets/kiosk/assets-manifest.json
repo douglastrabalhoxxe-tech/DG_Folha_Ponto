@@ -6,24 +6,24 @@
       "sha256": "15e6a2149be1c7fd6eb94a0595058d2e3aa745f381c96c1f72a5a046647b05c7"
     },
     "static/css/pages/tablet_ponto.css": {
-      "bytes": 22598,
-      "sha256": "2a07e0d0d4932e77a4c5141a01c6715b98321ad3a058c7ca948e8588ea3cfbe4"
+      "bytes": 24991,
+      "sha256": "e19199c1acbc3ceffcfbc2262dc4c1d5bf181eb299e8005e1e4b3d062a473810"
     },
     "static/css/utilities.css": {
-      "bytes": 3458,
-      "sha256": "9d3c00ac534594e9bd8c5d00cfdac90f88a69e2c9a64f43fb8f096885ad1866e"
+      "bytes": 3557,
+      "sha256": "ce55e35def0c7b895c9a1250b70e23a040717a08ec8fb2b1ff2425ca64b87efc"
     },
     "static/js/kiosk_offline_face.js": {
-      "bytes": 37360,
-      "sha256": "e96574f588e1718d7d59328be0bfaa2e000109a94c189c5301b15e148bb5b9a0"
+      "bytes": 38338,
+      "sha256": "80069757f031458bfbed4af0fceb111420b21bb1ae920d6726f2c07f3abc5487"
     },
     "static/js/pages/tablet_ponto__context1_v26.js": {
-      "bytes": 165663,
-      "sha256": "f415669279c1d57782a999d243f64583393c238ce0a6b14dc8590efc834869d6"
+      "bytes": 167849,
+      "sha256": "d7ed258763e38258d10648f221ea1ec379e5dca67f3ef1874f96b820fade3b89"
     },
     "static/js/pages/tablet_ponto_bootstrap.js": {
-      "bytes": 42,
-      "sha256": "5ae3250fbc5a94812f674c5f0b487179d23cdb79c8bf58d088a0767960dee2ee"
+      "bytes": 43,
+      "sha256": "325f7292f1693b961aee1dfba987c6b5414a8b0375f588704c80d54753a39eb1"
     },
     "static/kiosk-models/sface.onnx": {
       "bytes": 38696353,
@@ -38,16 +38,16 @@
       "sha256": "57384d2de31e3fddfaf6122c98ee1e3cd12f76748587917acaaef258525070b4"
     },
     "static/style.css": {
-      "bytes": 120618,
-      "sha256": "4a54cd7f3dd79863e01dff491b1e5701988e7f02827596c0614064cecceaf638"
+      "bytes": 134636,
+      "sha256": "1e3e109c946360b1ed12e8b8d96e69a9aba0ad229898516f6bac6da222ad75af"
     },
     "static/tablet_manifest.webmanifest": {
-      "bytes": 846,
-      "sha256": "6948df4959f5529eb95fa1effc83fcbd4171d00ec2acebabd803a548274d5987"
+      "bytes": 880,
+      "sha256": "cd06351c5b5df613e023bab1b5dde43c50fb00d8d81353c5106b675a1be8adc4"
     },
     "static/vendor/bootstrap-icons/bootstrap-icons.min.css": {
-      "bytes": 85875,
-      "sha256": "f643d6fe7e679f9de3e16311600c5ef5cd6b098f7a3a8828fcc29255d2b33e62"
+      "bytes": 85879,
+      "sha256": "240e7d6be7423788aea5668535d25299358817bfb2164a2555435050c31c1314"
     },
     "static/vendor/bootstrap-icons/fonts/bootstrap-icons.woff": {
       "bytes": 176032,
@@ -58,28 +58,28 @@
       "sha256": "476adf42b40325098fcfa8b36ab3e769186bb4f6ce6a249753e2e1a9c22bf99e"
     },
     "static/vendor/bootstrap/bootstrap.min.css": {
-      "bytes": 232948,
-      "sha256": "3017df4a76db5f01c2b99b603d88b03106df13bcfe18e67b7c13c2341d3a67df"
+      "bytes": 232953,
+      "sha256": "a4c123551432f10a965b8a9f706d3a8f9ed36e1564620f520de64cdf5bfe6dc9"
     },
     "static/vendor/inter/inter-latin.woff2": {
       "bytes": 23812,
       "sha256": "4bfb027b313b0487d4e2f1c3d2781d4011f8155b46744ad5799077dc103e8f0b"
     },
     "static/vendor/inter/inter.css": {
-      "bytes": 392,
-      "sha256": "e19afbe57fcaabe2873bc548780168dc090381fc251fcc7e0440d78b331873b5"
+      "bytes": 401,
+      "sha256": "f4061be273d0c4ffa8fe20e1e504fe110ca47957eeb96906f860967a7dc30b32"
     },
     "static/vendor/onnxruntime-web/ort-wasm-simd-threaded.mjs": {
-      "bytes": 24180,
-      "sha256": "0a1e718d99c41b22c21f2520ff4f9e883a6b5533856e398d21816ee8eb8185d3"
+      "bytes": 24239,
+      "sha256": "2a96ec96baba994fd4dd82d1563dd850f6b0bcd232c61cdc4e7bb6112c65ea1b"
     },
     "static/vendor/onnxruntime-web/ort-wasm-simd-threaded.wasm": {
       "bytes": 13479978,
       "sha256": "d1ab1b94b16a65b29d710d0b587b29e7bed336827577623913479b8afe8113e6"
     },
     "static/vendor/onnxruntime-web/ort.wasm.min.js": {
-      "bytes": 50139,
-      "sha256": "ea3a767b15df7dbe3d695ec9c182ca0f15b2ce7750156c6b70276e11c28997f0"
+      "bytes": 50147,
+      "sha256": "1c63b34dcf6e88508375f3163429aa3d17d5d16af0360c5357e04fa176d7c0ff"
     }
   },
   "offline_shell": true
