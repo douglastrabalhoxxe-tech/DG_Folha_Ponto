@@ -5094,7 +5094,7 @@ def cadastrar_biometria_facial(
     if not isinstance(foto_criptografada, str):
         raise RuntimeError("Nao foi possivel cifrar a foto biometrica.")
     filepath.write_text(foto_criptografada, encoding="utf-8")
-    rel_path = str(filepath.relative_to(BASE_DIR)).replace("\\", "/")
+    rel_path = filepath.resolve().relative_to(BIOMETRIA_DIR.resolve()).as_posix()
     embedding_criptografado = encrypt_json(
         {
             "modelo": "sface-2021dec-v1",
@@ -5276,10 +5276,12 @@ def caminho_foto_biometria(funcionario_id: int | str | None) -> Path | None:
         ).fetchone()
     if not row or not row["foto_cadastro_path"]:
         return None
-    path = (BASE_DIR / str(row["foto_cadastro_path"])).resolve()
-    try:
-        path.relative_to(BIOMETRIA_DIR.resolve())
-    except ValueError:
+    path = paths.resolve_stored_path(
+        row["foto_cadastro_path"],
+        root=BIOMETRIA_DIR,
+        legacy_root=BASE_DIR,
+    )
+    if path is None:
         return None
     return path if path.exists() else None
 
@@ -5410,14 +5412,16 @@ def excluir_biometria(funcionario_id: int | str | None):
 
             raw_path = str(row["foto_cadastro_path"] or "").strip()
             if raw_path:
-                photo_path = (BASE_DIR / raw_path).resolve()
-                try:
-                    photo_path.relative_to(BIOMETRIA_DIR.resolve())
-                except ValueError as exc:
+                photo_path = paths.resolve_stored_path(
+                    raw_path,
+                    root=BIOMETRIA_DIR,
+                    legacy_root=BASE_DIR,
+                )
+                if photo_path is None:
                     conn.rollback()
                     raise RuntimeError(
                         "Caminho de biometria fora do diretorio permitido."
-                    ) from exc
+                    )
                 if photo_path.exists():
                     quarantine_path = photo_path.with_name(
                         f".{photo_path.name}.delete-{secrets.token_hex(6)}"

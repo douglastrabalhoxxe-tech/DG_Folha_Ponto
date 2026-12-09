@@ -13,6 +13,32 @@
   do card selecionado. Testes de frontend (e1/d3/d5/ratchet) 32 passed.
 - Somente CSS alterado (static/style.css); nenhum JS/template mudado.
 
+## 2026-12-08 - Isolamento multi-tenant de fotos/biometria por FOLHA_PONTO_HOME (branch fix/multitenant-photo-paths-20261208)
+
+- **Causa raiz**: `modelos/funcionarios_model.py` e `servicos/tablet_piloto_service.py`
+  gravavam caminhos de fotos/biometria relativos a `BASE_DIR` (raiz do repo) e liam
+  `BASE_DIR / caminho`. Num tenant com `FOLHA_PONTO_HOME` próprio (ex.: empresa "Teste"
+  em `D:\DG_Folha_Ponto_tenants\teste`), o diretório de dados fica **fora** da raiz do
+  projeto e o `Path.relative_to(BASE_DIR)` quebrava com
+  `'...dados\funcionarios_fotos' is not in subpath of 'D:\DG_Folha_Ponto'`.
+- **Correcao**: novo `nucleo.paths.resolve_stored_path(stored, root=..., legacy_root=...)`
+  resolve caminhos persistidos garantindo contencao no diretorio do tenant (`root`),
+  aceitando absoluto/relativo e mantendo **compatibilidade legada** com registros da
+  instalacao original (relativos a raiz do projeto) via `legacy_root`. Gravacao passou a
+  usar caminho relativo ao diretorio do tenant (`FUNCIONARIO_FOTO_DIR`/`BIOMETRIA_DIR`).
+- **Arquivos**: `nucleo/paths.py` (novo resolver), `modelos/funcionarios_model.py`
+  (`_safe_foto_path` + `salvar_foto_funcionario`), `servicos/tablet_piloto_service.py`
+  (gravar/ler/apagar biometria). Cada empresa segue independente bastando seu proprio
+  `FOLHA_PONTO_HOME` + `config.ini` + `dados/` (modelo ja existente do A-01).
+- **Testes**: novo `tests/test_multitenant_paths_20261208.py` (11 testes: todos os ramos
+  do resolver + regressao de tenant fora do projeto em funcionarios e tablet + legado).
+  `tests/test_lote11_modelos.py` Teve o cenario de payload corrompido ajustado para alvejar
+  o arquivo real via `_safe_foto_path` (assercao inalterada). Recorte: 202 passed/0 failed;
+  `nucleo/paths.py` 100% linhas e ramos. Ruff + compileall limpos.
+- **Prova no tenant demo**: com `demo.env`, `salvar_foto_funcionario(1, ...)` grava
+  `funcionario_1_....png.enc` (relativo ao tenant) e `ler_foto_funcionario(1)` le de volta.
+- Dados sinteticos; nenhuma regra de negocio alterada; producao (443->5001) intacta.
+
 ## 2026-12-07 - Gate de cobertura 100% no CI (PR #125 mergeada) + producao em main
 
 - **Cobertura 100% no portao do CI**: novo `tests/test_gap2_20261206.py`

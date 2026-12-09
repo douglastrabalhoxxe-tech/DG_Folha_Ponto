@@ -80,3 +80,42 @@ def vapid_key_file() -> Path:
     if override is not None:
         return override
     return data_path("vapid_keys.json")
+
+
+def resolve_stored_path(
+    stored: object,
+    *,
+    root: Path,
+    legacy_root: Path | None = None,
+) -> Path | None:
+    """Resolve um caminho persistido garantindo contencao em ``root``.
+
+    Registros novos sao gravados relativos ao diretorio do tenant (``root``).
+    Registros historicos da instalacao original foram gravados relativos a
+    ``legacy_root`` (raiz do projeto); nesse caso tentamos ``legacy_root`` como
+    segunda base. Caminhos absolutos tambem sao aceitos. Retorna o primeiro
+    candidato existente e contido em ``root``; se nenhum existir, devolve o
+    primeiro candidato valido (para operacoes idempotentes). Caminhos que
+    escapam de ``root`` retornam ``None``.
+    """
+    text = str(stored or "").strip()
+    if not text:
+        return None
+    root_resolved = root.resolve()
+    stored_path = Path(text)
+    if stored_path.is_absolute():
+        candidates: list[Path] = [stored_path]
+    else:
+        candidates = [root / text]
+        if legacy_root is not None:
+            candidates.append(legacy_root / text)
+    fallback: Path | None = None
+    for candidate in candidates:
+        resolved = candidate.resolve()
+        if not resolved.is_relative_to(root_resolved):
+            continue
+        if resolved.exists():
+            return resolved
+        if fallback is None:
+            fallback = resolved
+    return fallback
