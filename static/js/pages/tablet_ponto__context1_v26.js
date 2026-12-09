@@ -951,6 +951,11 @@ function loadPersistedPortalDevice() {
         const data = raw ? JSON.parse(raw) : null;
         if (data?.identificador_unico && String(data?.chave || '').length >= 16 && data?.dispositivo) {
             portalDeviceContext = data;
+            // O roster autorizado (qualquer funcionario com "bater ponto"
+            // habilitado) precisa voltar a memoria tambem; sem isso a tela
+            // offline acusa "Nenhum funcionario autorizado" e nao abre a camera.
+            populateFuncionarios(Array.isArray(data.funcionarios) ? data.funcionarios : []);
+            updateDeviceLabel();
             return true;
         }
     } catch (error) {

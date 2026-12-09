@@ -6,8 +6,8 @@
       "sha256": "15e6a2149be1c7fd6eb94a0595058d2e3aa745f381c96c1f72a5a046647b05c7"
     },
     "static/css/pages/tablet_ponto.css": {
-      "bytes": 24991,
-      "sha256": "e19199c1acbc3ceffcfbc2262dc4c1d5bf181eb299e8005e1e4b3d062a473810"
+      "bytes": 25616,
+      "sha256": "414bda84f1c9dfc870fce52dbaae0d39e9c43d01ded9b7bd3739c255798904b3"
     },
     "static/css/utilities.css": {
       "bytes": 3557,
@@ -18,8 +18,8 @@
       "sha256": "80069757f031458bfbed4af0fceb111420b21bb1ae920d6726f2c07f3abc5487"
     },
     "static/js/pages/tablet_ponto__context1_v26.js": {
-      "bytes": 167849,
-      "sha256": "d7ed258763e38258d10648f221ea1ec379e5dca67f3ef1874f96b820fade3b89"
+      "bytes": 168208,
+      "sha256": "1c67819d7a4e6047757bff48330bdfbadaef0e8930de916dba9ce82df8ba05f1"
     },
     "static/js/pages/tablet_ponto_bootstrap.js": {
       "bytes": 43,
