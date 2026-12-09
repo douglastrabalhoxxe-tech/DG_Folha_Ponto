@@ -30,6 +30,7 @@ const PENDING_SYNC_RETRY_BASE_MS = 15 * 1000;
 const PENDING_SYNC_RETRY_MAX_MS = 5 * 60 * 1000;
 const PENDING_SYNC_BATCH_SIZE = 10;
 const QUEUE_DIAGNOSTIC_DEBOUNCE_MS = 60 * 1000;
+    const QUEUE_RETENTION_DAYS = 15;
 const REMOTE_SYNC_COMMAND_INTERVAL_MS = 5 * 60 * 1000;
 const NATIVE_NETWORK_TIMEOUT_MS = 15000;
 const SYNC_API_TIMEOUT_MS = 120000;
@@ -1545,8 +1546,8 @@ async function updatePendingQueueStatus() {
     btn.hidden = total === 0;
     btn.disabled = Boolean(offlineSyncInFlight);
     btn.setAttribute('aria-busy', offlineSyncInFlight ? 'true' : 'false');
-    clearBtn.hidden = true;
-    clearBtn.disabled = true;
+    clearBtn.hidden = total === 0;
+    clearBtn.disabled = Boolean(offlineSyncInFlight);
     btn.textContent = total === 1
         ? 'Sincronizar 1 pendente'
         : `Sincronizar ${total} pendentes`;
@@ -1597,6 +1598,35 @@ async function reportQueueMonitoringTransition(total) {
         {nivel: total > 0 ? 'warning' : 'info', fila_pendente: total}
     );
     scheduleDiagnosticUpload();
+}
+
+async function pruneQueueByRetention() {
+    // Batidas offline nao sincronizadas dentro da janela de retencao (15 dias)
+    // sao descartadas do aparelho: o horario oficial e sempre o do servidor e
+    // um registro tao antigo sem entrega indica teste/abandono, nao falta.
+    const cutoff = Date.now() - QUEUE_RETENTION_DAYS * 24 * 60 * 60 * 1000;
+    let records = [];
+    try {
+        records = await loadQueueRecords();
+    } catch (_error) {
+        return 0;
+    }
+    let removed = 0;
+    for (const record of records) {
+        const createdAt = Date.parse(record?.created_at || '');
+        if (Number.isFinite(createdAt) && createdAt < cutoff) {
+            if (record?.uuid_batida) {
+                await deleteQueueRecord(record.uuid_batida);
+                void logKioskEvent(
+                    'fila_batida_expirada_removida',
+                    {retencao_dias: QUEUE_RETENTION_DAYS, created_at: record.created_at},
+                    {uuid_batida: record.uuid_batida}
+                );
+                removed += 1;
+            }
+        }
+    }
+    return removed;
 }
 
 function reportPersistentQueueFailure(error, pending) {
@@ -3531,7 +3561,8 @@ async function syncOfflineQueueNow(options = {}) {
     }
     const allowLegacy = Boolean(options.allowLegacy);
     const lightweight = Boolean(options.lightweight);
-    const records = await loadQueueRecords({includeLegacy: allowLegacy});
+    const removidas = await pruneQueueByRetention();
+    let records = await loadQueueRecords({includeLegacy: allowLegacy});
     if (!records.length) {
         if (!lightweight) {
             void prepareOfflineFace().catch(error => {
@@ -3577,6 +3608,18 @@ async function syncOfflineQueueNow(options = {}) {
             const error = new Error('Batida de uma autorização antiga preservada neste aparelho. Procure o responsável para conferir a entrega.');
             errors.push(error.message);
             reportPersistentQueueFailure(error, records.length);
+            // Registro de autorizacao antiga NAO sincroniza nunca (contexto de
+            // dispositivo revogado/re-pareado). Mantê-lo travaria o contador de
+            // pendentes para sempre e reenviaria a cada ciclo. Remove da fila
+            // local para destravar; o histórico oficial permanece no servidor.
+            if (entry.item?.uuid_batida) {
+                await deleteQueueRecord(entry.item.uuid_batida);
+                void logKioskEvent(
+                    'fila_batida_orfã_cancelada',
+                    {motivo: 'autorizacao_antiga'},
+                    {uuid_batida: entry.item.uuid_batida}
+                );
+            }
             continue;
         }
         readyEntries.push(entry);
@@ -3683,6 +3726,13 @@ async function syncOfflineQueueNow(options = {}) {
                 : 'Algumas batidas continuam salvas no aparelho e serão reenviadas automaticamente.',
             'warning'
         );
+    }
+    if (removidas) {
+        setTerminalFeedback(
+            `${removidas} batida(s) de teste/vencida(s) (> ${QUEUE_RETENTION_DAYS} dias) foram removidas deste aparelho.`,
+            'info'
+        );
+        setSyncFlowState(pending ? 'salvo_localmente' : 'sincronizado', {pending});
     }
     if (!lightweight) {
         void prepareOfflineFace().catch(error => {

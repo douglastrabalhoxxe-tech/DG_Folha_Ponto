@@ -52,7 +52,17 @@ const destinoAno = __context_value_relatorio_unified__context1(5);
         }
 
         async function marcarPago() {
-            if (!await reportConfirm('Marcar este fechamento como pago?')) return;
+            const MESES_PT = ['janeiro', 'fevereiro', 'marco', 'abril', 'maio', 'junho',
+                'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+            const mesNome = MESES_PT[(Number(fechamentoMes) || 0) - 1] || `mes ${fechamentoMes}`;
+            const funcNome = (document.title.replace(/^Relatório\s*-\s*/, '').trim()
+                || `funcionario #${fechamentoFuncionarioId}`);
+            const confirmou = await reportConfirm(
+                `Confirmar PAGAMENTO de ${funcNome} referente a ${mesNome} de ${fechamentoAno}?\n\n`
+                + `Esta acao marca o mes como PAGO no fechamento financeiro e nao pode ser desfeita automaticamente. `
+                + `Confirma somente se este mes realmente ja foi pago.`
+            );
+            if (!confirmou) return;
             await postFechamento(
                 `/api/v1/relatorios/${fechamentoFuncionarioId}/${fechamentoMes}/${fechamentoAno}/fechamento/pago`,
                 'Fechamento marcado como pago.'

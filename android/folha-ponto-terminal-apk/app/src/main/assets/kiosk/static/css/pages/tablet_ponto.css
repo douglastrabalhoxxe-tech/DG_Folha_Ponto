@@ -16,6 +16,7 @@ body {
     height: 100vh;
     height: 100dvh;
     overflow: hidden;
+    overflow-x: hidden;
     background:
         radial-gradient(circle at 50% 8%, rgba(255,255,255,.06), transparent 28%),
         var(--tablet-bg);
@@ -82,8 +83,8 @@ body.kiosk-device .tablet-card {
 
 .tablet-card {
     box-sizing: border-box;
-    width: min(430px, 100%);
-    height: min(850px, calc(100dvh - 36px));
+    width: min(480px, 100%);
+    height: min(900px, calc(100dvh - 36px));
     min-height: 0;
     overflow: hidden;
     border: 1px solid var(--tablet-border);
@@ -220,7 +221,7 @@ body.kiosk-device .tablet-card {
 
 .tablet-gps-map {
     width: 100%;
-    aspect-ratio: 16 / 8;
+    aspect-ratio: 16 / 9;
     max-height: 230px;
     margin-top: 16px;
     overflow: hidden;
@@ -419,6 +420,7 @@ body.kiosk-device .tablet-card {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
+    overflow: hidden;
 }
 
 .tablet-pill {
@@ -623,7 +625,7 @@ body.kiosk-device .tablet-card {
 
 .camera-guide {
     position: absolute;
-    inset: 18% 11% 20%;
+    inset: 15% 8% 18%;
     border: 2px solid rgba(255,255,255,.82);
     border-radius: 50%;
     box-shadow: 0 0 0 999px rgba(0,0,0,.14);
@@ -632,8 +634,8 @@ body.kiosk-device .tablet-card {
 
 .camera-guide-line {
     position: absolute;
-    left: 18%;
-    right: 18%;
+    left: 10%;
+    right: 10%;
     top: 50%;
     height: 3px;
     border-radius: 999px;
@@ -682,14 +684,15 @@ body.kiosk-device .tablet-card {
 
 .captured-thumb {
     position: absolute;
-    right: 84px;
+    right: 12px;
     bottom: max(24px, env(safe-area-inset-bottom));
-    width: 54px;
-    height: 54px;
+    width: 48px;
+    height: 48px;
     border-radius: 8px;
     border: 1px solid rgba(255,255,255,.24);
     background: #111;
     object-fit: cover;
+    max-width: calc(100vw - 24px);
 }
 
 .result-card {
@@ -894,15 +897,15 @@ body.kiosk-device .tablet-card {
     .tablet-punch-action { min-height: 0; gap: 2px; }
     .fingerprint-button {
         width: 100%;
-        height: 74px;
-        min-height: 74px;
+        height: 70px;
+        min-height: 70px;
         margin: 0;
         border-radius: 12px;
         gap: 10px;
     }
 
-    .fingerprint-button i { font-size: 38px; }
-    .fingerprint-button span { display: inline; font-size: 15px; }
+    .fingerprint-button i { font-size: 36px; }
+    .fingerprint-button span { display: inline; font-size: 14px; }
     .tablet-action-label { display: none; }
     .tablet-action-help { margin: 0; font-size: 8.5px; line-height: 1.2; }
     .tablet-feedback { margin: 0; min-height: 12px; font-size: 10px; line-height: 1.15; }
@@ -917,21 +920,21 @@ body.kiosk-device .tablet-card {
     .tablet-footer-state { min-height: 0; }
     .terminal-device { margin: 0; font-size: 8px; line-height: 1.1; }
     .tablet-status {
-        width: min(100%, 430px);
+        width: 100%;
         margin: 4px auto 0;
         padding: 0;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 5px 7px;
+        gap: 4px 6px;
     }
     .tablet-pill {
         min-width: 0;
-        min-height: 30px;
-        padding: 4px 6px;
-        font-size: 8.5px;
-        line-height: 1.2;
+        min-height: 28px;
+        padding: 3px 5px;
+        font-size: 8px;
+        line-height: 1.15;
         white-space: normal;
-        overflow: visible;
-        text-overflow: clip;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 
     .camera-shell {
@@ -957,6 +960,34 @@ body.kiosk-device .tablet-card {
     .tablet-clock-time { font-size: 23px; }
     .fingerprint-button { height: 62px; min-height: 62px; }
     .tablet-input, .tablet-select { min-height: 34px; }
+}
+
+/* Extra small screens (320px-375px) - ensure everything fits without horizontal scroll */
+@media (max-width: 380px) {
+    .tablet-card {
+        padding-left: 8px;
+        padding-right: 8px;
+    }
+    .tablet-brand-copy {
+        min-width: 0;
+    }
+    .tablet-company { font-size: 13px; letter-spacing: 1px; }
+    .tablet-clock-time { font-size: clamp(20px, 7vw, 28px); }
+    .tablet-gps-map { border-radius: 8px; }
+    .tablet-form { gap: 3px; }
+    .tablet-input, .tablet-select { min-height: 36px; padding: 6px 8px; font-size: 12px; }
+    .tablet-mode-row { min-height: 34px; padding: 5px 7px; }
+    .fingerprint-button { height: 64px; min-height: 64px; gap: 8px; }
+    .fingerprint-button i { font-size: 32px; }
+    .fingerprint-button span { font-size: 13px; }
+    .tablet-action-help { font-size: 8px; }
+    .tablet-feedback { font-size: 9px; min-height: 11px; }
+    .tablet-status { gap: 3px 5px; }
+    .tablet-pill { min-height: 26px; padding: 3px 4px; font-size: 7.5px; }
+    .camera-topbar { flex-basis: 60px; padding: 0 12px; }
+    .camera-icon-button { width: 40px; height: 40px; font-size: 20px; }
+    .capture-button { min-height: 60px; font-size: 15px; }
+    .captured-thumb { width: 40px; height: 40px; right: 8px; }
 }
 
 /* O Portal reserva uma faixa para os menus, inclusive durante a captura. */
