@@ -1,4 +1,5 @@
 import contextlib
+import os
 from collections.abc import Callable
 from datetime import date, datetime, timedelta
 from time import perf_counter
@@ -445,10 +446,15 @@ def init_dashboard_routes(app: Any):
 
     @app.route("/")
     def index():
-        # A raiz e a porta de entrada do funcionario (PWA do portal). O acesso
-        # administrativo continua explicito em /login e o quiosque em /tablet/ponto,
-        # que e o start_url do manifest do terminal.
+        # Raiz configuravel por instancia (multi-tenant). O padrao continua sendo o
+        # PWA do funcionario (portal). Definindo FOLHA_PONTO_ROOT_LANDING=admin
+        # (ex.: empresas de demonstracao) a raiz leva ao login administrativo
+        # /login. O acesso administrativo tambem permanece explicito em /login e o
+        # quiosque em /tablet/ponto, que e o start_url do manifest do terminal.
         if "logged_in" not in session:
+            landing = os.getenv("FOLHA_PONTO_ROOT_LANDING", "portal").strip().lower()
+            if landing == "admin":
+                return redirect("/login")
             return redirect("/app/funcionario/login")
         return redirect_after_login()
 
