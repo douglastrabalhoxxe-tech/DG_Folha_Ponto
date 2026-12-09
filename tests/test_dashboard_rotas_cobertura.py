@@ -183,7 +183,44 @@ def test_index_sem_login_mobile_e_desktop_vao_para_login_portal():
     assert "/app/funcionario/login" in r.headers.get("Location", "")
 
 
-def test_helper_notificacoes_com_faltas_e_turnos_via_http():
+def test_index_landing_admin_redireciona_para_login(monkeypatch):
+    """FOLHA_PONTO_ROOT_LANDING=admin manda a raiz para /login (instancia demo)."""
+    app, _, _ = _app_com_dados()
+    monkeypatch.setenv("FOLHA_PONTO_ROOT_LANDING", "admin")
+    c = app.test_client()
+    r = c.get("/", headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"})
+    assert r.status_code == 302
+    assert r.headers.get("Location", "") == "/login"
+
+
+def test_index_landing_admin_normaliza_caixa_e_espacos(monkeypatch):
+    """O valor da landing e normalizado (strip + lower)."""
+    app, _, _ = _app_com_dados()
+    monkeypatch.setenv("FOLHA_PONTO_ROOT_LANDING", "  ADMIN  ")
+    c = app.test_client()
+    r = c.get("/")
+    assert r.status_code == 302
+    assert r.headers.get("Location", "") == "/login"
+
+
+def test_index_landing_portal_padrao_sem_variavel(monkeypatch):
+    """Sem a variavel, a raiz continua no portal do funcionario (producao)."""
+    app, _, _ = _app_com_dados()
+    monkeypatch.delenv("FOLHA_PONTO_ROOT_LANDING", raising=False)
+    c = app.test_client()
+    r = c.get("/")
+    assert r.status_code == 302
+    assert r.headers.get("Location", "") == "/app/funcionario/login"
+
+
+def test_index_landing_portal_explicito(monkeypatch):
+    """Valor explicito 'portal' mantem o comportamento original."""
+    app, _, _ = _app_com_dados()
+    monkeypatch.setenv("FOLHA_PONTO_ROOT_LANDING", "portal")
+    c = app.test_client()
+    r = c.get("/")
+    assert r.status_code == 302
+    assert r.headers.get("Location", "") == "/app/funcionario/login"
     app, _, _ = _app_com_dados()
 
     c = app.test_client()
