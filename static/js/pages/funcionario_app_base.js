@@ -689,6 +689,9 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 window.addEventListener('load', () => {
+    // Registra o service worker do Portal mesmo sem push habilitado: e ele
+    // que mantém o app shell e a fila de batidas disponiveis sem internet.
+    registerFuncionarioNotificationWorker().catch(() => null);
     setTimeout(() => {
         notifyFuncionarioPontoPendente().catch(() => null);
         // Reinscreve se ja houver permissao; no iOS fora da PWA so mostra orientacao
