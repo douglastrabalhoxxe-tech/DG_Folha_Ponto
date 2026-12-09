@@ -1,3 +1,39 @@
+## 2026-12-08 - PWA: ponto offline no Portal do Funcionário (branch feature/pwa-ponto-offline-20261208)
+
+- **Problema**: sem energia e sem internet o PWA não abria (o Service Worker
+  entregava só a página estática "Você está offline") e o funcionário era
+  obrigado a lançar a batida manualmente. Além disso, o SW só era registrado
+  quando o push estava habilitado.
+- **Captura offline** (`static/funcionario_offline.html` + `static/js/pages/funcionario_offline.js`
+  + `static/css/pages/funcionario_offline.css`): a tela offline passou a permitir
+  **bater ponto** (obra/local opcional), mostrar a fila pendente do aparelho e
+  sincronizar quando a internet volta (evento `online`, botão e intervalo).
+  A página segue estática: nenhum dado pessoal vai para o cache do SW.
+- **Fila e envio**: a tela de ponto persiste o contexto do Portal
+  (`portalPontoDeviceV1`) e a identidade (`portalPontoSelfV1`) e migra rascunhos
+  para a fila cifrada (IndexedDB `offlinePunches`, AES-GCM v2). O envio usa o
+  endpoint existente `POST /api/v1/portal/ponto/batidas/lote` — o servidor
+  revalida sessão, permissão `portal.ponto.register`, contexto do navegador,
+  credencial do dispositivo e idempotência por `uuid_batida`; o rascunho só sai
+  da fila local após o `ok` do servidor (ack por item).
+- **Service Worker** (`static/funcionario_app_sw.js`): `CACHE_NAME` v8→v9;
+  precache item a item (asset ausente não invalida o shell); shell offline só em
+  navegação HTML (antes devolvia HTML no lugar do logo); `/branding/` cacheável
+  com `ignoreVary`; SW registrado sempre no carregamento do Portal
+  (`funcionario_app_base.js`), não só com push habilitado.
+- **Correção de isolamento** (`nucleo/auth.py`): `/branding/` e `/tenant-logo/`
+  entraram na lista de caminhos permitidos ao funcionário do Portal — antes o
+  guard redirecionava e devolvia HTML no lugar da imagem (logo quebrado e
+  ícones de instalação da PWA inválidos). O painel administrativo continua
+  bloqueado (teste).
+- **Testes**: `tests/test_portal_branding_assets_20261208.py` (3 casos: ícone,
+  logo e painel bloqueado) + E2E Playwright no tenant demo (offline → captura →
+  internet → sincronização → registro no servidor com `data_hora_servidor`,
+  `origem=portal`, `modo=offline`, `status_revisao=pendente`).
+- **Documentacao**: `docs/PWA_PONTO_OFFLINE_2026-12-08.md`. ESLint sem erros;
+  assets do quiosque Android sincronizados (`assets-manifest.json`).
+- Dados sinteticos; producao (443->5001) intacta.
+
 ## 2026-12-07 - Gate de cobertura 100% no CI (PR #125 mergeada) + producao em main
 
 - **Cobertura 100% no portao do CI**: novo `tests/test_gap2_20261206.py`

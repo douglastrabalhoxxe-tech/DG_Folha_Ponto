@@ -3,7 +3,7 @@
  * - HTML: network-first (sem gravar dados sensiveis de ponto)
  * - Notificacoes: clique abre a tela correspondente ao tipo do push (P-47)
  */
-const CACHE_NAME = 'funcionario-app-v8-static';
+const CACHE_NAME = 'funcionario-app-v9-static';
 const CACHE_PREFIX = 'funcionario-app-';
 const CORE_ASSETS = [
   '/static/favicon.svg',
@@ -22,7 +22,9 @@ const CORE_ASSETS = [
 
 function isStaticAsset(url) {
   try {
-    return new URL(url).pathname.startsWith('/static/');
+    const path = new URL(url).pathname;
+    // /branding/ traz apenas a identidade visual do tenant (logo/icones).
+    return path.startsWith('/static/') || path.startsWith('/branding/');
   } catch (_err) {
     return false;
   }
@@ -132,10 +134,12 @@ function resolvePushDeepLink(payload) {
 }
 
 self.addEventListener('install', (event) => {
+  // Precache item a item: um asset ausente (ex.: branding de um tenant) nao
+  // pode invalidar todo o shell offline.
   event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(CORE_ASSETS))
-      .catch(() => null)
+    caches.open(CACHE_NAME).then((cache) => Promise.all(
+      CORE_ASSETS.map((asset) => cache.add(asset).catch(() => null))
+    )).catch(() => null)
   );
   self.skipWaiting();
 });
@@ -166,11 +170,19 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // HTML: network-first; offline usa shell fixo, sem dados pessoais em cache.
-  if (isHtmlNavigation(request) || !isStaticAsset(request.url)) {
+  // HTML (navegacao): network-first; offline usa shell fixo, sem dados
+  // pessoais em cache.
+  if (isHtmlNavigation(request)) {
     event.respondWith(
       fetch(request).catch(() => caches.open(CACHE_NAME).then((cache) => cache.match('/static/funcionario_offline.html')))
     );
+    return;
+  }
+
+  // Demais requisicoes fora de /static/ (branding, sw.js, etc.) vao direto a
+  // rede: o shell offline nao substitui imagens nem scripts.
+  if (!isStaticAsset(request.url)) {
+    event.respondWith(fetch(request));
     return;
   }
 
@@ -184,7 +196,7 @@ self.addEventListener('fetch', (event) => {
         }
         return response;
       })
-      .catch(() => caches.open(CACHE_NAME).then((cache) => cache.match(request)).then((cached) => cached || Response.error()))
+      .catch(() => caches.open(CACHE_NAME).then((cache) => cache.match(request, {ignoreVary: true})).then((cached) => cached || Response.error()))
   );
 });
 

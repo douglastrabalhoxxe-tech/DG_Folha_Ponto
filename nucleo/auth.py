@@ -692,6 +692,11 @@ def _path_allowed_for_portal_employee(path: str) -> bool:
 
     prefixes = (
         "/static/",
+        # Identidade visual publica do tenant (logo/icones da PWA). Sem isso o
+        # guard redireciona o funcionario do portal e devolve HTML no lugar da
+        # imagem (logo quebrado e icones de instalacao invalidos).
+        "/branding/",
+        "/tenant-logo/",
         "/app/funcionario",
         "/meu-ponto",
         "/portal-funcionario",

@@ -36,6 +36,9 @@ const SYNC_API_TIMEOUT_MS = 120000;
 const PORTAL_GPS_LEASE_KEY = 'portalPontoGpsLeaseV1';
 const PORTAL_GPS_LEASE_MS = 10 * 60 * 1000;
 const PORTAL_CONTEXT_PROOF_KEY = 'portalPontoContextProofV1';
+const PORTAL_DEVICE_KEY = 'portalPontoDeviceV1';
+const PORTAL_SELF_KEY = 'portalPontoSelfV1';
+const OFFLINE_DRAFTS_KEY = 'portalPontoOfflineDraftsV1';
 
 const browserFetch = window.fetch.bind(window);
 const nativeNetworkRequests = new Map();
@@ -922,6 +925,13 @@ function restoreNativeDeviceConfig() {
 function setDevice(data) {
     if (PORTAL_PONTO_MODE) {
         portalDeviceContext = data;
+        try {
+            // Persiste o contexto do Portal para a pagina offline do PWA
+            // conseguir montar rascunhos de batida sem internet.
+            localStorage.setItem(PORTAL_DEVICE_KEY, JSON.stringify(data));
+        } catch (error) {
+            // Sem espaco no localStorage: segue somente em memoria.
+        }
         return;
     }
     const value = JSON.stringify(data);
@@ -931,6 +941,67 @@ function setDevice(data) {
     } catch (error) {
         // Fora do APK, localStorage segue como fonte do pareamento.
     }
+}
+
+function loadPersistedPortalDevice() {
+    if (!PORTAL_PONTO_MODE || portalDeviceContext) return Boolean(portalDeviceContext);
+    try {
+        const raw = localStorage.getItem(PORTAL_DEVICE_KEY);
+        const data = raw ? JSON.parse(raw) : null;
+        if (data?.identificador_unico && String(data?.chave || '').length >= 16 && data?.dispositivo) {
+            portalDeviceContext = data;
+            return true;
+        }
+    } catch (error) {
+        // Contexto persistido corrompido: sera renovado com o servidor.
+    }
+    return false;
+}
+
+async function persistPortalSelf() {
+    if (!PORTAL_PONTO_MODE) return;
+    try {
+        const resp = await fetchSyncApi('/api/v1/portal/perfil', {credentials: 'same-origin'}).then(readJson);
+        const func = resp?.funcionario || resp?.data?.funcionario || null;
+        if (func?.id) {
+            localStorage.setItem(PORTAL_SELF_KEY, JSON.stringify({
+                funcionario_id_sistema: func.id,
+                nome: func.nome || ''
+            }));
+        }
+    } catch (error) {
+        // Sem conexao: a pagina offline usa o ultimo self persistido.
+    }
+}
+
+async function migrateOfflineDrafts() {
+    if (!PORTAL_PONTO_MODE) return;
+    let drafts = [];
+    try {
+        drafts = JSON.parse(localStorage.getItem(OFFLINE_DRAFTS_KEY) || '[]');
+    } catch (error) {
+        drafts = [];
+    }
+    if (!Array.isArray(drafts) || !drafts.length) return;
+    const remaining = [];
+    for (const draft of drafts) {
+        try {
+            if (draft?.uuid_batida) await addQueueRecord(draft);
+        } catch (error) {
+            remaining.push(draft);
+            void logKioskEvent(
+                'rascunho_offline_nao_migrado',
+                {erro: error.message || 'Falha ao migrar rascunho offline.'},
+                {nivel: 'warning', uuid_batida: String(draft?.uuid_batida || '')}
+            );
+        }
+    }
+    try {
+        localStorage.setItem(OFFLINE_DRAFTS_KEY, JSON.stringify(remaining));
+    } catch (error) {
+        // Se naooveu persistencia, os rascunhos migrados ja estao na fila cifrada.
+    }
+    schedulePendingQueueSync({resetBackoff: true});
 }
 
 function hasStrongDeviceCredential(device = getDevice()) {
@@ -1740,12 +1811,23 @@ async function refreshPortalContextNow() {
             funcionarios: data.funcionarios || []
         });
         populateFuncionarios(data.funcionarios || []);
+        void persistPortalSelf();
         localStorage.setItem(LAST_SERVER_TIME_KEY, data.servidor_hora || new Date().toISOString());
         updateDeviceLabel();
         updatePunchCooldownUi();
         setTerminalFeedback('Acesso autorizado. A foto identifica qualquer funcionário cadastrado.');
         return true;
     } catch (error) {
+        // Falha de rede (sem status/codigo HTTP): mantem a autorizacao
+        // persistida neste navegador e segue enfileirando offline.
+        if (PORTAL_PONTO_MODE && !error?.status && !error?.code && loadPersistedPortalDevice()) {
+            setTerminalFeedback(
+                'Sem conexão: batidas serão salvas neste aparelho e enviadas quando a internet voltar.',
+                'warning'
+            );
+            showHomeUnlessResultActive();
+            return true;
+        }
         invalidatePortalAccess(error);
         return false;
     }
@@ -3833,6 +3915,7 @@ document.getElementById('btn-refresh-gps').addEventListener('click', refreshGpsC
 
 async function initializeTerminal() {
     restoreNativeDeviceConfig();
+    loadPersistedPortalDevice();
     updateTabletClock();
     updateNetworkStatus();
     setGpsStatus('GPS obrigatório');
@@ -3843,6 +3926,7 @@ async function initializeTerminal() {
     await refreshPairingIfPossible();
     await updatePendingQueueStatus();
     await loadRecentPunchHistory();
+    await migrateOfflineDrafts();
     await logKioskEvent('aplicativo_iniciado');
     void uploadKioskDiagnostics().catch(() => null);
     schedulePendingQueueSync();
