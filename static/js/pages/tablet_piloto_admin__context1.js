@@ -122,17 +122,20 @@ function batidaDetailsButtons(item) {
     const lat = Number(item.latitude);
     const lon = Number(item.longitude);
     const temGps = Number.isFinite(lat) && Number.isFinite(lon) && item.localizacao_status === 'obtida';
+    const temFotoEvidencia = Number(item.tem_foto_evidencia) === 1;
+    const fotoEvidenciaUrl = `/api/v1/dispositivos/batidas/${Number(item.id)}/foto`;
     const btnId = `batida-detail-${Number(item.id)}`;
     const localTexto = temGps
         ? `${escHtml(item.obra_local || 'Local informado')} · ${lat.toFixed(5)}, ${lon.toFixed(5)}`
         : escHtml(String(item.localizacao_status || 'sem localização').replaceAll('_', ' '));
     return `<div class="piloto-actions" id="${btnId}">
         <button type="button" class="btn btn-sm btn-outline-primary" ${appActionAttrs('mostrarFotoBatida', [fotoUrl, btnId])} title="Mostrar foto do funcionário"><i class="bi bi-camera me-1"></i>Foto</button>
+        ${temFotoEvidencia ? `<button type="button" class="btn btn-sm btn-outline-success" ${appActionAttrs('mostrarFotoEvidenciaBatida', [fotoEvidenciaUrl, btnId])} title="Mostrar foto capturada na batida offline"><i class="bi bi-person-badge me-1"></i>Foto da batida</button>` : ''}
         <button type="button" class="btn btn-sm btn-outline-info" ${appActionAttrs('mostrarLocalBatida', [localTexto, btnId])} title="Mostrar localização da batida"><i class="bi bi-geo-alt me-1"></i>Local</button>
     </div>`;
 }
 
-function _batidaPopover(btnId, html, isImage) {
+function _batidaPopover(btnId, html, isImage, imageAlt = 'Foto do funcionário') {
     const container = document.getElementById(btnId);
     if (!container) return;
     const anterior = container.querySelector('.batida-detail-popover');
@@ -146,7 +149,7 @@ function _batidaPopover(btnId, html, isImage) {
     if (isImage) {
         const img = document.createElement('img');
         img.src = html;
-        img.alt = 'Foto do funcionário';
+        img.alt = imageAlt;
         img.style.cssText = 'max-width:180px;max-height:180px;display:block';
         pop.appendChild(img);
     } else {
@@ -159,6 +162,10 @@ function _batidaPopover(btnId, html, isImage) {
 
 function mostrarFotoBatida(fotoUrl, btnId) {
     _batidaPopover(btnId, fotoUrl, true);
+}
+
+function mostrarFotoEvidenciaBatida(fotoUrl, btnId) {
+    _batidaPopover(btnId, fotoUrl, true, 'Foto capturada na batida');
 }
 
 function mostrarLocalBatida(localTexto, btnId) {
@@ -1644,6 +1651,7 @@ Object.assign(window, {
     filtrarBatidasPiloto,
     limparFiltroBatidasPiloto,
     mostrarFotoBatida,
+    mostrarFotoEvidenciaBatida,
     mostrarLocalBatida,
     loadPiloto,
     togglePendingPunches,

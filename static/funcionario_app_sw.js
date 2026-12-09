@@ -3,7 +3,7 @@
  * - HTML: network-first (sem gravar dados sensiveis de ponto)
  * - Notificacoes: clique abre a tela correspondente ao tipo do push (P-47)
  */
-const CACHE_NAME = 'funcionario-app-v9-static';
+const CACHE_NAME = 'funcionario-app-v10-static';
 const CACHE_PREFIX = 'funcionario-app-';
 const CORE_ASSETS = [
   '/static/favicon.svg',

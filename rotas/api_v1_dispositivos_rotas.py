@@ -181,6 +181,12 @@ _ROUTES = (
         "dispositivos.diagnosticos",
     ),
     (
+        "/batidas/<int:batida_id>/foto",
+        ("GET",),
+        "api_tablet_batida_foto_evidencia",
+        "dispositivos.batida_foto",
+    ),
+    (
         "/batidas/<int:batida_id>/revisao",
         ("PATCH",),
         "api_tablet_revisar_batida",

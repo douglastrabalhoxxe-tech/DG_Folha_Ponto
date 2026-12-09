@@ -337,6 +337,14 @@ BIOMETRIA_DIR = paths.data_path("tablet_biometria")
 SLOTS_PONTO = ("entrada1", "saida1", "entrada2", "saida2", "entrada3", "saida3")
 BATIDA_MIN_INTERVAL_MINUTES = 2
 RECONHECIMENTO_TOKEN_MAX_AGE_SECONDS = 120
+# Batidas offline entregues dias depois ainda podem ser comparadas no servidor
+# com a foto capturada no aparelho. A janela tardia e uma decisao de produto:
+# dentro dela a foto vale como prova do horario; fora dela o RH confere.
+RECONHECIMENTO_TOKEN_JANELA_TARDIA_SECONDS = 7 * 24 * 60 * 60
+# Foto de evidencia da batida offline: cifrada no servidor por este prazo e
+# apagada automaticamente depois. O aparelho apaga no ack do servidor.
+FOTO_EVIDENCIA_RETENCAO_DIAS = 30
+FOTO_EVIDENCIA_MAX_BYTES = 512 * 1024
 PAIRING_MAX_FAILURES = 5
 PAIRING_WINDOW_SECONDS = 60
 # R-04: o contador migrou para nucleo.limite_pareamento (compartilhado e com
@@ -449,6 +457,7 @@ def _emitir_token_reconhecimento(
     *,
     uuid_batida: object="",
     data_hora_local: object="",
+    permitir_janela_tardia: bool=False,
 ):
     payload = {
         "identificador_unico": str(identificador),
@@ -466,12 +475,20 @@ def _emitir_token_reconhecimento(
         horario = _parse_iso(data_hora_local)
         if not horario:
             raise ValueError("Data/hora da batida invalida no reconhecimento.")
-        if abs((datetime.now() - horario).total_seconds()) > (
-            RECONHECIMENTO_TOKEN_MAX_AGE_SECONDS
-        ):
+        idade = (datetime.now() - horario).total_seconds()
+        if idade < -RECONHECIMENTO_TOKEN_MAX_AGE_SECONDS:
             raise ValueError(
-                "Data/hora da batida fora da janela segura do reconhecimento."
+                "Data/hora da batida no futuro nao pode ser reconhecida."
             )
+        if idade > RECONHECIMENTO_TOKEN_MAX_AGE_SECONDS:
+            if (
+                not permitir_janela_tardia
+                or idade > RECONHECIMENTO_TOKEN_JANELA_TARDIA_SECONDS
+            ):
+                raise ValueError(
+                    "Data/hora da batida fora da janela segura do reconhecimento."
+                )
+            payload["reconhecimento_tardio"] = True
         payload.update(
             {
                 "versao": 2,
@@ -524,7 +541,29 @@ def _validar_token_reconhecimento(
             raise ValueError("Validacao facial nao corresponde a esta batida.")
         horario = _parse_iso(horario_esperado)
         emitido_local = emitido_em.astimezone().replace(tzinfo=None)
-        if not horario or abs((emitido_local - horario).total_seconds()) > (
+        if not horario:
+            raise ValueError(
+                "Horario da batida nao corresponde ao reconhecimento facial."
+            )
+        if bool(payload.get("reconhecimento_tardio")):
+            agora = datetime.now()
+            idade_emissao = (agora - emitido_local).total_seconds()
+            if (
+                idade_emissao < -RECONHECIMENTO_TOKEN_MAX_AGE_SECONDS
+                or idade_emissao > RECONHECIMENTO_TOKEN_MAX_AGE_SECONDS
+            ):
+                raise ValueError(
+                    "Validacao facial tardia vencida. Capture o rosto novamente."
+                )
+            idade_batida = (agora - horario).total_seconds()
+            if idade_batida < -RECONHECIMENTO_TOKEN_MAX_AGE_SECONDS:
+                raise ValueError("Horario da batida esta no futuro.")
+            if idade_batida > RECONHECIMENTO_TOKEN_JANELA_TARDIA_SECONDS:
+                raise ValueError(
+                    "Batida fora da janela tardia do reconhecimento facial."
+                )
+            return {**payload, "entrega_tardia_segura": True}
+        if abs((emitido_local - horario).total_seconds()) > (
             RECONHECIMENTO_TOKEN_MAX_AGE_SECONDS
         ):
             raise ValueError(
@@ -629,6 +668,11 @@ def _tablet_batida_row_dict(row: object) -> Record | None:
             field="dados_sensiveis",
         )
     item.pop("integridade_mac", None)
+    item["tem_foto_evidencia"] = (
+        1 if str(item.get("foto_evidencia_criptografada") or "") else 0
+    )
+    # O conteudo cifrado da foto nunca sai pela API; o RH usa a rota dedicada.
+    item.pop("foto_evidencia_criptografada", None)
     return item
 
 
@@ -1159,6 +1203,154 @@ def _normalizar_localizacao(payload: Mapping[str, object]) -> Record:
         "status": "obtida",
         "capturada_em": capturada_em,
         "erro": "",
+    }
+
+
+def _decode_foto_evidencia(data_url: object) -> tuple[str, str, bytes]:
+    """Decodifica a foto frontal capturada no aparelho para evidencia cifrada."""
+    raw = str(data_url or "").strip()
+    match = re.match(r"^data:image/(jpeg|jpg|png);base64,(.+)$", raw, re.IGNORECASE)
+    if not match:
+        raise ValueError("Foto da batida invalida.")
+    ext = "jpg" if match.group(1).lower() in {"jpeg", "jpg"} else "png"
+    mime = "image/jpeg" if ext == "jpg" else "image/png"
+    try:
+        data = base64.b64decode(match.group(2), validate=True)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Foto da batida invalida.") from exc
+    if not data or len(data) > FOTO_EVIDENCIA_MAX_BYTES:
+        raise ValueError("Foto da batida vazia ou muito grande.")
+    if ext == "jpg" and not data.startswith(b"\xff\xd8\xff"):
+        raise ValueError("Foto da batida invalida.")
+    if ext == "png" and not data.startswith(b"\x89PNG\r\n\x1a\n"):
+        raise ValueError("Foto da batida invalida.")
+    return ext, mime, data
+
+
+def _armazenar_foto_evidencia_batida(
+    conn: sqlite3.Connection,
+    batida_id: object,
+    foto_data_url: object,
+    *,
+    capturada_em: object="",
+) -> str:
+    """Cifra a foto da batida e agenda o descarte automatico (30 dias).
+
+    Uma foto invalida nunca pode apagar a batida: sem evidencia valida a
+    batida segue normalmente e o RH confere o registro pelo historico.
+    """
+    raw = str(foto_data_url or "").strip()
+    if not raw:
+        return ""
+    try:
+        _ext, mime, data = _decode_foto_evidencia(raw)
+    except ValueError:
+        return ""
+    expira_em = (
+        datetime.now() + timedelta(days=FOTO_EVIDENCIA_RETENCAO_DIAS)
+    ).isoformat(timespec="seconds")
+    protegida = encrypt_json(
+        {
+            "mime": mime,
+            "data_b64": base64.b64encode(data).decode("ascii"),
+            "capturada_em": str(capturada_em or ""),
+            "criado_em": _now_iso(),
+        }
+    )
+    conn.execute(
+        """
+        UPDATE tablet_batidas
+        SET foto_evidencia_criptografada=?, foto_evidencia_expira_em=?
+        WHERE id=?
+        """,
+        (protegida, expira_em, int(str(batida_id))),
+    )
+    return expira_em
+
+
+def _garantir_foto_evidencia_em_retry(
+    item: Record | None,
+    payload: Mapping[str, object] | None,
+) -> Record | None:
+    """Preenche a evidencia quando o ack se perdeu entre o INSERT e a foto."""
+    if not item or not str((payload or {}).get("foto_evidencia_data_url") or "").strip():
+        return item
+    if int(str(item.get("tem_foto_evidencia") or 0)):
+        return item
+    batida_id = item.get("id")
+    with get_tablet_conn() as conn:
+        _armazenar_foto_evidencia_batida(
+            conn,
+            batida_id,
+            (payload or {}).get("foto_evidencia_data_url"),
+            capturada_em=item.get("data_hora_local"),
+        )
+        row = conn.execute(
+            "SELECT * FROM tablet_batidas WHERE id=?",
+            (int(str(batida_id)),),
+        ).fetchone()
+    return _required_tablet_batida_row_dict(row)
+
+
+def limpar_fotos_evidencia_expiradas(agora: object=None) -> int:
+    """Apaga automaticamente as fotos de evidencia vencidas (retencao 30 dias)."""
+    init_tablet_piloto_db()
+    limite = (
+        agora if isinstance(agora, datetime) else datetime.now()
+    ).isoformat(timespec="seconds")
+    with get_tablet_conn() as conn:
+        cur = conn.execute(
+            """
+            UPDATE tablet_batidas
+            SET foto_evidencia_criptografada='', foto_evidencia_expira_em=''
+            WHERE foto_evidencia_criptografada <> ''
+              AND foto_evidencia_expira_em <> ''
+              AND foto_evidencia_expira_em <= ?
+            """,
+            (limite,),
+        )
+        return int(cur.rowcount or 0)
+
+
+def obter_foto_evidencia_batida(
+    batida_id: int | str | None,
+) -> Record | None:
+    """Devolve a foto da batida para o RH, respeitando o prazo de retencao."""
+    init_tablet_piloto_db()
+    with get_tablet_conn() as conn:
+        row = conn.execute(
+            """
+            SELECT foto_evidencia_criptografada, foto_evidencia_expira_em
+            FROM tablet_batidas WHERE id=?
+            """,
+            (int(str(batida_id)),),
+        ).fetchone()
+        if not row or not row["foto_evidencia_criptografada"]:
+            return None
+        token = str(row["foto_evidencia_criptografada"])
+        expira_em = str(row["foto_evidencia_expira_em"] or "")
+        expira = _parse_iso(expira_em)
+        if expira and expira <= datetime.now():
+            conn.execute(
+                """
+                UPDATE tablet_batidas
+                SET foto_evidencia_criptografada='', foto_evidencia_expira_em=''
+                WHERE id=?
+                """,
+                (int(str(batida_id)),),
+            )
+            return None
+    payload = _mapping_or_empty(decrypt_json(token, default={}))
+    try:
+        data = base64.b64decode(str(payload.get("data_b64") or ""), validate=True)
+    except (TypeError, ValueError):
+        return None
+    if not data:
+        return None
+    return {
+        "data": data,
+        "mimetype": str(payload.get("mime") or "image/jpeg"),
+        "expira_em": expira_em,
     }
 
 
@@ -3301,6 +3493,7 @@ def registrar_batida(
         funcionario_id_permitido=funcionario_id_permitido,
     )
     if existing_item:
+        existing_item = _garantir_foto_evidencia_em_retry(existing_item, payload)
         return _exigir_recibo_oficial_portal(existing_item)
 
     if funcionario_id and not funcionario_autorizado_piloto(funcionario_id):
@@ -3496,6 +3689,7 @@ def registrar_batida(
         funcionario_id_permitido=funcionario_id_permitido,
     )
     if existing_item:  # pragma: no branch
+        existing_item = _garantir_foto_evidencia_em_retry(existing_item, payload)
         return existing_item
 
     with get_tablet_conn() as conn:
@@ -3603,6 +3797,12 @@ def registrar_batida(
             """,
             (uuid_batida,),
         ).fetchone()
+        _armazenar_foto_evidencia_batida(
+            conn,
+            row["id"],
+            payload.get("foto_evidencia_data_url"),
+            capturada_em=data_hora_local,
+        )
         _protect_batida_sensitive(conn, row["id"])
         row = conn.execute(
             "SELECT * FROM tablet_batidas WHERE id=?",
@@ -4187,16 +4387,40 @@ def reconhecer_rosto_piloto(payload: Mapping[str, object] | None) -> Record:
             "confianca": 0.0,
         }
 
-    reconhecimento_token = (
-        _emitir_token_reconhecimento(
-            identificador,
-            funcionario_id,
-            uuid_batida=uuid_batida,
-            data_hora_local=data_hora_local,
-        )
-        if aprovado
-        else ""
-    )
+    reconhecimento_token = ""
+    janela_reconhecimento = "sem_batida"
+    if aprovado:
+        if uuid_batida:
+            horario = _parse_iso(data_hora_local)
+            idade = (
+                (datetime.now() - horario).total_seconds() if horario else None
+            )
+            if idade is None:
+                janela_reconhecimento = "invalida"
+            elif idade < -RECONHECIMENTO_TOKEN_MAX_AGE_SECONDS:
+                janela_reconhecimento = "futura"
+            elif idade <= RECONHECIMENTO_TOKEN_MAX_AGE_SECONDS:
+                janela_reconhecimento = "imediata"
+            elif idade <= RECONHECIMENTO_TOKEN_JANELA_TARDIA_SECONDS:
+                janela_reconhecimento = "tardia"
+            else:
+                janela_reconhecimento = "expirada"
+            if janela_reconhecimento in {"imediata", "tardia"}:
+                reconhecimento_token = _emitir_token_reconhecimento(
+                    identificador,
+                    funcionario_id,
+                    uuid_batida=uuid_batida,
+                    data_hora_local=data_hora_local,
+                    permitir_janela_tardia=janela_reconhecimento == "tardia",
+                )
+        else:
+            # Compatibilidade com clientes anteriores que reconhecem sem
+            # vincular a captura a uma batida (token estritamente de 2 min).
+            janela_reconhecimento = "sem_vinculo"
+            reconhecimento_token = _emitir_token_reconhecimento(
+                identificador,
+                funcionario_id,
+            )
 
     resultado = {
         "aprovado": aprovado,
@@ -4206,6 +4430,8 @@ def reconhecer_rosto_piloto(payload: Mapping[str, object] | None) -> Record:
         "funcionario_id_sistema": funcionario_id,
         "funcionario": funcionario if aprovado else None,
         "reconhecimento_token": reconhecimento_token,
+        "janela_reconhecimento": janela_reconhecimento,
+        "reconhecimento_tardio": janela_reconhecimento == "tardia",
         "uuid_batida": uuid_batida,
         "data_hora_local": data_hora_local,
         "servidor_hora": _now_iso(),
@@ -4221,6 +4447,7 @@ def reconhecer_rosto_piloto(payload: Mapping[str, object] | None) -> Record:
                 "status": resultado["status"],
                 "confianca": resultado["confianca"],
                 "motivo": resultado["motivo"],
+                "janela_reconhecimento": resultado["janela_reconhecimento"],
             },
         )
     return resultado
@@ -4242,6 +4469,7 @@ def listar_batidas(
     funcionario nao positivos sao ignorados (nao viram condicao impossivel).
     """
     init_tablet_piloto_db()
+    limpar_fotos_evidencia_expiradas()
     limit = max(1, min(int(str(limit or 100)), 500))
     condicoes: list[str] = []
     params: list[object] = []

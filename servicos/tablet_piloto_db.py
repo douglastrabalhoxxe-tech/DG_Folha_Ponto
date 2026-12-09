@@ -156,6 +156,8 @@ def _init_tablet_piloto_db_uncached(db_path: Any=None):
                 revisado_por TEXT DEFAULT '',
                 revisado_em TEXT DEFAULT '',
                 revisao_tipo TEXT DEFAULT '',
+                foto_evidencia_criptografada TEXT DEFAULT '',
+                foto_evidencia_expira_em TEXT DEFAULT '',
                 origem TEXT NOT NULL DEFAULT 'tablet',
                 obra_local TEXT DEFAULT '',
                 geolocalizacao_justificativa TEXT DEFAULT '',
@@ -460,6 +462,14 @@ def _init_tablet_piloto_db_uncached(db_path: Any=None):
                 "ALTER TABLE tablet_batidas ADD COLUMN revisao_tipo TEXT DEFAULT ''",
                 "revisao_tipo",
             ),
+            (
+                "ALTER TABLE tablet_batidas ADD COLUMN foto_evidencia_criptografada TEXT DEFAULT ''",
+                "foto_evidencia_criptografada",
+            ),
+            (
+                "ALTER TABLE tablet_batidas ADD COLUMN foto_evidencia_expira_em TEXT DEFAULT ''",
+                "foto_evidencia_expira_em",
+            ),
         ):
             if column not in columns:
                 conn.execute(statement)
@@ -733,7 +743,7 @@ def _init_tablet_piloto_db_uncached(db_path: Any=None):
             VALUES (?, ?, ?)
             """,
             [
-                ("versao_schema", "14", "Versao da estrutura do ponto mobile/tablet."),
+                ("versao_schema", "15", "Versao da estrutura do ponto mobile/tablet."),
                 ("mescla_automatica", "0", "Mescla manual em lote permanece desativada."),
                 ("aplicacao_producao_habilitada", "1", "Batidas faciais aprovadas sao gravadas no ponto principal."),
                 ("prazo_sync_offline_dias", "30", "Prazo maximo planejado para sincronizacao offline de obra/campo."),
@@ -742,13 +752,26 @@ def _init_tablet_piloto_db_uncached(db_path: Any=None):
         conn.execute(
             """
             UPDATE tablet_configuracoes
-            SET valor='14', atualizado_em=CURRENT_TIMESTAMP
+            SET valor='15', atualizado_em=CURRENT_TIMESTAMP
             WHERE chave='versao_schema'
-              AND CAST(COALESCE(valor, '0') AS INTEGER) < 14
+              AND CAST(COALESCE(valor, '0') AS INTEGER) < 15
             """
         )
         conn.execute(
             "UPDATE tablet_configuracoes SET valor='1', descricao='Batidas faciais aprovadas sao gravadas no ponto principal.', atualizado_em=CURRENT_TIMESTAMP WHERE chave='aplicacao_producao_habilitada'"
+        )
+        # Retencao de 30 dias da foto de evidencia da batida offline. Roda no
+        # bootstrap e tambem na listagem do painel (servico), garantindo que o
+        # conteudo cifrado nao sobreviva ao prazo mesmo sem job dedicado.
+        conn.execute(
+            """
+            UPDATE tablet_batidas
+            SET foto_evidencia_criptografada='', foto_evidencia_expira_em=''
+            WHERE foto_evidencia_criptografada <> ''
+              AND foto_evidencia_expira_em <> ''
+              AND foto_evidencia_expira_em <= ?
+            """,
+            (datetime.now().isoformat(timespec="seconds"),),
         )
 
 

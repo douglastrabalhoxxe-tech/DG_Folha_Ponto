@@ -73,6 +73,7 @@ from servicos.tablet_piloto_service import (
     listar_sync_logs,
     obter_comando_sincronizacao_pendente,
     obter_cursor_eventos_batidas,
+    obter_foto_evidencia_batida,
     obter_recibo_batida,
     parear_dispositivo,
     reconhecer_rosto_piloto,
@@ -1146,6 +1147,32 @@ def init_tablet_routes(app: Any):
             return jsonify({"ok": True, "batida": item})
         except ValueError as exc:
             return jsonify({"error": str(exc)}), 400
+
+    @app.route("/api/tablet-piloto/batidas/<int:batida_id>/foto", methods=["GET"])
+    def api_tablet_batida_foto_evidencia(batida_id: Any):
+        """Foto capturada na batida offline: evidencia para o RH conferir."""
+        denied = require_validated_session_permission("tablet.manage")
+        if denied is not None:
+            return denied
+        foto = obter_foto_evidencia_batida(batida_id)
+        if not foto:
+            return (
+                jsonify(
+                    {
+                        "error": "Foto da batida nao encontrada.",
+                        "code": "nao_encontrada",
+                    }
+                ),
+                404,
+            )
+        return Response(
+            foto["data"],
+            mimetype=foto["mimetype"],
+            headers={
+                "Cache-Control": "private, no-store, max-age=0",
+                "Pragma": "no-cache",
+            },
+        )
 
     @app.route("/api/tablet-piloto/batidas/<int:batida_id>/revisao", methods=["POST"])
     @login_required

@@ -13,9 +13,11 @@
     <h1 id="offline-title">Você está offline</h1>
     <p id="offline-status" class="sync">Sem conexão com o servidor.</p>
     <p id="offline-user" class="sync"></p>
-    <p>Sem internet, você ainda pode registrar o ponto: ele fica salvo <strong>neste aparelho</strong>
-      e é enviado ao servidor assim que a conexão voltar. Batidas offline entram como
-      <strong>pendentes de regularização</strong> pelo RH — nada se perde e nada é aplicado sem conferência.</p>
+    <p>Sem internet, você ainda pode registrar o ponto com <strong>foto e localização</strong>,
+      igual à batida online. A batida fica salva <strong>neste aparelho</strong> (protegida por
+      criptografia) e é enviada ao servidor assim que a conexão voltar. Quando o envio
+      acontece em até 7 dias, o servidor confere a foto e aplica o horário; depois disso,
+      a batida entra como <strong>pendente de regularização</strong> com a foto como prova para o RH.</p>
 
     <label class="field" for="offline-obra">Obra/local (opcional)</label>
     <input id="offline-obra" type="text" maxlength="120" placeholder="Ex.: Obra Centro — quando exigir" autocomplete="off">
@@ -24,7 +26,22 @@
     <button type="button" id="btn-sync" class="secondary">Sincronizar agora</button>
     <button type="button" id="offline-retry" class="secondary">Tentar novamente</button>
 
+    <p id="offline-gps" class="sync" role="status" aria-live="polite" hidden></p>
     <p id="offline-feedback" class="sync" role="status" aria-live="polite"></p>
+
+    <section id="offline-camera" class="offline-camera" aria-label="Foto da batida" hidden>
+      <h2>Foto da batida</h2>
+      <video id="offline-video" playsinline autoplay muted></video>
+      <img id="offline-photo" alt="Foto capturada para a batida" hidden>
+      <canvas id="offline-capture-canvas" hidden></canvas>
+      <p id="offline-camera-status" class="sync" role="status" aria-live="polite"></p>
+      <div class="offline-camera-actions">
+        <button type="button" id="offline-capture">Capturar foto</button>
+        <button type="button" id="offline-retake" class="secondary" hidden>Tirar outra</button>
+        <button type="button" id="offline-save" hidden>Salvar batida</button>
+        <button type="button" id="offline-cancel-camera" class="secondary">Cancelar</button>
+      </div>
+    </section>
 
     <section aria-label="Batidas pendentes neste aparelho">
       <h2>Batidas salvas neste aparelho <span id="offline-pending-count">0</span></h2>
