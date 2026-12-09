@@ -58,15 +58,11 @@ def _decode_foto_data_url(value: Any):
 
 
 def _safe_foto_path(rel_path: Any):
-    raw = str(rel_path or "").strip()
-    if not raw:
-        return None
-    path = (BASE_DIR / raw).resolve()
-    try:
-        path.relative_to(FUNCIONARIO_FOTO_DIR.resolve())
-    except ValueError:
-        return None
-    return path
+    return paths.resolve_stored_path(
+        rel_path,
+        root=FUNCIONARIO_FOTO_DIR,
+        legacy_root=BASE_DIR,
+    )
 
 
 def _delete_foto_file(rel_path: Any):
@@ -395,7 +391,7 @@ def salvar_foto_funcionario(fid: Any, foto_data_url: Any) -> dict[str, Any]:
     if not isinstance(encrypted_payload, str):
         raise RuntimeError("Nao foi possivel cifrar a foto do funcionario.")
     filepath.write_text(encrypted_payload, encoding="utf-8")
-    rel_path = str(filepath.relative_to(BASE_DIR)).replace("\\", "/")
+    rel_path = filepath.resolve().relative_to(FUNCIONARIO_FOTO_DIR.resolve()).as_posix()
     with get_conn() as conn:
         row = conn.execute(
             "SELECT foto_path FROM funcionarios WHERE id=?", (fid,)
