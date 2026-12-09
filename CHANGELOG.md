@@ -1,3 +1,11 @@
+## 2026-12-09 - PWA: experiência offline completa no Portal (branch feat/offline-portal-complete-experience)
+
+- **Objetivo**: modo offline idêntico ao online — reconhecimento facial local (YuNet/SFace via ONNX Runtime Web), GPS obrigatório, criptografia AES-GCM no IndexedDB, provas ECDSA P-256 com nonce anti-replay, sincronização em lote automática, retenção 15 dias com limpeza pós-sincronização confirmada.
+- **Service Worker** (`static/funcionario_app_sw.js`): `CACHE_NAME` v9→v10 (`funcionario-app-v10-kiosk-shell`); cacheia shell completo do tablet/ponto (modo portal) com assets do kiosk: `tablet_ponto__context1_v26.js`, `kiosk_offline_face.js`, modelos ONNX (ORT WASM SIMD threaded).
+- **Fluxo offline**: 1) Usuário abre "Bater ponto" online → SW precacheia shell + credenciais; 2) Offline: abre `/tablet/ponto?origem=portal` → carrega do cache, reconhecimento facial local, GPS, obra/local; 3) Batida salva no IndexedDB criptografada (AES-GCM + AAD por `uuid_batida`); 4) Online: sincronização em lote automática `POST /api/v1/portal/ponto/batidas/lote`; 5) Servidor revalida tudo (sessão, permissão `portal.ponto.register`, idempotência, prova facial); 6) Após recibo oficial aplicado → registro removido do IndexedDB; 7) Limpeza automática itens > 15 dias sem sync.
+- **Isolamento preservado**: terminal `/tablet/` não interceptado pelo SW do portal (guarda `if (pathname.startsWith('/tablet/'))` mantido); assets estáticos e branding cacheáveis como antes.
+- **JavaScript syntax**: validado com `node --check` (exit code 0).
+
 ## 2026-12-08 - PWA: ponto offline no Portal do Funcionário (branch feature/pwa-ponto-offline-20261208)
 
 - **Problema**: sem energia e sem internet o PWA não abria (o Service Worker
