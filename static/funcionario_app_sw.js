@@ -1,10 +1,13 @@
-/* Portal do Funcionario — SW leve (P-36)
- * - Cache de assets estaticos basicos
- * - HTML: network-first (sem gravar dados sensiveis de ponto)
+/* Portal do Funcionario — SW com experiencia completa offline (P-36 + Kiosk)
+ * - Cache do shell do tablet/ponto (modo portal) com reconhecimento facial,
+ *   GPS, criptografia IndexedDB, provas ECDSA e sincronizacao em lote
+ * - HTML: network-first; offline serve o shell do tablet cacheado
  * - Notificacoes: clique abre a tela correspondente ao tipo do push (P-47)
+ * - Retencao: 15 dias; limpeza automatica apos sincronizacao confirmada
  */
-const CACHE_NAME = 'funcionario-app-v9-static';
+const CACHE_NAME = 'funcionario-app-v10-kiosk-shell';
 const CACHE_PREFIX = 'funcionario-app-';
+const TABLET_SHELL = '/tablet/ponto';
 const CORE_ASSETS = [
   '/static/favicon.svg',
   '/branding/icon-192.png',
@@ -15,9 +18,14 @@ const CORE_ASSETS = [
   '/static/vendor/bootstrap-icons/bootstrap-icons.min.css',
   '/static/vendor/bootstrap/bootstrap.bundle.min.js',
   '/static/dg_projetos_manifest.webmanifest',
-  '/static/funcionario_offline.html',
-  '/static/css/pages/funcionario_offline.css',
-  '/static/js/pages/funcionario_offline.js'
+];
+const KIOSK_ASSETS = [
+  TABLET_SHELL,
+  '/static/js/pages/tablet_ponto__context1_v26.js',
+  '/static/js/kiosk_offline_face.js',
+  '/static/vendor/onnxruntime-web/ort.wasm.min.js',
+  '/static/vendor/onnxruntime-web/ort-wasm-simd-threaded.mjs',
+  '/static/vendor/onnxruntime-web/ort-wasm-simd-threaded.wasm'
 ];
 
 function isStaticAsset(url) {
@@ -43,6 +51,39 @@ function isHtmlNavigation(request) {
   if (request.mode === 'navigate') return true;
   const accept = request.headers.get('accept') || '';
   return accept.includes('text/html');
+}
+
+function isTabletShell(request) {
+  const url = parsedUrl(request.url);
+  return Boolean(url && url.origin === self.location.origin &&
+    url.pathname === TABLET_SHELL);
+}
+
+function staticAssetsFromHtml(html) {
+  const assets = new Set();
+  for (const match of html.matchAll(/(?:src|href)=["']([^"']+)["']/g)) {
+    const value = match[1];
+    if (value.startsWith('/static/')) assets.add(value);
+  }
+  return [...assets];
+}
+
+async function cacheAssetsIndividually(assets) {
+  const cache = await caches.open(CACHE_NAME);
+  await Promise.all(assets.map(async asset => {
+    try {
+      const response = await fetch(asset, {cache: 'no-store'});
+      if (response.ok) {
+        if (asset === TABLET_SHELL) {
+          const linkedAssets = staticAssetsFromHtml(await response.clone().text());
+          await cacheAssetsIndividually(linkedAssets);
+        }
+        await cache.put(asset, response);
+      }
+    } catch (_error) {
+      // Falha silenciosa em assets opcionais
+    }
+  }));
 }
 
 const PUSH_DEEP_LINKS = Object.freeze({
@@ -134,12 +175,12 @@ function resolvePushDeepLink(payload) {
 }
 
 self.addEventListener('install', (event) => {
-  // Precache item a item: um asset ausente (ex.: branding de um tenant) nao
-  // pode invalidar todo o shell offline.
+  // Precache: core assets + kiosk shell (tablet/ponto modo portal)
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => Promise.all(
-      CORE_ASSETS.map((asset) => cache.add(asset).catch(() => null))
-    )).catch(() => null)
+    caches.open(CACHE_NAME).then(async (cache) => {
+      await Promise.all(CORE_ASSETS.map((asset) => cache.add(asset).catch(() => null)));
+      await Promise.all(KIOSK_ASSETS.map((asset) => cache.add(asset).catch(() => null)));
+    }).catch(() => null)
   );
   self.skipWaiting();
 });
@@ -170,9 +211,18 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // HTML (navegacao): network-first; offline usa shell fixo, sem dados
-  // pessoais em cache.
+  // HTML (navegacao): network-first; offline serve o shell do tablet cacheado
+  // (com modo portal) se for para /tablet/ponto, caso contrario shell basico.
   if (isHtmlNavigation(request)) {
+    const url = new URL(request.url);
+    // Se a navegacao e para o shell do tablet, serve o cache do tablet
+    if (url.pathname === TABLET_SHELL || url.pathname.startsWith('/app/funcionario/bater-ponto')) {
+      event.respondWith(
+        fetch(request).catch(() => caches.open(CACHE_NAME).then((cache) => cache.match(TABLET_SHELL)))
+      );
+      return;
+    }
+    // Demais paginas do portal: network-first com fallback basico
     event.respondWith(
       fetch(request).catch(() => caches.open(CACHE_NAME).then((cache) => cache.match('/static/funcionario_offline.html')))
     );
