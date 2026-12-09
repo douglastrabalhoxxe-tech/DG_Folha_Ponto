@@ -894,7 +894,7 @@ body.kiosk-device .tablet-card {
     .tablet-mode-row { margin: 0; min-height: 36px; padding: 6px 8px; }
     .tablet-mode-row span { font-size: 10px; }
 
-    .tablet-punch-action { min-height: 0; gap: 2px; }
+    .tablet-punch-action { min-height: 0; gap: 6px; justify-content: flex-start; }
     .fingerprint-button {
         width: 100%;
         height: 70px;
@@ -902,14 +902,23 @@ body.kiosk-device .tablet-card {
         margin: 0;
         border-radius: 12px;
         gap: 10px;
+        flex: 0 0 auto;
     }
 
     .fingerprint-button i { font-size: 36px; }
     .fingerprint-button span { display: inline; font-size: 14px; }
     .tablet-action-label { display: none; }
-    .tablet-action-help { margin: 0; font-size: 8.5px; line-height: 1.2; }
+    .tablet-action-help { margin: 0; font-size: 8.5px; line-height: 1.25; }
     .tablet-feedback { margin: 0; min-height: 12px; font-size: 10px; line-height: 1.15; }
-    .tablet-punch-action .btn-sm { min-height: 28px; margin-top: 2px !important; padding: 2px 7px; font-size: 10px; }
+    .tablet-queue-banner { margin-top: 0; }
+    .tablet-punch-action .btn-sm {
+        min-height: 30px;
+        margin: 0 !important;
+        padding: 4px 8px;
+        font-size: 10px;
+        width: 100%;
+        flex: 0 0 auto;
+    }
 
     .tablet-recent-punches { min-height: 0; margin: 0; padding: 6px 8px; overflow: hidden; }
     .tablet-recent-header h2 { font-size: 10px; }
@@ -917,24 +926,32 @@ body.kiosk-device .tablet-card {
     .tablet-recent-item { min-height: 19px; font-size: 9px; }
     .tablet-recent-status { min-width: 62px; }
 
-    .tablet-footer-state { min-height: 0; }
-    .terminal-device { margin: 0; font-size: 8px; line-height: 1.1; }
+    .tablet-footer-state { min-height: 0; margin-top: 8px; gap: 4px; }
+    .terminal-device { margin: 0 0 4px; font-size: 8px; line-height: 1.1; }
     .tablet-status {
         width: 100%;
-        margin: 4px auto 0;
+        margin: 0;
         padding: 0;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 4px 6px;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 5px;
     }
     .tablet-pill {
-        min-width: 0;
-        min-height: 28px;
-        padding: 3px 5px;
+        flex: 1 1 auto;
+        min-width: 88px;
+        max-width: 100%;
+        min-height: 26px;
+        padding: 4px 6px;
         font-size: 8px;
         line-height: 1.15;
         white-space: normal;
         overflow: hidden;
         text-overflow: ellipsis;
+    }
+    .tablet-status .tablet-pill:last-child:nth-child(odd) {
+        flex-basis: 100%;
+        width: auto;
     }
 
     .camera-shell {
@@ -1018,6 +1035,12 @@ body.kiosk-device .tablet-card {
 
 .portal-ponto-terminal .camera-bottom {
     padding-bottom: 14px;
+}
+
+/* No Portal, pilulas de quiosque e o aviso estatico de envio so poluem a tela. */
+.portal-ponto-terminal #offline-face-pill,
+.portal-ponto-terminal .tablet-status > .tablet-pill.online {
+    display: none !important;
 }
 
 .portal-ponto-terminal .fa-bottom-nav {
