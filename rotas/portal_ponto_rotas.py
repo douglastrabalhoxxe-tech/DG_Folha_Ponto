@@ -15,8 +15,10 @@ from nucleo.auth import (
     has_current_permission,
     is_portal_employee,
 )
+from servicos.kiosk_offline_facial_service import provisionar_portal_offline
 from servicos.portal_ponto_service import (
     criar_contexto_portal,
+    obter_dispositivo_portal,
     preparar_payload_portal,
     resultado_reconhecimento_portal,
 )
@@ -109,6 +111,17 @@ def init_portal_ponto_routes(app: Any) -> None:
     @_portal_authorized
     def api_portal_ponto_contexto():
         return _json({"ok": True, **criar_contexto_portal(_payload())})
+
+    @app.route("/api/v1/portal/ponto/offline/provisionar", methods=["POST"])
+    @_portal_authorized
+    def api_portal_ponto_offline_provisionar():
+        payload = _payload()
+        # Autoridade do contexto (prova do navegador); a sessao e a permissao
+        # ja foram conferidas por @_portal_authorized.
+        preparar_payload_portal(payload)
+        device = obter_dispositivo_portal(payload)
+        provisionamento = provisionar_portal_offline(device, payload)
+        return _json({"ok": True, "provisionamento": provisionamento})
 
     @app.route("/api/v1/portal/ponto/reconhecimento", methods=["POST"])
     @_portal_authorized
