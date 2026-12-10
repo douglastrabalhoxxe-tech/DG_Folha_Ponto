@@ -529,6 +529,28 @@ def _offline_thresholds() -> dict[str, float]:
     return {"cosseno": cosine, "margem_ambiguidade": ambiguity}
 
 
+def _portal_offline_facial_enabled() -> bool:
+    return str(os.getenv("FOLHA_PONTO_PORTAL_OFFLINE_FACIAL", "")).strip().lower() in {
+        "1", "true", "yes", "on"
+    }
+
+
+def _validar_gps_movel_portal(payload_map: Any) -> None:
+    data = cast(dict[str, Any], payload_map or {})
+    if str(data.get("localizacao_status") or "") != "obtida":
+        raise ValueError("Localizacao GPS da batida offline do Portal e obrigatoria.")
+    try:
+        lat = float(data.get("latitude"))
+        lon = float(data.get("longitude"))
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Coordenadas GPS da batida offline do Portal invalidas.") from exc
+    if (
+        not math.isfinite(lat) or not math.isfinite(lon)
+        or not -90.0 <= lat <= 90.0 or not -180.0 <= lon <= 180.0
+    ):
+        raise ValueError("Coordenadas GPS da batida offline do Portal fora de faixa.")
+
+
 def provisionar_kiosk_offline(payload: Any) -> dict[str, Any]:
     """Autentica o quiosque e entrega referencias/modelos para uso local."""
 
@@ -1080,7 +1102,16 @@ def validar_batida_kiosk_offline(
 
     payload_map = cast(dict[str, Any], payload or {})
     dispositivo_map = cast(dict[str, Any], dispositivo or {})
-    if not dispositivo_map or not int(dispositivo_map.get("modo_kiosk") or 0):
+    # Portal do Funcionario (mobile): reconhecimento offline com GPS por batida,
+    # liberado SOMENTE atras da feature flag (padrao desligado => gate do quiosque).
+    portal_offline = bool(
+        _portal_offline_facial_enabled()
+        and str(payload_map.get("origem") or "") == "portal"
+        and not int(dispositivo_map.get("modo_kiosk") or 0)
+    )
+    if not portal_offline and (
+        not dispositivo_map or not int(dispositivo_map.get("modo_kiosk") or 0)
+    ):
         raise PermissionError(
             "Aprovacao facial offline permitida somente no quiosque fixo autorizado."
         )
@@ -1088,17 +1119,22 @@ def validar_batida_kiosk_offline(
         raise ValueError("Status facial offline invalido.")
     if str(payload_map.get("modo") or "") != "offline":
         raise ValueError("Batida facial offline deve informar modo offline.")
-    if str(dispositivo_map.get("gps_modo") or "") != "fixo":
-        raise PermissionError(
-            "Reconhecimento facial offline exige quiosque com localizacao fixa."
-        )
-    if (
-        dispositivo_map.get("gps_latitude_fixa") is None
-        or dispositivo_map.get("gps_longitude_fixa") is None
-    ):
-        raise PermissionError(
-            "Defina a localizacao fixa do quiosque antes de usar a contingencia offline."
-        )
+    if portal_offline:
+        # GPS movel: cada batida carrega a localizacao capturada no momento,
+        # igual ao online (nao ha localizacao fixa no Portal).
+        _validar_gps_movel_portal(payload_map)
+    else:
+        if str(dispositivo_map.get("gps_modo") or "") != "fixo":
+            raise PermissionError(
+                "Reconhecimento facial offline exige quiosque com localizacao fixa."
+            )
+        if (
+            dispositivo_map.get("gps_latitude_fixa") is None
+            or dispositivo_map.get("gps_longitude_fixa") is None
+        ):
+            raise PermissionError(
+                "Defina a localizacao fixa do quiosque antes de usar a contingencia offline."
+            )
 
     package = payload_map.get("offline_pacote")
     if not isinstance(package, dict):
@@ -1260,8 +1296,10 @@ def validar_batida_kiosk_offline(
         raise PermissionError("Chave forte do provisionamento offline foi revogada.")
     provision_gps_hash = str(provision.get("gps_fixo_hash") or "")
     proof_gps_hash = str(proof.get("gps_fixo_hash") or "")
-    if not provision_gps_hash or not hmac.compare_digest(
-        proof_gps_hash, provision_gps_hash
+    if not portal_offline and (
+        not provision_gps_hash or not hmac.compare_digest(
+            proof_gps_hash, provision_gps_hash
+        )
     ):
         raise PermissionError(
             "Localizacao fixa do provisionamento offline foi alterada."
@@ -1281,11 +1319,11 @@ def validar_batida_kiosk_offline(
     ) or anchor_time > punch_time + timedelta(minutes=5):
         raise ValueError("Ancora de tempo incoerente na batida facial offline.")
 
-    current_gps_hash = _gps_fixed_hash(dispositivo)
+    current_gps_hash = "" if portal_offline else _gps_fixed_hash(dispositivo)
     historical_fixed_location = False
     recovered_current_location = False
     gps_redefined_at = ""
-    if current_gps_hash and hmac.compare_digest(provision_gps_hash, current_gps_hash):
+    if not portal_offline and current_gps_hash and hmac.compare_digest(provision_gps_hash, current_gps_hash):
         if (
             str(provision.get("status") or "") != "ativo"
             and not captured_before_authority_cut
@@ -1293,7 +1331,7 @@ def validar_batida_kiosk_offline(
             raise PermissionError(
                 "Provisionamento facial offline inexistente ou revogado."
             )
-    else:
+    elif not portal_offline:
         payload_gps_hash = _payload_fixed_gps_hash(payload)
         current_provision_already_issued = False
         for active_row in active_provision_rows:
