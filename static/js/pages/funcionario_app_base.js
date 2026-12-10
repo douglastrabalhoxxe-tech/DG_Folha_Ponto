@@ -374,6 +374,29 @@ function enviarDiagnosticoPush(fase, motivo, contexto) {
     } catch (_e) { /* diagnostico nunca quebra o fluxo */ }
 }
 
+async function enviarDiagnosticoSw() {
+    // Reporta no servidor qual SW esta controlando a pagina e quais caches
+    // existem (o nome do cache traz a versao, ex.: ...-v16-...). Ajuda a
+    // confirmar se o celular ja esta com o SW novo ativo.
+    if (!('serviceWorker' in navigator)) return;
+    try {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        const registros = regs.map((reg) => ({
+            script: (reg.active?.scriptURL || reg.waiting?.scriptURL || reg.installing?.scriptURL || '').slice(-80),
+            active: reg.active?.state || '',
+            waiting: reg.waiting?.state || '',
+            scope: reg.scope
+        }));
+        const cachesNomes = 'caches' in window ? await caches.keys() : [];
+        enviarDiagnosticoPush('sw', 'estado-sw', {
+            controller: navigator.serviceWorker.controller?.scriptURL?.slice(-80) || 'sem-controller',
+            controllerState: navigator.serviceWorker.controller?.state || '',
+            registros: JSON.stringify(registros).slice(0, 400),
+            caches: cachesNomes.join(',').slice(0, 200)
+        });
+    } catch (_e) { /* ignore */ }
+}
+
 window.ativarNotificacoesPortal = async function ativarNotificacoesPortal() {
     enviarDiagnosticoPush('inicio', 'clique-ativar', {});
     if (isIosDevice() && !isStandalonePwa()) {
@@ -732,6 +755,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Garante o SW do Portal ativo e atualizado em toda visita: e ele que
     // serve o shell offline (bater ponto) e recebe push com app fechado.
     ensurePortalShellServiceWorker();
+    enviarDiagnosticoSw();
     document.getElementById('portal-inbox-toggle')?.addEventListener('click', openPortalInbox);
     document.getElementById('portal-inbox-close')?.addEventListener('click', closePortalInbox);
     inbox?.addEventListener('click', event => {
