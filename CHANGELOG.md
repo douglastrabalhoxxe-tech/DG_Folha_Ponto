@@ -1,3 +1,12 @@
+## 2026-12-10 - Diagnóstico do estado do SW no servidor (base teste)
+
+- `funcionario_app_base.js`: a cada load online envia `diagnostico_sw` para
+  `POST /api/v1/portal/push/diagnostico` com o scriptURL do controller, estado,
+  todos os registros de SW e os nomes dos caches (a versão aparece no nome do
+  cache, ex.: `...-v16-...`) — permite confirmar do servidor se o celular já
+  está com o SW novo ativo, sem print.
+- 42 passed (push diagnóstico + snapshot + e3 + portal offline); node --check OK.
+
 ## 2026-12-10 - Diagnóstico de push gravado no servidor (base teste)
 
 - Nova rota `POST /api/v1/portal/push/diagnostico` (login do Portal): grava em
