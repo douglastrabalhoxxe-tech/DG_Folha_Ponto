@@ -1,5 +1,31 @@
 # Separação Produção × Teste (2026-12-10)
 
+## Diagnóstico de notificações push (2026-12-10 ~14:56, ambiente teste 5002)
+
+Pergunta do usuário: push funcionava até dias atrás e funciona na 5001 — por que
+falha na 5002? **Prova de que o servidor de teste está são:**
+
+- `push_subscriptions` tinha 2 linhas: id 1 (2026-12-09, last_seen 12-09 17:35) e
+  id 14 (criada 12-09 19:21, **last_seen 2026-12-10 11:48** — o celular fez subscribe
+  e POST de inscrição com sucesso hoje de manhã).
+- Envio de diagnóstico via `notify_funcionario(1, tipo='aviso_rh', ...)` às 14:56:
+  - id 14 → **FCM respondeu `410 Gone: push subscription has unsubscribed or expired`**
+    (o navegador já havia desinscrito essa subscription; o servidor removeu a linha —
+    tabela ficou só com a id 1). Notificação criada na caixa: `notificacoes_portal` id 1.
+  - id 1 → **enviada com sucesso (`push_sent: 1`)** — entrega do servidor 5002 OK agora.
+- Header do servidor **não bloqueia notificações**: `Permissions-Policy` enviado é
+  `geolocation=(), microphone=(), camera=(), payment=()` (sem `notifications=()`).
+- Conclusão: a falha é a **permissão de notificações da ORIGEM do teste no navegador
+  do celular** (print mostra "Gerenciadas por Empresa Demonstração" = política do
+  perfil gerenciado do Chrome no aparelho; permissões são por origem, por isso a 5001
+  continua funcionando). Quando a permissão é revogada, o Chrome invalida a
+  subscription no FCM (daí o 410) e não deixa fazer subscribe novo — nenhum código
+  do site muda isso. Solução está no aparelho: liberar a permissão do site do teste
+  (Configurações do site → Notificações → Permitir, ou remover o bloqueio da política
+  "Empresa Demonstração" para essa origem) e tocar em "Ativar notificações" de novo —
+  o código novo (PR #152) re-inscreve e o toast/console (`[push] …`) diz o motivo
+  exato de qualquer falha remanescente.
+
 Decisão do usuário em 2026-12-10: a empresa **DG Projetos (produção, porta 5001)** não pode
 ficar suscetível a experimentos. A partir desta data:
 
