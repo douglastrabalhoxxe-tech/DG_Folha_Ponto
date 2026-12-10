@@ -1789,9 +1789,20 @@ async function readJson(response) {
         );
         error.status = response.status;
         error.code = payloadError.code || envelope.code || '';
+        error.body = envelope;
         if (PORTAL_PONTO_MODE && ([401, 403].includes(error.status) || error.code === 'csrf_invalido')) {
-            invalidatePortalAccess(error);
-            error.message = portalAccessMessage;
+            // Sessao expirada (401) nao apaga a prova persistida do navegador:
+            // o aparelho continua autorizado offline e sincroniza depois.
+            const sessionExpired = error.status === 401
+                || error.code === 'csrf_invalido'
+                || error.code === 'sessao_portal_invalida';
+            if (sessionExpired && loadPersistedPortalDevice()) {
+                portalAccessMessage = 'Sessão expirada neste navegador. Batidas offline ficam salvas neste aparelho e serão enviadas quando você entrar no Portal novamente.';
+                error.message = portalAccessMessage;
+            } else {
+                invalidatePortalAccess(error);
+                error.message = portalAccessMessage;
+            }
         }
         throw error;
     }
@@ -1878,11 +1889,17 @@ async function refreshPortalContextNow() {
         void prepareOfflineFace().catch(() => null);
         return true;
     } catch (error) {
-        // Falha de rede (sem status/codigo HTTP): mantem a autorizacao
-        // persistida neste navegador e segue enfileirando offline.
-        if (PORTAL_PONTO_MODE && !error?.status && !error?.code && loadPersistedPortalDevice()) {
+        // Falha de rede (sem status/codigo HTTP) ou sessao expirada (401):
+        // mantem a autorizacao persistida neste navegador e segue enfileirando
+        // offline. A prova assinada do dispositivo continua valendo no servidor.
+        const sessionExpired = error?.status === 401
+            || error?.code === 'csrf_invalido'
+            || error?.code === 'sessao_portal_invalida';
+        if (PORTAL_PONTO_MODE && (!error?.status || sessionExpired) && loadPersistedPortalDevice()) {
             setTerminalFeedback(
-                'Sem conexão: batidas serão salvas neste aparelho e enviadas quando a internet voltar.',
+                sessionExpired
+                    ? 'Sessão expirada: batidas serão salvas neste aparelho e enviadas quando a internet voltar.'
+                    : 'Sem conexão: batidas serão salvas neste aparelho e enviadas quando a internet voltar.',
                 'warning'
             );
             showHomeUnlessResultActive();
@@ -2105,7 +2122,7 @@ async function uploadKioskDiagnostics() {
         });
     });
     if (!records.length) return {sent: 0};
-    const data = await fetch('/api/v1/dispositivos/diagnosticos', {
+    const data = await fetch(PORTAL_PONTO_MODE ? pontoApiPath('diagnosticos') : '/api/v1/dispositivos/diagnosticos', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({
@@ -3169,6 +3186,30 @@ async function registerPunch(funcionario, reconhecimento = {}) {
                 : 'Batida registrada no histórico do tablet com localização GPS.'
         };
     } catch (error) {
+        // 503 com batida_registrada: o servidor ja persistiu a batida, mas ela
+        // nao aplicou no ponto oficial (ex.: dia completo). Nao reenfileirar:
+        // isso prendia a fila em "pendente" para sempre.
+        if (error.status === 503
+            && error.code === 'ponto_principal_indisponivel'
+            && error.body?.batida_registrada) {
+            const batida = error.body.batida || {};
+            await logKioskEvent(
+                'batida_registrada_sem_aplicacao',
+                {
+                    status_aplicacao: String(batida.status_aplicacao || ''),
+                    erro_aplicacao: String(batida.erro_aplicacao || '').slice(0, 500),
+                    mapeamento_observacao: String(batida.mapeamento_observacao || '').slice(0, 500)
+                },
+                {nivel: 'warning', uuid_batida: payload.uuid_batida}
+            );
+            setSyncFlowState('salvo_localmente', {pending: lastKnownPendingCount});
+            return {
+                modo: 'registrada_sem_aplicacao',
+                uuid_batida: payload.uuid_batida,
+                recibo_aplicado: false,
+                mensagem: 'Esta batida já foi registrada, mas ainda não entrou no ponto oficial. Se o dia já estiver completo, procure o RH.'
+            };
+        }
         if (error.status && error.status < 500) {
             if (error.status === 409 && error.code === 'batida_recente') {
                 setPunchCooldown(funcionario);
@@ -3577,6 +3618,23 @@ async function sendQueuedPunchIndividually(device, item) {
         throw new Error('O servidor ainda não confirmou esta batida.');
     } catch (error) {
         if ([401, 403].includes(Number(error?.status))) return {ok: false, error};
+        // Batida ja persistida no servidor (503 ponto_principal_indisponivel):
+        // remove da fila local para destravar o contador de pendentes.
+        if (error?.status === 503
+            && error?.code === 'ponto_principal_ind disponibilivel'
+            && error?.body?.batida_registrada) {
+            await deleteQueueRecord(item.uuid_batida);
+            await markRecentPunchSynchronized(item.uuid_batida).catch(() => null);
+            void logKioskEvent(
+                'fila_batida_registrada_sem_aplicacao_removida',
+                {
+                    status_aplicacao: String(error.body.batida?.status_aplicacao || ''),
+                    erro_aplicacao: String(error.body.batida?.erro_aplicacao || '').slice(0, 500)
+                },
+                {nivel: 'warning', uuid_batida: item.uuid_batida}
+            );
+            return {ok: true, registered: true};
+        }
         if (await confirmQueuedPunchAfterFailure(device, item)) return {ok: true};
         return {ok: false, error};
     }
@@ -3829,7 +3887,11 @@ async function loadRegisteredPhoto(funcionario, photo, fallback, generation) {
         });
         if (!response.ok) {
             if (PORTAL_PONTO_MODE && [401, 403].includes(response.status)) {
-                invalidatePortalAccess({status: response.status});
+                if (response.status === 401 && loadPersistedPortalDevice()) {
+                    // Sessao expirada nao revoga o dispositivo persistido.
+                } else {
+                    invalidatePortalAccess({status: response.status});
+                }
             }
             throw new Error('Foto indisponível.');
         }

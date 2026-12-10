@@ -33,3 +33,18 @@ ficar suscetível a experimentos. A partir desta data:
   `C:\Users\<user>\.local\share\opencode\worktree\` (verificar `git worktree list`;
   nunca remover o worktree da sessão ativa).
 - Backups de segurança de código ficam em `.opencode/safety/` (texto pequeno, manter).
+
+## Fix 2026-12-10 — sessão expirada não derruba o offline do Portal (teste)
+
+Relato no teste (5002): "acesso negado para essa sessão", "ainda tem sincronização
+pendente" e, com wifi desligado, o botão não enfileirava. Causa: o cliente limpava
+o contexto persistido do Portal ao receber 401 e o servidor exigia sessão válida
+até para reenviar a fila. Correção no `teste`: a prova assinada do dispositivo
+(`portal-web-*`) volta a autorizar as rotas `/api/v1/portal/ponto/*` quando a
+sessão expira (a face continua identificando o funcionário na prova da batida);
+o cliente mantém `portalPontoDeviceV1` no 401 e enfileira offline; 503
+`ponto_principal_indisponivel` com `batida_registrada` sai da fila local em vez
+de ficar "1 pendente" para sempre; diagnósticos do Portal usam
+`/api/v1/portal/ponto/diagnosticos`; SW do funcionário sobe para
+`funcionario-app-v12-portal-session-offline`. Produção (5001) permanece em
+`de2e497` e não recebe esse código.
