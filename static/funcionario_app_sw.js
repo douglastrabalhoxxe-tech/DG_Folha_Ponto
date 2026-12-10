@@ -5,7 +5,7 @@
  * - Notificacoes: clique abre a tela correspondente ao tipo do push (P-47)
  * - Retencao: 15 dias; limpeza automatica apos sincronizacao confirmada
  */
-const CACHE_NAME = 'funcionario-app-v11-orphan-cleanup';
+const CACHE_NAME = 'funcionario-app-v12-portal-session-offline';
 const CACHE_PREFIX = 'funcionario-app-';
 const TABLET_SHELL = '/tablet/ponto';
 const CORE_ASSETS = [
