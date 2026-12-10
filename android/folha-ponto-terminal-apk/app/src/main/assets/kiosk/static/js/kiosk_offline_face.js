@@ -379,6 +379,14 @@
       await cache.delete(cacheKey);
     }
     const localUrl = embeddedModelUrl(model);
+    // Sem internet, nunca tentar baixar o modelo: se nao esta no cache local,
+    // falha depressa com motivo claro em vez de "Failed to fetch" generico.
+    if (!localUrl && !global.navigator?.onLine) {
+      const offlineError = new Error('Modelos faciais offline ainda nao estao neste aparelho. Abra "Bater ponto" com internet uma vez para baixa-los.');
+      offlineError.modelosOfflineNaoCacheados = true;
+      throw offlineError;
+    }
+    const isPortal = portalMode(device);
     const response = await fetch(
       localUrl || model.download_url,
       localUrl
@@ -386,7 +394,8 @@
         : {
             method: 'POST',
             cache: 'no-store',
-            headers: {'Content-Type': 'application/json'},
+            credentials: 'same-origin',
+            headers: Object.assign({'Content-Type': 'application/json'}, isPortal ? csrfHeader() : {}),
             body: JSON.stringify({
               identificador_unico: device.identificador_unico,
               chave: device.chave
