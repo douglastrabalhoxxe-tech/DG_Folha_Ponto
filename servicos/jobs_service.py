@@ -430,12 +430,36 @@ class JobsService:
                     if awakened
                     else min(self.max_idle_interval, idle_interval * 2)
                 )
-            except Exception:
+            except Exception as exc:
                 logger.exception("Falha transitoria no loop do worker de jobs")
+                self._log_worker_failure(exc, etapa="loop")
                 self._stop_event.wait(failure_interval)
                 failure_interval = min(
                     max(1.0, self.max_idle_interval), failure_interval * 2
                 )
+
+    def _log_worker_failure(
+        self,
+        exc: BaseException,
+        etapa: str,
+        *,
+        job_id: Any = None,
+        job_type: Any = None,
+    ) -> None:
+        """Grava o detalhe tecnico do erro no log de erros do sistema.
+
+        Contexto sem dados sensiveis: apenas origem, etapa do worker e
+        identificadores do job (tipo e id numerico). Nunca conteudo de
+        payload, credenciais ou biometria. A mensagem ao usuario nao muda.
+        """
+        from nucleo.error_logger import log_exception
+
+        contexto: dict[str, Any] = {"origem": "jobs_worker", "etapa": etapa}
+        if job_id is not None:
+            contexto["job_id"] = int(job_id)
+        if job_type is not None:
+            contexto["job_type"] = str(job_type)[:60]
+        log_exception(exc, contexto)
 
     def _log_queue_depth(self) -> None:
         """Loga profundidade da fila para monitoramento."""
@@ -537,6 +561,11 @@ class JobsService:
                     )
                     processed += 1
                 except Exception as exc:
+                    self._log_worker_failure(
+                        exc,
+                        "drain_outbox",
+                        job_type=event["evento_tipo"],
+                    )
                     attempts = int(event["tentativas"] or 0) + 1
                     max_attempts = int(event["max_tentativas"] or 5)
                     final_failure = attempts >= max_attempts
@@ -576,8 +605,8 @@ class JobsService:
 
             with _gc() as _c:
                 run_migrations(_c)
-        except Exception:
-            pass
+        except Exception as exc:
+            self._log_worker_failure(exc, etapa="schema_job_queue")
         now = self._now()
         with get_conn() as conn:
             conn.execute("BEGIN IMMEDIATE")
@@ -661,6 +690,19 @@ class JobsService:
             )
             conn.commit()
 
+    def _renovar_lease(self, job_id: Any, job_type: Any) -> None:
+        """Renova o lease do job; falha vira log detalhado (job segue rodando)."""
+        try:
+            self._heartbeat_job(job_id)
+        except Exception as exc:
+            logger.exception("Falha ao renovar lease do job %s", job_id)
+            self._log_worker_failure(
+                exc,
+                "heartbeat",
+                job_id=job_id,
+                job_type=job_type,
+            )
+
     def _execute_with_heartbeat(self, job_id: Any, job_type: Any, payload: Any):
         stop_heartbeat = threading.Event()
         result_holder: dict[str, Any] = {"result": None, "error": None}
@@ -668,16 +710,20 @@ class JobsService:
         def renew_lease():
             interval = max(15.0, self.lease_seconds / 3)
             while not stop_heartbeat.wait(interval):
-                try:
-                    self._heartbeat_job(job_id)
-                except Exception:
-                    logger.exception("Falha ao renovar lease do job %s", job_id)
+                self._renovar_lease(job_id, job_type)
+
 
         def run_job():
             try:
                 result_holder["result"] = self._execute_job(job_type, payload)
             except Exception as exc:
                 result_holder["error"] = exc
+                self._log_worker_failure(
+                    exc,
+                    "execucao_job",
+                    job_id=job_id,
+                    job_type=job_type,
+                )
 
         heartbeat = threading.Thread(
             target=renew_lease,
@@ -760,6 +806,12 @@ class JobsService:
             logger.info("Job %s concluido com sucesso.", job_dict["id"])
         except Exception as exc:  # pragma: no cover - protegido por testes indiretos
             logger.exception("Falha ao executar job %s", job_dict["id"])
+            self._log_worker_failure(
+                exc,
+                "process_next_job",
+                job_id=job_dict.get("id"),
+                job_type=job_dict.get("job_type"),
+            )
             final_status = (
                 "failed"
                 if int(job_dict.get("max_attempts") or 3)
@@ -935,6 +987,7 @@ class JobsService:
                 )
             except Exception as exc:
                 logger.warning("Falha ao gerar full backup: %s", exc)
+                self._log_worker_failure(exc, etapa="full_backup")
             return {
                 "backup_file": os.path.basename(backup_path),
                 "source": payload.get("source", "manual"),

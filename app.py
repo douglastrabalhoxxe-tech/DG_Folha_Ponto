@@ -222,6 +222,17 @@ _BACKGROUND_LOCK = threading.Lock()
 _background_started = False
 
 
+def _log_swallowed(exc: BaseException, contexto: dict[str, object]) -> None:
+    """Grava o detalhe tecnico de um erro degradado (sem segredos).
+
+    Usado nos pontos de boot/background/template onde a excecao e absorvida
+    para degradar com seguranca. A mensagem/status ao usuario NAO muda.
+    """
+    from nucleo.error_logger import log_exception
+
+    log_exception(exc, contexto)
+
+
 def _env_bool(name: str, default: bool = False) -> bool:
     raw = os.getenv(name)
     if raw is None:
@@ -542,6 +553,7 @@ def _register_prometheus(app: Flask) -> None:
             logger.info("Métricas Prometheus habilitadas em /metrics")
         except Exception as exc:
             logger.warning("Prometheus client não disponível ou erro ao inicializar: %s", exc)
+            _log_swallowed(exc, {"origem": "app", "etapa": "prometheus_init"})
 
 
 def _register_asset_version_processor(app: Flask) -> None:
@@ -620,6 +632,7 @@ def _bootstrap_database(app: Flask, testing: bool) -> None:
                 "Falha ao enfileirar analytics na inicializacao: %s",
                 exc,
             )
+            _log_swallowed(exc, {"origem": "app", "etapa": "boot_analytics"})
 
 
 def _register_request_hooks(app: Flask, testing: bool) -> None:
@@ -713,6 +726,9 @@ def _register_request_hooks(app: Flask, testing: bool) -> None:
                 SecurityMonitor.maybe_scan(app)
             except Exception as exc:
                 logger.warning("Falha no monitor de seguranca: %s", exc)
+                _log_swallowed(
+                    exc, {"origem": "app", "etapa": "security_monitor"}
+                )
 
         if _is_documentation_path(request.path) and session.get("role") != "admin":
             if "logged_in" not in session:
@@ -1300,6 +1316,7 @@ def _rotina_backup_automatico() -> None:
             _agendar_backup_automatico(local_now(), backup_hora)
         except Exception as exc:
             logger.error("Erro no backup automatico: %s", exc)
+            _log_swallowed(exc, {"origem": "app", "etapa": "backup_automatico"})
         time.sleep(30)
 
 
@@ -1338,6 +1355,7 @@ def _rotina_limpeza_sessoes() -> None:
                 logger.info("Limpeza de sessoes: %s", stats)
         except Exception as exc:
             logger.warning("Falha na limpeza de sessoes: %s", exc)
+            _log_swallowed(exc, {"origem": "app", "etapa": "limpeza_sessoes"})
         # A cada 6 horas
         time.sleep(6 * 3600)
 

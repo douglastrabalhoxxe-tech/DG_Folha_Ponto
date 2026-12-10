@@ -1167,6 +1167,32 @@ MIGRATIONS = (
 )
 
 
+def _log_migration_failure(
+    exc: BaseException,
+    version: int,
+    name: str,
+    *,
+    etapa: str,
+) -> None:
+    """Grava o detalhe tecnico da falha de migracao no log de erros.
+
+    Contexto sem dados sensiveis: versao/nome da migracao e etapa. Nunca
+    conteudo de banco, credenciais ou biometria. A mensagem ao usuario nao
+    muda (a excecao continua sendo propagada).
+    """
+    from nucleo.error_logger import log_exception
+
+    log_exception(
+        exc,
+        {
+            "origem": "migrations",
+            "etapa": etapa,
+            "migration_version": int(version),
+            "migration_name": str(name)[:120],
+        },
+    )
+
+
 def run_migrations(conn: sqlite3.Connection) -> list[MigrationResult]:
     _ensure_schema_migrations_table(conn)
     applied = {
@@ -1201,11 +1227,14 @@ def run_migrations(conn: sqlite3.Connection) -> list[MigrationResult]:
 
         try:
             _retry_locked(apply_unit, version=migration.version)
-        except Exception:
+        except Exception as exc:
             logger.exception(
                 "Falha na migracao %s (%s).",
                 migration.version,
                 migration.name,
+            )
+            _log_migration_failure(
+                exc, migration.version, migration.name, etapa="aplicacao"
             )
             raise
         results.append(
@@ -1225,7 +1254,13 @@ def migration_status(conn: sqlite3.Connection) -> MigrationStatus:
         rows = conn.execute(
             "SELECT version, name, applied_at FROM schema_migrations ORDER BY version"
         ).fetchall()
-    except Exception:
+    except Exception as exc:
+        _log_migration_failure(
+            exc,
+            int(max((migration.version for migration in MIGRATIONS), default=0)),
+            "migration_status",
+            etapa="leitura_status",
+        )
         rows = []
     current = max((int(row[0]) for row in rows), default=0)
     target = max((migration.version for migration in MIGRATIONS), default=0)
