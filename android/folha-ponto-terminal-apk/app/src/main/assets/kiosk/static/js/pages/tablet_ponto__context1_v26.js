@@ -441,6 +441,11 @@ function startOfflineFaceProvision(device, options = {}) {
                 `Pronto até ${new Date(bundle.expira_em).toLocaleString('pt-BR')}.`,
                 referenceCount
             );
+            // O bundle existe agora: pre-baixa os modelos ONNX (barra de
+            // progresso) para o reconhecimento offline funcionar sem internet.
+            if (serverAvailable()) {
+                void window.KioskOfflineFace.readiness(getDevice(), true).catch(() => null);
+            }
             void logKioskEvent('pacote_facial_atualizado', {
                 referencias: referenceCount,
                 expira_em: bundle.expira_em || '',
@@ -2170,7 +2175,11 @@ function classifyOfflineFaceFailure(error) {
         ['rosto nao reconhecido no pacote offline', 'abaixo_limiar', 'Rosto não reconhecido. Posicione-se de frente, próximo à câmera, e tente novamente.'],
         ['reconhecimento facial ambiguo', 'ambiguidade', 'O reconhecimento ficou ambíguo. Aguarde conexão ou procure o responsável.'],
         ['pacote facial offline', 'pacote_indisponivel', 'O pacote facial local precisa ser preparado novamente. Reconecte o quiosque e atualize as faciais locais.'],
-        ['modelos obrigatorios', 'motor_indisponivel', 'O reconhecimento local precisa ser preparado novamente. Reconecte o quiosque e atualize as faciais locais.']
+        ['modelos obrigatorios', 'motor_indisponivel', 'O reconhecimento local precisa ser preparado novamente. Reconecte o quiosque e atualize as faciais locais.'],
+        ['falha ao baixar', 'modelo_nao_baixado', 'Os modelos faciais offline ainda não foram baixados. Abra "Bater ponto" com internet e espere a barra de progresso concluir.'],
+        ['nao foi possivel', 'modelo_nao_baixado', 'Os modelos faciais offline ainda não foram baixados. Abra "Bater ponto" com internet e espere a barra de progresso concluir.'],
+        ['onnx', 'motor_indisponivel', 'Reconhecimento local indisponível neste aparelho. Reabra "Bater ponto" com internet para preparar.'],
+        ['ort ', 'motor_indisponivel', 'Reconhecimento local indisponível neste aparelho. Reabra "Bater ponto" com internet para preparar.']
     ];
     const matched = entries.find(([needle]) => message.includes(needle));
     return matched
