@@ -1,3 +1,10 @@
+## 2026-12-10 - Portal offline com sessão expirada (PR #149, base teste; commit c5fc3e0)
+
+- **Problema (teste 5002)**: "acesso negado para essa sessão", "sincronização pendente" e, com wifi off, o botão não enfileirava; 503 de dia completo prendia a fila em "1 pendente".
+- **Servidor** (`rotas/portal_ponto_rotas.py`, `servicos/portal_ponto_service.py`): sessão expirada (401) passa a aceitar a prova assinada do dispositivo (`portal-web-*`) nas rotas `/api/v1/portal/ponto/*`; com sessão válida, `portal.ponto.register` segue obrigatório. 503 `ponto_principal_indisponivel` agora inclui `batida_registrada` + recibo parcial (`status_aplicacao`, `erro_aplicacao`, `mapeamento_observacao`). Nova rota `POST /api/v1/portal/ponto/diagnosticos`.
+- **Cliente** (`static/js/pages/tablet_ponto__context1_v26.js`): 401/CSRF mantém `portalPontoDeviceV1` e segue enfileirando offline; 503 com `batida_registrada` remove a batida da fila local; `readJson` expõe `error.body`; diagnósticos do Portal usam a rota do Portal. SW `static/funcionario_app_sw.js` v11→v12 (`funcionario-app-v12-portal-session-offline`). Assets do kiosk Android regenerados (`assets-manifest.json`).
+- **Testes**: novo `tests/test_portal_offline_sessao_dispositivo_20261210.py` (5 passed); combinado com e3 + portal offline (22 passed), `test_tablet_rotas_cobertura` + `test_lote10_admin_portal` + `test_cov_a_tablet_piloto_restante` (140 passed) e `test_portal_contexto_integridade` (25 passed); `node --check`, ruff e compileall OK. Produção 5001 (`de2e497`) não alterada.
+
 ## 2026-12-09 - Responsividade tablet/ponto (branch fix/tablet-ponto-responsividade-20261209)
 
 - **Problema**: scroll horizontal em mobile e card estreito em desktop na tela de ponto.
