@@ -823,7 +823,10 @@ def build_operational_readiness_snapshot(force: bool = False) -> OperationalSnap
         with get_conn() as conn:
             conn.execute("SELECT COUNT(1) FROM sqlite_master").fetchone()
         db_accessible = True
-    except Exception:
+    except Exception as exc:
+        # L3: log detalhado do erro (mensagem ao usuario preservada).
+        from nucleo.error_logger import log_exception
+        log_exception(exc, {"origem": "monitoring", "etapa": "probe_banco"})
         db_accessible = False
     database["accessible"] = db_accessible
     _add_check(
@@ -867,6 +870,9 @@ def build_operational_readiness_snapshot(force: bool = False) -> OperationalSnap
         backups = list_backups()
         backups_error = ""
     except Exception as exc:
+        # L3: log detalhado do erro (mensagem ao usuario preservada).
+        from nucleo.error_logger import log_exception
+        log_exception(exc, {"origem": "monitoring", "etapa": "probe_backup"})
         backups = []
         backups_error = str(exc)
     backup_directory = _file_snapshot(backup_dir)

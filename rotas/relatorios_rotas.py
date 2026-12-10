@@ -352,7 +352,10 @@ def init_relatorios_routes(app: Any):
                     if isinstance(dispositivo_raw, str)
                     else dict(cast(dict[Any, Any], dispositivo_raw))
                 )
-            except Exception:
+            except Exception as exc:
+                # L3: log detalhado do erro (mensagem ao usuario preservada).
+                from nucleo.error_logger import log_exception
+                log_exception(exc, {"origem": "relatorios", "etapa": "parse_dispositivo"})
                 parsed = {}
             if isinstance(parsed, dict):
                 assinatura_dispositivo = cast(dict[str, Any], parsed)
@@ -796,7 +799,10 @@ def init_relatorios_routes(app: Any):
         try:
             if not _audit_assinatura_foto(assinatura, status="entregue"):
                 raise RuntimeError("Auditoria recusou a visualizacao da foto.")
-        except Exception:
+        except Exception as exc:
+            # L3: log detalhado do erro (mensagem ao usuario preservada).
+            from nucleo.error_logger import log_exception
+            log_exception(exc, {"origem": "relatorios", "etapa": "auditoria_foto"})
             return jsonify(
                 {"error": "Foto indisponivel porque a auditoria nao respondeu."}
             ), 503
@@ -928,6 +934,9 @@ def init_relatorios_routes(app: Any):
         except ValueError as exc:
             return jsonify({"error": str(exc)}), 400
         except Exception as exc:
+            # L3: log detalhado do erro (mensagem ao usuario preservada).
+            from nucleo.error_logger import log_exception
+            log_exception(exc, {"origem": "relatorios", "etapa": "pacote_rh"})
             return jsonify({"error": f"Falha ao gerar pacote: {exc}"}), 500
         data = pacote["data"]
         content_type = pacote["content_type"]

@@ -172,7 +172,10 @@ def ensure_vapid_keys() -> dict[str, str]:
             if data.get("public_key") and data.get("private_key"):
                 data.setdefault("contact", env_mail)
                 return data
-        except Exception:
+        except Exception as exc:
+            # L3: log detalhado do erro (mensagem ao usuario preservada).
+            from nucleo.error_logger import log_exception
+            log_exception(exc, {"origem": "push", "etapa": "leitura_vapid"})
             logger.exception("Falha ao ler VAPID keys; regenerando.")
 
     try:
@@ -190,7 +193,10 @@ def ensure_vapid_keys() -> dict[str, str]:
             "private_key": _b64url(priv_bytes),
             "contact": env_mail,
         }
-    except Exception:
+    except Exception as exc:
+        # L3: log detalhado do erro (mensagem ao usuario preservada).
+        from nucleo.error_logger import log_exception
+        log_exception(exc, {"origem": "push", "etapa": "geracao_vapid"})
         logger.exception("Nao foi possivel gerar VAPID; push desabilitado.")
         return {"public_key": "", "private_key": "", "contact": env_mail}
 
@@ -361,7 +367,10 @@ def _meta_aviso_id(meta_json: Any) -> int | None:
     if isinstance(meta_json, str):
         try:
             data = json.loads(meta_json)
-        except Exception:
+        except Exception as exc:
+            # L3: log detalhado do erro (mensagem ao usuario preservada).
+            from nucleo.error_logger import log_exception
+            log_exception(exc, {"origem": "push", "etapa": "parse_meta"})
             return None
     if not isinstance(data, dict):
         return None
@@ -442,7 +451,10 @@ def listar_notificacoes_portal(
     # Garante que aviso apagado/desativado nao continue na caixa do portal
     try:
         purgar_notificacoes_aviso_orfaos(funcionario_id=funcionario_id)
-    except Exception:
+    except Exception as exc:
+        # L3: log detalhado do erro (mensagem ao usuario preservada).
+        from nucleo.error_logger import log_exception
+        log_exception(exc, {"origem": "push", "etapa": "purga_orfaos"})
         logger.exception("Falha ao purgar notificacoes orfas de aviso_rh")
 
     q = ["SELECT * FROM notificacoes_portal WHERE 1=1"]
@@ -634,6 +646,9 @@ def _send_web_push(
         )
         return True
     except Exception as exc:
+        # L3: log detalhado do erro (mensagem ao usuario preservada).
+        from nucleo.error_logger import log_exception
+        log_exception(exc, {"origem": "push", "etapa": "envio"})
         msg = str(exc)
         if "410" in msg or "404" in msg or "expired" in msg.lower() or "unsubscribed" in msg.lower():
             remove_subscription(subscription.get("endpoint") or "")

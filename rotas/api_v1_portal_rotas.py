@@ -415,7 +415,10 @@ def init_api_v1_portal_routes(app: Any):
                 password,
                 origin=request.remote_addr or "",
             )
-        except Exception:
+        except Exception as exc:
+            # L3: log detalhado do erro (mensagem ao usuario preservada).
+            from nucleo.error_logger import log_exception
+            log_exception(exc, {"origem": "api_v1_portal", "etapa": "verificar_login"})
             user = None
         if not user:
             return api_v1_error("credencial_invalida", "Senha inválida.", status=403)
@@ -470,7 +473,10 @@ def init_api_v1_portal_routes(app: Any):
             ).fetchone()
             try:
                 nome_funcionario = decrypt_text(linha_func["nome"]) if linha_func else ""
-            except Exception:
+            except Exception as exc:
+                # L3: log detalhado do erro (mensagem ao usuario preservada).
+                from nucleo.error_logger import log_exception
+                log_exception(exc, {"origem": "api_v1_portal", "etapa": "decrypt_nome"})
                 nome_funcionario = ""
             autorizado = anexo_pertenece_ao_funcionario(
                 conn,

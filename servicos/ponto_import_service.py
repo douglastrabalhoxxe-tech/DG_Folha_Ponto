@@ -248,6 +248,9 @@ def apply_import_items(items: Any, usuario: Any = "import") -> dict[str, Any]:
         try:
             _apply_import_item(item, valid_ids, results, usuario)
         except Exception as exc:
+            # L3: log detalhado do erro (mensagem ao usuario preservada).
+            from nucleo.error_logger import log_exception
+            log_exception(exc, {"origem": "ponto_import", "etapa": "aplicar_item"})
             results["errors"].append({"item": item, "error": str(exc)})
     return results
 
@@ -493,7 +496,10 @@ def _parse_import_text(
         tempo_field = parts[3]
         try:
             relogio_id = int(fid_raw)
-        except Exception:
+        except Exception as exc:
+            # L3: log detalhado do erro (mensagem ao usuario preservada).
+            from nucleo.error_logger import log_exception
+            log_exception(exc, {"origem": "ponto_import", "etapa": "parse_relogio"})
             ignored += 1
             continue
         match = dt_re.search(tempo_field)
@@ -511,7 +517,10 @@ def _parse_import_text(
         try:
             day, month, year = date_part.split("/")
             iso_date = f"{year}-{month.zfill(2)}-{day.zfill(2)}"
-        except Exception:
+        except Exception as exc:
+            # L3: log detalhado do erro (mensagem ao usuario preservada).
+            from nucleo.error_logger import log_exception
+            log_exception(exc, {"origem": "ponto_import", "etapa": "parse_data"})
             ignored += 1
             continue
         hhmmss = time_part[:8]

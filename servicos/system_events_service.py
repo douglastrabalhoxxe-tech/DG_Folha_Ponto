@@ -33,7 +33,10 @@ def emit_event(
     titulo = str(titulo or tipo)[:200]
     try:
         meta = json.dumps(payload or {}, ensure_ascii=False)[:4000]
-    except Exception:
+    except Exception as exc:
+        # L3: log detalhado do erro (mensagem ao usuario preservada).
+        from nucleo.error_logger import log_exception
+        log_exception(exc, {"origem": "system_events", "etapa": "payload_json"})
         meta = "{}"
     try:
         with get_conn() as conn:
@@ -56,7 +59,10 @@ def emit_event(
             )
             conn.commit()
             return int(cur.lastrowid or 0)
-    except Exception:
+    except Exception as exc:
+        # L3: log detalhado do erro (mensagem ao usuario preservada).
+        from nucleo.error_logger import log_exception
+        log_exception(exc, {"origem": "system_events", "etapa": "registro"})
         logger.exception("Falha ao registrar system_event tipo=%s", tipo)
         return 0
 
@@ -86,7 +92,10 @@ def listar_eventos(
         raw = item.get("payload_json") or "{}"
         try:
             item["payload"] = json.loads(raw) if isinstance(raw, str) else (raw or {})
-        except Exception:
+        except Exception as exc:
+            # L3: log detalhado do erro (mensagem ao usuario preservada).
+            from nucleo.error_logger import log_exception
+            log_exception(exc, {"origem": "system_events", "etapa": "parse_payload"})
             item["payload"] = {}
         out.append(item)
     return out

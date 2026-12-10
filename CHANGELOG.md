@@ -1396,3 +1396,38 @@ A instalação e a homologação em aparelho real ainda não foram executadas.
 
 - versão operacional anterior à consolidação completa da API v1 e da separação
   dos módulos JavaScript/CSS.
+
+## 2026-12-09 - Logs de erro detalhados L2 + L3 (branch feat/logs-erros-l2-l3)
+
+- **Objetivo** (ver `docs/PLANO_LOGS_ERROS_SISTEMA.md`): manter as mensagens ao
+  usuario GENERICAS, mas gravar log detalhado (tipo, stack, arquivo:linha:funcao,
+  contexto sanitizado) de cada erro engolido pelo sistema.
+- **L2 - pontos de background/boot**:
+  - `servicos/jobs_service.py`: helper `_log_worker_failure` + `_renovar_lease`
+    (extraido para metodo testavel); log no loop do worker, execucao do job,
+    heartbeat/lease, drain do outbox, schema do job_queue, full backup e no
+    `process_next_job`. Contexto: `origem=jobs_worker`, `etapa`, `job_id`,
+    `job_type` (NUNCA payload).
+  - `nucleo/migrations.py`: `_log_migration_failure` na aplicacao da migracao
+    (a excecao continua propagando) e na leitura de `migration_status`.
+  - `app.py` (boot/background): `_log_swallowed` em prometheus_init,
+    boot_analytics, security_monitor, backup_automatico, limpeza_sessoes.
+- **L3 - except amplos que ENGOLEM a excecao** (mensagem/status preservados):
+  - servicos: `backup_service`, `push_notification_service`, `monitoring_service`,
+    `pacote_rh_service`, `ponto_import_service`, `security_monitor`,
+    `telemetry_service`, `fechamento_pacote_service`, `fechamento_guiado_service`,
+    `funcionario_timeline_service`, `kpi_service`, `cache_service`,
+    `system_events_service`, `branding_service`, `analytics_anomalias_service`,
+    `clima_mes_service`, `analytics_profitability`, `analytics_service`.
+  - rotas: `branding_rotas`, `relatorios_rotas`, `ponto_rotas`, `logs_rotas`,
+    `dashboard_rotas`, `vales_rotas`, `api_v1_portal_rotas`,
+    `api_v1_cadastros_rotas`, `analytics_rotas`.
+  - Import lazy (`from nucleo.error_logger import log_exception`) dentro de cada
+    `except`; nenhum comportamento/status alterado.
+- **Testes**: `tests/test_error_logger_L2_L3.py` (10 casos) e
+  `tests/test_error_logger_L3.py` (11 casos) exercitam o codigo REAL de cada
+  ponto e verificam stack/where/contexto, ausencia de segredos e retorno
+  identico ao anterior.
+- **Fora de escopo respeitado**: nenhum toque em facial/offline/kiosk/tablet
+  (`kiosk_offline_facial_service.py`, `tablet_piloto_service.py`,
+  `rotas/portal_ponto_rotas.py`, `static/js/*`).

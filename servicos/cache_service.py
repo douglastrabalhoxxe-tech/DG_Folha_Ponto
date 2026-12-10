@@ -110,7 +110,10 @@ class CacheManager:
     def _clone(value: Any) -> Any:
         try:
             return copy.deepcopy(value)
-        except Exception:
+        except Exception as exc:
+            # L3: log detalhado do erro (mensagem ao usuario preservada).
+            from nucleo.error_logger import log_exception
+            log_exception(exc, {"origem": "cache", "etapa": "clone"})
             return value
 
     def _local_get(self, key: str) -> Any | None:
@@ -216,7 +219,10 @@ class CacheManager:
                 masked = f"{username}:***@{host}" if username else f"***@{host}"
                 netloc = masked
             return urlunsplit((parts.scheme, netloc, parts.path, parts.query, parts.fragment))
-        except Exception:
+        except Exception as exc:
+            # L3: log detalhado do erro (mensagem ao usuario preservada).
+            from nucleo.error_logger import log_exception
+            log_exception(exc, {"origem": "cache", "etapa": "mascara_url"})
             return 'redis://***'
 
     def _activate_fallback(self, error: Any):

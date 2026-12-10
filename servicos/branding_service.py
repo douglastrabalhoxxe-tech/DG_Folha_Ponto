@@ -100,7 +100,10 @@ def _logo_image(
     try:
         with Image.open(source) as opened:
             image = ImageOps.exif_transpose(opened).convert("RGBA")
-    except Exception:
+    except Exception as exc:
+        # L3: log detalhado do erro (mensagem ao usuario preservada).
+        from nucleo.error_logger import log_exception
+        log_exception(exc, {"origem": "branding", "etapa": "imagem"})
         return _fallback_image(size)
 
     bbox = image.getbbox()

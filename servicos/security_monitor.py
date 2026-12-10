@@ -235,7 +235,10 @@ class SecurityMonitor:
     def _current_db_key() -> str:
         try:
             return str(get_current_db_path() or "")
-        except Exception:
+        except Exception as exc:
+            # L3: log detalhado do erro (mensagem ao usuario preservada).
+            from nucleo.error_logger import log_exception
+            log_exception(exc, {"origem": "security_monitor", "etapa": "db_key"})
             return ""
 
     @classmethod
@@ -614,7 +617,10 @@ class SecurityMonitor:
             def _run_background() -> None:
                 try:
                     _invoke()
-                except Exception:
+                except Exception as exc:
+                    # L3: log detalhado do erro (mensagem ao usuario preservada).
+                    from nucleo.error_logger import log_exception
+                    log_exception(exc, {"origem": "security_monitor", "etapa": "scan_background"})
                     logger.exception("SecurityMonitor.maybe_scan(background=True) falhou")
 
             thread = threading.Thread(

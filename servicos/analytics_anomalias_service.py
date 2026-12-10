@@ -161,7 +161,10 @@ def _localizacoes_tablet(
                 if item.get("latitude") is not None and item.get("longitude") is not None:
                     result.append(cast(Registro, item))
             return result
-    except Exception:
+    except Exception as exc:
+        # L3: log detalhado do erro (mensagem ao usuario preservada).
+        from nucleo.error_logger import log_exception
+        log_exception(exc, {"origem": "analytics_anomalias", "etapa": "metrica"})
         # Analytics não pode derrubar o painel se a base auxiliar estiver indisponível.
         logger.warning(
             "Fonte GPS do Ponto Facial indisponível para Analytics", exc_info=True

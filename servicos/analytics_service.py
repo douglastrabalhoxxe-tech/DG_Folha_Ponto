@@ -6559,12 +6559,18 @@ _build_fato_filter_sql(
                 raw_detalhes: object = (
                     json.loads(decrypt_text(row["detalhes"])) if row["detalhes"] else {}
                 )
-            except Exception:
+            except Exception as exc:
+                # L3: log detalhado do erro (mensagem ao usuario preservada).
+                from nucleo.error_logger import log_exception
+                log_exception(exc, {"origem": "analytics", "etapa": "decript_detalhes"})
                 try:
                     raw_detalhes = (
                         decrypt_json_text(row["detalhes"]) if row["detalhes"] else {}
                     )
-                except Exception:
+                except Exception as exc:
+                    # L3: log detalhado do erro (mensagem ao usuario preservada).
+                    from nucleo.error_logger import log_exception
+                    log_exception(exc, {"origem": "analytics", "etapa": "decript_fallback"})
                     raw_detalhes = {}
             detalhes = (
                 cast(AnalyticsResult, raw_detalhes)
@@ -6975,6 +6981,9 @@ _build_fato_filter_sql(
         try:
             resumo = _model_rebuild()
         except Exception as exc:
+            # L3: log detalhado do erro (mensagem ao usuario preservada).
+            from nucleo.error_logger import log_exception
+            log_exception(exc, {"origem": "analytics", "etapa": "rebuild"})
             registrar_fim_sincronizacao(iniciado_em, erro=exc)
             raise
         registrar_fim_sincronizacao(iniciado_em, resultado=resumo)

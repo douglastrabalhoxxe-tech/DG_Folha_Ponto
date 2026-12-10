@@ -832,7 +832,10 @@ def init_ponto_routes(app: Any):
                         mes=referencia.month,
                         ano=referencia.year,
                     )
-                except Exception:
+                except Exception as exc:
+                    # L3: log detalhado do erro (mensagem ao usuario preservada).
+                    from nucleo.error_logger import log_exception
+                    log_exception(exc, {"origem": "ponto", "etapa": "refresh_mutacao"})
                     logger.exception(
                         "Ponto salvo, mas o refresh analitico nao foi enfileirado"
                     )
@@ -860,6 +863,9 @@ def init_ponto_routes(app: Any):
         except ValueError as exc:
             return jsonify({"error": str(exc)}), 409
         except Exception as e:
+            # L3: log detalhado do erro (mensagem ao usuario preservada).
+            from nucleo.error_logger import log_exception
+            log_exception(e, {"origem": "ponto", "etapa": "acao_ponto"})
             import traceback
 
             tb = traceback.format_exc()
@@ -898,6 +904,9 @@ def init_ponto_routes(app: Any):
             text = decode_import_bytes(f.read())
             return jsonify(build_import_preview(text, f.filename or "Arquivo enviado"))
         except Exception as e:
+            # L3: log detalhado do erro (mensagem ao usuario preservada).
+            from nucleo.error_logger import log_exception
+            log_exception(e, {"origem": "ponto", "etapa": "preview_importacao"})
             logger.exception("Erro no preview de importacao: %s", e)
             return jsonify({"error": "Erro ao processar arquivo."}), 500
 
@@ -955,7 +964,10 @@ def init_ponto_routes(app: Any):
                         mes=mes,
                         ano=ano,
                     )
-                except Exception:
+                except Exception as exc:
+                    # L3: log detalhado do erro (mensagem ao usuario preservada).
+                    from nucleo.error_logger import log_exception
+                    log_exception(exc, {"origem": "ponto", "etapa": "refresh_import"})
                     logger.exception(
                         "Importacao aplicada, mas refresh analitico nao enfileirado"
                     )

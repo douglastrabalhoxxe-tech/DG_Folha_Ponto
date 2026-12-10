@@ -322,14 +322,20 @@ def _count_contestacoes_abertas(
             (mes, ano),
         ).fetchone()
         return 0 if row is None else _to_int(row["total"] or 0)
-    except Exception:
+    except Exception as exc:
+        # L3: log detalhado do erro (mensagem ao usuario preservada).
+        from nucleo.error_logger import log_exception
+        log_exception(exc, {"origem": "fechamento_guiado", "etapa": "contestacoes"})
         return 0
 
 
 def _nome_func(row: sqlite3.Row | None) -> str:
     try:
         return _DECRYPT_TEXT(row["nome"]) if row and row["nome"] is not None else ""
-    except Exception:
+    except Exception as exc:
+        # L3: log detalhado do erro (mensagem ao usuario preservada).
+        from nucleo.error_logger import log_exception
+        log_exception(exc, {"origem": "fechamento_guiado", "etapa": "nome_func"})
         return str(row["nome"] or "") if row else ""
 
 
@@ -370,7 +376,10 @@ def _cockpit_itens(
                     "href": f"/ponto?fid={row['funcionario_id']}&mes={mes}&ano={ano}",
                 }
             )
-    except Exception:
+    except Exception as exc:
+        # L3: log detalhado do erro (mensagem ao usuario preservada).
+        from nucleo.error_logger import log_exception
+        log_exception(exc, {"origem": "fechamento_guiado", "etapa": "batidas_incompletas"})
         pass
 
     contestacoes: list[dict[str, object]] = []
@@ -399,7 +408,10 @@ def _cockpit_itens(
                     "href": f"/relatorio/imprimir/{row['funcionario_id']}/{mes}/{ano}",
                 }
             )
-    except Exception:
+    except Exception as exc:
+        # L3: log detalhado do erro (mensagem ao usuario preservada).
+        from nucleo.error_logger import log_exception
+        log_exception(exc, {"origem": "fechamento_guiado", "etapa": "justificativas"})
         pass
 
     assinaturas: list[dict[str, object]] = []
@@ -427,7 +439,10 @@ def _cockpit_itens(
                     "href": f"/relatorio/imprimir/{row['id']}/{mes}/{ano}",
                 }
             )
-    except Exception:
+    except Exception as exc:
+        # L3: log detalhado do erro (mensagem ao usuario preservada).
+        from nucleo.error_logger import log_exception
+        log_exception(exc, {"origem": "fechamento_guiado", "etapa": "sem_ciencia"})
         pass
 
     return {
@@ -452,7 +467,10 @@ def _historico_reaberturas(
             (mes, ano),
         ).fetchall()
         return [_row_dict(row) for row in rows]
-    except Exception:
+    except Exception as exc:
+        # L3: log detalhado do erro (mensagem ao usuario preservada).
+        from nucleo.error_logger import log_exception
+        log_exception(exc, {"origem": "fechamento_guiado", "etapa": "lista_financeiros"})
         return []
 
 
@@ -722,7 +740,10 @@ def finalizar_fechamento_guiado(
                 SELECT id FROM funcionarios
                 WHERE ativo=1 AND COALESCE(assinatura_digital_ativa, 0)=1
                 """).fetchall()
-        except Exception:
+        except Exception as exc:
+            # L3: log detalhado do erro (mensagem ao usuario preservada).
+            from nucleo.error_logger import log_exception
+            log_exception(exc, {"origem": "fechamento_guiado", "etapa": "selecao_funcs"})
             funcs = []
         _LOG_ACAO(
             usuario,
@@ -745,7 +766,10 @@ def finalizar_fechamento_guiado(
         for row in funcs:
             with contextlib.suppress(Exception):
                 notify_espelho_disponivel(_to_int(row["id"]), mes, ano)
-    except Exception:
+    except Exception as exc:
+        # L3: log detalhado do erro (mensagem ao usuario preservada).
+        from nucleo.error_logger import log_exception
+        log_exception(exc, {"origem": "fechamento_guiado", "etapa": "notificacao"})
         pass
     return obter_fechamento_guiado(mes, ano)
 

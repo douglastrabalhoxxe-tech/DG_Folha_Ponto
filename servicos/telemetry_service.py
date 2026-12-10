@@ -187,7 +187,10 @@ class TelemetryService:
             try:
                 if not maintenance_status()["active"]:
                     self.capture()
-            except Exception:
+            except Exception as exc:
+                # L3: log detalhado do erro (mensagem ao usuario preservada).
+                from nucleo.error_logger import log_exception
+                log_exception(exc, {"origem": "telemetry", "etapa": "captura"})
                 logger.exception("Falha ao persistir telemetria operacional.")
             self._stop_event.wait(self.interval_seconds)
 

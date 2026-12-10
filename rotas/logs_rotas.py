@@ -169,6 +169,9 @@ def init_logs_routes(app: Any):
             return jsonify(data)
 
         except Exception as e:
+            # L3: log detalhado do erro (mensagem ao usuario preservada).
+            from nucleo.error_logger import log_exception
+            log_exception(e, {"origem": "logs_rotas", "etapa": "listar"})
             logger.error(f"Erro ao recuperar logs: {e}", exc_info=True)
             if request.path.startswith('/api/v1/'):
                 return api_v1_error('erro_ao_recuperar_logs', 'Erro ao recuperar logs.', status=500)
@@ -252,6 +255,9 @@ def init_logs_routes(app: Any):
             return response
 
         except Exception as e:
+            # L3: log detalhado do erro (mensagem ao usuario preservada).
+            from nucleo.error_logger import log_exception
+            log_exception(e, {"origem": "logs_rotas", "etapa": "exportar"})
             logger.error(f"Erro ao exportar logs: {e}", exc_info=True)
             if request.path.startswith('/api/v1/'):
                 return api_v1_error('erro_ao_exportar_logs', 'Erro ao exportar logs.', status=500)
@@ -311,6 +317,9 @@ def init_logs_routes(app: Any):
             return jsonify(data)
 
         except Exception as e:
+            # L3: log detalhado do erro (mensagem ao usuario preservada).
+            from nucleo.error_logger import log_exception
+            log_exception(e, {"origem": "logs_rotas", "etapa": "stats"})
             logger.error(f"Erro ao gerar stats: {e}")
             if request.path.startswith('/api/v1/'):
                 return api_v1_error('erro_ao_gerar_estatisticas', 'Erro ao gerar estatísticas.', status=500)

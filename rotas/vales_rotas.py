@@ -202,7 +202,10 @@ def init_vales_routes(app: Flask) -> None:
                     mes=int(mes),
                     ano=int(ano),
                 )
-            except Exception:
+            except Exception as exc:
+                # L3: log detalhado do erro (mensagem ao usuario preservada).
+                from nucleo.error_logger import log_exception
+                log_exception(exc, {"origem": "vales", "etapa": "refresh_analitico"})
                 logger.exception("Vale salvo, mas refresh analitico nao enfileirado")
 
     def _create_vale(data: Mapping[str, object]) -> int:
@@ -236,7 +239,10 @@ def init_vales_routes(app: Flask) -> None:
                 funcionario_id=fid,
                 origem="admin",
             )
-        except Exception:
+        except Exception as exc:
+            # L3: log detalhado do erro (mensagem ao usuario preservada).
+            from nucleo.error_logger import log_exception
+            log_exception(exc, {"origem": "vales", "etapa": "auditoria"})
             pass
         return vale_id
 
@@ -714,7 +720,10 @@ def init_vales_routes(app: Flask) -> None:
                 "dezembro",
             ][dt.month - 1]
             da = dt.year
-        except Exception:
+        except Exception as exc:
+            # L3: log detalhado do erro (mensagem ao usuario preservada).
+            from nucleo.error_logger import log_exception
+            log_exception(exc, {"origem": "vales", "etapa": "parse_data"})
             dd, dm, da = "", "", ""
 
         return render_template(

@@ -201,7 +201,10 @@ class FuncionarioTimelineService:
     ) -> bool:
         try:
             rows = conn.execute(f"PRAGMA table_info({table_name})").fetchall()
-        except Exception:
+        except Exception as exc:
+            # L3: log detalhado do erro (mensagem ao usuario preservada).
+            from nucleo.error_logger import log_exception
+            log_exception(exc, {"origem": "timeline", "etapa": "column_exists"})
             return False
         return any(row["name"] == column_name for row in rows)
 
@@ -748,7 +751,10 @@ class FuncionarioTimelineService:
                     return {}
                 raw = cast(dict[object, object], loaded)
                 return {str(key): item for key, item in raw.items()}
-            except Exception:
+            except Exception as exc:
+                # L3: log detalhado do erro (mensagem ao usuario preservada).
+                from nucleo.error_logger import log_exception
+                log_exception(exc, {"origem": "timeline", "etapa": "parse_detalhes"})
                 return {}
 
     @staticmethod
@@ -838,7 +844,10 @@ class FuncionarioTimelineService:
                 self._adicionar_tablet_biometrias(conn, eventos, fid, inicio, fim)
                 self._adicionar_tablet_batidas(conn, eventos, fid, inicio, fim)
                 self._adicionar_tablet_auditoria(conn, eventos, fid, inicio, fim)
-        except Exception:
+        except Exception as exc:
+            # L3: log detalhado do erro (mensagem ao usuario preservada).
+            from nucleo.error_logger import log_exception
+            log_exception(exc, {"origem": "timeline", "etapa": "eventos_tablet"})
             return
 
     def _adicionar_tablet_biometrias(

@@ -376,7 +376,10 @@ def gerar_export_contabil(
         try:
             assin = cast(dict[str, object], get_assinatura(int(func["id"]), mes, ano))
             item["assinatura_valida"] = bool(assin and assin.get("valida"))
-        except Exception:
+        except Exception as exc:
+            # L3: log detalhado do erro (mensagem ao usuario preservada).
+            from nucleo.error_logger import log_exception
+            log_exception(exc, {"origem": "fechamento_pacote", "etapa": "assinatura_financeiro"})
             item["assinatura_valida"] = False
         financeiros.append(item)
 
@@ -456,7 +459,10 @@ def gerar_pacote_fechamento_mensal(
                     get_assinatura(int(item["funcionario"]["id"]), mes, ano),
                 )
                 item["assinatura_valida"] = bool(assin and assin.get("valida"))
-            except Exception:
+            except Exception as exc:
+                # L3: log detalhado do erro (mensagem ao usuario preservada).
+                from nucleo.error_logger import log_exception
+                log_exception(exc, {"origem": "fechamento_pacote", "etapa": "assinatura_contabil"})
                 item["assinatura_valida"] = False
         contabil_xlsx = AnalyticsService.xlsx_bytes(
             _xlsx_contabil_rows(financeiros, mes, ano),

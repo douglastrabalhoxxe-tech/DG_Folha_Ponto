@@ -146,6 +146,9 @@ def salvar_cliente(
             cliente_id = cursor.lastrowid
         db.commit()
     except Exception as exc:
+        # L3: log detalhado do erro (mensagem ao usuario preservada).
+        from nucleo.error_logger import log_exception
+        log_exception(exc, {"origem": "analytics_profitability", "etapa": "criar_cliente"})
         if "UNIQUE" in str(exc).upper():
             raise ValueError("Ja existe cliente com este codigo.") from exc
         raise
@@ -351,6 +354,9 @@ def salvar_contrato(
             contrato_id = cursor.lastrowid
         db.commit()
     except Exception as exc:
+        # L3: log detalhado do erro (mensagem ao usuario preservada).
+        from nucleo.error_logger import log_exception
+        log_exception(exc, {"origem": "analytics_profitability", "etapa": "criar_contrato"})
         if "UNIQUE" in str(exc).upper():
             raise ValueError("Ja existe contrato com este codigo.") from exc
         raise
@@ -443,7 +449,10 @@ def _itens_custo(
     for row in vale_rows:
         try:
             amount = decrypt_decimal(row["valor"])
-        except Exception:
+        except Exception as exc:
+            # L3: log detalhado do erro (mensagem ao usuario preservada).
+            from nucleo.error_logger import log_exception
+            log_exception(exc, {"origem": "analytics_profitability", "etapa": "decrypt_vale"})
             amount = float(row["valor"] or 0)
         vales[row["funcionario_id"]] = vales.get(row["funcionario_id"], 0) + amount
 

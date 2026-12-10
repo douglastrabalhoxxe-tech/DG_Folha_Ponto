@@ -20,7 +20,10 @@ def init_branding_routes(app: Flask) -> None:
             abort(404)
         try:
             logo_path = (get_empresa() or {}).get("logo_path", "")
-        except Exception:
+        except Exception as exc:
+            # L3: log detalhado do erro (mensagem ao usuario preservada).
+            from nucleo.error_logger import log_exception
+            log_exception(exc, {"origem": "branding_rotas", "etapa": "logo_path"})
             logo_path = ""
         paths = ensure_branding_icons(app.root_path, logo_path)
         response = send_file(

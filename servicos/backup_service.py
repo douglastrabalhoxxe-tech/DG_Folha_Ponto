@@ -82,7 +82,10 @@ def _fernet():
 
     try:
         return Fernet(secret.encode("utf-8"))
-    except Exception:
+    except Exception as exc:
+        # L3: log detalhado do erro (mensagem ao usuario preservada).
+        from nucleo.error_logger import log_exception
+        log_exception(exc, {"origem": "backup_service", "etapa": "fernet"})
         return None
 
 
@@ -246,7 +249,10 @@ def backup_db(destino: Any=None):
         validation = validate_backup(destino)
         _write_backup_manifest(destino, validation)
         return destino
-    except Exception:
+    except Exception as exc:
+        # L3: log detalhado do erro (mensagem ao usuario preservada).
+        from nucleo.error_logger import log_exception
+        log_exception(exc, {"origem": "backup_service", "etapa": "validacao"})
         rejected_artifacts = (destino, _manifest_path(destino)) if published else ()
         for artifact in rejected_artifacts:
             if os.path.exists(artifact):
@@ -540,7 +546,10 @@ def restore_db(
                 finally:
                     restored_conn.close()
                 _validate_sqlite_file(_current_db_path())
-            except Exception:
+            except Exception as exc:
+                # L3: log detalhado do erro (mensagem ao usuario preservada).
+                from nucleo.error_logger import log_exception
+                log_exception(exc, {"origem": "backup_service", "etapa": "restore"})
                 rollback_source, rollback_temp = _prepare_restore_source(current_backup)
                 try:
                     _validate_sqlite_file(rollback_source)

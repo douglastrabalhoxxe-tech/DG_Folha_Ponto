@@ -93,6 +93,9 @@ def gerar_pacote_rh_mes(mes: int, ano: int) -> Package:
                     raise TypeError("Conteudo do export contabil invalido.")
                 zf.writestr(name, raw)
         except Exception as exc:
+            # L3: log detalhado do erro (mensagem ao usuario preservada).
+            from nucleo.error_logger import log_exception
+            log_exception(exc, {"origem": "pacote_rh", "etapa": "export_contabil"})
             zf.writestr(
                 "export_contabil_ERRO.txt",
                 f"Falha ao gerar export contabil: {exc}\n",

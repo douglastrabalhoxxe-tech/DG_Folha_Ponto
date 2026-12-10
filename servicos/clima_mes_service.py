@@ -60,7 +60,10 @@ def obter_clima_mes(mes: int | None = None, ano: int | None = None) -> dict[str,
         fid = int(f.get("id") or 0)
         try:
             days = ponto_service.build_ponto_days(fid, mes, ano, force_all=True)
-        except Exception:
+        except Exception as exc:
+            # L3: log detalhado do erro (mensagem ao usuario preservada).
+            from nucleo.error_logger import log_exception
+            log_exception(exc, {"origem": "clima_mes", "etapa": "build_ponto_days"})
             continue
         for d in days:
             extras_50 += int(d.get("extras_50_min") or 0)
@@ -75,7 +78,10 @@ def obter_clima_mes(mes: int | None = None, ano: int | None = None) -> dict[str,
             continue
         try:
             bh = calcular_banco_horas(int(f["id"]), mes, ano)
-        except Exception:
+        except Exception as exc:
+            # L3: log detalhado do erro (mensagem ao usuario preservada).
+            from nucleo.error_logger import log_exception
+            log_exception(exc, {"origem": "clima_mes", "etapa": "banco_horas"})
             continue
         if not bh.get("ativo"):
             continue

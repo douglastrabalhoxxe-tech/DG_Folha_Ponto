@@ -162,7 +162,10 @@ class KPIService:
                     (inicio.isoformat(), fim.isoformat()),
                 ).fetchall()
             }
-        except Exception:
+        except Exception as exc:
+            # L3: log detalhado do erro (mensagem ao usuario preservada).
+            from nucleo.error_logger import log_exception
+            log_exception(exc, {"origem": "kpi", "etapa": "feriados_periodo"})
             return set()
 
     @staticmethod
@@ -176,7 +179,10 @@ class KPIService:
                     (mes, ano),
                 ).fetchall()
             }
-        except Exception:
+        except Exception as exc:
+            # L3: log detalhado do erro (mensagem ao usuario preservada).
+            from nucleo.error_logger import log_exception
+            log_exception(exc, {"origem": "kpi", "etapa": "feriados_mes"})
             return set()
 
     @staticmethod

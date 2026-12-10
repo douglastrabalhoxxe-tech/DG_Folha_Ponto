@@ -179,7 +179,10 @@ def init_dashboard_routes(app: Any):
             nome = row.get("funcionario_nome")
             try:
                 nome = decrypt_text(nome) if nome else ""
-            except Exception:
+            except Exception as exc:
+                # L3: log detalhado do erro (mensagem ao usuario preservada).
+                from nucleo.error_logger import log_exception
+                log_exception(exc, {"origem": "dashboard", "etapa": "decrypt_nome"})
                 nome = nome or ""
             data_hora = str(row.get("data_hora_local") or "")
             data_fmt = data_hora
@@ -219,7 +222,10 @@ def init_dashboard_routes(app: Any):
     def _alertas_apk_publicacao() -> list[dict[str, Any]]:
         try:
             snapshot = cast(dict[str, Any], build_operational_readiness_snapshot())
-        except Exception:
+        except Exception as exc:
+            # L3: log detalhado do erro (mensagem ao usuario preservada).
+            from nucleo.error_logger import log_exception
+            log_exception(exc, {"origem": "dashboard", "etapa": "alerta_apk"})
             current_app.logger.exception("Erro ao avaliar publicacao dos APKs")
             return []
 
@@ -408,7 +414,10 @@ def init_dashboard_routes(app: Any):
                             }
                         )
 
-        except Exception:
+        except Exception as exc:
+            # L3: log detalhado do erro (mensagem ao usuario preservada).
+            from nucleo.error_logger import log_exception
+            log_exception(exc, {"origem": "dashboard", "etapa": "alertas_tablet"})
             current_app.logger.exception("Erro ao gerar alertas operacionais do tablet")
             return alertas
         return alertas
@@ -545,7 +554,10 @@ def init_dashboard_routes(app: Any):
             mark_timing("alertas_externos")
             executivo = _resumo_executivo_dashboard(alertas_ponto, alertas_mobile)
             mark_timing("executivo")
-        except Exception:
+        except Exception as exc:
+            # L3: log detalhado do erro (mensagem ao usuario preservada).
+            from nucleo.error_logger import log_exception
+            log_exception(exc, {"origem": "dashboard", "etapa": "painel"})
             current_app.logger.exception("Erro ao gerar dashboard")
             return jsonify({"error": "Erro interno ao gerar dashboard"}), 500
 

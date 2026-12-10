@@ -343,7 +343,10 @@ def init_api_v1_cadastros_routes(app: Any):
                 created_by=session.get("username", "system"),
                 source="employee_mutation",
             )
-        except Exception:
+        except Exception as exc:
+            # L3: log detalhado do erro (mensagem ao usuario preservada).
+            from nucleo.error_logger import log_exception
+            log_exception(exc, {"origem": "api_v1_cadastros", "etapa": "refresh_analitico"})
             logger.exception(
                 "Funcionario %s salvo, mas refresh analitico nao enfileirado",
                 funcionario_id,

@@ -1598,7 +1598,10 @@ def init_analytics_routes(app: Any):
                 ).fetchone()
             try:
                 nome_funcionario = decrypt_text(linha_func["nome"]) if linha_func else ""
-            except Exception:
+            except Exception as exc:
+                # L3: log detalhado do erro (mensagem ao usuario preservada).
+                from nucleo.error_logger import log_exception
+                log_exception(exc, {"origem": "analytics_rotas", "etapa": "decrypt_nome"})
                 nome_funcionario = ""
             if not anexo_pertenece_ao_funcionario(
                 conn,
