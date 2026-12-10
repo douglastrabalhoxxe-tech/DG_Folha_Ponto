@@ -1,3 +1,17 @@
+## 2026-12-10 - Tabela "Batidas de hoje" responsiva (base teste)
+
+- `tablet_piloto_admin.css`: removido `min-width: 1080px` fixo da tabela de
+  batidas — ela agora ocupa 100% da largura da tela; `nowrap` geral retirado
+  (só data/hora/botões ficam nowrap) e as colunas longas (Funcionário,
+  Dispositivo, GPS, Revisão) quebram linha com `overflow-wrap: anywhere`.
+  Corrigido ainda o seletor do GPS: o JS usa `data-label="GPS"` (o antigo
+  "Localização GPS" nunca aplicava) — limite agora em `max-width: 320px`.
+  Resultado: sem barra de rolagem horizontal grande em telas médias; abaixo de
+  1100px a tabela continua virando cards.
+- Teste novo `test_tablet_piloto_admin_css_responsivo_20261210.py` baixa o CSS
+  servido e valida as regressões (sem `min-width: 1080px`, com `min-width: 0`,
+  wrap e limite do GPS). 18 passed no recorte.
+
 ## 2026-12-10 - SW v17: offline nunca cai no login e vai direto a Bater ponto (base teste)
 
 - `funcionario_app_sw.js` v17 (`...-v17-login-offline-redirect-bater-ponto`):
