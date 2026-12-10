@@ -2056,7 +2056,6 @@ function safeDiagnosticDetails(details = {}) {
 }
 
 async function logKioskEvent(evento, detalhes = {}, options = {}) {
-    if (PORTAL_PONTO_MODE) return;
     if (!('indexedDB' in window)) return;
     try {
         let filaPendente = options.fila_pendente;
@@ -2096,7 +2095,6 @@ async function logKioskEvent(evento, detalhes = {}, options = {}) {
 }
 
 async function uploadKioskDiagnostics() {
-    if (PORTAL_PONTO_MODE) return {sent: 0};
     const device = getDevice();
     if (!device || !serverAvailable() || !('indexedDB' in window)) return {sent: 0};
     const records = await withDiagnosticStore('readonly', store => {
@@ -2189,11 +2187,16 @@ function classifyOfflineFaceFailure(error) {
 
 function reportOfflineFaceFailure(error) {
     const failure = classifyOfflineFaceFailure(error);
-    // Somente a categoria é diagnosticada: nunca imagem, vetor, referência,
-    // pontuação ou identificação do funcionário.
+    // A tela mostra sempre a mensagem genérica; o log recebe o motivo real
+    // (categoria + mensagem técnica sanitizada) para diagnóstico no servidor.
+    // Nunca imagem, vetor, referência, pontuação ou identificação do funcionário.
     void logKioskEvent(
         'reconhecimento_offline_rejeitado',
-        {motivo: failure.motivo, origem: 'reconhecimento_offline'},
+        {
+            motivo: failure.motivo,
+            origem: 'reconhecimento_offline',
+            erro: String(error?.message || '').slice(0, 300)
+        },
         {nivel: 'warning'}
     ).then(scheduleDiagnosticUpload);
     return failure.mensagem;
@@ -2951,6 +2954,11 @@ async function validateCapturedFace() {
                 return;
             } catch (fallbackError) {
                 clearCapturedImage();
+                void logKioskEvent(
+                    'reconhecimento_offline_fallback_falhou',
+                    {erro: String(fallbackError?.message || '').slice(0, 300)},
+                    {nivel: 'error'}
+                ).then(scheduleDiagnosticUpload);
                 showFailure(friendlyEmployeeError(fallbackError, 'Não foi possível validar o rosto neste aparelho. Tente novamente.'));
             }
         } else {
