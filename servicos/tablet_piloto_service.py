@@ -2969,33 +2969,52 @@ def _resolver_batida_idempotente(
     try:
         _validar_conteudo_batida_idempotente(payload, item, dispositivo)
     except BatidaIdempotenciaConflitoError as exc:
-        campos_divergentes = getattr(exc, "campos_divergentes", ())
-        # Registra somente o motivo estrutural da divergencia. Nao persiste
-        # foto, coordenadas, credenciais ou o payload recebido na auditoria.
-        with get_tablet_conn() as conn:
-            ja_auditado = conn.execute(
-                """
-                SELECT 1 FROM tablet_auditoria
-                WHERE entidade='batida' AND entidade_id=?
-                  AND acao='bloquear_reenvio_uuid_divergente'
-                LIMIT 1
-                """,
-                (uuid_batida,),
-            ).fetchone()
-            if not ja_auditado:
+        campos_divergentes = tuple(getattr(exc, "campos_divergentes", ()))
+        # Divergir APENAS em modo/validacao_status nao altera o conteudo
+        # imutavel da batida (uuid, data/hora local, GPS e funcionario estao
+        # identicos): e o reenvio da fila offline da mesma UUID apos queda da
+        # resposta online. Trata como idempotente em vez de bloquear.
+        if set(campos_divergentes) <= {"modo", "validacao_status"}:
+            with get_tablet_conn() as conn:
                 _log_auditoria(
                     conn,
                     "batida",
                     uuid_batida,
-                    "bloquear_reenvio_uuid_divergente",
+                    "reenvio_idempotente_modo_divergente",
                     {
-                        "motivo": "conteudo_imutavel_divergente",
+                        "motivo": "mesmo_conteudo_imutavel_reenviado_pela_fila_offline",
                         "campos_divergentes": list(campos_divergentes),
                         "dispositivo_id": int(str(dispositivo["id"])),
                     },
                     origem="sistema:reconciliacao-fila",
                 )
-        raise BatidaFilaBloqueadaError(campos_divergentes) from exc
+        else:
+            # Registra somente o motivo estrutural da divergencia. Nao persiste
+            # foto, coordenadas, credenciais ou o payload recebido na auditoria.
+            with get_tablet_conn() as conn:
+                ja_auditado = conn.execute(
+                    """
+                    SELECT 1 FROM tablet_auditoria
+                    WHERE entidade='batida' AND entidade_id=?
+                      AND acao='bloquear_reenvio_uuid_divergente'
+                    LIMIT 1
+                    """,
+                    (uuid_batida,),
+                ).fetchone()
+                if not ja_auditado:
+                    _log_auditoria(
+                        conn,
+                        "batida",
+                        uuid_batida,
+                        "bloquear_reenvio_uuid_divergente",
+                        {
+                            "motivo": "conteudo_imutavel_divergente",
+                            "campos_divergentes": list(campos_divergentes),
+                            "dispositivo_id": int(str(dispositivo["id"])),
+                        },
+                        origem="sistema:reconciliacao-fila",
+                    )
+            raise BatidaFilaBloqueadaError(campos_divergentes) from exc
     # Se a mesma UUID ja foi aplicada (ou pode ser reaplicada), devolve o
     # recibo existente. Isso cobre a queda da resposta online seguida pela
     # contingencia assinada no aparelho, sem criar uma segunda batida.
@@ -3012,9 +3031,11 @@ def _resolver_batida_idempotente(
         return item
     if str((payload or {}).get("validacao_status") or "") == "aprovado_offline":
         pacote_hash = hash_pacote_offline(payload)
-        if not item.get("offline_pacote_hash") or not secrets.compare_digest(
-            str(item.get("offline_pacote_hash")), pacote_hash
-        ):
+        pacote_antigo = str(item.get("offline_pacote_hash") or "")
+        # Se a linha foi criada online (sem prova offline persistida), o reenvio
+        #assinado pela fila offline e a mesma batida: aceita como idempotente.
+        # So bloqueia quando ja existe outra prova offline divergente.
+        if pacote_antigo and not secrets.compare_digest(pacote_antigo, pacote_hash):
             raise ValueError(
                 "UUID da batida offline ja existe com outro pacote de prova."
             )

@@ -1,3 +1,123 @@
+## 2026-12-10 - GPS da batida colapsado em "Detalhes" (base teste)
+
+- `tablet_piloto_admin__context1.js` (`locationCell`): a célula de localização
+  mostra direto só **Abrir mapa + Precisão ±X m + Obra/local**; a justificativa
+  longa (validade, captura, origem do GPS) vai para um `<details>` expansível
+  "Detalhes da localização" — so aparece se clicar.
+- CSS: `.piloto-gps-detalhes` com `summary` clicável (max-width 320px).
+- Teste novo valida o JS/CSS servidos. 12 passed; node --check OK.
+
+## 2026-12-10 - Tabela "Batidas de hoje" responsiva (base teste)
+
+- `tablet_piloto_admin.css`: removido `min-width: 1080px` fixo da tabela de
+  batidas — ela agora ocupa 100% da largura da tela; `nowrap` geral retirado
+  (só data/hora/botões ficam nowrap) e as colunas longas (Funcionário,
+  Dispositivo, GPS, Revisão) quebram linha com `overflow-wrap: anywhere`.
+  Corrigido ainda o seletor do GPS: o JS usa `data-label="GPS"` (o antigo
+  "Localização GPS" nunca aplicava) — limite agora em `max-width: 320px`.
+  Resultado: sem barra de rolagem horizontal grande em telas médias; abaixo de
+  1100px a tabela continua virando cards.
+- Teste novo `test_tablet_piloto_admin_css_responsivo_20261210.py` baixa o CSS
+  servido e valida as regressões (sem `min-width: 1080px`, com `min-width: 0`,
+  wrap e limite do GPS). 18 passed no recorte.
+
+## 2026-12-10 - SW v17: offline nunca cai no login e vai direto a Bater ponto (base teste)
+
+- `funcionario_app_sw.js` v17 (`...-v17-login-offline-redirect-bater-ponto`):
+  - POST de `/login`/`/app/funcionario/login` offline vira redirect 302 para
+    `/app/funcionario/bater-ponto` (sem rede não autentica; a prova do
+    dispositivo banca a sessão offline);
+  - `/`, `/login` e `/app/funcionario/login` offline redirecionam para Bater
+    ponto em vez de servir o login cacheado;
+  - navegações HTML de `/tablet/*` entram no fluxo offline (antes passavam
+    reto à rede e quebravam offline); somente não-navegações de `/tablet/`
+    (sw.js do quiosque, assets) continuam passthrough.
+- Evidência real do celular (16:47): com v16 ativo o offline abriu o login
+  cacheado e o POST de login quebrou na rede ("Você está offline") — caso
+  corrigido nesta versão.
+- 53 passed (e3 + portal offline + push diag + snapshot); node --check OK.
+
+## 2026-12-10 - Diagnóstico do estado do SW no servidor (base teste)
+
+- `funcionario_app_base.js`: a cada load online envia `diagnostico_sw` para
+  `POST /api/v1/portal/push/diagnostico` com o scriptURL do controller, estado,
+  todos os registros de SW e os nomes dos caches (a versão aparece no nome do
+  cache, ex.: `...-v16-...`) — permite confirmar do servidor se o celular já
+  está com o SW novo ativo, sem print.
+- 42 passed (push diagnóstico + snapshot + e3 + portal offline); node --check OK.
+
+## 2026-12-10 - Diagnóstico de push gravado no servidor (base teste)
+
+- Nova rota `POST /api/v1/portal/push/diagnostico` (login do Portal): grava em
+  `logs_auditoria` a fase e o **motivo real** da ativação/falha de push
+  (permissão, SW, subscribe, servidor), sem persistir endpoint nem chaves.
+- `funcionario_app_base.js`: `ativarNotificacoesPortal` envia `inicio` (estado
+  bruto: permission, suporte a SW/PushManager, controller do SW, standalone, UA)
+  e `resultado` (motivo) a cada clique em Ativar — o motivo fica legível no
+  servidor mesmo sem print do console do celular.
+- `tests/_app_snapshot.json` regenerado (ajusta também 3 rotas de ponto offline
+  que faltavam no golden).
+- Testes: novo `test_portal_push_diagnostico_20261210.py` (3 casos: exige login,
+  registra motivo sem segredos, ok=success); 148 passed no recorte; ruff OK.
+
+## 2026-12-10 - SW do Portal sempre ativo + offline à prova de ERR_FAILED (base teste)
+
+- **Causa raiz do ERR_FAILED offline**: o registro do SW só acontecia no fluxo
+  de notificações (push). Com as notificações bloqueadas no celular (permissão
+  "gerenciada" pela política do app), o SW nunca era registrado/atualizado no
+  carregamento normal, e o shell `/tablet/ponto?origem=portal` não registra
+  ninguém — sem SW ativo, a navegação offline ia para a rede e falhava.
+- **Cliente**: `funcionario_app_base.js` registra/atualiza o SW em todo load
+  (`ensurePortalShellServiceWorker`, com SKIP_WAITING e reload quando o novo SW
+  assume); `unregisterLegacyPortalServiceWorkers` agora compara o pathname
+  exato e **nunca** desregistra o SW vigente; `tablet_ponto__context1_v26.js`
+  registra o SW do Portal quando em modo portal.
+- **SW v16** (`funcionario-app-v16-portal-sw-sempre-ativo`): install/activate
+  resilientes (`Promise.allSettled` + re-tentativa de assets no activate) e a
+  navegação offline **nunca** devolve erro — último recurso é uma página HTML
+  mínima "sem conexão" em vez de `Response.error()`.
+- `node --check` OK nos 3 JS; 47 passed (e3 + portal offline + contexto).
+
+## 2026-12-10 - Offline abre direto em Bater ponto + diagnóstico real de notificações (base teste)
+
+- **SW** v14→v15 (`funcionario-app-v15-portal-shell-offline`): precache inclui o
+  shell em modo portal (`/tablet/ponto?origem=portal`); offline, `/login` e a
+  raiz redirecionam (302) para `/app/funcionario/bater-ponto`, que cai no shell
+  do portal cacheado — o funcionário entra direto na tela de bater ponto com
+  câmera, sem tela generica/ERR_FAILED. Fallback final continua a pagina offline.
+- **Notificações** (`funcionario_app_base.js`): `ensurePortalWebPushSubscription`
+  passa a devolver `{sub, motivo}` e logar a causa real no console (permissão
+  bloqueada/negada, SW indisponível, chave VAPID ausente, subscribe falhou,
+  servidor recusou com status HTTP). O toast agora diz o motivo exato em vez de
+  "Não foi possível ativar" genérico; bloqueio (denied) orienta a desbloquear nas
+  configurações do app/navegador; 401/403 orienta a relogar.
+- `node --check` OK; 47 passed (e3 + portal offline + contexto).
+
+## 2026-12-10 - SW do Portal serve navegação offline (base teste)
+
+- Relato: abrir `https://ponto...:8443/login` sem internet mostrava ERR_FAILED —
+  o fallback offline apontava para `/static/funcionario_offline.html`, que não
+  estava no precache, e as páginas HTML nunca eram cacheadas após o sucesso.
+- **SW** (`static/funcionario_app_sw.js`) v13→v14 (`funcionario-app-v14-portal-nav-offline`):
+  precache inclui a página offline + CSS/JS; navegação HTML passa a ser
+  network-first **com cache da resposta** (serve offline depois); sem rede cai
+  no cache da própria URL → shell `/tablet/ponto` (páginas `/app/funcionario/*`)
+  → página offline. `node --check` OK; 47 passed nos recortes (e3 + portal offline).
+
+## 2026-12-10 - Portal offline salva batida com foto e valida no servidor na sync (base teste)
+
+- **Causa raiz do relato "não salva offline"**: no Portal sem internet, o fluxo travava no reconhecimento facial local (`readiness(device, true)` tentando baixar modelos offline) e nunca chegava no `queuePunch` — nada era enfileirado.
+- **Cliente** (`static/js/pages/tablet_ponto__context1_v26.js`): no Portal offline, `validateCapturedFace` vai direto para `registerPortalOfflineCapturedFace()` — enfileira a batida cifrada **com a foto** (`foto_data_url`), GPS e prova do dispositivo; se o pacote facial local estiver pronto, usa `aprovado_offline` (prova assinada, igual ao quiosque). Na sync, `sendQueuedPunchIndividually` chama `/api/v1/portal/ponto/reconhecimento` com a foto antes de enviar a batida (token vinculado ao uuid/data_hora); batida registrada no servidor (200 com mesmo uuid) sai da fila mesmo sem aplicação no ponto oficial, para não travar o contador de pendentes.
+- **SW**: `funcionario-app-v13-portal-offline-foto-sync`; bundle do kiosk Android regenerado (`1.0.0-interno.31`).
+- **Testes**: `node --check` OK; `test_e3_static_assets_20261201.py` + 4 arquivos portal offline + `test_portal_contexto_integridade.py`: **47 passed**. Backend inalterado nesta rodada.
+
+## 2026-12-10 - Portal offline com sessão expirada (PR #149, base teste; commit c5fc3e0)
+
+- **Problema (teste 5002)**: "acesso negado para essa sessão", "sincronização pendente" e, com wifi off, o botão não enfileirava; 503 de dia completo prendia a fila em "1 pendente".
+- **Servidor** (`rotas/portal_ponto_rotas.py`, `servicos/portal_ponto_service.py`): sessão expirada (401) passa a aceitar a prova assinada do dispositivo (`portal-web-*`) nas rotas `/api/v1/portal/ponto/*`; com sessão válida, `portal.ponto.register` segue obrigatório. 503 `ponto_principal_indisponivel` agora inclui `batida_registrada` + recibo parcial (`status_aplicacao`, `erro_aplicacao`, `mapeamento_observacao`). Nova rota `POST /api/v1/portal/ponto/diagnosticos`.
+- **Cliente** (`static/js/pages/tablet_ponto__context1_v26.js`): 401/CSRF mantém `portalPontoDeviceV1` e segue enfileirando offline; 503 com `batida_registrada` remove a batida da fila local; `readJson` expõe `error.body`; diagnósticos do Portal usam a rota do Portal. SW `static/funcionario_app_sw.js` v11→v12 (`funcionario-app-v12-portal-session-offline`). Assets do kiosk Android regenerados (`assets-manifest.json`).
+- **Testes**: novo `tests/test_portal_offline_sessao_dispositivo_20261210.py` (5 passed); combinado com e3 + portal offline (22 passed), `test_tablet_rotas_cobertura` + `test_lote10_admin_portal` + `test_cov_a_tablet_piloto_restante` (140 passed) e `test_portal_contexto_integridade` (25 passed); `node --check`, ruff e compileall OK. Produção 5001 (`de2e497`) não alterada.
+
 ## 2026-12-09 - Responsividade tablet/ponto (branch fix/tablet-ponto-responsividade-20261209)
 
 - **Problema**: scroll horizontal em mobile e card estreito em desktop na tela de ponto.

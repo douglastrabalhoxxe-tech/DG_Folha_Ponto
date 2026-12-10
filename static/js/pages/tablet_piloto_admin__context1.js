@@ -170,18 +170,20 @@ function locationCell(item) {
     const lon = Number(item.longitude);
     const obra = String(item.obra_local || '').trim();
     const justificativa = String(item.geolocalizacao_justificativa || '').trim();
-    const detail = [
-        obra ? `<div class="small text-muted">Obra/local: ${escHtml(obra)}</div>` : '',
-        justificativa ? `<div class="small text-muted">${escHtml(justificativa)}</div>` : ''
-    ].join('');
+    // Visivel direto: mapa + precisao + obra/local. A justificativa longa
+    // (validade, captura, origem do GPS) fica colapsada em "Detalhes".
+    const obraLine = obra ? `<div class="small text-muted">Obra/local: ${escHtml(obra)}</div>` : '';
+    const justCollapsible = justificativa
+        ? `<details class="small text-muted piloto-gps-detalhes"><summary>Detalhes da localização</summary><div class="pt-1">${escHtml(justificativa)}</div></details>`
+        : '';
     if (Number.isFinite(lat) && Number.isFinite(lon) && item.localizacao_status === 'obtida') {
         const accuracy = Number(item.precisao_metros);
         const accuracyLabel = Number.isFinite(accuracy) ? `<div class="small text-muted">Precisão ±${Math.round(accuracy)} m</div>` : '';
         const mapUrl = `https://maps.google.com/maps?q=${encodeURIComponent(lat)},${encodeURIComponent(lon)}&z=18`;
-        return `<a href="${mapUrl}" target="_blank" rel="noopener"><i class="bi bi-geo-alt-fill me-1"></i>Abrir mapa</a>${accuracyLabel}${detail}`;
+        return `<a href="${mapUrl}" target="_blank" rel="noopener"><i class="bi bi-geo-alt-fill me-1"></i>Abrir mapa</a>${accuracyLabel}${obraLine}${justCollapsible}`;
     }
     const status = String(item.localizacao_status || 'nao_informada').replaceAll('_', ' ');
-    return `<span class="text-muted">${escHtml(status)}</span>${detail}`;
+    return `<span class="text-muted">${escHtml(status)}</span>${obraLine}${justCollapsible}`;
 }
 
 function parseDeviceDate(value) {
