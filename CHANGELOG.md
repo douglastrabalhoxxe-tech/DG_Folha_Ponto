@@ -1,3 +1,21 @@
+## 2026-12-10 - SW do Portal sempre ativo + offline à prova de ERR_FAILED (base teste)
+
+- **Causa raiz do ERR_FAILED offline**: o registro do SW só acontecia no fluxo
+  de notificações (push). Com as notificações bloqueadas no celular (permissão
+  "gerenciada" pela política do app), o SW nunca era registrado/atualizado no
+  carregamento normal, e o shell `/tablet/ponto?origem=portal` não registra
+  ninguém — sem SW ativo, a navegação offline ia para a rede e falhava.
+- **Cliente**: `funcionario_app_base.js` registra/atualiza o SW em todo load
+  (`ensurePortalShellServiceWorker`, com SKIP_WAITING e reload quando o novo SW
+  assume); `unregisterLegacyPortalServiceWorkers` agora compara o pathname
+  exato e **nunca** desregistra o SW vigente; `tablet_ponto__context1_v26.js`
+  registra o SW do Portal quando em modo portal.
+- **SW v16** (`funcionario-app-v16-portal-sw-sempre-ativo`): install/activate
+  resilientes (`Promise.allSettled` + re-tentativa de assets no activate) e a
+  navegação offline **nunca** devolve erro — último recurso é uma página HTML
+  mínima "sem conexão" em vez de `Response.error()`.
+- `node --check` OK nos 3 JS; 47 passed (e3 + portal offline + contexto).
+
 ## 2026-12-10 - Offline abre direto em Bater ponto + diagnóstico real de notificações (base teste)
 
 - **SW** v14→v15 (`funcionario-app-v15-portal-shell-offline`): precache inclui o

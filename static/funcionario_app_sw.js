@@ -5,7 +5,7 @@
  * - Notificacoes: clique abre a tela correspondente ao tipo do push (P-47)
  * - Retencao: 15 dias; limpeza automatica apos sincronizacao confirmada
  */
-const CACHE_NAME = 'funcionario-app-v15-portal-shell-offline';
+const CACHE_NAME = 'funcionario-app-v16-portal-sw-sempre-ativo';
 const CACHE_PREFIX = 'funcionario-app-';
 const TABLET_SHELL = '/tablet/ponto';
 const PORTAL_SHELL = '/tablet/ponto?origem=portal';
@@ -184,24 +184,51 @@ function resolvePushDeepLink(payload) {
 }
 
 self.addEventListener('install', (event) => {
-  // Precache: core assets + kiosk shell (tablet/ponto modo portal)
-  event.waitUntil(
-    caches.open(CACHE_NAME).then(async (cache) => {
-      await Promise.all(CORE_ASSETS.map((asset) => cache.add(asset).catch(() => null)));
-      await Promise.all(KIOSK_ASSETS.map((asset) => cache.add(asset).catch(() => null)));
-    }).catch(() => null)
-  );
+  // Precache: core assets + kiosk shell (tablet/ponto modo portal).
+  // allSettled + confirmacao: um asset que falha nao pode deixar o cache sem
+  // o shell offline (causa ERR_FAILED). Falhas sao reententadas no activate.
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    const add = async (url) => {
+      try {
+        await cache.add(url);
+        return true;
+      } catch (_err) {
+        return false;
+      }
+    };
+    await Promise.allSettled([...CORE_ASSETS, ...KIOSK_ASSETS].map((url) => add(url)));
+    const shell = await cache.match(PORTAL_SHELL);
+    if (!shell) await add(PORTAL_SHELL);
+    const offline = await cache.match(OFFLINE_PAGE);
+    if (!offline) await add(OFFLINE_PAGE);
+  })());
   self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) => Promise.all(
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    for (const url of [...CORE_ASSETS, ...KIOSK_ASSETS]) {
+      const hit = await cache.match(url);
+      if (!hit) {
+        try { await cache.add(url); } catch (_err) { /* tenta de novo no proximo ciclo */ }
+      }
+    }
+    const keys = await caches.keys();
+    await Promise.all(
       keys.filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
         .map((key) => caches.delete(key))
-    ))
-  );
-  self.clients.claim();
+    );
+    self.clients.claim();
+  })());
+});
+
+// Atualizacao de versao sob demanda: a pagina pede SKIP_WAITING quando existe
+// um SW esperando, para o novo shell offline valer sem fechar todas as abas.
+self.addEventListener('message', (event) => {
+  if (!event.data || event.data.type !== 'SKIP_WAITING') return;
+  self.skipWaiting();
 });
 
 self.addEventListener('fetch', (event) => {
@@ -255,7 +282,21 @@ self.addEventListener('fetch', (event) => {
           const found = await cache.match(candidate);
           if (found) return found;
         }
-        return Response.error();
+        // Nunca deixar a navegacao sem resposta (ERR_FAILED): entrega uma
+        // pagina minima offline com recarregar, mesmo sem nenhum cache.
+        return new Response(
+          '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">'
+          + '<meta name="viewport" content="width=device-width,initial-scale=1">'
+          + '<title>Sem conexão</title></head>'
+          + '<body style="font-family:sans-serif;padding:24px;background:#0b0b0e;color:#e8e8ea">'
+          + '<h1>Sem conexão com o servidor</h1>'
+          + '<p>Abra o Portal uma vez com internet para preparar este aparelho. '
+          + 'Depois disso, as batidas offline ficam salvas neste aparelho e são '
+          + 'enviadas quando a conexão voltar.</p>'
+          + '<p><a href="/app/funcionario/bater-ponto" style="color:#7aa2ff">Ir para Bater ponto</a></p>'
+          + '</body></html>',
+          {status: 200, headers: {'Content-Type': 'text/html; charset=utf-8'}}
+        );
       }
     })());
     return;

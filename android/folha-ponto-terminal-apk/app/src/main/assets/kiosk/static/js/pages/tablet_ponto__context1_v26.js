@@ -4298,4 +4298,21 @@ if (!PORTAL_PONTO_MODE && 'serviceWorker' in navigator && !window.KioskNative) {
     navigator.serviceWorker.register('/tablet/sw.js', {scope: '/tablet/'})
         .then(() => window.KioskOfflineFace?.cacheKioskShell())
         .catch(error => setOfflineFaceStatus('error', `Service worker indisponível: ${error.message}`));
+} else if (PORTAL_PONTO_MODE && 'serviceWorker' in navigator && !window.KioskNative) {
+    // O shell do Portal (/tablet/ponto?origem=portal) nao carrega o base do
+    // app: registra aqui o SW do Portal para o offline funcionar tambem
+    // quando o funcionario entra direto por Bater ponto.
+    navigator.serviceWorker.register('/app/funcionario/sw.js', {scope: '/'})
+        .then(registration => {
+            registration.update?.().catch(() => null);
+            if (registration.waiting && navigator.serviceWorker.controller) {
+                registration.waiting.postMessage({type: 'SKIP_WAITING'});
+            }
+        })
+        .catch(() => null);
+    navigator.serviceWorker.addEventListener?.('controllerchange', () => {
+        if (window.__portalSwReloaded) return;
+        window.__portalSwReloaded = true;
+        window.location.reload();
+    });
 }
