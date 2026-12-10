@@ -5,9 +5,11 @@
  * - Notificacoes: clique abre a tela correspondente ao tipo do push (P-47)
  * - Retencao: 15 dias; limpeza automatica apos sincronizacao confirmada
  */
-const CACHE_NAME = 'funcionario-app-v14-portal-nav-offline';
+const CACHE_NAME = 'funcionario-app-v15-portal-shell-offline';
 const CACHE_PREFIX = 'funcionario-app-';
 const TABLET_SHELL = '/tablet/ponto';
+const PORTAL_SHELL = '/tablet/ponto?origem=portal';
+const PORTAL_PUNCH_PAGE = '/app/funcionario/bater-ponto';
 const OFFLINE_PAGE = '/static/funcionario_offline.html';
 const CORE_ASSETS = [
   '/static/favicon.svg',
@@ -27,6 +29,7 @@ const CORE_ASSETS = [
 ];
 const KIOSK_ASSETS = [
   TABLET_SHELL,
+  PORTAL_SHELL,
   '/static/js/pages/tablet_ponto__context1_v26.js',
   '/static/js/kiosk_offline_face.js',
   '/static/vendor/onnxruntime-web/ort.wasm.min.js',
@@ -218,12 +221,16 @@ self.addEventListener('fetch', (event) => {
   }
 
   // HTML (navegacao): network-first; a resposta boa e cacheada para uso
-  // offline futuro. Sem rede, cai no cache da propria URL e, na ausencia,
-  // no shell do tablet (paginas do app do funcionario) ou na pagina offline.
+  // offline futuro. Sem rede:
+  // - /login e raiz vao para a tela de bater ponto do Portal (shell em modo
+  //   portal cacheado), assim o funcionario bate ponto direto offline;
+  // - paginas do app (/app/funcionario/*) caem no cache da URL, depois no
+  //   shell do portal, depois na pagina offline.
   if (isHtmlNavigation(request)) {
     const url = new URL(request.url);
     const isPortalApp = url.pathname === '/app/funcionario' || url.pathname.startsWith('/app/funcionario/');
-    const fallbackUrl = (url.pathname === TABLET_SHELL || isPortalApp) ? TABLET_SHELL : OFFLINE_PAGE;
+    const isShellRequest = url.pathname === TABLET_SHELL || isPortalApp;
+    const fallbackUrl = isShellRequest ? PORTAL_SHELL : OFFLINE_PAGE;
     event.respondWith((async () => {
       try {
         const response = await fetch(request);
@@ -234,13 +241,19 @@ self.addEventListener('fetch', (event) => {
         return response;
       } catch (_err) {
         const cache = await caches.open(CACHE_NAME);
+        if (!isShellRequest && url.pathname !== PORTAL_PUNCH_PAGE
+            && !url.pathname.startsWith('/tablet/')) {
+          // Entrada generica (raiz/login) offline: vai direto para bater ponto.
+          return Response.redirect(PORTAL_PUNCH_PAGE, 302);
+        }
         const cached = await cache.match(request, {ignoreVary: true});
         if (cached) return cached;
-        const fallback = await cache.match(fallbackUrl);
-        if (fallback) return fallback;
-        if (fallbackUrl !== OFFLINE_PAGE) {
-          const offlinePage = await cache.match(OFFLINE_PAGE);
-          if (offlinePage) return offlinePage;
+        const fallbacks = isShellRequest
+          ? [PORTAL_SHELL, TABLET_SHELL, OFFLINE_PAGE]
+          : [OFFLINE_PAGE];
+        for (const candidate of fallbacks) {
+          const found = await cache.match(candidate);
+          if (found) return found;
         }
         return Response.error();
       }
