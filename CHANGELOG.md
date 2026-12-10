@@ -1,3 +1,12 @@
+## 2026-12-10 - GPS da batida colapsado em "Detalhes" (base teste)
+
+- `tablet_piloto_admin__context1.js` (`locationCell`): a célula de localização
+  mostra direto só **Abrir mapa + Precisão ±X m + Obra/local**; a justificativa
+  longa (validade, captura, origem do GPS) vai para um `<details>` expansível
+  "Detalhes da localização" — so aparece se clicar.
+- CSS: `.piloto-gps-detalhes` com `summary` clicável (max-width 320px).
+- Teste novo valida o JS/CSS servidos. 12 passed; node --check OK.
+
 ## 2026-12-10 - Tabela "Batidas de hoje" responsiva (base teste)
 
 - `tablet_piloto_admin.css`: removido `min-width: 1080px` fixo da tabela de
