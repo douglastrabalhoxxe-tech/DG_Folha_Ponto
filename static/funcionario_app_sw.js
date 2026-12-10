@@ -5,7 +5,7 @@
  * - Notificacoes: clique abre a tela correspondente ao tipo do push (P-47)
  * - Retencao: 15 dias; limpeza automatica apos sincronizacao confirmada
  */
-const CACHE_NAME = 'funcionario-app-v16-portal-sw-sempre-ativo';
+const CACHE_NAME = 'funcionario-app-v17-login-offline-redirect-bater-ponto';
 const CACHE_PREFIX = 'funcionario-app-';
 const TABLET_SHELL = '/tablet/ponto';
 const PORTAL_SHELL = '/tablet/ponto?origem=portal';
@@ -233,10 +233,25 @@ self.addEventListener('message', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const request = event.request;
+  const url = new URL(request.url);
+
+  // Login offline: sem rede nao da para autenticar. O POST vira redirect
+  // (o navegador segue 302 de POST como GET) para a tela de bater ponto,
+  // que usa a prova do dispositivo salva neste aparelho.
+  if (request.method === 'POST'
+      && (url.pathname === '/login' || url.pathname === '/app/funcionario/login')) {
+    event.respondWith(
+      fetch(request).catch(() => Response.redirect(PORTAL_PUNCH_PAGE, 302))
+    );
+    return;
+  }
+
   if (request.method !== 'GET') return;
-  // O escopo raiz serve ao push do Portal, mas nao deve substituir o shell
-  // offline do terminal quando ambos usam a mesma origem.
-  if (new URL(request.url).pathname.startsWith('/tablet/')) {
+
+  // O escopo raiz serve ao push do Portal, mas nao deve substituir o SW do
+  // terminal em /tablet/ (sw.js do quiosque e assets proprios): so navegações
+  // HTML de /tablet/ entram no fluxo offline abaixo; o resto vai reto a rede.
+  if (url.pathname.startsWith('/tablet/') && !isHtmlNavigation(request)) {
     event.respondWith(fetch(request));
     return;
   }
@@ -249,15 +264,18 @@ self.addEventListener('fetch', (event) => {
 
   // HTML (navegacao): network-first; a resposta boa e cacheada para uso
   // offline futuro. Sem rede:
-  // - /login e raiz vao para a tela de bater ponto do Portal (shell em modo
-  //   portal cacheado), assim o funcionario bate ponto direto offline;
-  // - paginas do app (/app/funcionario/*) caem no cache da URL, depois no
-  //   shell do portal, depois na pagina offline.
+  // - /, /login e /app/funcionario/login vao direto para a tela de bater
+  //   ponto do Portal (shell em modo portal cacheado): sem internet nao ha
+  //   login, e a prova do dispositivo banca a sessao offline;
+  // - demais paginas do app caem no cache da URL, depois no shell do
+  //   portal, depois na pagina offline.
   if (isHtmlNavigation(request)) {
-    const url = new URL(request.url);
     const isPortalApp = url.pathname === '/app/funcionario' || url.pathname.startsWith('/app/funcionario/');
-    const isShellRequest = url.pathname === TABLET_SHELL || isPortalApp;
-    const fallbackUrl = isShellRequest ? PORTAL_SHELL : OFFLINE_PAGE;
+    const isLoginEntry = url.pathname === '/' || url.pathname === '/login'
+      || url.pathname === '/app/funcionario/login';
+    const isPunch = url.pathname === PORTAL_PUNCH_PAGE || url.pathname === TABLET_SHELL
+      || url.pathname.startsWith('/tablet/');
+    const isShellRequest = isPunch || isPortalApp;
     event.respondWith((async () => {
       try {
         const response = await fetch(request);
@@ -268,14 +286,13 @@ self.addEventListener('fetch', (event) => {
         return response;
       } catch (_err) {
         const cache = await caches.open(CACHE_NAME);
-        if (!isShellRequest && url.pathname !== PORTAL_PUNCH_PAGE
-            && !url.pathname.startsWith('/tablet/')) {
-          // Entrada generica (raiz/login) offline: vai direto para bater ponto.
+        if (isLoginEntry || (!isShellRequest && !isPunch)) {
+          // Entrada generica ou de login offline: vai direto para bater ponto.
           return Response.redirect(PORTAL_PUNCH_PAGE, 302);
         }
         const cached = await cache.match(request, {ignoreVary: true});
         if (cached) return cached;
-        const fallbacks = isShellRequest
+        const fallbacks = (isShellRequest || isPunch)
           ? [PORTAL_SHELL, TABLET_SHELL, OFFLINE_PAGE]
           : [OFFLINE_PAGE];
         for (const candidate of fallbacks) {
