@@ -974,15 +974,6 @@ def _register_error_handlers(app: Flask) -> None:
             return exc
 
         logger.exception("Unhandled exception: %s", exc)
-        from nucleo.error_logger import log_exception
-        log_exception(
-            exc,
-            {
-                "path": request.path,
-                "method": request.method,
-                "ua": request.headers.get("User-Agent", ""),
-            },
-        )
         if request.path.startswith("/api/"):
             if request.path.startswith("/api/v1/"):
                 from nucleo.api_response import api_v1_error
