@@ -1,3 +1,14 @@
+## 2026-12-10 - SW do Portal serve navegação offline (base teste)
+
+- Relato: abrir `https://ponto...:8443/login` sem internet mostrava ERR_FAILED —
+  o fallback offline apontava para `/static/funcionario_offline.html`, que não
+  estava no precache, e as páginas HTML nunca eram cacheadas após o sucesso.
+- **SW** (`static/funcionario_app_sw.js`) v13→v14 (`funcionario-app-v14-portal-nav-offline`):
+  precache inclui a página offline + CSS/JS; navegação HTML passa a ser
+  network-first **com cache da resposta** (serve offline depois); sem rede cai
+  no cache da própria URL → shell `/tablet/ponto` (páginas `/app/funcionario/*`)
+  → página offline. `node --check` OK; 47 passed nos recortes (e3 + portal offline).
+
 ## 2026-12-10 - Portal offline salva batida com foto e valida no servidor na sync (base teste)
 
 - **Causa raiz do relato "não salva offline"**: no Portal sem internet, o fluxo travava no reconhecimento facial local (`readiness(device, true)` tentando baixar modelos offline) e nunca chegava no `queuePunch` — nada era enfileirado.

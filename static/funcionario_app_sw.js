@@ -5,9 +5,10 @@
  * - Notificacoes: clique abre a tela correspondente ao tipo do push (P-47)
  * - Retencao: 15 dias; limpeza automatica apos sincronizacao confirmada
  */
-const CACHE_NAME = 'funcionario-app-v13-portal-offline-foto-sync';
+const CACHE_NAME = 'funcionario-app-v14-portal-nav-offline';
 const CACHE_PREFIX = 'funcionario-app-';
 const TABLET_SHELL = '/tablet/ponto';
+const OFFLINE_PAGE = '/static/funcionario_offline.html';
 const CORE_ASSETS = [
   '/static/favicon.svg',
   '/branding/icon-192.png',
@@ -18,6 +19,11 @@ const CORE_ASSETS = [
   '/static/vendor/bootstrap-icons/bootstrap-icons.min.css',
   '/static/vendor/bootstrap/bootstrap.bundle.min.js',
   '/static/dg_projetos_manifest.webmanifest',
+  // Pagina offline do Portal: precisa estar no precache para o fallback de
+  // navegacao funcionar sem internet (ex.: abrir /login offline).
+  OFFLINE_PAGE,
+  '/static/css/pages/funcionario_offline.css',
+  '/static/js/pages/funcionario_offline.js',
 ];
 const KIOSK_ASSETS = [
   TABLET_SHELL,
@@ -211,21 +217,34 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // HTML (navegacao): network-first; offline serve o shell do tablet cacheado
-  // (com modo portal) se for para /tablet/ponto, caso contrario shell basico.
+  // HTML (navegacao): network-first; a resposta boa e cacheada para uso
+  // offline futuro. Sem rede, cai no cache da propria URL e, na ausencia,
+  // no shell do tablet (paginas do app do funcionario) ou na pagina offline.
   if (isHtmlNavigation(request)) {
     const url = new URL(request.url);
-    // Se a navegacao e para o shell do tablet, serve o cache do tablet
-    if (url.pathname === TABLET_SHELL || url.pathname.startsWith('/app/funcionario/bater-ponto')) {
-      event.respondWith(
-        fetch(request).catch(() => caches.open(CACHE_NAME).then((cache) => cache.match(TABLET_SHELL)))
-      );
-      return;
-    }
-    // Demais paginas do portal: network-first com fallback basico
-    event.respondWith(
-      fetch(request).catch(() => caches.open(CACHE_NAME).then((cache) => cache.match('/static/funcionario_offline.html')))
-    );
+    const isPortalApp = url.pathname === '/app/funcionario' || url.pathname.startsWith('/app/funcionario/');
+    const fallbackUrl = (url.pathname === TABLET_SHELL || isPortalApp) ? TABLET_SHELL : OFFLINE_PAGE;
+    event.respondWith((async () => {
+      try {
+        const response = await fetch(request);
+        if (response && response.ok && response.type === 'basic') {
+          const cache = await caches.open(CACHE_NAME);
+          cache.put(request, response.clone()).catch(() => null);
+        }
+        return response;
+      } catch (_err) {
+        const cache = await caches.open(CACHE_NAME);
+        const cached = await cache.match(request, {ignoreVary: true});
+        if (cached) return cached;
+        const fallback = await cache.match(fallbackUrl);
+        if (fallback) return fallback;
+        if (fallbackUrl !== OFFLINE_PAGE) {
+          const offlinePage = await cache.match(OFFLINE_PAGE);
+          if (offlinePage) return offlinePage;
+        }
+        return Response.error();
+      }
+    })());
     return;
   }
 
