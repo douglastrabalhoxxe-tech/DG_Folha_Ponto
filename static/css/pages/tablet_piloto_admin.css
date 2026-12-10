@@ -63,6 +63,14 @@
     min-width: 120px;
 }
 .piloto-empty { color: var(--text-secondary); text-align: center; padding: 22px; }
+/* Texto longo de localizacao (justificativa) colapsado por padrao */
+.piloto-gps-detalhes { max-width: 320px; }
+.piloto-gps-detalhes summary {
+    cursor: pointer;
+    color: var(--accent, #7aa2ff);
+    width: fit-content;
+}
+.piloto-gps-detalhes summary:hover { text-decoration: underline; }
 .piloto-operational-alert {
     border-inline-start-width: 4px;
     margin-bottom: 16px;
