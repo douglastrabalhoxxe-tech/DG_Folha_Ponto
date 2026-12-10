@@ -1,3 +1,18 @@
+## 2026-12-10 - Offline abre direto em Bater ponto + diagnóstico real de notificações (base teste)
+
+- **SW** v14→v15 (`funcionario-app-v15-portal-shell-offline`): precache inclui o
+  shell em modo portal (`/tablet/ponto?origem=portal`); offline, `/login` e a
+  raiz redirecionam (302) para `/app/funcionario/bater-ponto`, que cai no shell
+  do portal cacheado — o funcionário entra direto na tela de bater ponto com
+  câmera, sem tela generica/ERR_FAILED. Fallback final continua a pagina offline.
+- **Notificações** (`funcionario_app_base.js`): `ensurePortalWebPushSubscription`
+  passa a devolver `{sub, motivo}` e logar a causa real no console (permissão
+  bloqueada/negada, SW indisponível, chave VAPID ausente, subscribe falhou,
+  servidor recusou com status HTTP). O toast agora diz o motivo exato em vez de
+  "Não foi possível ativar" genérico; bloqueio (denied) orienta a desbloquear nas
+  configurações do app/navegador; 401/403 orienta a relogar.
+- `node --check` OK; 47 passed (e3 + portal offline + contexto).
+
 ## 2026-12-10 - SW do Portal serve navegação offline (base teste)
 
 - Relato: abrir `https://ponto...:8443/login` sem internet mostrava ERR_FAILED —
