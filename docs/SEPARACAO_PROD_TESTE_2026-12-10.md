@@ -25,6 +25,14 @@ falha na 5002? **Prova de que o servidor de teste está são:**
   "Empresa Demonstração" para essa origem) e tocar em "Ativar notificações" de novo —
   o código novo (PR #152) re-inscreve e o toast/console (`[push] …`) diz o motivo
   exato de qualquer falha remanescente.
+- **Confirmação (15:55–15:57)**: após liberar a permissão da origem no navegador,
+  3 cliques em Ativar gravaram `diagnostico_resultado` motivo `ok`
+  (`permission: granted`, `swController: activated`, `standalone: true`);
+  nova inscrição salva (`push_subscriptions` id 33, 15:55:38) e push real de
+  teste entregue nas 2 inscrições (`push_sent: 2/2`, sem 410) às 15:57 —
+  **push da 5002 funcionando de ponta a ponta**. A rota
+  `POST /api/v1/portal/push/diagnostico` (PR #155) registra no servidor o
+  motivo de qualquer falha futura, sem endpoint nem chaves.
 
 Decisão do usuário em 2026-12-10: a empresa **DG Projetos (produção, porta 5001)** não pode
 ficar suscetível a experimentos. A partir desta data:
