@@ -371,18 +371,32 @@ def test_idempotencia_conteudo_e_auditoria(monkeypatch):
         assert "modo" in exc.value.campos_divergentes
         assert "funcionario_id_sistema" in exc.value.campos_divergentes
 
-        # A divergencia estrutural e auditada apenas uma vez.
-        conflito = dict(payload, modo="offline")
+        # Divergir APENAS em modo/validacao_status (mesmo conteudo imutavel) e
+        # tratado como idempotente: a fila offline reenviou a mesma UUID apos
+        # queda da resposta online. Nao bloqueia.
+        so_modo = dict(payload, modo="offline")
+        resultado = svc._resolver_batida_idempotente(so_modo, disp)
+        assert resultado is not None
+        assert str(resultado.get("uuid_batida")) == uid
+
+        # Divergir em conteudo imutavel de verdade (funcionario) continua
+        # bloqueado e auditado apenas uma vez.
+        conflito = dict(payload, modo="offline", funcionario_id_sistema=2)
         with pytest.raises(svc.BatidaIdempotenciaConflitoError):
             svc._resolver_batida_idempotente(conflito, disp)
         with pytest.raises(svc.BatidaIdempotenciaConflitoError):
             svc._resolver_batida_idempotente(conflito, disp)
         with get_conn() as conn:
-            total = conn.execute(
+            bloqueios = conn.execute(
                 "SELECT COUNT(*) FROM tablet_auditoria "
                 "WHERE acao='bloquear_reenvio_uuid_divergente'"
             ).fetchone()[0]
-        assert total == 1
+            idempotentes = conn.execute(
+                "SELECT COUNT(*) FROM tablet_auditoria "
+                "WHERE acao='reenvio_idempotente_modo_divergente'"
+            ).fetchone()[0]
+        assert bloqueios == 1
+        assert idempotentes >= 1
 
         with pytest.raises(ValueError, match="outro dispositivo"):
             svc._resolver_batida_idempotente(
