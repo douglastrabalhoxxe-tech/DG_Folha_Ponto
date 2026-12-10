@@ -34,6 +34,18 @@ ficar suscetível a experimentos. A partir desta data:
   nunca remover o worktree da sessão ativa).
 - Backups de segurança de código ficam em `.opencode/safety/` (texto pequeno, manter).
 
+## Fix 2026-12-10 (2) — Portal offline salva a batida de verdade (foto na fila + validação na sync)
+
+O relato persistia porque, sem internet, o PWA tentava o reconhecimento local
+(que exige modelos ONNX cacheados) e, ao falhar, **não enfileirava nada**.
+Agora, no Portal offline, a batida é salva na fila cifrada **com a foto**,
+GPS e prova do dispositivo; ao reconectar, o cliente chama
+`/api/v1/portal/ponto/reconhecimento` com a foto e envia a batida com o token
+— o servidor valida a face na sync (entrega tardia segue classificada como
+horário suspeito, regra inalterada). Se o pacote facial local estiver pronto,
+a prova assinada `aprovado_offline` é usada (igual ao quiosque). SW v13
+(`funcionario-app-v13-portal-offline-foto-sync`).
+
 ## Fix 2026-12-10 — sessão expirada não derruba o offline do Portal (teste)
 
 Relato no teste (5002): "acesso negado para essa sessão", "ainda tem sincronização

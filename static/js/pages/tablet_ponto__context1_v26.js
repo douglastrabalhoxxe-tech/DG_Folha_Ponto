@@ -479,6 +479,26 @@ function startOfflineFaceProvision(device, options = {}) {
     return trackedProvisioning;
 }
 
+async function ensureOfflineModelsReady() {
+    if (!PORTAL_PONTO_MODE || !window.KioskOfflineFace || !serverAvailable()) return false;
+    const device = getDevice();
+    if (!device?.identificador_unico || !String(device.identificador_unico).startsWith('portal-web-')) return false;
+    try {
+        const ready = await window.KioskOfflineFace.readiness(device, true);
+        if (ready.ready) {
+            void logKioskEvent('modelos_offline_prontos', {referencias: Number(ready.bundle?.referencias?.length || 0)});
+        }
+        return Boolean(ready.ready);
+    } catch (error) {
+        void logKioskEvent(
+            'modelos_offline_falharam',
+            {erro: String(error?.message || '').slice(0, 300)},
+            {nivel: 'warning'}
+        ).then(scheduleDiagnosticUpload);
+        return false;
+    }
+}
+
 async function prepareOfflineFace() {
     const device = getDevice();
     const portalOffline = PORTAL_PONTO_MODE && String(device?.identificador_unico || '').startsWith('portal-web-');
@@ -499,9 +519,10 @@ async function prepareOfflineFace() {
         );
         // O pacote local continua atendendo imediatamente. Havendo servidor,
         // consulte em segundo plano para trazer cadastros faciais novos sem
-        // interromper a contingência local.
+        // interromper a contingência local — e garanta os modelos ONNX no cache.
         if (serverAvailable() && !manualOfflineRefreshInFlight) {
             void startOfflineFaceProvision(device, {background: true});
+            void ensureOfflineModelsReady();
         }
         return local;
     }
@@ -2180,6 +2201,8 @@ function friendlyEmployeeError(error, fallback = 'Não foi possível concluir ag
 function classifyOfflineFaceFailure(error) {
     const message = String(error?.message || '').toLocaleLowerCase('pt-BR');
     const entries = [
+        ['modelos faciais offline ainda nao estao', 'modelos_offline_nao_cacheados', 'Abra "Bater ponto" com internet uma vez para preparar o reconhecimento offline neste aparelho.'],
+        ['failed to fetch', 'modelos_offline_nao_cacheados', 'Abra "Bater ponto" com internet uma vez para preparar o reconhecimento offline neste aparelho.'],
         ['nenhum rosto detectado pelo yunet local', 'rosto_ausente', 'Nenhum rosto foi detectado. Enquadre apenas o seu rosto e tente novamente.'],
         ['apenas uma pessoa pode aparecer na camera', 'multiplos_rostos', 'Apenas uma pessoa pode aparecer na câmera. Tente novamente.'],
         ['aproxime o rosto da camera', 'rosto_pequeno', 'Aproxime o rosto da câmera e tente novamente.'],
@@ -2282,6 +2305,19 @@ function currentFuncionario() {
     selectedFuncionario = funcionariosPiloto.find(item => Number(item.funcionario_id_sistema) === fid) || null;
     updatePunchCooldownUi();
     return selectedFuncionario;
+}
+
+function portalSelfFuncionario() {
+    if (!PORTAL_PONTO_MODE) return null;
+    try {
+        const self = JSON.parse(localStorage.getItem(PORTAL_SELF_KEY) || 'null');
+        const fid = Number(self?.funcionario_id_sistema || 0);
+        if (!fid) return null;
+        return funcionariosPiloto.find(item => Number(item.funcionario_id_sistema) === fid)
+            || {funcionario_id_sistema: fid, nome: String(self?.nome || '')};
+    } catch (error) {
+        return null;
+    }
 }
 
 async function handlePunchButton() {
@@ -2886,6 +2922,51 @@ async function startOfflineFaceRecognition() {
     await validateOfflineCapturedFace();
 }
 
+async function registerPortalOfflineCapturedFace() {
+    const device = getDevice();
+    const self = portalSelfFuncionario();
+    if (!self) {
+        clearCapturedImage();
+        showFailure('Autorize este aparelho no Portal com internet uma vez para poder bater ponto offline.');
+        return;
+    }
+    // Se o pacote facial local estiver pronto, valida no aparelho (prova
+    // assinada, igual ao quiosque). Se nao estiver, enfileira com a foto: o
+    // servidor valida o rosto na sincronizacao, sem travar a batida offline.
+    let reconhecimento = {
+        status: 'pendente',
+        confianca: 0,
+        motivo: 'offline_foto_enviada_para_validacao_no_servidor',
+        frontalDataUrl: capturedImageData
+    };
+    try {
+        if (window.KioskOfflineFace) {
+            const ready = await window.KioskOfflineFace.readiness(device, false);
+            if (ready.ready) {
+                reconhecimento = await window.KioskOfflineFace.recognizeOffline(capturedImageData, device);
+            }
+        }
+    } catch (error) {
+        void logKioskEvent(
+            'reconhecimento_offline_nao_disponivel_fila_com_foto',
+            {erro: String(error?.message || '').slice(0, 200)},
+            {nivel: 'warning'}
+        );
+    }
+    try {
+        const result = await registerPunch(self, reconhecimento);
+        if (result.modo === 'rejeitado') {
+            clearCapturedImage();
+            showPunchRejection(result.mensagem);
+        } else {
+            showSuccess(self, result);
+        }
+    } catch (error) {
+        clearCapturedImage();
+        showFailure(friendlyEmployeeError(error, 'Não foi possível salvar o ponto neste aparelho. Tente novamente.'));
+    }
+}
+
 async function validateOfflineCapturedFace() {
     setCameraTitle('Validando no aparelho', 'Aguarde...');
     try {
@@ -2922,6 +3003,14 @@ async function validateCapturedFace() {
     if (!face.ok) {
         clearCapturedImage();
         showFailure('Nenhum rosto foi detectado. Enquadre o rosto e tente novamente.');
+        setCameraTitle('Câmera frontal', 'Enquadre o rosto');
+        return;
+    }
+    // Portal offline: nao tenta o servidor. Salva a batida na fila cifrada com
+    // a foto; na sincronizacao o servidor valida o rosto pela foto (mesma
+    // prova do que o quiosque, que revalida a prova assinada no servidor).
+    if (PORTAL_PONTO_MODE && !serverAvailable()) {
+        await registerPortalOfflineCapturedFace();
         setCameraTitle('Câmera frontal', 'Enquadre o rosto');
         return;
     }
@@ -3094,7 +3183,12 @@ async function registerPunch(funcionario, reconhecimento = {}) {
             : requiresObraLocalForExternalPunch(localizacao)
                 ? `Obra/local informado: ${obraLocal}.`
             : '',
-        ...localizacao
+        ...localizacao,
+        // Portal offline: a foto segue cifrada na fila para o servidor validar
+        // o rosto na sincronizacao (fluxo online do reconhecimento, atrasado).
+        ...(PORTAL_PONTO_MODE && !serverAvailable() && capturedImageData
+            ? {foto_data_url: capturedImageData}
+            : {})
     };
     if (offlineFacial) {
         return saveSignedOfflinePunch(funcionario, reconhecimento, payload);
@@ -3604,17 +3698,68 @@ async function confirmQueuedPunchAfterFailure(device, item) {
 
 async function sendQueuedPunchIndividually(device, item) {
     try {
+        let batidaItem = item;
+        // Batida do Portal salva offline com foto (sem reconhecimento local):
+        // valida o rosto no servidor agora, com a mesma foto, e segue o fluxo
+        // online padrao (token vinculado ao uuid/data_hora desta batida).
+        if (item?.foto_data_url && !item?.reconhecimento_token) {
+            const reconhecimento = await fetchSyncApi(pontoApiPath('reconhecimento'), {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    identificador_unico: device.identificador_unico,
+                    chave: device.chave,
+                    foto_data_url: item.foto_data_url,
+                    uuid_batida: item.uuid_batida,
+                    data_hora_local: item.data_hora_local
+                })
+            }).then(readJson);
+            const resultado = reconhecimento?.resultado || {};
+            if (resultado.aprovado) {
+                batidaItem = {
+                    ...item,
+                    validacao_status: 'aprovado',
+                    reconhecimento_token: String(resultado.reconhecimento_token || ''),
+                    funcionario_id_sistema: resultado.funcionario_id_sistema ?? item.funcionario_id_sistema,
+                    confianca: Number(resultado.confianca || item.confianca || 0)
+                };
+            } else {
+                void logKioskEvent(
+                    'sincronizacao_reconhecimento_foto_nao_aprovado',
+                    {motivo: String(resultado.motivo || '')},
+                    {nivel: 'warning', uuid_batida: item.uuid_batida}
+                );
+            }
+        }
+        const {foto_data_url: _foto, offline_pacote: _pacote, ...envio} = batidaItem;
         const data = await fetchSyncApi(pontoApiPath('batidas'), {
             method: 'POST',
             headers: {'Content-Type': 'application/json'},
             body: JSON.stringify({
-                ...item,
+                ...envio,
                 identificador_unico: device.identificador_unico,
                 chave: device.chave,
-                modo: item.modo || 'offline'
+                modo: envio.modo || 'offline'
             })
         }).then(readJson);
         if (await applyQueuedPunchReceipt(item, data.batida)) return {ok: true};
+        // Batida persistida no servidor (200 com o mesmo uuid), porem sem
+        // aplicacao no ponto oficial (ex.: pendente de revisao): sai da fila
+        // local para nao travar o contador de pendentes. O historico oficial
+        // permanece no servidor.
+        if (data.batida && String(data.batida.uuid_batida || '') === String(item.uuid_batida || '')) {
+            await deleteQueueRecord(item.uuid_batida);
+            await markRecentPunchSynchronized(item.uuid_batida).catch(() => null);
+            void logKioskEvent(
+                'sincronizacao_batida_registrada_sem_aplicacao',
+                {
+                    status_aplicacao: String(data.batida.status_aplicacao || ''),
+                    status_revisao: String(data.batida.status_revisao || '')
+                },
+                {nivel: 'warning', uuid_batida: item.uuid_batida}
+            );
+            return {ok: true, registered: true};
+        }
         throw new Error('O servidor ainda não confirmou esta batida.');
     } catch (error) {
         if ([401, 403].includes(Number(error?.status))) return {ok: false, error};
@@ -4102,6 +4247,7 @@ window.addEventListener('online', async () => {
     await refreshPairingIfPossible();
     void uploadKioskDiagnostics().catch(() => null);
     void prepareOfflineFace();
+    void ensureOfflineModelsReady();
 });
 window.addEventListener('offline', () => {
     updateNetworkStatus();

@@ -14,12 +14,12 @@
       "sha256": "ce55e35def0c7b895c9a1250b70e23a040717a08ec8fb2b1ff2425ca64b87efc"
     },
     "static/js/kiosk_offline_face.js": {
-      "bytes": 40937,
-      "sha256": "9c28b14a500def0bd0ac0bc2c56f5a529fe460fb69ddbd6ac679adb58af4bdcc"
+      "bytes": 41517,
+      "sha256": "d4bbeb6572916385810585f0379a0d13cb8d249fa362e9aac35c3713ea892c73"
     },
     "static/js/pages/tablet_ponto__context1_v26.js": {
-      "bytes": 174523,
-      "sha256": "f4405250fee26849f212fb0e34862a2f8af11c11ca1a5f85ea94f06874d3bbf8"
+      "bytes": 181458,
+      "sha256": "9fa975d87d751e6f90ad0af177496002f47f9d6cb1828f5e95ed90ecc934b0cf"
     },
     "static/js/pages/tablet_ponto_bootstrap.js": {
       "bytes": 43,

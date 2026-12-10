@@ -1,3 +1,10 @@
+## 2026-12-10 - Portal offline salva batida com foto e valida no servidor na sync (base teste)
+
+- **Causa raiz do relato "não salva offline"**: no Portal sem internet, o fluxo travava no reconhecimento facial local (`readiness(device, true)` tentando baixar modelos offline) e nunca chegava no `queuePunch` — nada era enfileirado.
+- **Cliente** (`static/js/pages/tablet_ponto__context1_v26.js`): no Portal offline, `validateCapturedFace` vai direto para `registerPortalOfflineCapturedFace()` — enfileira a batida cifrada **com a foto** (`foto_data_url`), GPS e prova do dispositivo; se o pacote facial local estiver pronto, usa `aprovado_offline` (prova assinada, igual ao quiosque). Na sync, `sendQueuedPunchIndividually` chama `/api/v1/portal/ponto/reconhecimento` com a foto antes de enviar a batida (token vinculado ao uuid/data_hora); batida registrada no servidor (200 com mesmo uuid) sai da fila mesmo sem aplicação no ponto oficial, para não travar o contador de pendentes.
+- **SW**: `funcionario-app-v13-portal-offline-foto-sync`; bundle do kiosk Android regenerado (`1.0.0-interno.31`).
+- **Testes**: `node --check` OK; `test_e3_static_assets_20261201.py` + 4 arquivos portal offline + `test_portal_contexto_integridade.py`: **47 passed**. Backend inalterado nesta rodada.
+
 ## 2026-12-10 - Portal offline com sessão expirada (PR #149, base teste; commit c5fc3e0)
 
 - **Problema (teste 5002)**: "acesso negado para essa sessão", "sincronização pendente" e, com wifi off, o botão não enfileirava; 503 de dia completo prendia a fila em "1 pendente".
