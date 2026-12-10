@@ -5,7 +5,7 @@ import sqlite3
 from functools import wraps
 from typing import Any
 
-from flask import Response, jsonify, request
+from flask import Response, jsonify, request, send_file
 
 from modelos.funcionarios_model import ler_foto_funcionario
 from modelos.usuarios_model import PORTAL_PONTO_PERMISSION
@@ -15,7 +15,10 @@ from nucleo.auth import (
     has_current_permission,
     is_portal_employee,
 )
-from servicos.kiosk_offline_facial_service import provisionar_portal_offline
+from servicos.kiosk_offline_facial_service import (
+    obter_modelo_portal_offline,
+    provisionar_portal_offline,
+)
 from servicos.portal_ponto_service import (
     criar_contexto_portal,
     obter_dispositivo_portal,
@@ -122,6 +125,30 @@ def init_portal_ponto_routes(app: Any) -> None:
         device = obter_dispositivo_portal(payload)
         provisionamento = provisionar_portal_offline(device, payload)
         return _json({"ok": True, "provisionamento": provisionamento})
+
+    @app.route("/api/v1/portal/ponto/offline/modelos/<model_id>", methods=["POST"])
+    @_portal_authorized
+    def api_portal_ponto_offline_modelo(model_id: str):
+        payload = _payload()
+        # Autoridade do contexto do Portal antes de liberar o modelo.
+        preparar_payload_portal(payload)
+        try:
+            path, metadata = obter_modelo_portal_offline(model_id)
+        except ValueError as exc:
+            return _json({"ok": False, "error": str(exc), "code": "modelo_invalido"}, 400)
+        except RuntimeError as exc:
+            return _json({"ok": False, "error": str(exc), "code": "modelo_indisponivel"}, 503)
+        response = send_file(
+            str(path),
+            mimetype="application/octet-stream",
+            as_attachment=False,
+            conditional=True,
+        )
+        response.headers["Cache-Control"] = "private, no-store, max-age=0"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Model-SHA256"] = str(metadata["sha256"])
+        response.headers["X-Model-Version"] = str(metadata["filename"])
+        return response
 
     @app.route("/api/v1/portal/ponto/reconhecimento", methods=["POST"])
     @_portal_authorized
