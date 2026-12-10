@@ -48,6 +48,28 @@
     }
   }
 
+  function portalMode(device) {
+    return String(device?.identificador_unico || '').startsWith('portal-web-');
+  }
+
+  function csrfHeader() {
+    const meta = global.document?.querySelector?.('meta[name="csrf-token"]');
+    return meta && meta.content ? {'X-CSRFToken': meta.content} : {};
+  }
+
+  function assertCapability(device) {
+    // Portal do Funcionario (mobile): GPS por batida, sem localizacao fixa.
+    // Quiosque fixo: mantem modo_kiosk + GPS fixo.
+    if (portalMode(device)) {
+      assertPlatform();
+      if (!device.identificador_unico || !device.chave || String(device.chave).length < 16) {
+        throw new Error('Autorizacao do Portal para batida offline ausente. Abra "Bater ponto" online uma vez.');
+      }
+      return;
+    }
+    assertKiosk(device);
+  }
+
   function assertPlatform() {
     if (!global.isSecureContext && !['localhost', '127.0.0.1'].includes(global.location?.hostname)) {
       throw new Error('A contingencia facial offline exige HTTPS.');
@@ -532,7 +554,8 @@
     const validModelDownloadUrl = model => {
       const modelId = String(model?.id || '');
       const downloadUrl = String(model?.download_url || '');
-      return downloadUrl === `/api/v1/dispositivos/offline/modelos/${modelId}`;
+      return downloadUrl === `/api/v1/dispositivos/offline/modelos/${modelId}`
+        || downloadUrl === `/api/v1/portal/ponto/offline/modelos/${modelId}`;
     };
     const validModels = models.length === expectedModelIds.size
       && new Set(modelIds).size === expectedModelIds.size
@@ -547,7 +570,7 @@
       !bundle
       || !String(bundle.provision_id || '')
       || !String(bundle.provision_token || '')
-      || !String(bundle.gps_fixo_hash || '')
+      || typeof bundle.gps_fixo_hash !== 'string'
       || bundle.modelo_versao !== MODEL_VERSION
       || !validModels
     ) {
@@ -594,21 +617,27 @@
   }
 
   async function provision(device, options = {}) {
-    assertKiosk(device);
+    assertCapability(device);
     assertPlatform();
     emitStatus('loading', 'Preparando contingencia facial em segundo plano...');
     try {
       const keys = await ensureKeys(device);
-      const data = await fetch('/api/v1/dispositivos/offline/provisionamentos', {
-        method: 'POST',
-        cache: 'no-store',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({
-          identificador_unico: device.identificador_unico,
-          chave: device.chave,
-          chave_publica_jwk: await exportPublicJwk(keys)
-        })
-      }).then(readJson);
+      const portal = portalMode(device);
+      const data = await fetch(
+        portal
+          ? '/api/v1/portal/ponto/offline/provisionar'
+          : '/api/v1/dispositivos/offline/provisionamentos',
+        {
+          method: 'POST',
+          cache: 'no-store',
+          headers: Object.assign({'Content-Type': 'application/json'}, portal ? csrfHeader() : {}),
+          body: JSON.stringify({
+            identificador_unico: device.identificador_unico,
+            chave: device.chave,
+            chave_publica_jwk: await exportPublicJwk(keys)
+          })
+        }
+      ).then(readJson);
       const bundle = validateBundle(data.provisionamento);
       const persistedBundle = await queueBundleSave(device, bundle, options.shouldCommit);
       emitStatus(
@@ -633,7 +662,7 @@
 
   async function readiness(device, loadModels = false) {
     try {
-      assertKiosk(device);
+      assertCapability(device);
       assertPlatform();
       const bundle = await loadBundle(device);
       if (loadModels) await loadSessions(device, bundle);
@@ -878,7 +907,7 @@
   }
 
   async function recognizeOffline(frontalDataUrl, device) {
-    assertKiosk(device);
+    assertCapability(device);
     assertPlatform();
     const bundle = await loadBundle(device);
     const frontal = await analyzeFace(frontalDataUrl, device, bundle);
@@ -915,7 +944,7 @@
   }
 
   async function buildSignedProof(device, recognition, punch) {
-    assertKiosk(device);
+    assertCapability(device);
     const keys = await ensureKeys(device);
     const bundle = recognition.bundle || await loadBundle(device);
     const nonce = crypto.getRandomValues(new Uint8Array(32));
