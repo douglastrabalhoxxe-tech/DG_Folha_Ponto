@@ -2568,6 +2568,39 @@ def init_funcionarios_routes(app: Flask) -> None:
         )
         return jsonify({"ok": ok})
 
+    @app.route("/api/portal/push/diagnostico", methods=["POST"])
+    @login_required
+    def api_portal_push_diagnostico() -> ResponseReturnValue:
+        """Registra no servidor o motivo real pelo qual a ativacao de push falhou
+        no navegador do funcionario (permissao, SW, subscribe, servidor).
+
+        Nunca recebe/persiste endpoint nem chaves da inscricao.
+        """
+        from nucleo.structured_logger import structured_logger
+
+        payload = _json_object()
+        fase = str(payload.get("fase") or "inicio")[:20]
+        motivo = str(payload.get("motivo") or "")[:120]
+        contexto = payload.get("contexto")
+        if not isinstance(contexto, dict):
+            contexto = {}
+        seguro = {
+            str(k)[:40]: str(v)[:160]
+            for k, v in contexto.items()
+            if str(k).lower() not in ("endpoint", "keys", "p256dh", "auth", "subscription")
+        }
+        seguro["motivo"] = motivo
+        structured_logger.log_event(
+            _session_str("username") or "",
+            "CONFIG",
+            "portal_push",
+            f"diagnostico_{fase}",
+            details=seguro,
+            status="success" if (fase == "resultado" and motivo == "ok") else "warning",
+            ip_address=request.headers.get("X-Forwarded-For") or request.remote_addr,
+        )
+        return jsonify({"ok": True})
+
     @app.route("/api/portal/notificacoes", methods=["GET"])
     @login_required
     def api_portal_notificacoes() -> ResponseReturnValue:

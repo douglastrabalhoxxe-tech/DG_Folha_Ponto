@@ -346,7 +346,36 @@ async function ensurePortalWebPushSubscription(forcePrompt = false) {
     return {sub, motivo: 'ok'};
 }
 
+function enviarDiagnosticoPush(fase, motivo, contexto) {
+    // Fire-and-forget: grava no servidor o motivo real da ativacao/falha de
+    // push, para diagnostico sem depender de print do console do celular.
+    try {
+        const base = {
+            permission: ('Notification' in window) ? Notification.permission : 'sem-Notification',
+            swSuportado: 'serviceWorker' in navigator,
+            pushManager: 'PushManager' in window,
+            swController: navigator.serviceWorker?.controller?.state || 'sem-controller',
+            standalone: isStandalonePwa(),
+            ios: isIosDevice(),
+            ua: String(navigator.userAgent || '').slice(0, 120)
+        };
+        fetch('/api/v1/portal/push/diagnostico', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': window.csrfToken || ''
+            },
+            body: JSON.stringify({
+                fase,
+                motivo: String(motivo || ''),
+                contexto: Object.assign(base, contexto || {})
+            })
+        }).catch(() => null);
+    } catch (_e) { /* diagnostico nunca quebra o fluxo */ }
+}
+
 window.ativarNotificacoesPortal = async function ativarNotificacoesPortal() {
+    enviarDiagnosticoPush('inicio', 'clique-ativar', {});
     if (isIosDevice() && !isStandalonePwa()) {
         showToast(
             'No iPhone/iPad o push não funciona pela aba do Safari.\n\n'
@@ -359,10 +388,12 @@ window.ativarNotificacoesPortal = async function ativarNotificacoesPortal() {
             9000
         );
         showPortalPushBanner('ios-install');
+        enviarDiagnosticoPush('resultado', 'ios-aba', {});
         return null;
     }
 
     const {sub, motivo} = await ensurePortalWebPushSubscription(true);
+    enviarDiagnosticoPush('resultado', motivo, {tentouPrompt: true});
     if (sub) {
         showToast('Notificações ativadas. Você receberá avisos do RH mesmo com o app fechado (se o sistema permitir).', 'success');
     } else if (motivo === 'permissao-bloqueada') {

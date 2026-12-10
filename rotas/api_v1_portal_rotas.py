@@ -250,6 +250,20 @@ def init_api_v1_portal_routes(app: Any):
         """
         return call("api_portal_push_unsubscribe", "portal.push_inscricao")
 
+    @app.route("/api/v1/portal/push/diagnostico", methods=["POST"])
+    @login_required
+    def api_v1_portal_push_diagnostico():
+        """Registra o motivo real da falha de ativacao de push no navegador.
+        ---
+        tags: [Portal v1]
+        security: [{CookieSession: []}, {BearerAuth: []}]
+        parameters:
+          - {name: body, in: body, required: true, schema: {type: object}}
+        responses:
+          200: {description: Diagnostico registrado}
+        """
+        return call("api_portal_push_diagnostico", "portal.push_diagnostico")
+
     @app.route("/api/v1/portal/notificacoes", methods=["GET"])
     @login_required
     def api_v1_portal_notificacoes():
