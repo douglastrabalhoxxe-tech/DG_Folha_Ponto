@@ -112,20 +112,53 @@ function buildFuncionarioPontoNotificationBody(alerta) {
 
 async function unregisterLegacyPortalServiceWorkers() {
     if (!('serviceWorker' in navigator) || !navigator.serviceWorker.getRegistrations) return;
+    const currentPath = new URL(
+        FUNCIONARIO_APP_NOTIFICATION_CONFIG.swUrl,
+        window.location.origin
+    ).pathname;
     try {
         const regs = await navigator.serviceWorker.getRegistrations();
         await Promise.all(regs.map(async (reg) => {
-            const scriptURL = (
-                (reg.active && reg.active.scriptURL)
-                || (reg.waiting && reg.waiting.scriptURL)
-                || (reg.installing && reg.installing.scriptURL)
-                || ''
-            );
-            // SW antigo em /static/ tinha escopo /static/ e quebrava push no iOS/PWA
-            if (scriptURL.includes('/static/funcionario_app_sw.js')) {
+            const scriptPath = (() => {
+                const url = (reg.active && reg.active.scriptURL)
+                    || (reg.waiting && reg.waiting.scriptURL)
+                    || (reg.installing && reg.installing.scriptURL)
+                    || '';
+                if (!url) return '';
+                try { return new URL(url, window.location.origin).pathname; }
+                catch (_e) { return url; }
+            })();
+            // SW antigo em /static/ tinha escopo /static/ e quebrava push no iOS/PWA.
+            // Somente UM caminho diferente do vigente pode ser removido — o registro
+            // atual (mesmo pathname) NUNCA e desregistrado aqui.
+            if (scriptPath && scriptPath !== currentPath
+                && scriptPath.includes('funcionario_app_sw')) {
                 try { await reg.unregister(); } catch (_e) { /* ignore */ }
             }
         }));
+    } catch (_e) { /* ignore */ }
+}
+
+async function ensurePortalShellServiceWorker() {
+    // Registra/atualiza o SW do Portal em todo carregamento (nao apenas no
+    // fluxo de push): sem registro ativo, a navegacao offline quebra com
+    // ERR_FAILED e o PWA perde o shell de bater ponto.
+    if (!('serviceWorker' in navigator)) return;
+    try {
+        const registration = await registerFuncionarioNotificationWorker();
+        if (!registration) return;
+        // Aceita atualizacao de versao imediatamente (novo cache/shell/push).
+        if (registration.waiting && navigator.serviceWorker.controller) {
+            registration.waiting.postMessage({type: 'SKIP_WAITING'});
+        }
+        try {
+            await registration.update();
+        } catch (_e) { /* ignore */ }
+        navigator.serviceWorker.addEventListener?.('controllerchange', () => {
+            if (window.__portalSwReloaded) return;
+            window.__portalSwReloaded = true;
+            window.location.reload();
+        });
     } catch (_e) { /* ignore */ }
 }
 
@@ -665,6 +698,9 @@ async function enablePushFromOnboarding() {
 
 document.addEventListener('DOMContentLoaded', () => {
     const inbox = document.getElementById('portal-inbox');
+    // Garante o SW do Portal ativo e atualizado em toda visita: e ele que
+    // serve o shell offline (bater ponto) e recebe push com app fechado.
+    ensurePortalShellServiceWorker();
     document.getElementById('portal-inbox-toggle')?.addEventListener('click', openPortalInbox);
     document.getElementById('portal-inbox-close')?.addEventListener('click', closePortalInbox);
     inbox?.addEventListener('click', event => {
