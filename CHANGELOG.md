@@ -1,3 +1,19 @@
+## 2026-12-10 - SW v17: offline nunca cai no login e vai direto a Bater ponto (base teste)
+
+- `funcionario_app_sw.js` v17 (`...-v17-login-offline-redirect-bater-ponto`):
+  - POST de `/login`/`/app/funcionario/login` offline vira redirect 302 para
+    `/app/funcionario/bater-ponto` (sem rede não autentica; a prova do
+    dispositivo banca a sessão offline);
+  - `/`, `/login` e `/app/funcionario/login` offline redirecionam para Bater
+    ponto em vez de servir o login cacheado;
+  - navegações HTML de `/tablet/*` entram no fluxo offline (antes passavam
+    reto à rede e quebravam offline); somente não-navegações de `/tablet/`
+    (sw.js do quiosque, assets) continuam passthrough.
+- Evidência real do celular (16:47): com v16 ativo o offline abriu o login
+  cacheado e o POST de login quebrou na rede ("Você está offline") — caso
+  corrigido nesta versão.
+- 53 passed (e3 + portal offline + push diag + snapshot); node --check OK.
+
 ## 2026-12-10 - Diagnóstico do estado do SW no servidor (base teste)
 
 - `funcionario_app_base.js`: a cada load online envia `diagnostico_sw` para
