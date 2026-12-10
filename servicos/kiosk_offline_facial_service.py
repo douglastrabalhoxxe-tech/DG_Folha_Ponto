@@ -529,6 +529,28 @@ def _offline_thresholds() -> dict[str, float]:
     return {"cosseno": cosine, "margem_ambiguidade": ambiguity}
 
 
+def _portal_offline_facial_enabled() -> bool:
+    return str(os.getenv("FOLHA_PONTO_PORTAL_OFFLINE_FACIAL", "")).strip().lower() in {
+        "1", "true", "yes", "on"
+    }
+
+
+def _validar_gps_movel_portal(payload_map: Any) -> None:
+    data = cast(dict[str, Any], payload_map or {})
+    if str(data.get("localizacao_status") or "") != "obtida":
+        raise ValueError("Localizacao GPS da batida offline do Portal e obrigatoria.")
+    try:
+        lat = float(data.get("latitude"))
+        lon = float(data.get("longitude"))
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Coordenadas GPS da batida offline do Portal invalidas.") from exc
+    if (
+        not math.isfinite(lat) or not math.isfinite(lon)
+        or not -90.0 <= lat <= 90.0 or not -180.0 <= lon <= 180.0
+    ):
+        raise ValueError("Coordenadas GPS da batida offline do Portal fora de faixa.")
+
+
 def provisionar_kiosk_offline(payload: Any) -> dict[str, Any]:
     """Autentica o quiosque e entrega referencias/modelos para uso local."""
 
@@ -715,12 +737,223 @@ def provisionar_kiosk_offline(payload: Any) -> dict[str, Any]:
     }
 
 
+def provisionar_portal_offline(device: Any, payload: Any) -> dict[str, Any]:
+    """Provisiona a contingencia facial offline para o contexto do Portal.
+
+    Espelha ``provisionar_kiosk_offline`` (mesmos controles criptograficos:
+    chave P-256 do navegador vinculada ao dispositivo, manifesto hash, snapshot
+    de referencias do roster autorizado, limiares, modelos), porem sem exigir
+    localizacao fixa: o Portal e mobile e o GPS efetivo e capturado no momento
+    de cada batida e revalidado na sincronizacao. ``device`` ja vem autorizado
+    pela sessao do Portal (permissao ``portal.ponto.register`` + prova do
+    navegador) — esta funcao NAO reautentica o quiosque.
+    """
+
+    device_map = cast(dict[str, Any], device or {})
+    if not device_map.get("id"):
+        raise PermissionError("Contexto do Portal invalido para provisionar offline.")
+    if int(device_map.get("modo_kiosk") or 0):
+        # O quiosque fixo continua usando provisionar_kiosk_offline (GPS fixo).
+        raise PermissionError("Dispositivo do Portal nao deve ser um quiosque.")
+    payload_map = cast(dict[str, Any], payload or {})
+    public_jwk = _normalize_public_jwk(payload_map.get("chave_publica_jwk"))
+    public_jwk_json = _canonical_json(public_jwk)
+    public_fingerprint = _sha256_text(public_jwk_json)
+    bound_fingerprint = str(
+        device_map.get("offline_chave_publica_fingerprint") or ""
+    ).strip()
+    if bound_fingerprint and not hmac.compare_digest(
+        bound_fingerprint, public_fingerprint
+    ):
+        raise PermissionError(
+            "Chave forte do navegador divergente. Saia e entre novamente no Portal."
+        )
+    references = _active_references()
+    references_hash = _references_hash(references)
+    thresholds = _offline_thresholds()
+    models = _model_manifest()
+    # O Portal baixa os modelos pelo próprio endpoint (contexto do Portal),
+    # nao pelo do quiosque.
+    models = [
+        dict(item, download_url=f"/api/v1/portal/ponto/offline/modelos/{item['id']}")
+        for item in models
+    ]
+    now = _now()
+    expires = _provision_expires_at(now)
+    model_hashes = {item["id"]: item["sha256"] for item in models}
+
+    manifest_content: dict[str, object] = {
+        "dispositivo_id": int(device_map["id"]),
+        "gps_fixo_hash": "",
+        "limiares": thresholds,
+        "modelos": model_hashes,
+        "modelo_versao": OFFLINE_MODEL_VERSION,
+        "origem": "portal",
+        "public_key_fingerprint": public_fingerprint,
+        "referencias_hash": references_hash,
+        "versao": PROVISION_VERSION,
+    }
+
+    def manifest_hash(provision_id: Any, emitted_at: Any, expires_at: Any) -> str:
+        return _sha256_text(
+            _canonical_json(
+                {
+                    **manifest_content,
+                    "emitido_em": emitted_at,
+                    "expira_em": expires_at,
+                    "provision_id": provision_id,
+                }
+            )
+        )
+
+    with get_tablet_conn() as conn:
+        bind = conn.execute(
+            """
+            UPDATE tablet_dispositivos
+            SET offline_chave_publica_fingerprint=?,
+                offline_chave_rotacionada_em=CASE
+                    WHEN COALESCE(offline_chave_publica_fingerprint, '')=''
+                    THEN ? ELSE offline_chave_rotacionada_em END
+            WHERE id=? AND (
+                COALESCE(offline_chave_publica_fingerprint, '')=''
+                OR offline_chave_publica_fingerprint=?
+            )
+            """,
+            (public_fingerprint, _iso(now), int(device_map["id"]), public_fingerprint),
+        )
+        if not bind.rowcount:
+            raise PermissionError(
+                "Chave forte do navegador nao autorizada. Saia e entre novamente no Portal."
+            )
+        reusable = conn.execute(
+            """
+            SELECT * FROM tablet_offline_provisionamentos
+            WHERE dispositivo_id=? AND status='ativo'
+              AND chave_publica_fingerprint=?
+              AND referencias_hash=?
+              AND COALESCE(gps_fixo_hash, '')=''
+              AND expira_em>?
+            ORDER BY id DESC LIMIT 1
+            """,
+            (
+                int(device_map["id"]),
+                public_fingerprint,
+                references_hash,
+                _iso(_provision_expires_at(now) - timedelta(days=30)),
+            ),
+        ).fetchone()
+        if reusable and hmac.compare_digest(
+            str(reusable["manifesto_hash"]),
+            manifest_hash(
+                str(reusable["provision_id"]),
+                str(reusable["emitido_em"]),
+                str(reusable["expira_em"]),
+            ),
+        ):
+            provision_row: dict[str, Any] = dict(reusable)
+        else:
+            provision_id = str(uuid.uuid4())
+            emitted_iso = _iso(now)
+            expires_iso = _iso(expires)
+            manifesto_hash = manifest_hash(provision_id, emitted_iso, expires_iso)
+            conn.execute(
+                """
+                UPDATE tablet_offline_provisionamentos
+                SET status='revogado'
+                WHERE dispositivo_id=? AND status='ativo'
+                  AND chave_publica_fingerprint<>?
+                """,
+                (int(device_map["id"]), public_fingerprint),
+            )
+            conn.execute(
+                """
+                INSERT INTO tablet_offline_provisionamentos (
+                    provision_id, dispositivo_id, versao,
+                    chave_publica_jwk, chave_publica_fingerprint,
+                    referencias_hash, gps_fixo_hash, manifesto_hash,
+                    emitido_em, expira_em, status
+                ) VALUES (?, ?, ?, ?, ?, ?, '', ?, ?, ?, 'ativo')
+                """,
+                (
+                    provision_id,
+                    int(device_map["id"]),
+                    PROVISION_VERSION,
+                    public_jwk_json,
+                    public_fingerprint,
+                    references_hash,
+                    manifesto_hash,
+                    emitted_iso,
+                    expires_iso,
+                ),
+            )
+            provision_row = dict(
+                conn.execute(
+                    "SELECT * FROM tablet_offline_provisionamentos WHERE provision_id=?",
+                    (provision_id,),
+                ).fetchone()
+            )
+            conn.execute(
+                """
+                INSERT INTO tablet_auditoria (
+                    entidade, entidade_id, acao, detalhes_json, origem
+                ) VALUES ('dispositivo', ?, 'provisionar_facial_offline_portal', ?, 'portal')
+                """,
+                (
+                    str(device_map["id"]),
+                    _canonical_json(
+                        {
+                            "provision_id": provision_id,
+                            "expira_em": expires_iso,
+                            "referencias": len(references),
+                            "manifesto_hash": manifesto_hash,
+                        }
+                    ),
+                ),
+            )
+        _persist_reference_snapshot(
+            conn,
+            provision_row["provision_id"],
+            references,
+            provision_row["referencias_hash"],
+        )
+
+    return {
+        "provision_id": provision_row["provision_id"],
+        "provision_token": _serializer().dumps(_provision_token_payload(provision_row)),
+        "versao": PROVISION_VERSION,
+        "modelo_versao": OFFLINE_MODEL_VERSION,
+        "emitido_em": provision_row["emitido_em"],
+        "expira_em": provision_row["expira_em"],
+        "manifesto_hash": provision_row["manifesto_hash"],
+        "gps_fixo_hash": "",
+        "referencias_hash": references_hash,
+        "limiares": thresholds,
+        "modelos": models,
+        "referencias": references,
+    }
+
+
 def obter_modelo_kiosk_offline(
     payload: Any, model_id: Any
 ) -> tuple[Path, dict[str, Any]]:
     """Retorna um modelo oficial somente depois de autenticar o quiosque."""
 
     _device_authorized(payload)
+    model_id = str(model_id or "").strip().lower()
+    spec = EXPECTED_MODELS.get(model_id)
+    if not spec:
+        raise ValueError("Modelo facial offline invalido.")
+    manifest = {item["id"]: item for item in _model_manifest()}
+    return Path(spec["path"]), manifest[model_id]
+
+
+def obter_modelo_portal_offline(model_id: Any) -> tuple[Path, dict[str, Any]]:
+    """Resolve o caminho de um modelo oficial do Portal.
+
+    A autorizacao (sessao + permissao ``portal.ponto.register`` + prova do
+    navegador) e feita na rota; aqui só resolvemos o arquivo, como no quiosque.
+    """
+
     model_id = str(model_id or "").strip().lower()
     spec = EXPECTED_MODELS.get(model_id)
     if not spec:
@@ -869,7 +1102,16 @@ def validar_batida_kiosk_offline(
 
     payload_map = cast(dict[str, Any], payload or {})
     dispositivo_map = cast(dict[str, Any], dispositivo or {})
-    if not dispositivo_map or not int(dispositivo_map.get("modo_kiosk") or 0):
+    # Portal do Funcionario (mobile): reconhecimento offline com GPS por batida,
+    # liberado SOMENTE atras da feature flag (padrao desligado => gate do quiosque).
+    portal_offline = bool(
+        _portal_offline_facial_enabled()
+        and str(payload_map.get("origem") or "") == "portal"
+        and not int(dispositivo_map.get("modo_kiosk") or 0)
+    )
+    if not portal_offline and (
+        not dispositivo_map or not int(dispositivo_map.get("modo_kiosk") or 0)
+    ):
         raise PermissionError(
             "Aprovacao facial offline permitida somente no quiosque fixo autorizado."
         )
@@ -877,17 +1119,22 @@ def validar_batida_kiosk_offline(
         raise ValueError("Status facial offline invalido.")
     if str(payload_map.get("modo") or "") != "offline":
         raise ValueError("Batida facial offline deve informar modo offline.")
-    if str(dispositivo_map.get("gps_modo") or "") != "fixo":
-        raise PermissionError(
-            "Reconhecimento facial offline exige quiosque com localizacao fixa."
-        )
-    if (
-        dispositivo_map.get("gps_latitude_fixa") is None
-        or dispositivo_map.get("gps_longitude_fixa") is None
-    ):
-        raise PermissionError(
-            "Defina a localizacao fixa do quiosque antes de usar a contingencia offline."
-        )
+    if portal_offline:
+        # GPS movel: cada batida carrega a localizacao capturada no momento,
+        # igual ao online (nao ha localizacao fixa no Portal).
+        _validar_gps_movel_portal(payload_map)
+    else:
+        if str(dispositivo_map.get("gps_modo") or "") != "fixo":
+            raise PermissionError(
+                "Reconhecimento facial offline exige quiosque com localizacao fixa."
+            )
+        if (
+            dispositivo_map.get("gps_latitude_fixa") is None
+            or dispositivo_map.get("gps_longitude_fixa") is None
+        ):
+            raise PermissionError(
+                "Defina a localizacao fixa do quiosque antes de usar a contingencia offline."
+            )
 
     package = payload_map.get("offline_pacote")
     if not isinstance(package, dict):
@@ -1049,8 +1296,10 @@ def validar_batida_kiosk_offline(
         raise PermissionError("Chave forte do provisionamento offline foi revogada.")
     provision_gps_hash = str(provision.get("gps_fixo_hash") or "")
     proof_gps_hash = str(proof.get("gps_fixo_hash") or "")
-    if not provision_gps_hash or not hmac.compare_digest(
-        proof_gps_hash, provision_gps_hash
+    if not portal_offline and (
+        not provision_gps_hash or not hmac.compare_digest(
+            proof_gps_hash, provision_gps_hash
+        )
     ):
         raise PermissionError(
             "Localizacao fixa do provisionamento offline foi alterada."
@@ -1070,11 +1319,11 @@ def validar_batida_kiosk_offline(
     ) or anchor_time > punch_time + timedelta(minutes=5):
         raise ValueError("Ancora de tempo incoerente na batida facial offline.")
 
-    current_gps_hash = _gps_fixed_hash(dispositivo)
+    current_gps_hash = "" if portal_offline else _gps_fixed_hash(dispositivo)
     historical_fixed_location = False
     recovered_current_location = False
     gps_redefined_at = ""
-    if current_gps_hash and hmac.compare_digest(provision_gps_hash, current_gps_hash):
+    if not portal_offline and current_gps_hash and hmac.compare_digest(provision_gps_hash, current_gps_hash):
         if (
             str(provision.get("status") or "") != "ativo"
             and not captured_before_authority_cut
@@ -1082,7 +1331,7 @@ def validar_batida_kiosk_offline(
             raise PermissionError(
                 "Provisionamento facial offline inexistente ou revogado."
             )
-    else:
+    elif not portal_offline:
         payload_gps_hash = _payload_fixed_gps_hash(payload)
         current_provision_already_issued = False
         for active_row in active_provision_rows:

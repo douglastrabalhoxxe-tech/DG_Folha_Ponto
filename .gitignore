@@ -151,3 +151,6 @@ manual_verify.py
 final_test.py
 fix_js_encoding.py
 reset_*.py
+
+# Logs de erro detalhados do sistema ( runtime, nunca versionado )
+logs/

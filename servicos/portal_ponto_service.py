@@ -201,3 +201,19 @@ def resultado_reconhecimento_portal(resultado: dict[str, Any]) -> dict[str, Any]
     if isinstance(result.get("funcionario"), dict):
         result["funcionario"] = _portal_photo_url(result["funcionario"])
     return result
+
+
+def obter_dispositivo_portal(payload: dict[str, Any]) -> dict[str, Any]:
+    """Resolve o dispositivo do Portal (com ``id``) a partir do token do contexto.
+
+    Usado pelo provisionamento facial offline: reutiliza a mesma autoridade do
+    contexto (prova assinada do navegador) sem repetir validacao de sessao —
+    a rota segue garantindo sessao + permissao ``portal.ponto.register``.
+    """
+
+    token = payload.get("chave")
+    browser_id = _browser_from_proof(token)
+    identifier = PORTAL_DEVICE_PREFIX + browser_id
+    if payload.get("identificador_unico") != identifier:
+        raise PermissionError("O dispositivo nao corresponde ao contexto do Portal.")
+    return _device(browser_id)

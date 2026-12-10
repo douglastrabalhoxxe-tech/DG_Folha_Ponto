@@ -441,6 +441,11 @@ function startOfflineFaceProvision(device, options = {}) {
                 `Pronto até ${new Date(bundle.expira_em).toLocaleString('pt-BR')}.`,
                 referenceCount
             );
+            // O bundle existe agora: pre-baixa os modelos ONNX (barra de
+            // progresso) para o reconhecimento offline funcionar sem internet.
+            if (serverAvailable()) {
+                void window.KioskOfflineFace.readiness(getDevice(), true).catch(() => null);
+            }
             void logKioskEvent('pacote_facial_atualizado', {
                 referencias: referenceCount,
                 expira_em: bundle.expira_em || '',
@@ -496,15 +501,16 @@ async function ensureOfflineModelsReady() {
 
 async function prepareOfflineFace() {
     const device = getDevice();
-    if (!device?.dispositivo?.modo_kiosk) {
+    const portalOffline = PORTAL_PONTO_MODE && String(device?.identificador_unico || '').startsWith('portal-web-');
+    if (!device?.dispositivo?.modo_kiosk && !portalOffline) {
         setOfflineFaceStatus();
-        return {ready: false, message: 'Não é um quiosque fixo.'};
+        return {ready: false, message: 'Offline facial disponível somente no quiosque fixo ou no Portal autorizado.'};
     }
     if (!window.KioskOfflineFace) {
         setOfflineFaceStatus('error', 'Motor seguro do quiosque não foi carregado.');
         return {ready: false, message: 'Motor seguro do quiosque não foi carregado.'};
     }
-    const local = await window.KioskOfflineFace.readiness(device, false);
+    const local = await window.KioskOfflineFace.readiness(device, portalOffline);
     if (local.ready) {
         setOfflineFaceStatus(
             'ready',
@@ -614,7 +620,23 @@ window.addEventListener('kiosk-offline-status', event => {
         detail.message || '',
         detail.referenceCount
     );
+    updateOfflineProgress(detail);
 });
+
+function updateOfflineProgress(detail) {
+    const bar = document.getElementById('offline-progress');
+    if (!bar) return;
+    const pct = Number(detail?.progress);
+    if (detail?.state === 'loading' && Number.isFinite(pct)) {
+        bar.hidden = false;
+        const fill = document.getElementById('offline-progress-bar');
+        const label = document.getElementById('offline-progress-label');
+        if (fill) fill.style.width = `${Math.round(pct * 100)}%`;
+        if (label) label.textContent = `Baixando reconhecimento facial offline… ${Math.round(pct * 100)}%`;
+    } else {
+        bar.hidden = true;
+    }
+}
 
 function setGpsStatus(label, state = '') {
     const pill = document.getElementById('gps-pill');
@@ -972,6 +994,11 @@ function loadPersistedPortalDevice() {
         const data = raw ? JSON.parse(raw) : null;
         if (data?.identificador_unico && String(data?.chave || '').length >= 16 && data?.dispositivo) {
             portalDeviceContext = data;
+            // O roster autorizado (qualquer funcionario com "bater ponto"
+            // habilitado) precisa voltar a memoria tambem; sem isso a tela
+            // offline acusa "Nenhum funcionario autorizado" e nao abre a camera.
+            populateFuncionarios(Array.isArray(data.funcionarios) ? data.funcionarios : []);
+            updateDeviceLabel();
             return true;
         }
     } catch (error) {
@@ -1878,6 +1905,9 @@ async function refreshPortalContextNow() {
         updateDeviceLabel();
         updatePunchCooldownUi();
         setTerminalFeedback('Acesso autorizado. A foto identifica qualquer funcionário cadastrado.');
+        // Prepara (em segundo plano) o pacote facial offline do Portal: baixa
+        // modelos ONNX + embeddings do roster autorizado, para bater sem internet.
+        void prepareOfflineFace().catch(() => null);
         return true;
     } catch (error) {
         // Falha de rede (sem status/codigo HTTP) ou sessao expirada (401):
@@ -2183,7 +2213,11 @@ function classifyOfflineFaceFailure(error) {
         ['rosto nao reconhecido no pacote offline', 'abaixo_limiar', 'Rosto não reconhecido. Posicione-se de frente, próximo à câmera, e tente novamente.'],
         ['reconhecimento facial ambiguo', 'ambiguidade', 'O reconhecimento ficou ambíguo. Aguarde conexão ou procure o responsável.'],
         ['pacote facial offline', 'pacote_indisponivel', 'O pacote facial local precisa ser preparado novamente. Reconecte o quiosque e atualize as faciais locais.'],
-        ['modelos obrigatorios', 'motor_indisponivel', 'O reconhecimento local precisa ser preparado novamente. Reconecte o quiosque e atualize as faciais locais.']
+        ['modelos obrigatorios', 'motor_indisponivel', 'O reconhecimento local precisa ser preparado novamente. Reconecte o quiosque e atualize as faciais locais.'],
+        ['falha ao baixar', 'modelo_nao_baixado', 'Os modelos faciais offline ainda não foram baixados. Abra "Bater ponto" com internet e espere a barra de progresso concluir.'],
+        ['nao foi possivel', 'modelo_nao_baixado', 'Os modelos faciais offline ainda não foram baixados. Abra "Bater ponto" com internet e espere a barra de progresso concluir.'],
+        ['onnx', 'motor_indisponivel', 'Reconhecimento local indisponível neste aparelho. Reabra "Bater ponto" com internet para preparar.'],
+        ['ort ', 'motor_indisponivel', 'Reconhecimento local indisponível neste aparelho. Reabra "Bater ponto" com internet para preparar.']
     ];
     const matched = entries.find(([needle]) => message.includes(needle));
     return matched
@@ -2869,7 +2903,8 @@ function clearCapturedImage() {
 }
 
 function canUseOfflineFaceFallback(error) {
-    return Boolean(error?.offlineFallback && isKioskDevice() && isFixedGpsMode());
+    const portalOffline = PORTAL_PONTO_MODE && String(getDevice()?.identificador_unico || '').startsWith('portal-web-');
+    return Boolean(error?.offlineFallback && ((isKioskDevice() && isFixedGpsMode()) || portalOffline));
 }
 
 async function startOfflineFaceRecognition() {
@@ -3042,10 +3077,11 @@ async function validateCapturedFace() {
 
 async function saveSignedOfflinePunch(funcionario, reconhecimento, basePayload) {
     const device = getDevice();
-    if (!isKioskDevice() || !window.KioskOfflineFace) {
+    const portalOffline = PORTAL_PONTO_MODE && String(device?.identificador_unico || '').startsWith('portal-web-');
+    if ((!isKioskDevice() && !portalOffline) || !window.KioskOfflineFace) {
         return {
             modo: 'rejeitado',
-            mensagem: 'A contingência facial local está disponível somente no quiosque fixo.'
+            mensagem: 'A contingência facial local está disponível somente no quiosque fixo ou no Portal autorizado.'
         };
     }
     const payload = {
