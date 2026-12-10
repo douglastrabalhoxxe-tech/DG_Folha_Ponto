@@ -25,6 +25,11 @@ falha na 5002? **Prova de que o servidor de teste está são:**
   "Empresa Demonstração" para essa origem) e tocar em "Ativar notificações" de novo —
   o código novo (PR #152) re-inscreve e o toast/console (`[push] …`) diz o motivo
   exato de qualquer falha remanescente.
+- **Aprovação do usuário (2026-12-10 ~17:30)**: todas as implementações do branch
+  `teste` testadas e aprovadas no celular (offline abre direto em Bater ponto,
+  batida offline aplica na sync — saida1 17:19:47 aplicada às 17:20:38; push
+  ativado e entregue `push_sent: 2/2`; tabela de batidas responsiva com GPS
+  colapsado). Autorizado deploy para `main` / porta 5001.
 - **Confirmação (15:55–15:57)**: após liberar a permissão da origem no navegador,
   3 cliques em Ativar gravaram `diagnostico_resultado` motivo `ok`
   (`permission: granted`, `swController: activated`, `standalone: true`);
