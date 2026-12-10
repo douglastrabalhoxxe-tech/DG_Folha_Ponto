@@ -30,6 +30,12 @@ falha na 5002? **Prova de que o servidor de teste está são:**
   batida offline aplica na sync — saida1 17:19:47 aplicada às 17:20:38; push
   ativado e entregue `push_sent: 2/2`; tabela de batidas responsiva com GPS
   colapsado). Autorizado deploy para `main` / porta 5001.
+- **Limpeza de PRs (2026-12-10 ~18:10)**: por decisão do usuário, fechados **sem
+  merge** os PRs abertos antigos com base `teste`: **#132**
+  (`feat/offline-pwa-foto-gps-20261209` — parte foto+GPS offline supersedida pelo
+  fluxo do shell quiosque; janela tardia 7d/evidência 30d/rota RH não
+  implementados) e **#146** (`feat/logs-erros-l2-l3` — só o L1 entrou na main).
+  Nenhum PR aberto resta no repositório.
 - **Deploy Efetuado (2026-12-10 ~18:05)**: PR #163 (`deploy/main-20261210` →
   `main`, merge `29000bb`; conteúdo idêntico ao branch `teste` aprovado — o PR
   direto teste→main tinha conflito só no `assets-manifest.json` do kiosk,
