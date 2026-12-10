@@ -485,7 +485,7 @@ async function prepareOfflineFace() {
         setOfflineFaceStatus('error', 'Motor seguro do quiosque não foi carregado.');
         return {ready: false, message: 'Motor seguro do quiosque não foi carregado.'};
     }
-    const local = await window.KioskOfflineFace.readiness(device, false);
+    const local = await window.KioskOfflineFace.readiness(device, portalOffline);
     if (local.ready) {
         setOfflineFaceStatus(
             'ready',
@@ -594,7 +594,23 @@ window.addEventListener('kiosk-offline-status', event => {
         detail.message || '',
         detail.referenceCount
     );
+    updateOfflineProgress(detail);
 });
+
+function updateOfflineProgress(detail) {
+    const bar = document.getElementById('offline-progress');
+    if (!bar) return;
+    const pct = Number(detail?.progress);
+    if (detail?.state === 'loading' && Number.isFinite(pct)) {
+        bar.hidden = false;
+        const fill = document.getElementById('offline-progress-bar');
+        const label = document.getElementById('offline-progress-label');
+        if (fill) fill.style.width = `${Math.round(pct * 100)}%`;
+        if (label) label.textContent = `Baixando reconhecimento facial offline… ${Math.round(pct * 100)}%`;
+    } else {
+        bar.hidden = true;
+    }
+}
 
 function setGpsStatus(label, state = '') {
     const pill = document.getElementById('gps-pill');

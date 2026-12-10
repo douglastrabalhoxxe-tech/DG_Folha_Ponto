@@ -82,9 +82,9 @@
     }
   }
 
-  function emitStatus(state, message, expiresAt = '', referenceCount = null) {
+  function emitStatus(state, message, expiresAt = '', referenceCount = null, progress = null) {
     global.dispatchEvent(new CustomEvent('kiosk-offline-status', {
-      detail: {state, message, expiresAt, referenceCount}
+      detail: {state, message, expiresAt, referenceCount, progress}
     }));
   }
 
@@ -369,7 +369,7 @@
     throw new Error(`Modelo offline desconhecido: ${model.id}.`);
   }
 
-  async function downloadAndCacheModel(device, model) {
+  async function downloadAndCacheModel(device, model, onProgress) {
     const cache = await caches.open(MODEL_CACHE);
     const cacheKey = modelCacheRequest(model);
     const cached = await cache.match(cacheKey);
@@ -397,7 +397,28 @@
       const error = await response.json().catch(() => ({}));
       throw new Error(error.error || `Falha ao baixar ${model.id}.`);
     }
-    const bytes = await response.arrayBuffer();
+    let bytes;
+    const total = Number(response.headers.get('content-length') || model.size || 0);
+    if (response.body && typeof response.body.getReader === 'function' && total) {
+      const reader = response.body.getReader();
+      const chunks = [];
+      let loaded = 0;
+      for (;;) {
+        const part = await reader.read();
+        if (part.done) break;
+        chunks.push(part.value);
+        loaded += part.value.length;
+        if (onProgress) onProgress(loaded, total);
+      }
+      const merged = new Uint8Array(loaded);
+      let offset = 0;
+      for (const chunk of chunks) { merged.set(chunk, offset); offset += chunk.length; }
+      bytes = merged.buffer;
+      if (onProgress) onProgress(loaded, total);
+    } else {
+      bytes = await response.arrayBuffer();
+      if (onProgress) onProgress(bytes.byteLength, bytes.byteLength || total || 1);
+    }
     if (bytes.byteLength !== Number(model.size) || await sha256Hex(bytes) !== model.sha256) {
       throw new Error(`Integridade do modelo ${model.id} invalida.`);
     }
@@ -457,9 +478,17 @@
       configureOrt();
       const models = Object.fromEntries(bundle.modelos.map(model => [model.id, model]));
       if (!models.yunet || !models.sface) throw new Error('Pacote facial offline sem os dois modelos obrigatorios.');
+      const totalSize = Number(models.yunet.size) + Number(models.sface.size);
+      let yunetLoaded = 0;
+      let sfaceLoaded = 0;
+      const reportProgress = () => {
+        const pct = totalSize ? Math.min(0.99, (yunetLoaded + sfaceLoaded) / totalSize) : 0;
+        emitStatus('loading', 'Baixando reconhecimento facial offline…', '', null, Math.round(pct * 100) / 100);
+      };
+      emitStatus('loading', 'Baixando reconhecimento facial offline…', '', null, 0);
       const [yunetBytes, sfaceBytes] = await Promise.all([
-        downloadAndCacheModel(device, models.yunet),
-        downloadAndCacheModel(device, models.sface)
+        downloadAndCacheModel(device, models.yunet, (loaded) => { yunetLoaded = loaded; reportProgress(); }),
+        downloadAndCacheModel(device, models.sface, (loaded) => { sfaceLoaded = loaded; reportProgress(); })
       ]);
       const options = {executionProviders: ['wasm'], graphOptimizationLevel: 'all'};
       // ONNX Runtime Web compartilha uma unica instancia WASM no WebView Android.
