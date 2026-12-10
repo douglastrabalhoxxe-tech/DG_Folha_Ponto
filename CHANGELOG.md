@@ -1,3 +1,17 @@
+## 2026-12-10 - Diagnóstico de push gravado no servidor (base teste)
+
+- Nova rota `POST /api/v1/portal/push/diagnostico` (login do Portal): grava em
+  `logs_auditoria` a fase e o **motivo real** da ativação/falha de push
+  (permissão, SW, subscribe, servidor), sem persistir endpoint nem chaves.
+- `funcionario_app_base.js`: `ativarNotificacoesPortal` envia `inicio` (estado
+  bruto: permission, suporte a SW/PushManager, controller do SW, standalone, UA)
+  e `resultado` (motivo) a cada clique em Ativar — o motivo fica legível no
+  servidor mesmo sem print do console do celular.
+- `tests/_app_snapshot.json` regenerado (ajusta também 3 rotas de ponto offline
+  que faltavam no golden).
+- Testes: novo `test_portal_push_diagnostico_20261210.py` (3 casos: exige login,
+  registra motivo sem segredos, ok=success); 148 passed no recorte; ruff OK.
+
 ## 2026-12-10 - SW do Portal sempre ativo + offline à prova de ERR_FAILED (base teste)
 
 - **Causa raiz do ERR_FAILED offline**: o registro do SW só acontecia no fluxo
