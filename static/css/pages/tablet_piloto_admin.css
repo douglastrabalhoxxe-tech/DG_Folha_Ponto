@@ -33,20 +33,44 @@
     width: 100%;
     table-layout: auto !important;
 }
-/* Tabela de batidas: 10 colunas — evitar quebra de cabecalho e colunas estreitas */
+/* Tabela de batidas: 10 colunas — fluida, ocupando 100% da largura da tela.
+   Sem min-width fixo: as colunas longas quebram linha (wrap) em vez de
+   empurrar a barra de rolagem horizontal; so data/hora/botoes ficam nowrap. */
 .piloto-table:has(#tbody-batidas) {
-    min-width: 1080px;
+    min-width: 0;
 }
-.piloto-table:has(#tbody-batidas) th,
-.piloto-table:has(#tbody-batidas) td {
+.piloto-table:has(#tbody-batidas) th {
     white-space: nowrap;
 }
-.piloto-table:has(#tbody-batidas) td[data-label="Localização GPS"] {
+.piloto-table:has(#tbody-batidas) td {
     white-space: normal;
-    min-width: 260px;
-    max-width: 340px;
+    overflow-wrap: anywhere;
+    vertical-align: top;
+}
+.piloto-table:has(#tbody-batidas) td.text-nowrap {
+    white-space: nowrap;
+}
+.piloto-table:has(#tbody-batidas) td[data-label="GPS"],
+.piloto-table:has(#tbody-batidas) td[data-label="Localização GPS"] {
+    min-width: 200px;
+    max-width: 320px;
+}
+.piloto-table:has(#tbody-batidas) td[data-label="Revisão"] {
+    max-width: 280px;
+}
+.piloto-table:has(#tbody-batidas) td[data-label="Funcionário"],
+.piloto-table:has(#tbody-batidas) td[data-label="Dispositivo"] {
+    min-width: 120px;
 }
 .piloto-empty { color: var(--text-secondary); text-align: center; padding: 22px; }
+/* Texto longo de localizacao (justificativa) colapsado por padrao */
+.piloto-gps-detalhes { max-width: 320px; }
+.piloto-gps-detalhes summary {
+    cursor: pointer;
+    color: var(--accent, #7aa2ff);
+    width: fit-content;
+}
+.piloto-gps-detalhes summary:hover { text-decoration: underline; }
 .piloto-operational-alert {
     border-inline-start-width: 4px;
     margin-bottom: 16px;

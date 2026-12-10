@@ -5,9 +5,12 @@
  * - Notificacoes: clique abre a tela correspondente ao tipo do push (P-47)
  * - Retencao: 15 dias; limpeza automatica apos sincronizacao confirmada
  */
-const CACHE_NAME = 'funcionario-app-v11-orphan-cleanup';
+const CACHE_NAME = 'funcionario-app-v17-login-offline-redirect-bater-ponto';
 const CACHE_PREFIX = 'funcionario-app-';
 const TABLET_SHELL = '/tablet/ponto';
+const PORTAL_SHELL = '/tablet/ponto?origem=portal';
+const PORTAL_PUNCH_PAGE = '/app/funcionario/bater-ponto';
+const OFFLINE_PAGE = '/static/funcionario_offline.html';
 const CORE_ASSETS = [
   '/static/favicon.svg',
   '/branding/icon-192.png',
@@ -18,9 +21,15 @@ const CORE_ASSETS = [
   '/static/vendor/bootstrap-icons/bootstrap-icons.min.css',
   '/static/vendor/bootstrap/bootstrap.bundle.min.js',
   '/static/dg_projetos_manifest.webmanifest',
+  // Pagina offline do Portal: precisa estar no precache para o fallback de
+  // navegacao funcionar sem internet (ex.: abrir /login offline).
+  OFFLINE_PAGE,
+  '/static/css/pages/funcionario_offline.css',
+  '/static/js/pages/funcionario_offline.js',
 ];
 const KIOSK_ASSETS = [
   TABLET_SHELL,
+  PORTAL_SHELL,
   '/static/js/pages/tablet_ponto__context1_v26.js',
   '/static/js/kiosk_offline_face.js',
   '/static/vendor/onnxruntime-web/ort.wasm.min.js',
@@ -175,32 +184,74 @@ function resolvePushDeepLink(payload) {
 }
 
 self.addEventListener('install', (event) => {
-  // Precache: core assets + kiosk shell (tablet/ponto modo portal)
-  event.waitUntil(
-    caches.open(CACHE_NAME).then(async (cache) => {
-      await Promise.all(CORE_ASSETS.map((asset) => cache.add(asset).catch(() => null)));
-      await Promise.all(KIOSK_ASSETS.map((asset) => cache.add(asset).catch(() => null)));
-    }).catch(() => null)
-  );
+  // Precache: core assets + kiosk shell (tablet/ponto modo portal).
+  // allSettled + confirmacao: um asset que falha nao pode deixar o cache sem
+  // o shell offline (causa ERR_FAILED). Falhas sao reententadas no activate.
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    const add = async (url) => {
+      try {
+        await cache.add(url);
+        return true;
+      } catch (_err) {
+        return false;
+      }
+    };
+    await Promise.allSettled([...CORE_ASSETS, ...KIOSK_ASSETS].map((url) => add(url)));
+    const shell = await cache.match(PORTAL_SHELL);
+    if (!shell) await add(PORTAL_SHELL);
+    const offline = await cache.match(OFFLINE_PAGE);
+    if (!offline) await add(OFFLINE_PAGE);
+  })());
   self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) => Promise.all(
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    for (const url of [...CORE_ASSETS, ...KIOSK_ASSETS]) {
+      const hit = await cache.match(url);
+      if (!hit) {
+        try { await cache.add(url); } catch (_err) { /* tenta de novo no proximo ciclo */ }
+      }
+    }
+    const keys = await caches.keys();
+    await Promise.all(
       keys.filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
         .map((key) => caches.delete(key))
-    ))
-  );
-  self.clients.claim();
+    );
+    self.clients.claim();
+  })());
+});
+
+// Atualizacao de versao sob demanda: a pagina pede SKIP_WAITING quando existe
+// um SW esperando, para o novo shell offline valer sem fechar todas as abas.
+self.addEventListener('message', (event) => {
+  if (!event.data || event.data.type !== 'SKIP_WAITING') return;
+  self.skipWaiting();
 });
 
 self.addEventListener('fetch', (event) => {
   const request = event.request;
+  const url = new URL(request.url);
+
+  // Login offline: sem rede nao da para autenticar. O POST vira redirect
+  // (o navegador segue 302 de POST como GET) para a tela de bater ponto,
+  // que usa a prova do dispositivo salva neste aparelho.
+  if (request.method === 'POST'
+      && (url.pathname === '/login' || url.pathname === '/app/funcionario/login')) {
+    event.respondWith(
+      fetch(request).catch(() => Response.redirect(PORTAL_PUNCH_PAGE, 302))
+    );
+    return;
+  }
+
   if (request.method !== 'GET') return;
-  // O escopo raiz serve ao push do Portal, mas nao deve substituir o shell
-  // offline do terminal quando ambos usam a mesma origem.
-  if (new URL(request.url).pathname.startsWith('/tablet/')) {
+
+  // O escopo raiz serve ao push do Portal, mas nao deve substituir o SW do
+  // terminal em /tablet/ (sw.js do quiosque e assets proprios): so navegações
+  // HTML de /tablet/ entram no fluxo offline abaixo; o resto vai reto a rede.
+  if (url.pathname.startsWith('/tablet/') && !isHtmlNavigation(request)) {
     event.respondWith(fetch(request));
     return;
   }
@@ -211,21 +262,60 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // HTML (navegacao): network-first; offline serve o shell do tablet cacheado
-  // (com modo portal) se for para /tablet/ponto, caso contrario shell basico.
+  // HTML (navegacao): network-first; a resposta boa e cacheada para uso
+  // offline futuro. Sem rede:
+  // - /, /login e /app/funcionario/login vao direto para a tela de bater
+  //   ponto do Portal (shell em modo portal cacheado): sem internet nao ha
+  //   login, e a prova do dispositivo banca a sessao offline;
+  // - demais paginas do app caem no cache da URL, depois no shell do
+  //   portal, depois na pagina offline.
   if (isHtmlNavigation(request)) {
-    const url = new URL(request.url);
-    // Se a navegacao e para o shell do tablet, serve o cache do tablet
-    if (url.pathname === TABLET_SHELL || url.pathname.startsWith('/app/funcionario/bater-ponto')) {
-      event.respondWith(
-        fetch(request).catch(() => caches.open(CACHE_NAME).then((cache) => cache.match(TABLET_SHELL)))
-      );
-      return;
-    }
-    // Demais paginas do portal: network-first com fallback basico
-    event.respondWith(
-      fetch(request).catch(() => caches.open(CACHE_NAME).then((cache) => cache.match('/static/funcionario_offline.html')))
-    );
+    const isPortalApp = url.pathname === '/app/funcionario' || url.pathname.startsWith('/app/funcionario/');
+    const isLoginEntry = url.pathname === '/' || url.pathname === '/login'
+      || url.pathname === '/app/funcionario/login';
+    const isPunch = url.pathname === PORTAL_PUNCH_PAGE || url.pathname === TABLET_SHELL
+      || url.pathname.startsWith('/tablet/');
+    const isShellRequest = isPunch || isPortalApp;
+    event.respondWith((async () => {
+      try {
+        const response = await fetch(request);
+        if (response && response.ok && response.type === 'basic') {
+          const cache = await caches.open(CACHE_NAME);
+          cache.put(request, response.clone()).catch(() => null);
+        }
+        return response;
+      } catch (_err) {
+        const cache = await caches.open(CACHE_NAME);
+        if (isLoginEntry || (!isShellRequest && !isPunch)) {
+          // Entrada generica ou de login offline: vai direto para bater ponto.
+          return Response.redirect(PORTAL_PUNCH_PAGE, 302);
+        }
+        const cached = await cache.match(request, {ignoreVary: true});
+        if (cached) return cached;
+        const fallbacks = (isShellRequest || isPunch)
+          ? [PORTAL_SHELL, TABLET_SHELL, OFFLINE_PAGE]
+          : [OFFLINE_PAGE];
+        for (const candidate of fallbacks) {
+          const found = await cache.match(candidate);
+          if (found) return found;
+        }
+        // Nunca deixar a navegacao sem resposta (ERR_FAILED): entrega uma
+        // pagina minima offline com recarregar, mesmo sem nenhum cache.
+        return new Response(
+          '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">'
+          + '<meta name="viewport" content="width=device-width,initial-scale=1">'
+          + '<title>Sem conexão</title></head>'
+          + '<body style="font-family:sans-serif;padding:24px;background:#0b0b0e;color:#e8e8ea">'
+          + '<h1>Sem conexão com o servidor</h1>'
+          + '<p>Abra o Portal uma vez com internet para preparar este aparelho. '
+          + 'Depois disso, as batidas offline ficam salvas neste aparelho e são '
+          + 'enviadas quando a conexão voltar.</p>'
+          + '<p><a href="/app/funcionario/bater-ponto" style="color:#7aa2ff">Ir para Bater ponto</a></p>'
+          + '</body></html>',
+          {status: 200, headers: {'Content-Type': 'text/html; charset=utf-8'}}
+        );
+      }
+    })());
     return;
   }
 

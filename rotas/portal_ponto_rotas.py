@@ -18,6 +18,7 @@ from nucleo.auth import (
 from servicos.portal_ponto_service import (
     criar_contexto_portal,
     preparar_payload_portal,
+    prova_contexto_valida,
     resultado_reconhecimento_portal,
 )
 from servicos.tablet_piloto_service import (
@@ -31,6 +32,7 @@ from servicos.tablet_piloto_service import (
     obter_recibo_batida,
     reconhecer_rosto_piloto,
     registrar_batida,
+    registrar_diagnosticos_dispositivo,
     registrar_lote_batidas,
 )
 
@@ -57,7 +59,31 @@ def _receipt(batida: dict[str, Any]) -> dict[str, Any]:
         "uuid_batida", "funcionario_id_sistema", "data_hora_local",
         "data_hora_servidor", "status_revisao", "origem", "horario_suspeito",
         "status_aplicacao", "registro_ponto_id", "campo_ponto",
+        "mapeamento_observacao", "erro_aplicacao",
     )}
+
+
+def _portal_device_authorized() -> bool:
+    """Fallback offline: sessao expirada, mas o navegador carrega a prova
+    assinada do dispositivo (contexto do Portal persistido).
+
+    A prova e a mesma autoridade usada pelo quiosque pareado: permite continuar
+    sem internet e sincronizar depois. A face identifica o funcionario na
+    prova da batida; a sessao so autoriza o telefone. A permissao de
+    "bater no portal" continua sendo exigida quando a sessao esta valida.
+    """
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return False
+    if payload.get("identificador_unico") and payload.get("chave"):
+        try:
+            preparar_payload_portal(payload)
+            return True
+        except (PermissionError, ValueError):
+            return False
+    if payload.get("contexto_portal"):
+        return prova_contexto_valida(payload.get("contexto_portal"))
+    return False
 
 
 def _portal_authorized(handler):
@@ -75,6 +101,10 @@ def _portal_authorized(handler):
             # A sessao autoriza o telefone; a face identifica quem bate o ponto.
             return handler(*args, **kwargs)
         except PortalSessionInvalidError as exc:
+            # Sem sessao valida, a prova assinada do dispositivo mantem o
+            # acesso offline (batidas, recibos, provisionamento, modelos).
+            if _portal_device_authorized():
+                return handler(*args, **kwargs)
             return _json({"ok": False, "error": str(exc), "code": "sessao_portal_invalida"}, 401)
         except PermissionError as exc:
             return _json({"ok": False, "error": str(exc), "code": "portal_contexto_invalido"}, 403)
@@ -89,7 +119,16 @@ def _portal_authorized(handler):
                 "intervencao_requerida": isinstance(exc, BatidaFilaBloqueadaError),
             }, 409)
         except AplicacaoPontoPrincipalError as exc:
-            return _json({"ok": False, "error": str(exc), "code": "ponto_principal_indisponivel"}, 503)
+            body: dict[str, Any] = {
+                "ok": False, "error": str(exc), "code": "ponto_principal_indisponivel",
+            }
+            batida = getattr(exc, "batida", None)
+            if isinstance(batida, dict):
+                # A batida ja esta persistida no servidor: o cliente pode
+                #limpar a fila local e mostrar o status real (ex.: dia completo).
+                body["batida_registrada"] = True
+                body["batida"] = _receipt(batida)
+            return _json(body, 503)
         except SincronizacaoTemporariamenteIndisponivelError as exc:
             return _json({"ok": False, "error": str(exc), "code": "persistencia_temporariamente_ocupada"}, 503)
         except sqlite3.OperationalError as exc:
@@ -155,6 +194,14 @@ def init_portal_ponto_routes(app: Any) -> None:
         if not batida:
             return _json({"ok": False, "error": "Batida nao encontrada.", "code": "nao_encontrada"}, 404)
         return _json({"ok": True, "batida": _receipt(batida)})
+
+    @app.route("/api/v1/portal/ponto/diagnosticos", methods=["POST"])
+    @_portal_authorized
+    def api_portal_ponto_diagnosticos():
+        # Mesmo contrato do quiosque: eventos locais anonimizados sob a
+        # autoridade do dispositivo do Portal (prova assinada do navegador).
+        resultado = registrar_diagnosticos_dispositivo(preparar_payload_portal(_payload()))
+        return _json({"ok": True, **resultado})
 
     @app.route("/api/v1/portal/ponto/foto/<int:funcionario_id>", methods=["GET"])
     @_portal_authorized

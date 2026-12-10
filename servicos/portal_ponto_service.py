@@ -125,6 +125,20 @@ def _browser_from_proof(token: Any) -> str:
         raise PermissionError("Contexto do Portal invalido. Abra novamente a tela de batida.") from exc
 
 
+def prova_contexto_valida(token: object) -> bool:
+    """True se o token e uma prova de contexto do Portal assinada e integra.
+
+    Usada pelo fallback offline das rotas de ponto: com a sessao expirada, a
+    prova persistida no navegador continua autorizando o DISPOSITIVO (a face
+    identifica o funcionario na prova da batida).
+    """
+    try:
+        _browser_from_proof(token)
+        return True
+    except (PermissionError, ValueError):
+        return False
+
+
 def criar_contexto_portal(payload: dict[str, Any]) -> dict[str, Any]:
     # Um UUID conhecido nao prova posse de um contexto existente. Recuperar o
     # aparelho exige a prova assinada anterior; novas identidades sao do servidor.

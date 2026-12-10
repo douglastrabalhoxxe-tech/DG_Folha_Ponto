@@ -112,20 +112,53 @@ function buildFuncionarioPontoNotificationBody(alerta) {
 
 async function unregisterLegacyPortalServiceWorkers() {
     if (!('serviceWorker' in navigator) || !navigator.serviceWorker.getRegistrations) return;
+    const currentPath = new URL(
+        FUNCIONARIO_APP_NOTIFICATION_CONFIG.swUrl,
+        window.location.origin
+    ).pathname;
     try {
         const regs = await navigator.serviceWorker.getRegistrations();
         await Promise.all(regs.map(async (reg) => {
-            const scriptURL = (
-                (reg.active && reg.active.scriptURL)
-                || (reg.waiting && reg.waiting.scriptURL)
-                || (reg.installing && reg.installing.scriptURL)
-                || ''
-            );
-            // SW antigo em /static/ tinha escopo /static/ e quebrava push no iOS/PWA
-            if (scriptURL.includes('/static/funcionario_app_sw.js')) {
+            const scriptPath = (() => {
+                const url = (reg.active && reg.active.scriptURL)
+                    || (reg.waiting && reg.waiting.scriptURL)
+                    || (reg.installing && reg.installing.scriptURL)
+                    || '';
+                if (!url) return '';
+                try { return new URL(url, window.location.origin).pathname; }
+                catch (_e) { return url; }
+            })();
+            // SW antigo em /static/ tinha escopo /static/ e quebrava push no iOS/PWA.
+            // Somente UM caminho diferente do vigente pode ser removido — o registro
+            // atual (mesmo pathname) NUNCA e desregistrado aqui.
+            if (scriptPath && scriptPath !== currentPath
+                && scriptPath.includes('funcionario_app_sw')) {
                 try { await reg.unregister(); } catch (_e) { /* ignore */ }
             }
         }));
+    } catch (_e) { /* ignore */ }
+}
+
+async function ensurePortalShellServiceWorker() {
+    // Registra/atualiza o SW do Portal em todo carregamento (nao apenas no
+    // fluxo de push): sem registro ativo, a navegacao offline quebra com
+    // ERR_FAILED e o PWA perde o shell de bater ponto.
+    if (!('serviceWorker' in navigator)) return;
+    try {
+        const registration = await registerFuncionarioNotificationWorker();
+        if (!registration) return;
+        // Aceita atualizacao de versao imediatamente (novo cache/shell/push).
+        if (registration.waiting && navigator.serviceWorker.controller) {
+            registration.waiting.postMessage({type: 'SKIP_WAITING'});
+        }
+        try {
+            await registration.update();
+        } catch (_e) { /* ignore */ }
+        navigator.serviceWorker.addEventListener?.('controllerchange', () => {
+            if (window.__portalSwReloaded) return;
+            window.__portalSwReloaded = true;
+            window.location.reload();
+        });
     } catch (_e) { /* ignore */ }
 }
 
@@ -196,19 +229,26 @@ function urlBase64ToUint8Array(base64String) {
 }
 
 async function ensurePortalWebPushSubscription(forcePrompt = false) {
+    // Retorna {sub, motivo}: o motivo real vai para o console (diagnostico) e
+    // para o toast, em vez de mensagem generica que esconde a causa real.
     // iOS: Web Push so existe na PWA instalada (Tela de Inicio), nao na aba do Safari
     if (isIosDevice() && !isStandalonePwa()) {
         showPortalPushBanner('ios-install');
-        return null;
+        return {sub: null, motivo: 'ios-aba'};
     }
 
     if (!portalWebPushSupported()) {
+        console.warn('[push] Web Push nao suportado', {
+            serviceWorker: 'serviceWorker' in navigator,
+            PushManager: 'PushManager' in window,
+            Notification: 'Notification' in window
+        });
         if (isIosDevice()) {
             showPortalPushBanner('ios-install');
         } else {
             showPortalPushBanner('unsupported');
         }
-        return null;
+        return {sub: null, motivo: 'nao-suportado'};
     }
 
     let permission = Notification.permission;
@@ -216,28 +256,36 @@ async function ensurePortalWebPushSubscription(forcePrompt = false) {
         // iOS (e varios browsers) exigem gesto do usuario para o prompt
         if (!forcePrompt) {
             showPortalPushBanner('permission');
-            return null;
+            return {sub: null, motivo: 'permissao-pendente'};
         }
         try {
             permission = await Notification.requestPermission();
-        } catch (_e) {
-            return null;
+        } catch (err) {
+            console.warn('[push] requestPermission lancou excecao', err);
+            return {sub: null, motivo: 'permissao-erro'};
         }
+    }
+    if (permission === 'denied') {
+        console.warn('[push] Notificacoes bloqueadas (denied) nas configuracoes do navegador/app.');
+        showPortalPushBanner('permission');
+        return {sub: null, motivo: 'permissao-bloqueada'};
     }
     if (permission !== 'granted') {
         showPortalPushBanner('permission');
-        return null;
+        return {sub: null, motivo: 'permissao-negada'};
     }
 
     const registration = await registerFuncionarioNotificationWorker();
     if (!registration || !registration.pushManager) {
+        console.warn('[push] Registro do service worker indisponivel para push.');
         showPortalPushBanner(isIosDevice() ? 'ios-install' : 'unsupported');
-        return null;
+        return {sub: null, motivo: 'sw-indisponivel'};
     }
 
     // Garante SW ativo (necessario para push com app fechado)
     try {
         await registration.update();
+        await navigator.serviceWorker.ready;
     } catch (_e) { /* ignore */ }
 
     let sub = null;
@@ -247,11 +295,14 @@ async function ensurePortalWebPushSubscription(forcePrompt = false) {
         sub = null;
     }
 
-    const vapidResp = await fetch('/api/v1/portal/push/chave-publica');
-    const vapidEnvelope = await appReadJson(vapidResp);
+    const vapidResp = await fetch('/api/v1/portal/push/chave-publica').catch(() => null);
+    const vapidEnvelope = vapidResp ? await appReadJson(vapidResp).catch(() => ({})) : {};
     const vapidData = vapidEnvelope.data || {};
     const publicKey = vapidData.publicKey || '';
-    if (!publicKey) return null;
+    if (!publicKey) {
+        console.warn('[push] Chave VAPID ausente na resposta do servidor.', {status: vapidResp?.status});
+        return {sub: null, motivo: 'chave-ausente'};
+    }
 
     if (!sub) {
         try {
@@ -260,9 +311,9 @@ async function ensurePortalWebPushSubscription(forcePrompt = false) {
                 applicationServerKey: urlBase64ToUint8Array(publicKey)
             });
         } catch (err) {
-            console.warn('Falha ao inscrever Web Push', err);
+            console.warn('[push] Falha ao inscrever Web Push no navegador', err);
             showPortalPushBanner(isIosDevice() ? 'ios-install' : 'permission');
-            return null;
+            return {sub: null, motivo: 'subscribe-falhou'};
         }
     }
 
@@ -277,19 +328,77 @@ async function ensurePortalWebPushSubscription(forcePrompt = false) {
             endpoint: json.endpoint,
             keys: json.keys || {}
         })
-    }).catch(() => null);
+    }).catch((err) => {
+        console.warn('[push] Falha de rede ao salvar inscricao no servidor', err);
+        return null;
+    });
 
     const savedData = saved ? await appReadJson(saved).catch(() => null) : null;
     if (!saved || !saved.ok || !savedData || savedData.ok !== true) {
-        console.warn('Inscricao Web Push nao foi salva no servidor.');
+        console.warn('[push] Inscricao nao confirmada pelo servidor.', {
+            status: saved?.status,
+            resposta: savedData
+        });
         showPortalPushBanner('permission');
-        return null;
+        return {sub: null, motivo: `servidor-recuso-${saved?.status || 'rede'}`};
     }
     hidePortalPushBanner();
-    return sub;
+    return {sub, motivo: 'ok'};
+}
+
+function enviarDiagnosticoPush(fase, motivo, contexto) {
+    // Fire-and-forget: grava no servidor o motivo real da ativacao/falha de
+    // push, para diagnostico sem depender de print do console do celular.
+    try {
+        const base = {
+            permission: ('Notification' in window) ? Notification.permission : 'sem-Notification',
+            swSuportado: 'serviceWorker' in navigator,
+            pushManager: 'PushManager' in window,
+            swController: navigator.serviceWorker?.controller?.state || 'sem-controller',
+            standalone: isStandalonePwa(),
+            ios: isIosDevice(),
+            ua: String(navigator.userAgent || '').slice(0, 120)
+        };
+        fetch('/api/v1/portal/push/diagnostico', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': window.csrfToken || ''
+            },
+            body: JSON.stringify({
+                fase,
+                motivo: String(motivo || ''),
+                contexto: Object.assign(base, contexto || {})
+            })
+        }).catch(() => null);
+    } catch (_e) { /* diagnostico nunca quebra o fluxo */ }
+}
+
+async function enviarDiagnosticoSw() {
+    // Reporta no servidor qual SW esta controlando a pagina e quais caches
+    // existem (o nome do cache traz a versao, ex.: ...-v16-...). Ajuda a
+    // confirmar se o celular ja esta com o SW novo ativo.
+    if (!('serviceWorker' in navigator)) return;
+    try {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        const registros = regs.map((reg) => ({
+            script: (reg.active?.scriptURL || reg.waiting?.scriptURL || reg.installing?.scriptURL || '').slice(-80),
+            active: reg.active?.state || '',
+            waiting: reg.waiting?.state || '',
+            scope: reg.scope
+        }));
+        const cachesNomes = 'caches' in window ? await caches.keys() : [];
+        enviarDiagnosticoPush('sw', 'estado-sw', {
+            controller: navigator.serviceWorker.controller?.scriptURL?.slice(-80) || 'sem-controller',
+            controllerState: navigator.serviceWorker.controller?.state || '',
+            registros: JSON.stringify(registros).slice(0, 400),
+            caches: cachesNomes.join(',').slice(0, 200)
+        });
+    } catch (_e) { /* ignore */ }
 }
 
 window.ativarNotificacoesPortal = async function ativarNotificacoesPortal() {
+    enviarDiagnosticoPush('inicio', 'clique-ativar', {});
     if (isIosDevice() && !isStandalonePwa()) {
         showToast(
             'No iPhone/iPad o push não funciona pela aba do Safari.\n\n'
@@ -302,12 +411,24 @@ window.ativarNotificacoesPortal = async function ativarNotificacoesPortal() {
             9000
         );
         showPortalPushBanner('ios-install');
+        enviarDiagnosticoPush('resultado', 'ios-aba', {});
         return null;
     }
 
-    const sub = await ensurePortalWebPushSubscription(true);
+    const {sub, motivo} = await ensurePortalWebPushSubscription(true);
+    enviarDiagnosticoPush('resultado', motivo, {tentouPrompt: true});
     if (sub) {
         showToast('Notificações ativadas. Você receberá avisos do RH mesmo com o app fechado (se o sistema permitir).', 'success');
+    } else if (motivo === 'permissao-bloqueada') {
+        showToast(
+            'As notificações estão bloqueadas nas configurações deste navegador/app. '
+            + 'Abra as configurações do app instalado (ou do site no navegador) e permita notificações; '
+            + 'depois toque em Ativar novamente.',
+            'warning',
+            9000
+        );
+    } else if (motivo === 'permissao-negada' || motivo === 'permissao-erro') {
+        showToast('A permissão não foi concedida desta vez. Toque em Ativar notificações e escolha "Permitir".', 'warning', 7000);
     } else if (isIosDevice()) {
         showToast(
             'Não foi possível ativar no iOS. Confirme que abriu o Portal pelo ícone da Tela de Início, '
@@ -315,6 +436,14 @@ window.ativarNotificacoesPortal = async function ativarNotificacoesPortal() {
             'warning',
             7000
         );
+    } else if (motivo === 'servidor-recuso-401' || motivo === 'servidor-recuso-403') {
+        showToast('Sua sessão expirou. Entre novamente no Portal e ative as notificações.', 'warning', 7000);
+    } else if (String(motivo || '').startsWith('servidor-recuso')) {
+        showToast(`O servidor não confirmou a inscrição de notificações (${motivo}). Tente novamente com internet ativa.`, 'warning', 7000);
+    } else if (motivo === 'chave-ausente') {
+        showToast('A chave de notificações não veio do servidor. Verifique a conexão e tente novamente.', 'warning', 7000);
+    } else if (motivo === 'subscribe-falhou' || motivo === 'sw-indisponivel') {
+        showToast('O navegador não conseguiu registrar as notificações neste aparelho. Reabra o app pelo ícone instalado e tente novamente.', 'warning', 8000);
     } else {
         showToast('Não foi possível ativar. Permita notificações nas configurações do navegador/app Portal do Funcionário.', 'warning');
     }
@@ -623,6 +752,10 @@ async function enablePushFromOnboarding() {
 
 document.addEventListener('DOMContentLoaded', () => {
     const inbox = document.getElementById('portal-inbox');
+    // Garante o SW do Portal ativo e atualizado em toda visita: e ele que
+    // serve o shell offline (bater ponto) e recebe push com app fechado.
+    ensurePortalShellServiceWorker();
+    enviarDiagnosticoSw();
     document.getElementById('portal-inbox-toggle')?.addEventListener('click', openPortalInbox);
     document.getElementById('portal-inbox-close')?.addEventListener('click', closePortalInbox);
     inbox?.addEventListener('click', event => {
