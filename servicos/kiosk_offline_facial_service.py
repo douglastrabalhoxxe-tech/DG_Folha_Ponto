@@ -750,6 +750,12 @@ def provisionar_portal_offline(device: Any, payload: Any) -> dict[str, Any]:
     references_hash = _references_hash(references)
     thresholds = _offline_thresholds()
     models = _model_manifest()
+    # O Portal baixa os modelos pelo próprio endpoint (contexto do Portal),
+    # nao pelo do quiosque.
+    models = [
+        dict(item, download_url=f"/api/v1/portal/ponto/offline/modelos/{item['id']}")
+        for item in models
+    ]
     now = _now()
     expires = _provision_expires_at(now)
     model_hashes = {item["id"]: item["sha256"] for item in models}
@@ -911,6 +917,21 @@ def obter_modelo_kiosk_offline(
     """Retorna um modelo oficial somente depois de autenticar o quiosque."""
 
     _device_authorized(payload)
+    model_id = str(model_id or "").strip().lower()
+    spec = EXPECTED_MODELS.get(model_id)
+    if not spec:
+        raise ValueError("Modelo facial offline invalido.")
+    manifest = {item["id"]: item for item in _model_manifest()}
+    return Path(spec["path"]), manifest[model_id]
+
+
+def obter_modelo_portal_offline(model_id: Any) -> tuple[Path, dict[str, Any]]:
+    """Resolve o caminho de um modelo oficial do Portal.
+
+    A autorizacao (sessao + permissao ``portal.ponto.register`` + prova do
+    navegador) e feita na rota; aqui só resolvemos o arquivo, como no quiosque.
+    """
+
     model_id = str(model_id or "").strip().lower()
     spec = EXPECTED_MODELS.get(model_id)
     if not spec:

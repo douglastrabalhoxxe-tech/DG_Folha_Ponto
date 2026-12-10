@@ -131,6 +131,17 @@ def test_provisionar_portal_grava_linha_e_auditoria(monkeypatch):
     assert aud is not None
 
 
+def test_provisionar_portal_usa_urls_de_modelo_do_portal(monkeypatch):
+    app, device, kofs = _setup(monkeypatch)
+    jwk = _public_jwk_p256()
+    with app.app_context():
+        result = kofs.provisionar_portal_offline(device, {"chave_publica_jwk": jwk})
+    urls = [m["download_url"] for m in result["modelos"]]
+    assert urls, "provisionamento deve devolver os modelos"
+    for url in urls:
+        assert url.startswith("/api/v1/portal/ponto/offline/modelos/")
+
+
 def test_provisionar_portal_e_idempotente(monkeypatch):
     app, device, kofs = _setup(monkeypatch)
     from servicos.tablet_piloto_db import get_tablet_conn
