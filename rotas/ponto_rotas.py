@@ -9,10 +9,17 @@ from modelos.auditoria_model import log_acao
 from modelos.funcionarios_model import get_funcionario, get_funcionarios
 from modelos.ponto_model import PontoVersionConflict, upsert_registro
 from modelos.usuarios_model import PONTO_SELF_ADJUST_PERMISSION
+from nucleo.access_scope import can_access_employee
 from nucleo.auth import access_denied, has_permission, login_required
 from nucleo.database import get_conn
 from nucleo.ponto_integrity import decrypt_ponto_row
 from nucleo.utils import row_to_dict, rows_to_list
+from nucleo.validacao import (
+    ParametroInvalido,
+    parse_date_arg,
+    parse_int_required,
+    periodo_mes_ano,
+)
 from servicos import ponto_service
 from servicos.jobs_service import jobs_service
 from servicos.ponto_import_service import (
@@ -107,6 +114,43 @@ def init_ponto_routes(app: Any):
 
     def _can_view_ponto():
         return has_permission("ponto.view") or _is_employee_self_access()
+
+    def _erro_parametro(exc: ParametroInvalido):
+        return (
+            jsonify(
+                {
+                    "error": {
+                        "code": "parametro_invalido",
+                        "message": f"Parâmetro inválido: {exc.campo} — {exc.detalhe}",
+                        "campo": exc.campo,
+                        "detalhe": exc.detalhe,
+                    }
+                }
+            ),
+            400,
+        )
+
+    def _autorizar_leitura_ponto(fid: int):
+        """F-01/F-02 (pentest 2026-12-12): leitura de ponto exige escopo.
+
+        Com ``ponto.view`` o acesso vale somente dentro do escopo do usuário
+        (setor/funcionário/global). Sem a permissão, apenas o próprio
+        funcionário vinculado (portal). Fora do escopo e ID inexistente
+        devolvem o mesmo 403 — sem oráculo de existência de ID.
+        """
+        if has_permission("ponto.view"):
+            with get_conn() as conn:
+                if not can_access_employee(conn, fid):
+                    return access_denied()
+            return None
+        self_fid = session.get("funcionario_id")
+        if (
+            not _is_employee_self_access()
+            or self_fid is None
+            or int(self_fid) != fid
+        ):
+            return access_denied()
+        return None
 
     def _audit_ponto_changes(antes: Any, depois: Any) -> list[dict[str, str]]:
         campos = {
@@ -278,20 +322,20 @@ def init_ponto_routes(app: Any):
           403:
             description: Sem permissão para acessar dados deste funcionário
         """
-        fid = request.args.get("funcionario_id")
-        if not fid:
-            return jsonify({"error": "funcionario_id obrigatório"}), 400
-        if not has_permission("ponto.view") and (
-            not _is_employee_self_access()
-            or str(session.get("funcionario_id")) != str(fid)
-        ):
-            return access_denied()
+        try:
+            fid = parse_int_required("funcionario_id", min_value=1)
+            mes, ano = periodo_mes_ano()
+        except ParametroInvalido as exc:
+            return _erro_parametro(exc)
+        negado = _autorizar_leitura_ponto(fid)
+        if negado is not None:
+            return negado
         can_view_all = has_permission("ponto.view")
-        func = row_to_dict(get_funcionario(int(fid), force_all=can_view_all))
+        func = row_to_dict(get_funcionario(fid, force_all=can_view_all))
         days = ponto_service.build_ponto_days(
-            int(fid),
-            int(request.args.get("mes", date.today().month)),
-            int(request.args.get("ano", date.today().year)),
+            fid,
+            mes,
+            ano,
             force_all=can_view_all,
         )
 
@@ -322,44 +366,38 @@ def init_ponto_routes(app: Any):
     @app.route("/api/ponto/marcacoes/historico", methods=["GET"])
     @login_required
     def api_ponto_marcacao_historico():
-        fid = request.args.get("funcionario_id", type=int)
-        data_registro = str(request.args.get("data") or "").strip()
+        try:
+            fid = parse_int_required("funcionario_id", min_value=1)
+            data_registro = parse_date_arg("data") or ""
+        except ParametroInvalido as exc:
+            return _erro_parametro(exc)
         campo = str(request.args.get("campo") or "").strip()
-        if not fid or not data_registro or not campo:
+        if not data_registro or not campo:
             return (
                 jsonify({"error": "Funcionário, data e campo são obrigatórios."}),
                 400,
             )
-        if not has_permission("ponto.view") and (
-            not _is_employee_self_access() or session.get("funcionario_id") != fid
-        ):
-            return access_denied()
-        try:
-            datetime.strptime(data_registro, "%Y-%m-%d")
-            return jsonify(
-                {
-                    "ok": True,
-                    "historico": obter_historico(fid, data_registro, campo),
-                }
-            )
-        except ValueError as exc:
-            return jsonify({"error": str(exc)}), 400
+        negado = _autorizar_leitura_ponto(fid)
+        if negado is not None:
+            return negado
+        return jsonify(
+            {
+                "ok": True,
+                "historico": obter_historico(fid, data_registro, campo),
+            }
+        )
 
     @app.route("/ponto/pdf", methods=["GET"])
     @login_required
     def ponto_pdf():
-        fid = request.args.get("funcionario_id", type=int)
-        if not fid:
-            return jsonify({"error": "funcionario_id obrigatório"}), 400
-        if not has_permission("ponto.view") and (
-            not _is_employee_self_access() or session.get("funcionario_id") != fid
-        ):
-            return access_denied()
-
-        mes = request.args.get("mes", date.today().month, type=int)
-        ano = request.args.get("ano", date.today().year, type=int)
-        if not 1 <= mes <= 12:
-            return jsonify({"error": "Mês inválido"}), 400
+        try:
+            fid = parse_int_required("funcionario_id", min_value=1)
+            mes, ano = periodo_mes_ano()
+        except ParametroInvalido as exc:
+            return _erro_parametro(exc)
+        negado = _autorizar_leitura_ponto(fid)
+        if negado is not None:
+            return negado
 
         can_view_all = has_permission("ponto.view")
         func = row_to_dict(get_funcionario(fid, force_all=can_view_all))

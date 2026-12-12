@@ -12,7 +12,7 @@ from flask import jsonify, make_response, render_template, request
 from modelos.auditoria_model import verify_audit_chain
 from modelos.funcionarios_model import get_funcionarios
 from nucleo.api_response import api_v1_ok
-from nucleo.auth import permission_required
+from nucleo.auth import access_denied, permission_required
 from nucleo.database import get_conn
 from nucleo.migrations import migration_status
 from nucleo.structured_logger import get_logs_count
@@ -259,6 +259,15 @@ def init_system_routes(app: Any):
         limit = request.args.get("limit", 50, type=int)
         tipo = (request.args.get("tipo") or "").strip()
         fid = request.args.get("funcionario_id", type=int)
+        if fid:
+            # Pentest 2026-12-12 (varredura de escopo): filtrar por funcionário
+            # fora do escopo do usuário não pode vazar eventos de terceiros.
+            from nucleo.access_scope import can_access_employee
+            from nucleo.database import get_conn
+
+            with get_conn() as conn:
+                if not can_access_employee(conn, fid):
+                    return access_denied()
         items = listar_eventos(limit=limit, tipo=tipo, funcionario_id=fid)
         if request.path.startswith("/api/v1/"):
             return api_v1_ok(items, meta={"count": len(items)})
