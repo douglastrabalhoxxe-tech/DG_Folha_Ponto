@@ -223,6 +223,15 @@ jobs:
             --cov=app --cov=nucleo --cov=servicos --cov=modelos --cov=rotas \
             --cov-branch \
             2>&1 | tee "$D/pytest.log"
+      - name: Authorization matrix (pentest F-01/F-02/F-03)
+        run: |
+          set -euo pipefail
+          D=/tmp/ci-cov
+          .ci-venv/bin/python -m pytest -q \
+            -o addopts="-v --tb=short" \
+            --basetemp "$D/basetemp-authz" \
+            -o cache_dir="$D/pytest-cache-authz" \
+            tests/test_pentest_fase1_20261212.py
       # Com pytest-xdist (-n auto no addopts), o conftest da a cada worker seu
       # proprio COVERAGE_FILE. O controller grava "$D/coverage.data" e os
       # workers gravam "coverage-master-<worker>.data.<host>.<pid>.<rand>".
