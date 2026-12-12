@@ -43,8 +43,8 @@ if (requestedReleaseBuild && !releaseSigningConfigured) {
 }
 
 def twaManifest = [
-    applicationId: 'com.example.folhaponto',
-    hostName: 'ponto.example.com', // The domain being opened in the TWA.
+    applicationId: 'br.com.dgprojetos.folhaponto',
+    hostName: 'ponto.dgprojetos.com.br', // The domain being opened in the TWA.
     launchUrl: '/app/funcionario/login', // The start path for the TWA. Must be relative to the domain.
     name: 'Portal do Funcionario', // The application name.
     launcherName: 'Portal Funcionario', // The name shown on the Android Launcher.
@@ -74,9 +74,9 @@ def twaManifest = [
 
 android {
     compileSdkVersion 36
-    namespace "com.example.folhaponto"
+    namespace "br.com.dgprojetos.folhaponto"
     defaultConfig {
-        applicationId "com.example.folhaponto"
+        applicationId "br.com.dgprojetos.folhaponto"
         minSdkVersion 21
         targetSdkVersion 35
         versionCode 8
@@ -98,12 +98,12 @@ android {
             // The URL the Web Manifest for the Progressive Web App that the TWA points to. This
             // is used by Chrome OS and Meta Quest to open the Web version of the PWA instead of
             // the TWA, as it will probably give a better user experience for non-mobile devices.
-            resValue "string", "webManifestUrl", 'https://ponto.example.com/static/dg_projetos_manifest.webmanifest'
+            resValue "string", "webManifestUrl", 'https://ponto.dgprojetos.com.br/static/dg_projetos_manifest.webmanifest'
         
 
         
             // This is used by Meta Quest.
-            resValue "string", "fullScopeUrl", 'https://ponto.example.com/'
+            resValue "string", "fullScopeUrl", 'https://ponto.dgprojetos.com.br/'
         
 
         
