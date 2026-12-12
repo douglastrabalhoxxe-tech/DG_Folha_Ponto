@@ -30,6 +30,19 @@ falha na 5002? **Prova de que o servidor de teste está são:**
   batida offline aplica na sync — saida1 17:19:47 aplicada às 17:20:38; push
   ativado e entregue `push_sent: 2/2`; tabela de batidas responsiva com GPS
   colapsado). Autorizado deploy para `main` / porta 5001.
+- **Limpeza de PRs (2026-12-10 ~18:10)**: por decisão do usuário, fechados **sem
+  merge** os PRs abertos antigos com base `teste`: **#132**
+  (`feat/offline-pwa-foto-gps-20261209` — parte foto+GPS offline supersedida pelo
+  fluxo do shell quiosque; janela tardia 7d/evidência 30d/rota RH não
+  implementados) e **#146** (`feat/logs-erros-l2-l3` — só o L1 entrou na main).
+  Nenhum PR aberto resta no repositório.
+- **Deploy Efetuado (2026-12-10 ~18:05)**: PR #163 (`deploy/main-20261210` →
+  `main`, merge `29000bb`; conteúdo idêntico ao branch `teste` aprovado — o PR
+  direto teste→main tinha conflito só no `assets-manifest.json` do kiosk,
+  resolvido mantendo o bundle regenerado do teste). Produção `D:\DG_Folha_Ponto`
+  em `29000bb` via `merge --ff-only` (working tree local preservado),
+  `Restart-Service FolhaPontoService`, `/health` 200, `/login` 200, SW v17 e CSS
+  novo servidos na 5001; 5002 (teste) segue 200. 147 passed no recorte final.
 - **Confirmação (15:55–15:57)**: após liberar a permissão da origem no navegador,
   3 cliques em Ativar gravaram `diagnostico_resultado` motivo `ok`
   (`permission: granted`, `swController: activated`, `standalone: true`);
