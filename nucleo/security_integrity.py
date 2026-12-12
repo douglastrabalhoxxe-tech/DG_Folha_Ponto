@@ -347,6 +347,11 @@ def register_login_failure(
         ),
     )
     sign_user(conn, int(str(data["id"])))
+    
+    # OBS-04: Alerta de lockout repetido
+    if locked_until:
+        _registrar_alerta_lockout(conn, username, count, locked_until, origin)
+    
     return count, locked_until
 
 
@@ -366,3 +371,52 @@ def is_login_origin_locked(
         return parse_stored_datetime(row["locked_until"]) > utc_now()
     except ValueError:
         return False
+
+
+def _registrar_alerta_lockout(
+    conn: sqlite3.Connection,
+    username: str,
+    failed_count: int,
+    locked_until: str,
+    origin: str,
+) -> None:
+    """Registra alerta de lockout repetido (OBS-04).
+    
+    Cria entrada na tabela de alertas de segurança para monitoramento
+    de contas com lockout repetido.
+    """
+    try:
+        from nucleo.time_utils import utc_iso, utc_now
+        
+        alerta = {
+            "tipo": "lockout_repetido",
+            "username": username,
+            "origem": origin,
+            "failed_count": failed_count,
+            "locked_until": locked_until,
+            "detalhes": f"Conta {username} bloqueada por {failed_count} tentativas falhas. Origem: {origin}",
+            "severidade": "alta" if failed_count >= 10 else "media",
+            "criado_em": utc_iso(utc_now()),
+        }
+        
+        conn.execute(
+            """
+            INSERT INTO security_alerts (
+                tipo, username, origem, detalhes, severidade, criado_em
+            ) VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            (
+                alerta["tipo"],
+                alerta["username"],
+                alerta["origem"],
+                alerta["detalhes"],
+                alerta["severidade"],
+                alerta["criado_em"],
+            ),
+        )
+    except Exception:
+        # Silencioso: não deve quebrar o fluxo de login
+        import logging
+        logging.getLogger(__name__).exception(
+            "Falha ao registrar alerta de lockout para %s", username
+        )
