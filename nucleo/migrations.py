@@ -1075,6 +1075,34 @@ def _migration_024_numeric_guards(conn: sqlite3.Connection) -> None:
         conn.execute(stmt)
 
 
+def _migration_025_security_alerts(conn: sqlite3.Connection) -> None:
+    """Cria tabela de alertas de segurança para lockout repetido (OBS-04)."""
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS security_alerts (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            tipo TEXT NOT NULL,
+            username TEXT NOT NULL,
+            origem TEXT DEFAULT '',
+            detalhes TEXT NOT NULL,
+            severidade TEXT NOT NULL DEFAULT 'media',
+            criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            lido_em TEXT DEFAULT '',
+            resolvido_em TEXT DEFAULT ''
+        )
+        """
+    )
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_security_alerts_username ON security_alerts(username)"
+    )
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_security_alerts_tipo ON security_alerts(tipo)"
+    )
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_security_alerts_criado_em ON security_alerts(criado_em)"
+    )
+
+
 MIGRATIONS = (
     Migration(1, "operational_core", _migration_001_operational_core),
     Migration(2, "audit_outbox_telemetry", _migration_002_audit_outbox_telemetry),
@@ -1164,6 +1192,7 @@ MIGRATIONS = (
         _migration_023_ponto_indexes,
     ),
     Migration(24, "numeric_guards", _migration_024_numeric_guards),
+    Migration(25, "security_alerts", _migration_025_security_alerts),
 )
 
 

@@ -461,3 +461,50 @@ def get_logs_paginated(
             logs = logs[int(offset) : int(offset) + int(limite)]
 
         return logs, total
+
+
+def get_security_alerts_paginated(
+    filtro_tipo: Any = None,
+    filtro_username: Any = None,
+    filtro_origem: Any = None,
+    filtro_severidade: Any = None,
+    limite: int = 50,
+    offset: int = 0,
+):
+    """Retorna alertas de segurança com filtros opcionais e paginação."""
+    with get_conn() as conn:
+        query = "SELECT * FROM security_alerts WHERE 1=1"
+        count_query = "SELECT COUNT(*) FROM security_alerts WHERE 1=1"
+        params: list[object] = []
+
+        if filtro_tipo:
+            query += " AND tipo = ?"
+            count_query += " AND tipo = ?"
+            params.append(filtro_tipo)
+        if filtro_username:
+            query += " AND username = ?"
+            count_query += " AND username = ?"
+            params.append(filtro_username)
+        if filtro_origem:
+            query += " AND origem = ?"
+            count_query += " AND origem = ?"
+            params.append(filtro_origem)
+        if filtro_severidade:
+            query += " AND severidade = ?"
+            count_query += " AND severidade = ?"
+            params.append(filtro_severidade)
+
+        query += " ORDER BY criado_em DESC LIMIT ? OFFSET ?"
+        params.extend([limite, offset])
+
+        rows = conn.execute(query, params).fetchall()
+        total = conn.execute(count_query, params[:-2]).fetchone()[0]
+
+        alertas: list[dict[str, Any]] = []
+        for row in rows:
+            item = dict(row)
+            alertas.append(item)
+
+        return alertas, total
+
+# pyright: reportUnusedFunction=false

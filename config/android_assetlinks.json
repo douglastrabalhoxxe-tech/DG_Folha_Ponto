@@ -3,7 +3,7 @@
     "relation": ["delegate_permission/common.handle_all_urls"],
     "target": {
       "namespace": "android_app",
-      "package_name": "com.example.folhaponto",
+      "package_name": "br.com.dgprojetos.folhaponto",
       "sha256_cert_fingerprints": [
         "D2:CB:60:25:44:0A:CE:6D:C0:05:AA:39:2E:92:26:82:82:AF:FD:B3:DC:56:75:B6:8B:B5:74:14:8A:C9:B1:17"
       ]
@@ -13,7 +13,7 @@
     "relation": ["delegate_permission/common.handle_all_urls"],
     "target": {
       "namespace": "android_app",
-      "package_name": "com.example.folhaponto.ponto",
+      "package_name": "br.com.dgprojetos.folhaponto.ponto",
       "sha256_cert_fingerprints": [
         "D2:CB:60:25:44:0A:CE:6D:C0:05:AA:39:2E:92:26:82:82:AF:FD:B3:DC:56:75:B6:8B:B5:74:14:8A:C9:B1:17"
       ]

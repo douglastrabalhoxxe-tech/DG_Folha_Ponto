@@ -3,7 +3,7 @@ from typing import Any, cast
 
 from flask import jsonify, render_template, request
 
-from modelos.auditoria_model import get_logs_paginated
+from modelos.auditoria_model import get_logs_paginated, get_security_alerts_paginated
 from modelos.funcionarios_model import get_funcionarios
 from nucleo.api_response import api_v1_ok
 from nucleo.auth import access_denied, has_permission, login_required
@@ -131,4 +131,96 @@ def init_auditoria_routes(app: Any):
                 },
             )
         return jsonify(data)
+# pyright: reportUnusedFunction=false
+
+
+def _enriquecer_alertas_com_funcionario(alertas: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Adiciona nome do funcionário/usuario aos alertas quando aplicável."""
+    enriquecidos: list[dict[str, Any]] = []
+    for alerta in alertas:
+        item = dict(alerta)
+        username = str(item.get("username") or "").strip()
+        if username:
+            from modelos.usuarios_model import get_usuario_by_username
+            user = get_usuario_by_username(username)
+            item["func_nome"] = user.get("func_nome") if user and user.get("func_nome") else username
+        else:
+            item["func_nome"] = item.get("origem") or "Sistema"
+        enriquecidos.append(item)
+    return enriquecidos
+
+
+def init_security_alerts_routes(app: Any):
+    @app.route("/admin/security/alerts")
+    @login_required
+    def security_alerts():
+        if not has_permission("logs.view"):
+            return access_denied()
+        # Fetch first page of alerts for initial render
+        alertas, total = get_security_alerts_paginated(limite=50, offset=0)
+        total_paginas = (total + 50 - 1) // 50 if total > 0 else 0
+        alertas_enriquecidos = _enriquecer_alertas_com_funcionario(alertas)
+        return render_template(
+            "security_alerts.html",
+            active="security_alerts",
+            alertas=alertas_enriquecidos,
+            pagina=1,
+            total_paginas=total_paginas,
+            total=total,
+            limite=50,
+        )
+
+    @app.route("/api/v1/admin/security/alerts", methods=["GET"])
+    @login_required
+    def api_security_alerts():
+        if not has_permission("logs.view"):
+            return access_denied()
+
+        filtro_tipo = (request.args.get("tipo") or "").strip() or None
+        filtro_username = (request.args.get("username") or "").strip() or None
+        filtro_origem = (request.args.get("origem") or "").strip() or None
+        filtro_severidade = (request.args.get("severidade") or "").strip() or None
+        try:
+            limite = int(request.args.get("limite", 50))
+            pagina = int(request.args.get("pagina", 1))
+            if limite < 1 or limite > 200:
+                limite = 50
+            if pagina < 1:
+                pagina = 1
+        except ValueError:
+            limite = 50
+            pagina = 1
+
+        offset = (pagina - 1) * limite
+        alertas, total = get_security_alerts_paginated(
+            filtro_tipo=filtro_tipo,
+            filtro_username=filtro_username,
+            filtro_origem=filtro_origem,
+            filtro_severidade=filtro_severidade,
+            limite=limite,
+            offset=offset,
+        )
+        total_paginas = (total + limite - 1) // limite
+
+        alertas_enriquecidos = _enriquecer_alertas_com_funcionario(alertas)
+
+        data: dict[str, object] = {
+            "alertas": alertas_enriquecidos,
+            "pagina": pagina,
+            "total_paginas": total_paginas,
+            "total": total,
+            "limite": limite,
+        }
+        if request.path.startswith("/api/v1/"):
+            return api_v1_ok(
+                data["alertas"],
+                meta={
+                    "pagina": pagina,
+                    "total_paginas": total_paginas,
+                    "total": total,
+                    "limite": limite,
+                },
+            )
+        return jsonify(data)
+
 # pyright: reportUnusedFunction=false
