@@ -43,18 +43,18 @@ def _preparar(app, modo="sempre"):
 
     with app.app_context():
         autorizar_funcionario(1)
-        criar_dispositivo(
+        dispositivo = criar_dispositivo(
             {
                 "nome": "Kiosque E2E",
                 "identificador_unico": "dev-e2e",
                 "local_instalacao": "Obra E2E",
                 "gps_modo": modo,
-                "chave": "7788",
                 "modo_kiosk": True,
             }
         )
+        codigo = dispositivo["codigo_pareamento"]
         cred = parear_dispositivo(
-            {"identificador_unico": "dev-e2e", "codigo": "7788"},
+            {"identificador_unico": "dev-e2e", "codigo": codigo},
             ip_origem="10.0.0.10",
         )
     return cred.get("credencial_dispositivo") or ""

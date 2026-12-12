@@ -96,16 +96,16 @@ def test_parear_dispositivo_valido():
     from servicos.tablet_piloto_service import criar_dispositivo, parear_dispositivo
 
     with _app_ctx().app_context():
-        criar_dispositivo(
+        dispositivo = criar_dispositivo(
             {
                 "nome": "Tablet 2",
                 "identificador_unico": "dev-002",
                 "gps_modo": "sempre",
-                "chave": "4321",
             }
         )
+        codigo = dispositivo["codigo_pareamento"]
         r = parear_dispositivo(
-            {"identificador_unico": "dev-002", "codigo": "4321"}, ip_origem="1.1.1.1"
+            {"identificador_unico": "dev-002", "codigo": codigo}, ip_origem="1.1.1.1"
         )
         assert r is not None
 

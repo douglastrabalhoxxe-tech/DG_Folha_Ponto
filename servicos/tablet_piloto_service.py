@@ -553,6 +553,44 @@ def _sha256(value: object):
     return hashlib.sha256(str(value or "").encode("utf-8")).hexdigest()
 
 
+def _pairing_hmac_key() -> bytes:
+    """Chave HMAC para códigos de pareamento (F-04: HMAC com chave do servidor).
+
+    A chave fica no .env, fora do banco e dos backups. Quem vazar só o banco
+    não consegue testar candidatos offline.
+    """
+    import os
+
+    k = os.environ.get("FOLHA_PONTO_PAIRING_KEY")
+    if not k:
+        raise RuntimeError("FOLHA_PONTO_PAIRING_KEY nao definida")
+    return k.encode()
+
+
+def _hash_codigo_pareamento(codigo: str) -> str:
+    """HMAC-SHA256 do código de pareamento com chave do servidor."""
+    import hashlib
+    import hmac
+
+    return hmac.new(_pairing_hmac_key(), codigo.encode(), hashlib.sha256).hexdigest()
+
+
+def _codigo_pareamento_expirado(pareamento_expira_em: str | None) -> bool:
+    """Verifica se o código de pareamento expirou."""
+    if not pareamento_expira_em:
+        return True
+    try:
+        expira = datetime.fromisoformat(pareamento_expira_em)
+    except (TypeError, ValueError):
+        return True
+    return datetime.now() >= expira
+
+
+def _gerar_codigo_pareamento(tamanho: int = 8) -> str:
+    """Gera código de pareamento com mais entropia (F-04: 8 dígitos)."""
+    return "".join(secrets.choice("0123456789") for _ in range(tamanho))
+
+
 def _pairing_attempt_keys(identificador: object, ip_origem: object):
     from nucleo.limite_pareamento import attempt_keys
 
@@ -1271,15 +1309,14 @@ def criar_dispositivo(payload: Mapping[str, object] | None) -> Record:
     local = str((payload or {}).get("local_instalacao") or "").strip()
     gps_modo = _normalizar_gps_modo((payload or {}).get("gps_modo"))
     modo_kiosk = 1 if (payload or {}).get("modo_kiosk") is True else 0
-    chave = str((payload or {}).get("chave") or "").strip() or str(
-        secrets.randbelow(10000)
-    ).zfill(4)
+    chave = _gerar_codigo_pareamento()
     if not nome:
         raise ValueError("Nome do dispositivo e obrigatorio.")
     if not identificador:
         raise ValueError("Identificador unico do dispositivo e obrigatorio.")
 
-    chave_hash = _sha256(chave)
+    chave_hash = _hash_codigo_pareamento(chave)
+    expira_em = (datetime.now() + timedelta(minutes=5)).isoformat()
     with get_tablet_conn() as conn:
         previous = conn.execute(
             "SELECT id, gps_modo FROM tablet_dispositivos WHERE identificador_unico=?",
@@ -1289,8 +1326,8 @@ def criar_dispositivo(payload: Mapping[str, object] | None) -> Record:
             """
             INSERT INTO tablet_dispositivos (
                 nome, identificador_unico, chave_hash, local_instalacao,
-                gps_modo, modo_kiosk, codigo_pareamento
-            ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                gps_modo, modo_kiosk, codigo_pareamento, pareamento_expira_em
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(identificador_unico) DO UPDATE SET
                 nome=excluded.nome,
                 chave_hash=excluded.chave_hash,
@@ -1310,6 +1347,7 @@ def criar_dispositivo(payload: Mapping[str, object] | None) -> Record:
                 gps_modo=excluded.gps_modo,
                 modo_kiosk=excluded.modo_kiosk,
                 codigo_pareamento=excluded.codigo_pareamento,
+                pareamento_expira_em=excluded.pareamento_expira_em,
                 credencial_forte_hash='',
                 credencial_forte_emitida_em='',
                 offline_chave_publica_fingerprint='',
@@ -1325,6 +1363,7 @@ def criar_dispositivo(payload: Mapping[str, object] | None) -> Record:
                 gps_modo,
                 modo_kiosk,
                 encrypt_text(chave),
+                expira_em,
             ),
         )
         row = conn.execute(
@@ -1805,19 +1844,21 @@ def atualizar_dispositivo(dispositivo_id: int | str | None, payload: Mapping[str
 
 def regenerar_codigo_pareamento(dispositivo_id: int | str | None, codigo: object=None) -> Record | None:
     init_tablet_piloto_db()
-    codigo = str(codigo or "").strip() or str(secrets.randbelow(10000)).zfill(4)
-    chave_hash = _sha256(codigo)
+    codigo = _gerar_codigo_pareamento()
+    chave_hash = _hash_codigo_pareamento(codigo)
+    expira_em = (datetime.now() + timedelta(minutes=5)).isoformat()
     with get_tablet_conn() as conn:
         cur = conn.execute(
             """
             UPDATE tablet_dispositivos
-            SET chave_hash=?, codigo_pareamento=?, status='ativo', revogado_em='',
+            SET chave_hash=?, codigo_pareamento=?, pareamento_expira_em=?,
+                status='ativo', revogado_em='',
                 credencial_forte_hash='', credencial_forte_emitida_em='',
                 offline_chave_publica_fingerprint='',
                 offline_chave_rotacionada_em=''
             WHERE id=?
             """,
-            (chave_hash, encrypt_text(codigo), int(str(dispositivo_id))),
+            (chave_hash, encrypt_text(codigo), expira_em, int(str(dispositivo_id))),
         )
         if not cur.rowcount:
             return None
@@ -2299,21 +2340,28 @@ def parear_dispositivo(payload: Mapping[str, object] | None, ip_origem: object="
     if not identificador or not codigo:
         raise ValueError("Identificador e codigo de pareamento sao obrigatorios.")
     _pairing_rate_check(identificador, ip_origem)
-    chave_hash = _sha256(codigo)
     with get_tablet_conn() as conn:
         row = conn.execute(
             """
             SELECT * FROM tablet_dispositivos
-            WHERE identificador_unico=? AND chave_hash=? AND status='ativo'
+            WHERE identificador_unico=? AND status='ativo'
             """,
-            (identificador, chave_hash),
+            (identificador,),
         ).fetchone()
-    # R-04: credencial invalida conta como falha de pareamento.
+    # F-04: verifica HMAC em tempo constante + expiracao do codigo.
     if row is None:
         _pairing_rate_failure(identificador, ip_origem)
-    dispositivo = _required_dispositivo_row_dict(row)
+        raise PermissionError("Dispositivo esperado nao foi encontrado.")
+    import hmac
+    if _codigo_pareamento_expirado(row["pareamento_expira_em"]):
+        _pairing_rate_failure(identificador, ip_origem)
+        raise PermissionError("Codigo de pareamento expirado. Gere um novo codigo.")
+    if not hmac.compare_digest(_hash_codigo_pareamento(codigo), row["chave_hash"]):
+        _pairing_rate_failure(identificador, ip_origem)
+        raise PermissionError("Codigo de pareamento invalido.")
     _pairing_rate_success(identificador, ip_origem)
 
+    dispositivo = _required_dispositivo_row_dict(row)
     credencial_dispositivo = ""
     # O serializador publico remove este hash; a decisao de emitir uma nova
     # credencial deve usar a linha interna lida antes da serializacao.
@@ -2326,7 +2374,8 @@ def parear_dispositivo(payload: Mapping[str, object] | None, ip_origem: object="
                 """
                 UPDATE tablet_dispositivos
                 SET chave_hash=?, credencial_forte_hash=?,
-                    credencial_forte_emitida_em=?, codigo_pareamento=''
+                    credencial_forte_emitida_em=?, codigo_pareamento='',
+                    pareamento_expira_em=''
                 WHERE id=? AND chave_hash=?
                   AND COALESCE(credencial_forte_hash, '')=''
                 """,
@@ -2335,7 +2384,7 @@ def parear_dispositivo(payload: Mapping[str, object] | None, ip_origem: object="
                     credencial_hash,
                     emitida_em,
                     int(str(dispositivo["id"])),
-                    chave_hash,
+                    row["chave_hash"],
                 ),
             )
             if not updated.rowcount:

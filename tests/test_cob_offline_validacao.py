@@ -72,15 +72,15 @@ def _criar_dispositivo(app, modo="fixo"):
     from servicos.tablet_piloto_service import criar_dispositivo, parear_dispositivo
 
     with app.app_context():
-        criar_dispositivo(
+        dispositivo = criar_dispositivo(
             {
                 "nome": "Kiosque Offline",
                 "identificador_unico": "dev-off",
                 "gps_modo": modo,
-                "chave": "9911",
                 "modo_kiosk": True,
             }
         )
+        codigo = dispositivo["codigo_pareamento"]
         with get_tablet_conn() as conn:
             conn.execute(
                 """
@@ -93,7 +93,7 @@ def _criar_dispositivo(app, modo="fixo"):
             )
             conn.commit()
         cred = parear_dispositivo(
-            {"identificador_unico": "dev-off", "codigo": "9911"},
+            {"identificador_unico": "dev-off", "codigo": codigo},
             ip_origem="10.0.0.11",
         )
     return cred.get("credencial_dispositivo") or ""

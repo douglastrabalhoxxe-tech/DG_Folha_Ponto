@@ -101,7 +101,8 @@ def _init_tablet_piloto_db_uncached(db_path: Any=None):
                 credencial_forte_emitida_em TEXT DEFAULT '',
                 ultimo_sync_em TEXT DEFAULT '',
                 criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                revogado_em TEXT DEFAULT ''
+                revogado_em TEXT DEFAULT '',
+                pareamento_expira_em TEXT DEFAULT ''
             );
 
             CREATE TABLE IF NOT EXISTS tablet_funcionarios (
@@ -469,6 +470,26 @@ def _init_tablet_piloto_db_uncached(db_path: Any=None):
             ON tablet_batidas(mapeamento_status, data_hora_local)
             """
         )
+        # --- Migracao F-04 (pentest 2026-12-12): pareamento_expira_em em tablet_dispositivos ---
+        disp_columns = {
+            row["name"]
+            for row in conn.execute("PRAGMA table_info(tablet_dispositivos)").fetchall()
+        }
+        if "pareamento_expira_em" not in disp_columns:
+            conn.execute(
+                "ALTER TABLE tablet_dispositivos ADD COLUMN pareamento_expira_em TEXT DEFAULT ''"
+            )
+            # Invalida todos os códigos de pareamento pendentes (D-3): coloca expiração no passado
+            # para dispositivos que têm código mas não têm expiração ou têm expiração futura.
+            conn.execute(
+                """
+                UPDATE tablet_dispositivos
+                SET pareamento_expira_em = datetime('now', '-1 day')
+                WHERE codigo_pareamento != ''
+                  AND (pareamento_expira_em = '' OR pareamento_expira_em > datetime('now'))
+                """
+            )
+        # --- Fim migracao F-04 ---
         try:
             from nucleo.field_crypto import encrypt_json
 
