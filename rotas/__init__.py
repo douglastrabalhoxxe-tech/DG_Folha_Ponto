@@ -7,7 +7,7 @@ from .api_v1_ponto_rotas import init_api_v1_ponto_routes
 from .api_v1_portal_rotas import init_api_v1_portal_routes
 from .api_v1_relatorios_rotas import init_api_v1_relatorios_routes
 from .api_v1_ui_rotas import init_api_v1_ui_routes
-from .auditoria_rotas import init_auditoria_routes
+from .auditoria_rotas import init_auditoria_routes, init_security_alerts_routes
 from .auth_rotas import init_auth_routes
 from .branding_rotas import init_branding_routes
 from .config_rotas import init_config_routes
@@ -36,6 +36,7 @@ def init_app_routes(app: Flask) -> None:
     init_branding_routes(app)
     init_tenant_provisioning_routes(app)
     init_auditoria_routes(app)
+    init_security_alerts_routes(app)
     init_logs_routes(app)
     init_analytics_routes(app)
     init_system_routes(app)

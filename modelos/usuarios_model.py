@@ -626,6 +626,23 @@ def get_usuario_by_id(uid: Any):
         return dict(row) if row else None
 
 
+def get_usuario_by_username(username: str):
+    with get_conn() as conn:
+        row = conn.execute(
+            """
+            SELECT u.id, u.username, u.role, u.funcionario_id
+                 , u.profile_key, u.must_change_password
+                 , f.nome as func_nome
+            FROM usuarios u
+            LEFT JOIN funcionarios f ON u.funcionario_id = f.id
+            WHERE u.username = ?
+            LIMIT 1
+            """,
+            (username,),
+        ).fetchone()
+        return dict(row) if row else None
+
+
 def delete_usuario(uid: Any):
     return delete_usuario_audited(
         uid,
