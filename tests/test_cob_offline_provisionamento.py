@@ -71,14 +71,14 @@ def test_provisionamento_offline_com_gps_fixo():
         from servicos.tablet_piloto_db import init_tablet_piloto_db
 
         init_tablet_piloto_db()
-        criar_dispositivo(
+        dispositivo = criar_dispositivo(
             {
                 "nome": "Kiosque Offline",
                 "identificador_unico": "dev-offline",
                 "gps_modo": "fixo",
-                "chave": "9911",
             }
         )
+        codigo = dispositivo["codigo_pareamento"]
         # Define localizacao fixa diretamente (o fluxo de negocio depende de
         # coordenada persistida pelo RH).
         with get_conn() as conn:
@@ -129,7 +129,7 @@ def test_provisionamento_offline_com_gps_fixo():
             )
             conn.commit()
         cred = parear_dispositivo(
-            {"identificador_unico": "dev-offline", "codigo": "9911"},
+            {"identificador_unico": "dev-offline", "codigo": codigo},
             ip_origem="10.0.0.11",
         )
         chave_cred = cred.get("credencial_dispositivo") or ""

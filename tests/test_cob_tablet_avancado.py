@@ -31,7 +31,7 @@ def _ctx():
     return app
 
 
-def _dispositivo(app, identificador="dev-adv-001", chave="9999"):
+def _dispositivo(app, identificador="dev-adv-001"):
     from servicos.tablet_piloto_service import (
         autorizar_funcionario,
         criar_dispositivo,
@@ -40,16 +40,16 @@ def _dispositivo(app, identificador="dev-adv-001", chave="9999"):
 
     with app.app_context():
         autorizar_funcionario(1)
-        criar_dispositivo(
+        dispositivo = criar_dispositivo(
             {
                 "nome": "Tablet Avancado",
                 "identificador_unico": identificador,
                 "gps_modo": "sempre",
-                "chave": chave,
             }
         )
+        codigo = dispositivo["codigo_pareamento"]
         cred = parear_dispositivo(
-            {"identificador_unico": identificador, "codigo": chave},
+            {"identificador_unico": identificador, "codigo": codigo},
             ip_origem="10.0.0.9",
         )
     return cred.get("credencial_dispositivo") or ""

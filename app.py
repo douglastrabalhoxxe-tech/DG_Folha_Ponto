@@ -489,6 +489,42 @@ def _register_upload_guard(app: Flask) -> None:
             request.max_content_length = restore_upload_max_bytes()
 
 
+def _register_boot_security_check(app: Flask) -> None:
+    """Boot check (OBS-01/07): avisa no log quando configuracao de producao
+    tem cookie sem Secure ou TRUST_PROXY inconsistente com FORCE_HTTPS."""
+
+    @app.before_request
+    def _boot_security_check():
+        if getattr(g, "_boot_security_checked", False):
+            return
+        g._boot_security_checked = True
+
+        cookie_secure = app.config.get("SESSION_COOKIE_SECURE", False)
+        trust_proxy = _env_bool("FOLHA_PONTO_TRUST_PROXY", False)
+        force_https = app.config.get("FORCE_HTTPS", False)
+        force_hsts = _env_bool("FOLHA_PONTO_FORCE_HSTS", False)
+
+        if not app.config.get("TESTING", False):
+            # Producao: cookie deve ser Secure
+            if not cookie_secure:
+                logger.warning(
+                    "BOOT CHECK: FOLHA_PONTO_COOKIE_SECURE=0 em producao. "
+                    "Defina COOKIE_SECURE=1 (ou 'auto') e FORCE_HTTPS=1 atras de TLS."
+                )
+            # TRUST_PROXY sem FORCE_HTTPS pode quebrar HSTS/rate-limit
+            if trust_proxy and not force_https:
+                logger.warning(
+                    "BOOT CHECK: TRUST_PROXY=1 mas FORCE_HTTPS=0. "
+                    "Configure FORCE_HTTPS=1 para que HSTS e rate-limit por IP funcionem atras do proxy."
+                )
+            # HSTS sem FORCE_HTTPS nao faz efeito
+            if force_hsts and not force_https:
+                logger.warning(
+                    "BOOT CHECK: FORCE_HSTS=1 mas FORCE_HTTPS=0. "
+                    "HSTS so tem efeito atras de TLS (FORCE_HTTPS=1)."
+                )
+
+
 def _init_csrf(app: Flask) -> CSRFProtect:
     """CSRFProtect + isencao de /static."""
     csrf = CSRFProtect(app)
@@ -730,7 +766,50 @@ def _register_request_hooks(app: Flask, testing: bool) -> None:
 
     app.before_request(sync_db_session)
 
-    # S-01: proteger /apidocs - exige permissão system.docs
+    # OBS-02: CSRF Origin/Referer check (modo log -> enforce via ORIGIN_CHECK_MODE)
+    @app.before_request
+    def _verify_origin_for_state_changing():
+        if request.method not in {"POST", "PUT", "PATCH", "DELETE"}:
+            return
+        # Endpoints isentos de CSRF (tablet/Bearer) nao precisam de Origin check
+        endpoint = request.endpoint
+        if endpoint and endpoint.startswith("api_tablet_"):
+            return
+        if endpoint in {"api_auth_login", "api_auth_refresh", "api_auth_logout"}:
+            return
+        origin = request.headers.get("Origin")
+        referer = request.headers.get("Referer")
+        if not origin and not referer:
+            return  # Clientes sem Origin/Referer (APK, ferramentas CLI) -> CSRF normal
+        target_host = request.host
+        ok = False
+        if origin:
+            try:
+                from urllib.parse import urlparse
+                ok = urlparse(origin).netloc == target_host
+            except Exception:
+                ok = False
+        elif referer:
+            try:
+                from urllib.parse import urlparse
+                ok = urlparse(referer).netloc == target_host
+            except Exception:
+                ok = False
+        mode = app.config.get("ORIGIN_CHECK_MODE", "log")
+        if not ok:
+            if mode == "enforce":
+                from flask import abort
+                abort(403, description="Origin/Referer invalido para requisicao de escrita.")
+            else:
+                logger.warning(
+                    "Origin/Referer divergente: origin=%s referer=%s host=%s path=%s",
+                    origin or "-",
+                    referer or "-",
+                    target_host,
+                    request.path,
+                )
+
+    # S-01: proteger /apidocs - exige permissao system.docs
     DOC_PREFIXES = ("/apidocs", "/api/docs", "/apispec")
 
     @app.before_request
@@ -1069,6 +1148,7 @@ def create_app(config_overrides: ConfigOverrides = None) -> Flask:
 
     testing = _apply_base_config(app, cfg, config_overrides)
     _register_upload_guard(app)
+    _register_boot_security_check(app)
     csrf = _init_csrf(app)
     _register_prometheus(app)
     _register_asset_version_processor(app)
@@ -1109,9 +1189,11 @@ def _exempt_public_tablet_csrf(app: Flask, csrf: CSRFProtect) -> None:
         "api_auth_login",
         "api_auth_refresh",
         "api_auth_logout",
+        "api_auth_me",
     ):
         view = app.view_functions.get(endpoint)
-        csrf.exempt(view)
+        if view:
+            csrf.exempt(view)
     for view in app.view_functions.values():
         if getattr(view, "_device_csrf_exempt", False):
             csrf.exempt(view)

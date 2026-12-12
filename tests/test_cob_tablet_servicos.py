@@ -28,18 +28,18 @@ def _ctx():
     return app
 
 
-def _dispositivo(app, identificador="dev-cob-002", chave="4321"):
+def _dispositivo(app, identificador="dev-cob-002"):
     from servicos.tablet_piloto_service import criar_dispositivo, parear_dispositivo
 
     with app.app_context():
-        criar_dispositivo(
+        dispositivo = criar_dispositivo(
             {
                 "nome": "Tablet Servicos",
                 "identificador_unico": identificador,
                 "gps_modo": "sempre",
-                "chave": chave,
             }
         )
+        chave = dispositivo["codigo_pareamento"]
         r = parear_dispositivo(
             {"identificador_unico": identificador, "codigo": chave},
             ip_origem="10.0.0.6",
