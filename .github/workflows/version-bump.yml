@@ -1,0 +1,51 @@
+# Bump automático de versão em toda PR aberta/atualizada em `main` ou `teste`.
+#
+# O script scripts/bump_version.py é idempotente por número de PR: se o branch do
+# PR já traz a entrada no CHANGELOG, nada é commitado. Assim, ao mergear a PR,
+# `main` e `teste` já carregam a nova versão no arquivo VERSION — e ela aparece
+# no rodapé do login e em /api/v1/system/health (version/commit/branch),
+# permitindo confirmar visualmente o que está no teste (5002) vs produção (5001).
+name: version-bump
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [main, teste]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  bump:
+    # Só em PRs do próprio repositório (não em forks), para o bot poder commitar.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      # Checkout explícito do branch do PR (não do merge ref) para o push ser ff.
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name }}
+          ref: ${{ github.event.pull_request.head.ref }}
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Bump de versão neste PR (idempotente por nº da PR)
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          set -euo pipefail
+          python scripts/bump_version.py --part patch --pr "$PR_NUMBER" --title "$PR_TITLE"
+          echo "Nova versão: $(cat VERSION)"
+      - name: Commit do bump no branch do PR (no-op se nada mudou)
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: "chore(version): bump automático de versão (PR #${{ github.event.pull_request.number }})"
+          file_pattern: "VERSION CHANGELOG.md README.md k8s/deployment.yaml"
+          branch: ${{ github.event.pull_request.head.ref }}
+          commit_user_name: "github-actions[bot]"
+          commit_user_email: "41898282+github-actions[bot]@users.noreply.github.com"
+          commit_author: "github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>"

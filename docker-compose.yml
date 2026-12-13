@@ -9,7 +9,15 @@
 
 services:
   folha-ponto:
-    build: .
+    build:
+      context: .
+      args:
+        # Defina antes do build para gravar commit/branch na imagem:
+        #   $env:GIT_COMMIT = git rev-parse --short HEAD
+        #   $env:APP_BRANCH = git branch --show-current
+        APP_VERSION: ${APP_VERSION:-}
+        GIT_COMMIT: ${GIT_COMMIT:-unknown}
+        APP_BRANCH: ${APP_BRANCH:-unknown}
     image: dg-folha-ponto:latest
     container_name: dg_folha_ponto
     ports:

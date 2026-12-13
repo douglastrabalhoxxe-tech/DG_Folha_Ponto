@@ -71,6 +71,7 @@ documentação/
 # Git
 .git/
 .gitignore
+.build_info.json
 
 # Mantém: app.py, nucleo/, modelos/, servicos/, rotas/, templates/, static/,
 # scripts/, requirements.txt, dados/ (exceto o que foi excluído acima),

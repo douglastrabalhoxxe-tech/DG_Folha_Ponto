@@ -1,3 +1,7 @@
+## 3.3.2 - 2026-12-13 (PR #170)
+
+- feat(versionamento): bump automático por PR no login, /health e imagens Kiri/k8s
+
 ## 2026-12-10 - GPS da batida colapsado em "Detalhes" (base teste)
 
 - `tablet_piloto_admin__context1.js` (`locationCell`): a célula de localização

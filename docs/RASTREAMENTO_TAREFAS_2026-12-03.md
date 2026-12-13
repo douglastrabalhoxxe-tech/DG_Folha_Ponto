@@ -80,6 +80,17 @@ Todas as fases 0-11 estão **concluídas (análise estática)**. Fase 12 (corre�
 - Nenhum teste removido/afrouxado para passar (regra de ouro).
 - Commit + PR a cada lote (regra de ouro 2026-11-27).
 
+## ✅ 2026-12-13 - Versionamento automático por PR (PR #170 aberta, branch `feat/versionamento-automatico-login-20261213`)
+
+| ID | Tarefa | Status | Commit/PR | Evidência | Data |
+|---|---|---|---|---|---|
+| VER-01 | Diagnóstico: PR 169 aberta e NÃO mergeada (main==teste==02609ab); 5002 (container Kiri `kiri_folha-ponto-tenants`) NÃO continha a PR 169 — prova por sha1 dos arquivos da PR dentro do container | ✅ Verificado | — | hashes divergem de `c85dbb1` e `02609ab`; login das 2 portas mostrava só `v3.3.1` (sem `.git` na imagem) | 13/12 |
+| VER-02 | `nucleo/build_info.py` (versão/commit/branch; checkout, worktree `.git` arquivo + commondir, `.build_info.json` da imagem); login mostra `vX.Y.Z · branch · commit`; `/api/v1/system/health` expõe `version/commit/branch` | ✅ Concluído | commits `0400e77`, `db6c4e1`, PR #170 | `tests/test_build_info_versionamento.py` 45 passed; build_info 100% linhas/branches; recorte 89 passed; ruff/compileall OK | 13/12 |
+| VER-03 | Bump automático por PR em `main`/`teste`: `scripts/bump_version.py` + `.github/workflows/version-bump.yml` (idempotente por nº da PR); bump inicial 3.3.1→3.3.2 (PR #170) em VERSION/CHANGELOG/README | ✅ Concluído | commit `2c44011`, PR #170 | CHANGELOG topo `## 3.3.2 - 2026-12-13 (PR #170)` | 13/12 |
+| VER-04 | Build info na imagem (Docker/Kiri/k8s): `Dockerfile` ARG APP_VERSION/GIT_COMMIT/APP_BRANCH + LABEL OCI + `.build_info.json`; `docker-compose.yml` build args; `k8s/deployment.yaml` imagem `folha-ponto:v3.3.2` | ✅ Concluído | commits `0400e77`, PR #170 | `docs/VERSIONAMENTO_AUTOMATICO_2026-12-13.md` com comandos de build/compare 5001 vs 5002 | 13/12 |
+
+Backups SHA-256 dos arquivos alterados em `.opencode/safety/versionamento-login-20261213/` (local; `.opencode/safety/` é gitignored). Sem deploy, sem rebuild dos containers, sem dados reais.
+
 ## ✅ 2026-12-07 - GAP2-CI: gate de cobertura 100% no CI (PR #125 mergeada)
 
 | ID | Tarefa | Status | Commit/PR | Evidência | Data |

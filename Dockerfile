@@ -41,6 +41,23 @@ RUN mkdir -p /app/seed \
 RUN mkdir -p dados/backup runtime documentacao \
     && chown -R folha:folha /app /home/folha
 
+# Build info: versão/commit/branch exibidos no login e em /api/v1/system/health.
+# APP_VERSION vazio -> cai no arquivo VERSION copiado do contexto.
+# Passe no build: --build-arg GIT_COMMIT=$(git rev-parse --short HEAD) --build-arg APP_BRANCH=$(git branch --show-current)
+ARG APP_VERSION=""
+ARG GIT_COMMIT="unknown"
+ARG APP_BRANCH="unknown"
+LABEL org.opencontainers.image.title="DG Folha Ponto" \
+    org.opencontainers.image.source="https://github.com/douglastrabalhoxxe-tech/DG_Folha_Ponto" \
+    org.opencontainers.image.version="${APP_VERSION}" \
+    org.opencontainers.image.revision="${GIT_COMMIT}"
+RUN set -e; \
+    VER="${APP_VERSION}"; \
+    if [ -z "${VER}" ]; then VER="$(cat /app/VERSION 2>/dev/null || echo 0.0.0)"; fi; \
+    printf '{"version":"%s","commit":"%s","branch":"%s"}\n' \
+        "${VER}" "${GIT_COMMIT}" "${APP_BRANCH}" > /app/.build_info.json; \
+    chown folha:folha /app/.build_info.json
+
 ENV PATH=/home/folha/.local/bin:$PATH \
     PYTHONUNBUFFERED=1 \
     FLASK_APP=app.py \
