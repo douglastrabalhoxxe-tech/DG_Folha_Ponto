@@ -59,7 +59,7 @@
                     target="_blank"
                     rel="noopener noreferrer"
                     title="Abrir a versão v{{ app_version }} no GitHub"
-                >v{{ app_version }}</a>{% if app_commit_short %} · commit {{ app_commit_short }}{% endif %}{% if app_worktree_state == 'dirty' %} · alterações locais{% endif %} · iniciado {{ app_started_at[:16]|replace('T', ' ') }} · Seguro
+                >v{{ app_version }}</a>{% if app_branch %} · {{ app_branch }}{% endif %}{% if app_commit_short %} · commit {{ app_commit_short }}{% endif %}{% if app_worktree_state == 'dirty' %} · alterações locais{% endif %} · iniciado {{ app_started_at[:16]|replace('T', ' ') }} · Seguro
             </small>
         </div>
     </div>

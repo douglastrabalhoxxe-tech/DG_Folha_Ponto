@@ -59,9 +59,46 @@ def test_load_local_env_com_arquivo(monkeypatch, tmp_path):
 
 def test_read_app_version_sem_arquivo(monkeypatch, tmp_path):
     import app as modulo
+    from nucleo.build_info import FALLBACK_APP_VERSION
 
     monkeypatch.setattr(modulo, "__file__", str(tmp_path / "app.py"))
-    assert modulo._read_app_version() == "3.3.1"
+    assert modulo._read_app_version() == FALLBACK_APP_VERSION
+
+
+def test_read_app_version_fallback_build_info(monkeypatch, tmp_path):
+    import app as modulo
+
+    (tmp_path / ".build_info.json").write_text(
+        '{"version": "8.8.8", "commit": "cafe123", "branch": "teste"}',
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(modulo, "__file__", str(tmp_path / "app.py"))
+    assert modulo._read_app_version() == "8.8.8"
+
+
+def test_read_git_branch_worktree_arquivo_git(monkeypatch, tmp_path):
+    import app as modulo
+
+    git_real = tmp_path / "git_real"
+    (git_real / "refs" / "heads").mkdir(parents=True)
+    (git_real / "HEAD").write_text("ref: refs/heads/teste\n", encoding="utf-8")
+    (git_real / "refs" / "heads" / "teste").write_text(
+        "abc1234567890deadbeef\n", encoding="utf-8"
+    )
+    (tmp_path / ".git").write_text(f"gitdir: {git_real}\n", encoding="utf-8")
+    monkeypatch.setattr(modulo, "__file__", str(tmp_path / "app.py"))
+    assert modulo._read_git_branch() == "teste"
+    assert modulo._read_git_commit_short() == "abc1234"
+
+
+def test_read_git_branch_detached(monkeypatch, tmp_path):
+    import app as modulo
+
+    git = tmp_path / ".git"
+    git.mkdir(parents=True)
+    (git / "HEAD").write_text("abc1234567890deadbeef\n", encoding="utf-8")
+    monkeypatch.setattr(modulo, "__file__", str(tmp_path / "app.py"))
+    assert modulo._read_git_branch() == "detached"
 
 
 def test_read_app_version_com_arquivo(monkeypatch, tmp_path):
@@ -122,6 +159,7 @@ def test_git_worktree_state_sem_git(monkeypatch, tmp_path):
 
 def test_git_worktree_state_clean_dirty_unknown(monkeypatch, tmp_path):
     import app as modulo
+    from nucleo import build_info
 
     git = tmp_path / ".git"
     git.mkdir(parents=True)
@@ -132,17 +170,17 @@ def test_git_worktree_state_clean_dirty_unknown(monkeypatch, tmp_path):
             self.returncode = rc
             self.stdout = out
 
-    monkeypatch.setattr(modulo.subprocess, "run", lambda *a, **kw: _R(0, ""))
+    monkeypatch.setattr(build_info.subprocess, "run", lambda *a, **kw: _R(0, ""))
     assert modulo._read_git_worktree_state() == "clean"
-    monkeypatch.setattr(modulo.subprocess, "run", lambda *a, **kw: _R(0, " M app.py\n"))
+    monkeypatch.setattr(build_info.subprocess, "run", lambda *a, **kw: _R(0, " M app.py\n"))
     assert modulo._read_git_worktree_state() == "dirty"
-    monkeypatch.setattr(modulo.subprocess, "run", lambda *a, **kw: _R(1, ""))
+    monkeypatch.setattr(build_info.subprocess, "run", lambda *a, **kw: _R(1, ""))
     assert modulo._read_git_worktree_state() == "unknown"
 
     def _boom(*a, **kw):
         raise OSError("git fora")
 
-    monkeypatch.setattr(modulo.subprocess, "run", _boom)
+    monkeypatch.setattr(build_info.subprocess, "run", _boom)
     assert modulo._read_git_worktree_state() == "unknown"
 
 

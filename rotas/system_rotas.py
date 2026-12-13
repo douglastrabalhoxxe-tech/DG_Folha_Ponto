@@ -11,6 +11,7 @@ from flask import jsonify, make_response, render_template, request
 
 from modelos.auditoria_model import verify_audit_chain
 from modelos.funcionarios_model import get_funcionarios
+from nucleo import build_info
 from nucleo.api_response import api_v1_ok
 from nucleo.auth import access_denied, permission_required
 from nucleo.database import get_conn
@@ -133,8 +134,14 @@ def init_system_routes(app: Any):
     @app.route("/api/v1/system/health", methods=["GET"])
     def system_health_alias():
         snapshot = cast(dict[str, Any], build_system_health_snapshot())
+        base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         return api_v1_ok(
-            {"status": snapshot["status"]},
+            {
+                "status": snapshot["status"],
+                "version": build_info.read_app_version(base_dir),
+                "commit": build_info.read_git_commit_short(base_dir),
+                "branch": build_info.read_git_branch(base_dir),
+            },
             status=200 if snapshot["status"] == "ok" else 503,
         )
 

@@ -3,7 +3,6 @@ import ipaddress
 import logging
 import os
 import socket
-import subprocess
 import sys
 import threading
 import time
@@ -83,76 +82,38 @@ def _load_local_env() -> None:
 _load_local_env()
 
 
+def _project_root() -> str:
+    return os.path.dirname(os.path.abspath(__file__))
+
+
 def _read_app_version() -> str:
-    version_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "VERSION")
-    try:
-        with open(version_path, encoding="utf-8") as version_file:
-            return version_file.read().strip() or "3.3.1"
-    except OSError:
-        return "3.3.1"
+    return _build_info.read_app_version(_project_root())
 
 
 def _read_git_commit_short() -> str:
-    base_dir = os.path.dirname(os.path.abspath(__file__))
-    git_dir = os.path.join(base_dir, ".git")
-    head_path = os.path.join(git_dir, "HEAD")
-    try:
-        with open(head_path, encoding="utf-8") as head_file:
-            head = head_file.read().strip()
-    except OSError:
-        return ""
-    if not head.startswith("ref:"):
-        return head[:7]
-    ref_name = head.split(" ", 1)[1].strip()
-    ref_path = os.path.join(git_dir, *ref_name.split("/"))
-    try:
-        with open(ref_path, encoding="utf-8") as ref_file:
-            return ref_file.read().strip()[:7]
-    except OSError:
-        packed_refs = os.path.join(git_dir, "packed-refs")
-        try:
-            with open(packed_refs, encoding="utf-8") as refs_file:
-                for raw_line in refs_file:
-                    line = raw_line.strip()
-                    if not line or line.startswith("#") or " " not in line:
-                        continue
-                    commit, name = line.split(" ", 1)
-                    if name == ref_name:
-                        return commit[:7]
-        except OSError:
-            return ""
-    return ""
+    return _build_info.read_git_commit_short(_project_root())
+
+
+def _read_git_branch() -> str:
+    return _build_info.read_git_branch(_project_root())
 
 
 def _read_git_worktree_state() -> str:
-    base_dir = os.path.dirname(os.path.abspath(__file__))
-    if not os.path.isdir(os.path.join(base_dir, ".git")):
-        return "packaged"
-    try:
-        result = subprocess.run(
-            ["git", "status", "--porcelain", "--untracked-files=normal"],
-            cwd=base_dir,
-            capture_output=True,
-            text=True,
-            timeout=3,
-            check=False,
-        )
-        if result.returncode != 0:
-            return "unknown"
-        return "dirty" if result.stdout.strip() else "clean"
-    except (OSError, subprocess.SubprocessError):
-        return "unknown"
+    return _build_info.read_git_worktree_state(_project_root())
 
 
-APP_VERSION = _read_app_version()
-APP_COMMIT_SHORT = _read_git_commit_short()
-APP_WORKTREE_STATE = _read_git_worktree_state()
 DEFAULT_TRUSTED_HOSTS = ()
 
 from modelos.auditoria_model import audit_key_configured
 from modelos.empresa_model import get_empresa
 from nucleo import app_metrics as _app_metrics
 from nucleo import app_responses as _app_responses
+from nucleo import build_info as _build_info
+
+APP_VERSION = _read_app_version()
+APP_COMMIT_SHORT = _read_git_commit_short()
+APP_BRANCH = _read_git_branch()
+APP_WORKTREE_STATE = _read_git_worktree_state()
 from nucleo import paths as _paths
 from nucleo.api_retirement import (
     is_retired_api_path,
@@ -442,6 +403,7 @@ def _apply_base_config(app: Flask, cfg: _cp.ConfigParser, config_overrides: Conf
         "WTF_CSRF_SSL_STRICT": not testing,
         "APP_VERSION": APP_VERSION,
         "APP_COMMIT_SHORT": APP_COMMIT_SHORT,
+        "APP_BRANCH": APP_BRANCH,
         "APP_WORKTREE_STATE": APP_WORKTREE_STATE,
         "APP_STARTED_AT": _STARTED_AT.isoformat(timespec="seconds"),
         "APP_PROCESS_ID": os.getpid(),
@@ -600,6 +562,7 @@ def _register_asset_version_processor(app: Flask) -> None:
             "static_asset_version": static_asset_version,
             "app_version": APP_VERSION,
             "app_commit_short": APP_COMMIT_SHORT,
+            "app_branch": APP_BRANCH,
             "app_worktree_state": APP_WORKTREE_STATE,
             "app_started_at": _STARTED_AT.isoformat(timespec="seconds"),
         }

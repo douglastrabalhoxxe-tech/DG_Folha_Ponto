@@ -1,0 +1,48 @@
+# Bump automático de versão em toda PR aberta/atualizada em `main` ou `teste`.
+#
+# O script tools/bump_version.py é idempotente por número de PR: se o branch do
+# PR já traz a entrada no CHANGELOG, nada é commitado. Assim, ao mergear a PR,
+# `main` e `teste` já carregam a nova versão no arquivo VERSION — e ela aparece
+# no rodapé do login e em /api/v1/system/health (version/commit/branch),
+# permitindo confirmar visualmente o que está no teste (5002) vs produção (5001).
+name: version-bump
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [main, teste]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  bump:
+    # Só em PRs do próprio repositório (não em forks), para o bot poder commitar.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Bump de versão neste PR
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: python tools/bump_version.py --part patch --pr "$PR_NUMBER" --title "$PR_TITLE"
+      - name: Commit do bump no branch do PR
+        env:
+          PR_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add VERSION CHANGELOG.md README.md k8s/deployment.yaml
+          if git diff --cached --quiet; then
+            echo "Nada a commitar (bump idempotente)."
+          else
+            git commit -m "chore(version): bump para $(cat VERSION) (PR #${{ github.event.pull_request.number }})"
+            git push origin "HEAD:${PR_REF}"
+          fi
