@@ -69,24 +69,45 @@ def _read_head(git_dir: str) -> str:
         return ""
 
 
-def _resolve_commit_from_ref(git_dir: str, ref_name: str) -> str:
-    ref_path = os.path.join(git_dir, *ref_name.split("/"))
+def _common_git_dir(git_dir: str) -> str:
+    """Em worktrees, as refs ficam no diretório comum (arquivo ``commondir``)."""
+    commondir_path = os.path.join(git_dir, "commondir")
     try:
-        with open(ref_path, encoding="utf-8") as ref_file:
-            return ref_file.read().strip()[:7]
+        with open(commondir_path, encoding="utf-8") as commondir_file:
+            rel = commondir_file.read().strip()
     except OSError:
-        packed_refs = os.path.join(git_dir, "packed-refs")
+        return git_dir
+    if not rel:
+        return git_dir
+    if not os.path.isabs(rel):
+        rel = os.path.normpath(os.path.join(git_dir, rel))
+    return rel
+
+
+def _resolve_commit_from_ref(git_dir: str, ref_name: str) -> str:
+    candidates = [git_dir, _common_git_dir(git_dir)]
+    seen: set[str] = set()
+    for base in candidates:
+        if base in seen:
+            continue
+        seen.add(base)
+        ref_path = os.path.join(base, *ref_name.split("/"))
         try:
-            with open(packed_refs, encoding="utf-8") as refs_file:
-                for raw_line in refs_file:
-                    line = raw_line.strip()
-                    if not line or line.startswith("#") or " " not in line:
-                        continue
-                    commit, name = line.split(" ", 1)
-                    if name == ref_name:
-                        return commit[:7]
+            with open(ref_path, encoding="utf-8") as ref_file:
+                return ref_file.read().strip()[:7]
         except OSError:
-            return ""
+            packed_refs = os.path.join(base, "packed-refs")
+            try:
+                with open(packed_refs, encoding="utf-8") as refs_file:
+                    for raw_line in refs_file:
+                        line = raw_line.strip()
+                        if not line or line.startswith("#") or " " not in line:
+                            continue
+                        commit, name = line.split(" ", 1)
+                        if name == ref_name:
+                            return commit[:7]
+            except OSError:
+                continue
     return ""
 
 

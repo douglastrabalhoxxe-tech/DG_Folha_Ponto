@@ -188,6 +188,64 @@ def test_resolve_commit_packed_erro_leitura(monkeypatch, tmp_path):
     assert build_info._resolve_commit_from_ref(str(git), "refs/heads/main") == ""
 
 
+def test_common_git_dir_sem_arquivo(tmp_path):
+    git = tmp_path / ".git"
+    git.mkdir()
+    assert build_info._common_git_dir(str(git)) == str(git)
+
+
+def test_common_git_dir_vazio(tmp_path):
+    git = tmp_path / ".git"
+    git.mkdir()
+    (git / "commondir").write_text("  \n", encoding="utf-8")
+    assert build_info._common_git_dir(str(git)) == str(git)
+
+
+def test_common_git_dir_relativo(tmp_path):
+    git = tmp_path / ".git"
+    git.mkdir()
+    common = tmp_path / "common"
+    common.mkdir()
+    (git / "commondir").write_text("../common\n", encoding="utf-8")
+    assert build_info._common_git_dir(str(git)) == str(common)
+
+
+def test_common_git_dir_erro_leitura(monkeypatch, tmp_path):
+    git = tmp_path / ".git"
+    git.mkdir()
+
+    def _boom(*a, **kw):
+        raise OSError("sem commondir")
+
+    monkeypatch.setattr(build_info, "open", _boom, raising=False)
+    assert build_info._common_git_dir(str(git)) == str(git)
+
+
+def test_resolve_commit_ref_no_commondir_do_worktree(tmp_path):
+    # worktree: .git/arquivo -> gitdir do worktree; refs ficam no commondir
+    common = tmp_path / "common"
+    (common / "refs" / "heads").mkdir(parents=True)
+    (common / "refs" / "heads" / "teste").write_text("abc1234567890\n", encoding="utf-8")
+    wt = tmp_path / "wt"
+    git_wt = wt / ".git"
+    git_wt.mkdir(parents=True)
+    (git_wt / "commondir").write_text("../common\n", encoding="utf-8")
+    assert build_info._resolve_commit_from_ref(str(git_wt), "refs/heads/teste") == "abc1234"
+
+
+def test_resolve_commit_ref_packed_no_commondir(tmp_path):
+    common = tmp_path / "common"
+    common.mkdir()
+    (common / "packed-refs").write_text(
+        "# pack\nabc1234567 refs/heads/teste\n", encoding="utf-8"
+    )
+    wt = tmp_path / "wt"
+    git_wt = wt / ".git"
+    git_wt.mkdir(parents=True)
+    (git_wt / "commondir").write_text(str(common) + "\n", encoding="utf-8")
+    assert build_info._resolve_commit_from_ref(str(git_wt), "refs/heads/teste") == "abc1234"
+
+
 def test_commit_head_direto(tmp_path):
     git = tmp_path / ".git"
     git.mkdir()
