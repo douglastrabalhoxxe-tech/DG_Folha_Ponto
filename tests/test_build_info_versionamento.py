@@ -1,7 +1,7 @@
 """Testes do versionamento automático (build info, health, login, bump tool).
 
 Cobre 100% de nucleo/build_info.py e os novos campos de /api/v1/system/health
-e do rodapé do login (versão + branch + commit), alem do tools/bump_version.py.
+e do rodapé do login (versão + branch + commit), alem do scripts/bump_version.py.
 Dados sintéticos em tmp_path; nenhuma regra de negócio alterada.
 """
 
@@ -33,7 +33,7 @@ def _app():
 def _load_bump_tool():
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     spec = importlib.util.spec_from_file_location(
-        "bump_version_tool", os.path.join(root, "tools", "bump_version.py")
+        "bump_version_tool", os.path.join(root, "scripts", "bump_version.py")
     )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -320,7 +320,7 @@ def test_login_sem_branch_nao_quebra(monkeypatch):
 
 
 # ============================================================================
-# tools/bump_version.py
+# scripts/bump_version.py
 # ============================================================================
 def _repo_sintetico(tmp_path):
     (tmp_path / "VERSION").write_text("3.3.1\n", encoding="utf-8")

@@ -1,6 +1,6 @@
 # Bump automático de versão em toda PR aberta/atualizada em `main` ou `teste`.
 #
-# O script tools/bump_version.py é idempotente por número de PR: se o branch do
+# O script scripts/bump_version.py é idempotente por número de PR: se o branch do
 # PR já traz a entrada no CHANGELOG, nada é commitado. Assim, ao mergear a PR,
 # `main` e `teste` já carregam a nova versão no arquivo VERSION — e ela aparece
 # no rodapé do login e em /api/v1/system/health (version/commit/branch),
@@ -32,7 +32,7 @@ jobs:
         env:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_TITLE: ${{ github.event.pull_request.title }}
-        run: python tools/bump_version.py --part patch --pr "$PR_NUMBER" --title "$PR_TITLE"
+        run: python scripts/bump_version.py --part patch --pr "$PR_NUMBER" --title "$PR_TITLE"
       - name: Commit do bump no branch do PR
         env:
           PR_REF: ${{ github.event.pull_request.head.ref }}

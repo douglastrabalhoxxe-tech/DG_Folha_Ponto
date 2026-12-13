@@ -18,7 +18,7 @@
 ## Novo fluxo (a partir desta PR)
 
 1. **Toda PR aberta/atualizada em `main` ou `teste`** dispara
-   `.github/workflows/version-bump.yml`, que roda `tools/bump_version.py --pr N`
+   `.github/workflows/version-bump.yml`, que roda `scripts/bump_version.py --pr N`
    e commita no próprio branch do PR: `VERSION` sobe (patch), e `CHANGELOG.md`,
    `README.md` e `k8s/deployment.yaml` (label `app.kubernetes.io/version` +
    imagem `folha-ponto:vX.Y.Z`) são sincronizados. Idempotente por nº da PR.
