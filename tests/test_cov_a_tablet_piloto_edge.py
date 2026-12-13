@@ -37,17 +37,17 @@ def _preparar(app, nome="dev-edge", gps_modo="sempre", modo_kiosk=False):
 
     with app.app_context():
         autorizar_funcionario(1)
-        criar_dispositivo(
+        dispositivo_criado = criar_dispositivo(
             {
                 "nome": "Tablet Edge",
                 "identificador_unico": nome,
                 "gps_modo": gps_modo,
-                "chave": "4321",
                 "modo_kiosk": modo_kiosk,
             }
         )
+        codigo_pareamento = dispositivo_criado["codigo_pareamento"]
         cred = parear_dispositivo(
-            {"identificador_unico": nome, "codigo": "4321"}, ip_origem="10.0.0.12"
+            {"identificador_unico": nome, "codigo": codigo_pareamento}, ip_origem="10.0.0.12"
         )
     return cred["credencial_dispositivo"]
 

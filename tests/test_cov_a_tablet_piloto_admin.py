@@ -45,17 +45,17 @@ def _preparar(app, modo_kiosk=False):
     with app.app_context():
         autorizar_funcionario(1)
         autorizar_funcionario(2)
-        criar_dispositivo(
+        dispositivo_criado = criar_dispositivo(
             {
                 "nome": "Tablet Admin",
                 "identificador_unico": "dev-admin",
                 "gps_modo": "sempre",
-                "chave": "7777",
                 "modo_kiosk": modo_kiosk,
             }
         )
+        codigo_pareamento = dispositivo_criado["codigo_pareamento"]
         cred = parear_dispositivo(
-            {"identificador_unico": "dev-admin", "codigo": "7777"},
+            {"identificador_unico": "dev-admin", "codigo": codigo_pareamento},
             ip_origem="10.0.0.9",
         )
     return cred["credencial_dispositivo"]
