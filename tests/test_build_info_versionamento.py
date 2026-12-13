@@ -229,7 +229,7 @@ def test_resolve_commit_ref_no_commondir_do_worktree(tmp_path):
     wt = tmp_path / "wt"
     git_wt = wt / ".git"
     git_wt.mkdir(parents=True)
-    (git_wt / "commondir").write_text("../common\n", encoding="utf-8")
+    (git_wt / "commondir").write_text("../../common\n", encoding="utf-8")
     assert build_info._resolve_commit_from_ref(str(git_wt), "refs/heads/teste") == "abc1234"
 
 
