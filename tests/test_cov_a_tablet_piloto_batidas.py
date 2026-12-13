@@ -42,17 +42,17 @@ def _preparar(app, nome="dev-batidas", gps_modo="sempre", modo_kiosk=False):
         for fid in (1, 2):
             with contextlib.suppress(ValueError):
                 autorizar_funcionario(fid)
-        criar_dispositivo(
+        dispositivo_criado = criar_dispositivo(
             {
                 "nome": "Tablet Batidas",
                 "identificador_unico": nome,
                 "gps_modo": gps_modo,
-                "chave": "9999",
                 "modo_kiosk": modo_kiosk,
             }
         )
+        codigo_pareamento = dispositivo_criado["codigo_pareamento"]
         cred = parear_dispositivo(
-            {"identificador_unico": nome, "codigo": "9999"},
+            {"identificador_unico": nome, "codigo": codigo_pareamento},
             ip_origem="10.0.0.10",
         )
     return cred["credencial_dispositivo"]

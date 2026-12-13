@@ -68,17 +68,17 @@ def _preparar_quiosque(app, *, gps_modo="fixo"):
 
     with app.app_context():
         autorizar_funcionario(1)
-        criar_dispositivo(
+        dispositivo_criado = criar_dispositivo(
             {
                 "nome": "Kiosque Coverage",
                 "identificador_unico": "dev-cov",
                 "gps_modo": gps_modo,
-                "chave": "1234",
                 "modo_kiosk": True,
             }
         )
+        codigo_pareamento = dispositivo_criado["codigo_pareamento"]
         cred = parear_dispositivo(
-            {"identificador_unico": "dev-cov", "codigo": "1234"},
+            {"identificador_unico": "dev-cov", "codigo": codigo_pareamento},
             ip_origem="10.0.0.30",
         )
         did = listar_dispositivos()[0]["id"]
