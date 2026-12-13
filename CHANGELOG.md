@@ -1,3 +1,7 @@
+## 3.3.3 - 2026-12-13 (PR #169)
+
+- feat: reconhecimento facial online no Portal/PWA e kiosk offline
+
 ## 3.3.2 - 2026-12-13 (PR #170)
 
 - feat(versionamento): bump automático por PR no login, /health e imagens Kiri/k8s
