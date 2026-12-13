@@ -20,7 +20,7 @@ original, substituídos por um marcador público não utilizado no acesso.
 - Serviço web: `FolhaPontoService`
 - Banco ativo: `dados/folha_ponto.db`
 - Backup criptografado: `dados/backup_dg_projetos/` (ou caminho em `config.ini`)
-- Versão: arquivo `VERSION` (3.3.1)
+- Versão: arquivo `VERSION` (3.3.2)
 
 ### Estado da Cobertura (portão do CI, 2026-12-07; canônica local v30 de 2026-11-17) ✅
 
