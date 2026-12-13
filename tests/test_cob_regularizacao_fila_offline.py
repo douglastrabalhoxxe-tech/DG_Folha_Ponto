@@ -80,13 +80,12 @@ def _preparar(app):
 
     with app.app_context():
         autorizar_funcionario(1)
-        criar_dispositivo(
+        dispositivo_criado = criar_dispositivo(
             {
                 "nome": "Kiosque Regularizacao",
                 "identificador_unico": "dev-reg",
                 "local_instalacao": "Obra Reg",
                 "gps_modo": "fixo",
-                "chave": "5151",
                 "modo_kiosk": True,
             }
         )
@@ -101,8 +100,9 @@ def _preparar(app):
                 (-23.5, -46.6, 10, "2026-01-05T08:00:00", "dev-reg"),
             )
             conn.commit()
+        codigo_pareamento = dispositivo_criado["codigo_pareamento"]
         cred = parear_dispositivo(
-            {"identificador_unico": "dev-reg", "codigo": "5151"},
+            {"identificador_unico": "dev-reg", "codigo": codigo_pareamento},
             ip_origem="10.0.0.33",
         )
         chave = cred.get("credencial_dispositivo") or ""

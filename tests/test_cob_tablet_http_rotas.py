@@ -49,17 +49,17 @@ def _preparar_quiosque(app):
 
     with app.app_context():
         autorizar_funcionario(1)
-        criar_dispositivo(
+        dispositivo_criado = criar_dispositivo(
             {
                 "nome": "KiosqueHTTP",
                 "identificador_unico": "dev-http",
                 "gps_modo": "sempre",
-                "chave": "1234",
                 "modo_kiosk": True,
             }
         )
+        codigo_pareamento = dispositivo_criado["codigo_pareamento"]
         cred = parear_dispositivo(
-            {"identificador_unico": "dev-http", "codigo": "1234"},
+            {"identificador_unico": "dev-http", "codigo": codigo_pareamento},
             ip_origem="10.0.0.20",
         )
     chave = cred.get("credencial_dispositivo") or ""

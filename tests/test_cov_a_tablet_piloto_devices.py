@@ -38,7 +38,6 @@ def _criar(app, **extra):
         "identificador_unico": "dev-ciclo",
         "local_instalacao": "Obra",
         "gps_modo": "sempre",
-        "chave": "1234",
     }
     payload.update(extra)
     with app.app_context():
@@ -65,16 +64,15 @@ def test_criar_dispositivo_validacoes_e_idempotencia():
                 "nome": "Primeiro",
                 "identificador_unico": "dev-idem",
                 "gps_modo": "fixo",
-                "chave": "9999",
                 "modo_kiosk": True,
             }
         )
-        assert criado["codigo_pareamento"] == "9999"
+        assert len(criado["codigo_pareamento"]) == 8  # 8 dígitos (F-04)
         qr = json.loads(criado["qr_payload"])
         assert qr["identificador_unico"] == "dev-idem"
 
         atualizado = criar_dispositivo(
-            {"nome": "Segundo", "identificador_unico": "dev-idem", "chave": "8888"}
+            {"nome": "Segundo", "identificador_unico": "dev-idem"}
         )
         assert atualizado["dispositivo"]["nome"] == "Segundo"
         assert len(listar_dispositivos()) == 1
@@ -82,7 +80,7 @@ def test_criar_dispositivo_validacoes_e_idempotencia():
         sem_chave = criar_dispositivo(
             {"nome": "Sem chave", "identificador_unico": "dev-sem-chave"}
         )
-        assert len(sem_chave["codigo_pareamento"]) == 4
+        assert len(sem_chave["codigo_pareamento"]) == 8
 
 
 def test_listar_dispositivos_monitoramento_completo():
@@ -165,11 +163,10 @@ def test_atualizar_regenerar_configurar_e_revogar():
         assert atualizado["nome"] == "Renomeado"
 
         assert regenerar_codigo_pareamento(999999, "1111") is None
-        regenerado = regenerar_codigo_pareamento(did, "4321")
-        assert regenerado["codigo_pareamento"] == "4321"
-        assert json.loads(regenerado["qr_payload"])["codigo"] == "4321"
-        regenerado_auto = regenerar_codigo_pareamento(did)
-        assert len(regenerado_auto["codigo_pareamento"]) == 4
+        regenerado = regenerar_codigo_pareamento(did)
+        assert len(regenerado["codigo_pareamento"]) == 8  # 8 dígitos (F-04)
+        assert json.loads(regenerado["qr_payload"])["codigo"] == regenerado["codigo_pareamento"]
+        assert len(regenerado["codigo_pareamento"]) == 8
 
         assert configurar_gps_dispositivo(999999, "fixo") is None
         com_gps = configurar_gps_dispositivo(did, "fixo", redefinir=True)
@@ -295,6 +292,7 @@ def test_obter_comando_sincronizacao_pendente():
     import pytest
 
     from servicos.tablet_piloto_service import (
+        criar_dispositivo,
         obter_comando_sincronizacao_pendente,
         parear_dispositivo,
     )
@@ -302,8 +300,16 @@ def test_obter_comando_sincronizacao_pendente():
     app = _ctx()
     _criar(app)
     with app.app_context():
+        dispositivo_criado = criar_dispositivo(
+            {
+                "nome": "Ciclo Dispositivo",
+                "identificador_unico": "dev-ciclo",
+                "gps_modo": "sempre",
+            }
+        )
+        codigo_pareamento = dispositivo_criado["codigo_pareamento"]
         cred = parear_dispositivo(
-            {"identificador_unico": "dev-ciclo", "codigo": "1234"}
+            {"identificador_unico": "dev-ciclo", "codigo": codigo_pareamento}
         )
         chave = cred["credencial_dispositivo"]
         with pytest.raises(ValueError):
@@ -339,6 +345,7 @@ def test_registrar_resultado_comando_ramos():
 
     from servicos.tablet_piloto_service import (
         ComandoSincronizacaoConflitoError,
+        criar_dispositivo,
         obter_comando_sincronizacao_pendente,
         parear_dispositivo,
         registrar_resultado_comando_sincronizacao,
@@ -348,7 +355,17 @@ def test_registrar_resultado_comando_ramos():
     app = _ctx()
     _criar(app)
     with app.app_context():
-        cred = parear_dispositivo({"identificador_unico": "dev-ciclo", "codigo": "1234"})
+        dispositivo_criado = criar_dispositivo(
+            {
+                "nome": "Ciclo Dispositivo",
+                "identificador_unico": "dev-ciclo",
+                "gps_modo": "sempre",
+            }
+        )
+        codigo_pareamento = dispositivo_criado["codigo_pareamento"]
+        cred = parear_dispositivo(
+            {"identificador_unico": "dev-ciclo", "codigo": codigo_pareamento}
+        )
         chave = cred["credencial_dispositivo"]
         comando = solicitar_sincronizacao_dispositivo(1)
         token = comando["comando"]["token"]
@@ -484,6 +501,7 @@ def test_pareamento_validacao_e_autoridade():
         _aplicacao_principal_habilitada,
         _buscar_dispositivo_autorizado,
         _validar_autoridade_dispositivo,
+        criar_dispositivo,
         parear_dispositivo,
         validar_dispositivo_pareado,
         validar_dispositivo_quiosque_fixo,
@@ -492,30 +510,49 @@ def test_pareamento_validacao_e_autoridade():
     app = _ctx()
     _criar(app, modo_kiosk=True)
     with app.app_context():
+        dispositivo_criado = criar_dispositivo(
+            {
+                "nome": "Tablet Pareamento",
+                "identificador_unico": "dev-pareamento",
+                "gps_modo": "sempre",
+                "modo_kiosk": True,
+            }
+        )
+        codigo_pareamento = dispositivo_criado["codigo_pareamento"]
         with pytest.raises(ValueError):
             parear_dispositivo({})
         with pytest.raises(ValueError):
-            parear_dispositivo({"identificador_unico": "dev-ciclo"})
-        with pytest.raises(ValueError):
-            parear_dispositivo({"identificador_unico": "dev-ciclo", "codigo": "0000"})
+            parear_dispositivo({"identificador_unico": "dev-pareamento"})
+        with pytest.raises(PermissionError):
+            parear_dispositivo({"identificador_unico": "dev-pareamento", "codigo": "0000"})
 
         cred = parear_dispositivo(
-            {"identificador_unico": "dev-ciclo", "codigo": "1234"}, ip_origem="10.0.0.1"
+            {"identificador_unico": "dev-pareamento", "codigo": codigo_pareamento}, ip_origem="10.0.0.1"
         )
         chave = cred["credencial_dispositivo"]
         assert chave
         assert cred["dispositivo"]["modo_kiosk"] is True
 
-        repetido = parear_dispositivo(
-            {"identificador_unico": "dev-ciclo", "codigo": chave}
-        )
-        assert repetido["credencial_dispositivo"] == ""
+        # Tentar parear novamente com o código de pareamento original deve falhar
+        # (já foi consumido e expirou)
+        with pytest.raises(PermissionError, match="Codigo de pareamento expirado"):
+            parear_dispositivo(
+                {"identificador_unico": "dev-pareamento", "codigo": codigo_pareamento}
+            )
 
-        assert validar_dispositivo_pareado("dev-ciclo", chave) is True
-        assert validar_dispositivo_pareado("dev-ciclo", "errada") is False
-        assert validar_dispositivo_quiosque_fixo("dev-ciclo", chave) is True
-        assert validar_dispositivo_quiosque_fixo("dev-ciclo", "errada") is False
-        assert _buscar_dispositivo_autorizado("dev-ciclo", "errada") == {}
+        # Tentar parear com a credencial forte também deve falhar
+        # (parear_dispositivo espera o código de pareamento, não a credencial forte)
+        with pytest.raises(PermissionError):
+            parear_dispositivo(
+                {"identificador_unico": "dev-pareamento", "codigo": chave}
+            )
+
+        # Validações usando a credencial forte (via headers)
+        assert validar_dispositivo_pareado("dev-pareamento", chave) is True
+        assert validar_dispositivo_pareado("dev-pareamento", "errada") is False
+        assert validar_dispositivo_quiosque_fixo("dev-pareamento", chave) is True
+        assert validar_dispositivo_quiosque_fixo("dev-pareamento", "errada") is False
+        assert _buscar_dispositivo_autorizado("dev-pareamento", "errada") == {}
 
         _validar_autoridade_dispositivo({"modo_kiosk": 1}, exigir_modo_kiosk=True)
         with pytest.raises(PermissionError):
@@ -531,6 +568,15 @@ def test_pareamento_codigo_ja_utilizado_em_corrida(monkeypatch):
 
     app = _ctx()
     _criar(app)
+    with app.app_context():
+        dispositivo_criado = svc.criar_dispositivo(
+            {
+                "nome": "Ciclo Dispositivo",
+                "identificador_unico": "dev-ciclo",
+                "gps_modo": "sempre",
+            }
+        )
+        codigo_pareamento = dispositivo_criado["codigo_pareamento"]
 
     class _ZeroCursor:
         rowcount = 0
@@ -563,5 +609,5 @@ def test_pareamento_codigo_ja_utilizado_em_corrida(monkeypatch):
     monkeypatch.setattr(svc, "get_tablet_conn", lambda: _Ctx(original_conn()))
     with app.app_context(), pytest.raises(PermissionError, match="ja foi utilizado"):
         svc.parear_dispositivo(
-            {"identificador_unico": "dev-ciclo", "codigo": "1234"}
+            {"identificador_unico": "dev-ciclo", "codigo": codigo_pareamento}
         )
