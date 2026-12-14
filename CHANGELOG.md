@@ -23,9 +23,9 @@
   `main` — **sem cota GitHub**. A bateria pesada (pytest + cobertura 100%) fica no
   Kaggle e é disparada **sob demanda** via `workflow_dispatch` (Actions → Tests
   (Kaggle) → Run workflow), com orquestração leve no mesmo self-hosted.
-- **CI sem WSL:** `.github/workflows/ci.yml` (Ruff, pip-audit/bandit, ESLint)
-  migrada para `ubuntu-latest`; o job `pytest` foi movido para o Kaggle para
-  não rodar a suíte no PC nem duplicar execução.
+- **Scripts auxiliares:** `scripts/kaggle/run-full-tests-kaggle.ps1` (PowerShell)
+  e `scripts/kaggle/run-full-tests-kaggle.sh` (Bash) para disparar a bateria
+  completa localmente no Kaggle (aguarda e valida cobertura 100% por padrão).
 - Evidências: `docs/KAGGLE_CLOUD_TESTS_2026-12-14.md`.
 
 ## 3.3.3 - 2026-12-13 (PR #169)
