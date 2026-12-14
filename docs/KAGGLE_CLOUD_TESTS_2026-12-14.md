@@ -53,7 +53,7 @@ Ordem e portões espelham `.github/workflows/ci.yml`:
 
 Nenhum teste é pulado, ignorado ou afrouxado. Não há mock de regra de negócio.
 
-## Comandos (somente PowerShell)
+## Comandos (PowerShell e Bash)
 
 Configuração inicial (já executada nesta máquina):
 
@@ -68,6 +68,34 @@ opencode mcp list
 
 > O arquivo global de configuração usa `oauth: false` porque o Kaggle aceita o
 > token por header. Não é necessário fluxo OAuth interativo.
+
+### Scripts auxiliares (recomendados)
+
+**PowerShell:**
+```powershell
+# Dispara, aguarda e valida cobertura 100% (padrão)
+.\scripts\kaggle\run-full-tests-kaggle.ps1
+
+# Só dispara (não aguarda); confere depois no site ou roda de novo sem -NoWait
+.\scripts\kaggle\run-full-tests-kaggle.ps1 -NoWait
+
+# Reaproveita dataset, timeout 10h
+.\scripts\kaggle\run-full-tests-kaggle.ps1 -SkipDatasetPush -Timeout 36000
+```
+
+**Bash (WSL/Linux/macOS):**
+```bash
+# Dispara, aguarda e valida cobertura 100% (padrão)
+./scripts/kaggle/run-full-tests-kaggle.sh
+
+# Só dispara
+./scripts/kaggle/run-full-tests-kaggle.sh --no-wait
+
+# Reaproveita dataset, timeout 10h
+./scripts/kaggle/run-full-tests-kaggle.sh --skip-dataset-push --timeout 36000
+```
+
+### Comando bruto (Python direto)
 
 Publicar código e disparar execução:
 
@@ -127,6 +155,9 @@ manualmente (aba **Actions → Tests (Kaggle) → Run workflow**). Ele:
   acompanha status e baixa artefatos.
 - `scripts/kaggle/kaggle_runner.py` — copiado para o kernel como
   `run_all_tests.py`; executa a bateria completa.
+- `scripts/kaggle/run-full-tests-kaggle.ps1` — wrapper PowerShell para disparar
+  a bateria completa no Kaggle (aguarda e valida cobertura por padrão).
+- `scripts/kaggle/run-full-tests-kaggle.sh` — wrapper Bash para o mesmo fim.
 
 ## Artefatos
 
