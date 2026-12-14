@@ -51,10 +51,10 @@ def test_portal_push_e_contestacao():
         sessao_admin(app, username="portal.cob", role="padrao", fid=1)
 
     c = app.test_client()
-    page = c.get("/app/funcionario/login").get_data(as_text=True)
+    page = c.get("/login").get_data(as_text=True)
     m = re.search(r'name="csrf_token" value="([^"]+)"', page)
     c.post(
-        "/app/funcionario/login",
+        "/login",
         data={"username": "portal.cob", "password": "SenhaForte1", "csrf_token": m.group(1) if m else ""},
     )
     body = c.get("/app/funcionario").get_data(as_text=True)

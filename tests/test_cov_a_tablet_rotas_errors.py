@@ -172,13 +172,13 @@ def test_apk_and_assetlinks_errors(monkeypatch):
 
 
 def _login_portal(c):
-    page = c.get("/app/funcionario/login").get_data(as_text=True)
+    page = c.get("/login").get_data(as_text=True)
     import re
 
     match = re.search(r'name="csrf_token" value="([^"]+)"', page)
     assert match
     r = c.post(
-        "/app/funcionario/login",
+        "/login",
         data={
             "username": "portal.tab",
             "password": "SenhaForte1",

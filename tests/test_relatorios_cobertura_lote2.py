@@ -77,10 +77,10 @@ def _portal_web(app, fid):
             conn.commit()
         grant_permission("rel.portal", "portal.ponto.register")
     c = app.test_client()
-    page = c.get("/app/funcionario/login").get_data(as_text=True)
+    page = c.get("/login").get_data(as_text=True)
     m = re.search(r'name="csrf_token" value="([^"]+)"', page)
     c.post(
-        "/app/funcionario/login",
+        "/login",
         data={"username": "rel.portal", "password": "SenhaForte1", "csrf_token": m.group(1)},
     )
     page = c.get("/app/funcionario").get_data(as_text=True)

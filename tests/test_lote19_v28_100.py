@@ -300,10 +300,10 @@ def test_recibo_vale_idor_outro_funcionario_negado():
 
         app = create_app({"TESTING": True, "ENABLE_RETIRED_API_INTERNAL_ROUTES": True})
         c = app.test_client()
-        page = c.get("/app/funcionario/login").get_data(as_text=True)
+        page = c.get("/login").get_data(as_text=True)
         token = re.search(r'name="csrf_token" value="([^"]+)"', page).group(1)
         r = c.post(
-            "/app/funcionario/login",
+            "/login",
             data={"username": "vales.idor.portal2", "password": "SenhaForte1",
                   "csrf_token": token},
             follow_redirects=False,

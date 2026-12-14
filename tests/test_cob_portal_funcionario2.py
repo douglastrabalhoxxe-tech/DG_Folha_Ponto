@@ -93,34 +93,34 @@ def test_app_login_fluxos():
     c = app.test_client()
 
     # GET com parametros do APK.
-    r = c.get("/app/funcionario/login?apk_client=portal&app_version=1.2.3&app_version_code=42")
+    r = c.get("/login?apk_client=portal&app_version=1.2.3&app_version_code=42")
     assert r.status_code in (200, 302)
 
     # GET com versao invalida.
-    r = c.get("/app/funcionario/login?apk_client=portal&app_version=1.2.3&app_version_code=0")
+    r = c.get("/login?apk_client=portal&app_version=1.2.3&app_version_code=0")
     assert r.status_code in (200, 302)
 
     # POST vazio: erro.
     csrf = _csrf(c)
-    r = c.post("/app/funcionario/login", data={"username": "", "password": "", "csrf_token": csrf})
+    r = c.post("/login", data={"username": "", "password": "", "csrf_token": csrf})
     assert r.status_code in (200, 302)
 
     # POST errado.
     r = c.post(
-        "/app/funcionario/login",
+        "/login",
         data={"username": "portal.func", "password": "SenhaErrada1", "csrf_token": csrf},
     )
     assert r.status_code in (200, 302)
 
     # POST correto do funcionario.
     r = c.post(
-        "/app/funcionario/login",
+        "/login",
         data={"username": "portal.func", "password": "SenhaForte1", "csrf_token": csrf},
     )
     assert r.status_code in (200, 302)
 
     # Sessao ativa: GET redireciona.
-    r = c.get("/app/funcionario/login")
+    r = c.get("/login")
     assert r.status_code in (200, 302)
 
 
@@ -234,13 +234,13 @@ def test_portal_login_pages_e_erros_cobertura(monkeypatch):
     c = app.test_client()
 
     r = c.get(
-        "/app/funcionario/login?apk_client=portal&app_version=2.0.0&app_version_code=abc"
+        "/login?apk_client=portal&app_version=2.0.0&app_version_code=abc"
     )
     assert r.status_code == 200
 
     with c.session_transaction() as sess:
         sess["portal_apk_version_code"] = "codigo-invalido"
-    assert c.get("/app/funcionario/login").status_code == 200
+    assert c.get("/login").status_code == 200
 
     with app.app_context():
         from modelos.usuarios_model import add_usuario
@@ -266,32 +266,29 @@ def test_portal_login_pages_e_erros_cobertura(monkeypatch):
 
     def _portal_post(data):
         with app.test_request_context(
-            "/app/funcionario/login",
+            "/login",
             method="POST",
             data=data,
         ):
             from flask import session
 
             session.clear()
-            view = app.view_functions["funcionario_app_login"]
+            view = app.view_functions["login"]
             return getattr(view, "__wrapped__", view)()
 
 
+    # Login unificado em /login: usuario sem funcionario cai no redirect pos-login.
     r = _portal_post(
         {"username": "sem.func", "password": "SenhaForte1", "csrf_token": ""}
     )
-    assert _status_portal(r) == 200
-    assert "funcionario" in (r if isinstance(r, str) else r.get_data(as_text=True)).lower()
+    assert _status_portal(r) == 302
+    assert (r.headers.get("Location") or "").endswith("/login")
 
-    # Admin NAO tem funcionario associado: o portal informa isso na tela de
-    # login (comportamento atual; antes havia redirect para /facial).
+    # Admin tambem usa /login e vai ao dashboard; nao existe mais tela separada.
     r = _portal_post(
         {"username": "admin", "password": "TempTest-2026-A9!", "csrf_token": ""}
     )
-    assert _status_portal(r) == 200
-    assert "sem funcionário associado" in (
-        r if isinstance(r, str) else r.get_data(as_text=True)
-    ).lower()
+    assert _status_portal(r) == 302
 
     # Falha ao criar sessao persistida: erro e tela de login, sem redirect.
     def _raise_session(*args, **kwargs):
@@ -303,19 +300,22 @@ def test_portal_login_pages_e_erros_cobertura(monkeypatch):
     r = _portal_post(
         {"username": "portal.func", "password": "SenhaForte1", "csrf_token": ""}
     )
-    assert _status_portal(r) == 200
-    assert "regist" in (r if isinstance(r, str) else r.get_data(as_text=True)).lower()
+    assert _status_portal(r) == 503
+    body = r[0].get_data(as_text=True) if isinstance(r, tuple) else (r if isinstance(r, str) else r.get_data(as_text=True))
+    assert "regist" in body.lower()
     monkeypatch.setattr(
         "modelos.sessoes_model.create_session", create_session_original
     )
 
     # Login bloqueado por politica: mensagem generica de credenciais.
+    import rotas.auth_rotas as ar
     import rotas.funcionarios_rotas as fr
     from nucleo.security_integrity import LoginBlockedError
 
     def _raise_blocked(*args, **kwargs):
         raise LoginBlockedError("bloqueado")
 
+    monkeypatch.setattr(ar, "verificar_login", _raise_blocked)
     monkeypatch.setattr(fr, "verificar_login", _raise_blocked)
     r = _portal_post(
         {"username": "portal.func", "password": "SenhaForte1", "csrf_token": ""}

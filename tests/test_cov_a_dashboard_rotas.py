@@ -159,11 +159,11 @@ def test_api_notificacoes_e_dispensadas(monkeypatch):
 def test_api_notificacoes_portal_restrita():
     app, _fid = _app()
     c = app.test_client()
-    page = c.get("/app/funcionario/login").get_data(as_text=True)
+    page = c.get("/login").get_data(as_text=True)
     match = re.search(r'name="csrf_token" value="([^"]+)"', page)
     assert match
     c.post(
-        "/app/funcionario/login",
+        "/login",
         data={
             "username": "alertas.user",
             "password": "SenhaForte1",
