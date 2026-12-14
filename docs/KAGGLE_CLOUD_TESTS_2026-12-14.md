@@ -14,7 +14,7 @@ sem ocupar disco/CPU do PC e sem enviar dados reais ou segredos.
 | Kernel privado | ✅ Publicado e disparado | `https://www.kaggle.com/code/douglasgonzaga/dg-folha-ponto-tests` |
 | Pacote de código | ✅ Verificado | 1.207 arquivos, 56,0 MiB; nenhum `.env`, banco, backup, `dados/`, `runtime/`, chave ou token no zip |
 | Metadata JSON | ✅ Corrigido | gravado via Python com `encoding="utf-8"` (sem BOM — o Kaggle rejeitava BOM) |
-| Execução completa da bateria | 🔄 Em andamento no kernel | acompanhamento e download automáticos em `%TEMP%\dgfp-kaggle\artifacts` |
+| Execução completa da bateria | 🔄 Em andamento no kernel (v2) | v1 falhou no `venv` do Python 3.13 do Kaggle; v2 usa Python 3.12.16 portátil pinado do CI. Acompanhamento em `%TEMP%\dgfp-kaggle\artifacts` |
 
 > O token **não** está versionado. Se ele foi colado no chat, revogue/rotacione em
 > <https://www.kaggle.com/settings> e atualize a variável de usuário e o arquivo
@@ -28,8 +28,12 @@ Commit desta entrega: `335f028` — branch
 
 Ordem e portões espelham `.github/workflows/ci.yml`:
 
-1. cria venv isolado em `/kaggle/working/venv` e instala
-   `requirements.txt` + `requirements-dev.txt` com `pip check`;
+1. baixa e verifica o **Python 3.12.16 portátil** usado no CI
+   (`ed82eead6b80ced86c75b6c7ecaa204e2dc4cb5b780eea0475f68414595afe55`,
+   build `python-build-standalone`), instala
+   `requirements.txt` + `requirements-dev.txt` nesse interpretador e roda
+   `pip check`. Não usa o `venv` do Python 3.13 do Kaggle: o `ensurepip` dessa
+   imagem falha com `returned non-zero exit status 1`;
 2. baixa os dois modelos ONNX do OpenCV Zoo nos commits fixados e valida
    SHA-256:
    - YuNet: `8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4`
@@ -112,12 +116,38 @@ Após a conclusão, em `%TEMP%\dgfp-kaggle\artifacts`:
 - Limites típicos do Kaggle (tempo/memória) são maiores que a execução local
   conhecida; se o kernel exceder, o `summary.json` identifica a etapa.
 
+## Diagnóstico da execução v1 (2026-12-14)
+
+O primeiro kernel terminou em `ERROR` antes de instalar dependências. O log
+baixado (`artifacts/logs/venv.log`) mostra:
+
+```text
+$ /usr/bin/python3 -m venv /kaggle/working/venv
+Error: Command '['/kaggle/working/venv/bin/python3', '-m', 'ensurepip',
+'--upgrade', '--default-pip']' returned non-zero exit status 1.
+```
+
+O Python do kernel é **3.13.18** e o `ensurepip` da imagem não funciona. A
+correção foi tornar o runner independente do `venv` do Kaggle e usar o mesmo
+runtime pinado do CI: Python **3.12.16** portátil, com download e SHA-256
+verificados. A v2 do kernel foi publicada com essa correção.
+
 ## Implementado ≠ inspecionado ≠ testado
 
 - **Implementado**: scripts versionados, metadata sem BOM, runner com portões
   idênticos ao CI, MCP global com header sem segredo inline.
 - **Inspecionado**: zip sem segredos/dados; metadata válida; `ruff`/`compileall`
-  dos novos scripts limpos; autenticação CLI e MCP confirmadas.
+  dos novos scripts limpos; CLI autenticada; servidor MCP conectado.
 - **Testado**: dry run de empacotamento, criação do dataset, publicação do
-  kernel, chamada real ao MCP (`get_user_profile`). O resultado da suíte dentro
+  kernel e chamada real ao MCP (`get_user_profile`). O resultado da suíte dentro
   do kernel será registrado neste documento quando o acompanhamento terminar.
+
+### Nota sobre autenticação do MCP no processo atual
+
+A variável de usuário `KAGGLE_API_TOKEN` está configurada, mas o processo do
+OpenCode em execução foi iniciado antes dela e ficou sem o valor no ambiente.
+O servidor MCP aparece como `connected`, porém chamadas privadas (por exemplo,
+status de notebook) retornam `Unauthenticated`; ferramentas públicas ainda
+respondem. Para carregar o token no MCP **sem OAuth**, reinicie o OpenCode
+depois que `KAGGLE_API_TOKEN` estiver no ambiente do processo. O token continua
+fora do repositório.

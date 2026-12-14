@@ -10,6 +10,9 @@
   cobertura/branches e portão 100%).
 - Dataset `douglasgonzaga/dg-folha-ponto-src` e kernel
   `douglasgonzaga/dg-folha-ponto-tests` publicados.
+- v1 do kernel falhou porque o Python 3.13 do Kaggle não consegue criar `venv`
+  (`ensurepip` retorna 1). O runner v2 usa o Python 3.12.16 portátil pinado do
+  CI, com download e SHA-256 verificados.
 - Evidências: `docs/KAGGLE_CLOUD_TESTS_2026-12-14.md`.
 
 ## 3.3.3 - 2026-12-13 (PR #169)

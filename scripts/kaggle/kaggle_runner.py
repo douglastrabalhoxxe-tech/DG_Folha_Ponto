@@ -36,8 +36,17 @@ ART = ROOT / "artifacts"
 LOGS = ART / "logs"
 TMP = ROOT / "tmp"
 SRC = ROOT / "src"
-VENV = ROOT / "venv"
+PY_ROOT = ROOT / "py312"
 NODE_ROOT = ROOT / "node"
+
+# Mesmo Python portatil 3.12.16 usado no CI (python-build-standalone x86_64).
+# O Python do kernel Kaggle e 3.13 e o `venv`/`ensurepip` dele falha; usar o
+# runtime pinado mantem paridade com o CI e evita depender de venv.
+PY_BUILD_URL = (
+    "https://github.com/astral-sh/python-build-standalone/releases/download/"
+    "20261201/cpython-3.12.16%2B20261201-x86_64-unknown-linux-gnu-install_only.tar.gz"
+)
+PY_BUILD_SHA256 = "ed82eead6b80ced86c75b6c7ecaa204e2dc4cb5b780eea0475f68414595afe55"
 
 MODEL_COMMITS = {
     "face_detection_yunet_2023mar.onnx": "f12e12798e8314f7c074a6656816c048dcc95b7a",
@@ -243,18 +252,30 @@ def ensure_models(project: Path) -> dict:
     return detalhes
 
 
-def ensure_venv(results: list[dict]) -> None:
-    if not VENV.exists():
-        results.append(run([sys.executable, "-m", "venv", str(VENV)], "venv", cwd=ROOT, check=True))
-    candidato = VENV / "Scripts" / "python.exe" if os.name == "nt" else VENV / "bin" / "python"
-    if not candidato.exists():
-        raise FileNotFoundError(f"Python do venv nao encontrado: {candidato}")
+def ensure_python(results: list[dict]) -> None:
+    """Instala o Python 3.12.16 portatil pinado, identico ao CI."""
     global PY
+    candidato = PY_ROOT / "python" / "bin" / "python3"
+    if not candidato.exists():
+        PY_ROOT.mkdir(parents=True, exist_ok=True)
+        arquivo = TMP / "cpython-3.12.16-linux-x86_64.tar.gz"
+        log("Baixando Python 3.12.16 portatil pinado ...")
+        download(PY_BUILD_URL, arquivo, PY_BUILD_SHA256)
+        log(f"Python portatil verificado (SHA-256 {PY_BUILD_SHA256})")
+        with tarfile.open(arquivo, "r:gz") as pacote:
+            try:
+                pacote.extractall(PY_ROOT, filter="data")
+            except TypeError:  # Python < 3.12
+                pacote.extractall(PY_ROOT)
+    if not candidato.exists():
+        raise FileNotFoundError(f"Python portatil nao encontrado em {candidato}")
     PY = candidato
     bin_dir = candidato.parent
     ENV["PATH"] = f"{bin_dir}{os.pathsep}{ENV.get('PATH', '')}"
     os.environ["PATH"] = ENV["PATH"]
-    log(f"Python do venv: {PY}")
+    results.append(run([str(PY), "--version"], "python-version", cwd=ROOT, check=True))
+    results.append(run([str(PY), "-m", "pip", "--version"], "pip-version", cwd=ROOT, check=True))
+    log(f"Python 3.12 portatil: {PY}")
 
 
 def install_dependencies(project: Path, results: list[dict]) -> None:
@@ -389,10 +410,9 @@ def main() -> int:
     try:
         project = prepare_source()
         log(f"Fonte: {project}")
-        log(f"Python: {sys.version}")
+        log(f"Python do kernel (apenas bootstrap): {sys.version}")
 
-        resultados.append(run([sys.executable, "--version"], "python-version", cwd=project))
-        ensure_venv(resultados)
+        ensure_python(resultados)
         install_dependencies(project, resultados)
 
         modelos = ensure_models(project)
@@ -497,7 +517,8 @@ def main() -> int:
     falhas = [item["name"] for item in resultados if item.get("exit_code") != 0]
     summary = {
         "project": str(SRC),
-        "python": sys.version,
+        "python": str(PY),
+        "python_kernel_bootstrap": sys.version,
         "elapsed_seconds": decorrido,
         "results": resultados,
         "failed_steps": falhas,
