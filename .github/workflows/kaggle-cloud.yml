@@ -31,7 +31,6 @@ jobs:
     timeout-minutes: 480
     env:
       KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
-      KAGGLE_CONFIG_DIR: ${{ runner.temp }}/kaggle-config
       PYTHONUNBUFFERED: "1"
     steps:
       - uses: actions/checkout@v4
@@ -55,6 +54,9 @@ jobs:
 
       - name: Install pinned Kaggle CLI
         shell: bash
+        env:
+          # Contexto `runner` só é permitido em env de step, não no env do job.
+          KAGGLE_CONFIG_DIR: ${{ runner.temp }}/kaggle-config
         run: |
           set -euo pipefail
           mkdir -p "$KAGGLE_CONFIG_DIR"
@@ -65,6 +67,8 @@ jobs:
 
       - name: Trigger and follow full test battery on Kaggle
         shell: bash
+        env:
+          KAGGLE_CONFIG_DIR: ${{ runner.temp }}/kaggle-config
         run: |
           set -euo pipefail
           .kaggle-venv/bin/python scripts/kaggle/push_cloud_tests.py \
