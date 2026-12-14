@@ -1524,3 +1524,5 @@ A instalação e a homologação em aparelho real ainda não foram executadas.
 
 - versão operacional anterior à consolidação completa da API v1 e da separação
   dos módulos JavaScript/CSS.
+
+- Limpeza de 14/12/2026 no PR #175 (70c82e7 e 907cc4e). Removidos 110 resultados e relatórios antigos (12.871.057 bytes) e a cópia duplicada de CORRECOES_PERFORMANCE.md. Histórico em 961bc2a. Mantidas as referências v30 e os scripts.

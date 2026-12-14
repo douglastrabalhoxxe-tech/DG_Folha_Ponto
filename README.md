@@ -60,7 +60,7 @@ Histórico anterior (2026-11-12):
 
 - v20 aprovada: 1.596 passed, 88,81% linhas, 81,84% branches
 - v18 aprovada: 1.574 passed, 90,65% linhas, 81,54% branches
-- evidências por lote em `docs/EVIDENCIAS_*_2026-11-12/` e globais em `docs/coverage_full_2026-11-12_v17.json`
+- evidências por lote na revisao 961bc2a em `docs/EVIDENCIAS_*_2026-11-12/` e globais em `docs/coverage_full_2026-11-12_v17.json`
 
 O SQLite é suficiente para o porte atual. O banco principal também contém as
 tabelas do piloto facial, portanto não deve ser substituído por cópias antigas

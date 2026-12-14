@@ -96,3 +96,5 @@ Backups SHA-256 dos arquivos alterados em `.opencode/safety/versionamento-login-
 | ID | Tarefa | Status | Commit/PR | Evidência | Data |
 |---|---|---|---|---|---|
 | GAP2-CI | Fechar 51 linhas / 42 branches do run 47706462429 (23 arquivos) | ✅ Concluído | commit `a058aa1`, PR #125 mergeada em `main` (`155e177c`) | CI run 47856592005: **3644 passed**, portão `linhas 28648/28648 (faltam 0); branches 8234/8234 (faltam 0)`; local: `tests/test_gap2_20261206.py` 34/34 + recorte `--cov` conferindo todos os gaps cobertos + combinado 57 passed; issues #123/#124 fechadas; produção local em `main@155e177c`, serviço reiniciado, `/health` 200 e `/vales` 302→`/login` | 07/12 |
+
+- Limpeza de 14/12/2026 no PR #175 (70c82e7 e 907cc4e). Removidos 110 resultados e relatórios antigos (12.871.057 bytes) e a cópia duplicada de CORRECOES_PERFORMANCE.md. Histórico em 961bc2a. Mantidas as referências v30 e os scripts.
