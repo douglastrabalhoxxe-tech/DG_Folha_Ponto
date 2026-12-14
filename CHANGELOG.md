@@ -1,3 +1,17 @@
+## 2026-12-14 - Kaggle: MCP conectado e bateria completa na nuvem
+
+- Instalado Kaggle CLI 2.2.5 e configurada credencial fora do repo.
+- MCP oficial do Kaggle conectado globalmente no OpenCode via
+  `https://www.kaggle.com/mcp` com `oauth: false` e header de token por env.
+- Novos scripts `scripts/kaggle/push_cloud_tests.py` e
+  `scripts/kaggle/kaggle_runner.py`: empacotam o código sem segredos/dados,
+  publicam dataset/kernel privados e executam a mesma bateria do CI
+  (ruff, compileall, pip-audit, bandit, ESLint, pytest completo com
+  cobertura/branches e portão 100%).
+- Dataset `douglasgonzaga/dg-folha-ponto-src` e kernel
+  `douglasgonzaga/dg-folha-ponto-tests` publicados.
+- Evidências: `docs/KAGGLE_CLOUD_TESTS_2026-12-14.md`.
+
 ## 3.3.3 - 2026-12-13 (PR #169)
 
 - feat: reconhecimento facial online no Portal/PWA e kiosk offline
