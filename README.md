@@ -403,3 +403,9 @@ individuais de pessoas (223 PDFs) e foi removida em 2026-11-12 por ser dados
 pessoais desnecessários ao código. Anexos de funcionários são dados operacionais
 e não entram no repositório; permanência e backups pertencem ao operador.
 # CI trigger
+
+## Organização das evidências
+
+- Consulte o [rastreamento](docs/RASTREAMENTO_TAREFAS_2026-12-03.md) para resultados recentes e o [resumo de desempenho](docs/CORRECOES_PERFORMANCE.md) para as correções aplicadas.
+- A referência histórica v30 está em [coverage.json](docs/coverage.json) e no [JUnit v30](docs/pytest_full_2026-11-17_v30.xml).
+- Relatórios removidos e arquivos citados por documentos históricos podem ser consultados na revisão Git 961bc2a. Guarde novas saídas temporárias em diretório externo ao repositório.
