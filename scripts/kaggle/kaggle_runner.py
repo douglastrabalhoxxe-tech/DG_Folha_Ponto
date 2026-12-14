@@ -480,6 +480,15 @@ def main() -> int:
         else:
             raise FileNotFoundError("package.json ausente; nao e possivel rodar o portao ESLint")
 
+        # Regenera golden do snapshot_app (precisa Python 3.12 para type hints)
+        resultados.append(
+            run(
+                [str(PY), "tools/snapshot_app.py", "app:create_app", "tests/_app_snapshot.json"],
+                "regenerate-snapshot",
+                cwd=project,
+            )
+        )
+
         junit = ART / "pytest.xml"
         cov_json = ART / "coverage.json"
         (TMP / "basetemp").mkdir(parents=True, exist_ok=True)
