@@ -1,16 +1,11 @@
-# Testes na nuvem: orquestração em runner hospedado do GitHub (sem WSL/PC) e
-# execução da bateria completa dentro do Kaggle.
-# - push em `main` e pull_request para `main`: publica/executa e valida.
-# - workflow_dispatch: permite disparar manualmente e escolher não aguardar.
-# Não faz deploy, não usa dados reais e não versiona o token: a credencial fica
-# no secret KAGGLE_API_TOKEN do repositório.
+# Testes pesados no Kaggle: orquestração leve no runner self-hosted (sem cota)
+# e execução da bateria completa dentro do Kaggle (grátis, mais CPU/RAM).
+# - push/PR em main: CI roda no self-hosted; este workflow NÃO dispara automático.
+# - workflow_dispatch: você escolhe disparar + aguardar + validar cobertura 100%.
+# Não faz deploy, não usa dados reais, não versiona token (secret KAGGLE_API_TOKEN).
 name: Tests (Kaggle)
 
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
   workflow_dispatch:
     inputs:
       wait:
@@ -31,12 +26,9 @@ concurrency:
 jobs:
   kaggle:
     name: Kaggle (bateria completa)
-    # Runner hospedado do GitHub: não usa o PC/WSL. O trabalho pesado (pytest
-    # completo + cobertura) roda na infraestrutura do Kaggle.
-    runs-on: ubuntu-latest
-    # Não executa em PRs de forks (secrets não são expostos). PRs do próprio
-    # repositório e pushes em main seguem normalmente.
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    # Runner self-hosted: só orquestração leve (instala Kaggle CLI, publica,
+    # acompanha). A suíte pesada roda no kernel do Kaggle.
+    runs-on: [self-hosted, Linux, X64, ubuntu-24.04]
     # A suíte canônica leva ~1h15 no PC; no CPU do Kaggle pode demorar mais.
     # Margem para instalação, retries de fila e download de artefatos.
     timeout-minutes: 480
@@ -46,33 +38,25 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up Python 3.12
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
       - name: Install pinned Kaggle CLI
+        shell: bash
+        env:
+          KAGGLE_CONFIG_DIR: ${{ runner.temp }}/kaggle-config
         run: |
           set -euo pipefail
-          export KAGGLE_CONFIG_DIR="$RUNNER_TEMP/kaggle-config"
           mkdir -p "$KAGGLE_CONFIG_DIR"
           python -m pip install --no-cache-dir "kaggle==2.2.5"
           kaggle config view
 
       - name: Publish and run full battery on Kaggle
+        shell: bash
         env:
-          EVENT_NAME: ${{ github.event_name }}
           WAIT_INPUT: ${{ inputs.wait }}
+          KAGGLE_CONFIG_DIR: ${{ runner.temp }}/kaggle-config
         run: |
           set -euo pipefail
-          export KAGGLE_CONFIG_DIR="$RUNNER_TEMP/kaggle-config"
           ARGS=(--work-dir "$RUNNER_TEMP/kaggle-work" --timeout 27000 --poll-interval 60)
-          # Padrão em push/PR: só dispara o kernel (rápido e barato em minutos do
-          # runner hospedado). Em workflow_dispatch com wait=true, aguarda e
-          # valida a cobertura 100% (portão completo).
-          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$WAIT_INPUT" = "true" ]; then
-            echo "Aguardando o kernel e validando cobertura (wait=true)..."
-          else
+          if [ "$WAIT_INPUT" = "false" ]; then
             ARGS+=(--no-wait)
           fi
           python scripts/kaggle/push_cloud_tests.py "${ARGS[@]}"

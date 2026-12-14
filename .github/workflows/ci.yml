@@ -1,9 +1,10 @@
 # CI estática — DG Folha Ponto
-# Lint, segurança (pip-audit/bandit) e JavaScript (ESLint) no runner hospedado
-# do GitHub — sem WSL/PC. A suíte pesada (pytest completo + cobertura 100%) roda
-# no Kaggle: ver .github/workflows/kaggle-cloud.yml. Sem deploy; sem produção;
-# dados exclusivamente sintéticos; sem recursos externos.
+# Lint, segurança (pip-audit/bandit) e JavaScript (ESLint) no runner self-hosted
+# (sem cota GitHub). A suíte pesada (pytest completo + cobertura 100%) roda no
+# Kaggle sob demanda: ver .github/workflows/kaggle-cloud.yml.
+# Sem deploy; sem produção; dados exclusivamente sintéticos; sem recursos externos.
 name: CI
+
 on:
   push:
     branches: [main]
@@ -20,9 +21,9 @@ concurrency:
 jobs:
   lint:
     name: Ruff
-    # Runner hospedado do GitHub: não depende do WSL/PC. A suíte pesada roda
+    # Runner self-hosted: não consome minutos do GitHub. A suíte pesada roda
     # no Kaggle (ver .github/workflows/kaggle-cloud.yml).
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, ubuntu-24.04]
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -53,9 +54,9 @@ jobs:
 
   security:
     name: Security (pip-audit + bandit)
-    # Runner hospedado do GitHub: não depende do WSL/PC. A suíte pesada roda
+    # Runner self-hosted: não consome minutos do GitHub. A suíte pesada roda
     # no Kaggle (ver .github/workflows/kaggle-cloud.yml).
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, ubuntu-24.04]
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -90,9 +91,9 @@ jobs:
 
   javascript:
     name: JavaScript (ESLint)
-    # Runner hospedado do GitHub: não depende do WSL/PC. A suíte pesada roda
+    # Runner self-hosted: não consome minutos do GitHub. A suíte pesada roda
     # no Kaggle (ver .github/workflows/kaggle-cloud.yml).
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, ubuntu-24.04]
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
