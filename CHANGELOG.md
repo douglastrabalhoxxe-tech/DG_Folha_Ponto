@@ -1,3 +1,8 @@
+## 3.3.4 - 2026-12-14 (PR #174)
+
+- Verificação de disponibilidade e prontidão da empresa Teste na porta 5002 (a6e7001, 04703d7).
+- Política de segurança e uso de horários UTC explícitos nos testes de expiração de sessão e bloqueio (b9f1bb2).
+
 ## 3.3.3 - 2026-12-13 (PR #169)
 
 - feat: reconhecimento facial online no Portal/PWA e kiosk offline
@@ -1524,10 +1529,3 @@ A instalação e a homologação em aparelho real ainda não foram executadas.
 
 - versão operacional anterior à consolidação completa da API v1 e da separação
   dos módulos JavaScript/CSS.
-
-
-## 2026-12-14 — Testes da porta 5002 (PR #174)
-
-- O commit a6e7001 adiciona verificações de /health e /live e 14 casos sintéticos para o verificador.
-
-- PR #174 (04703d7) amplia a verificação da 5002 para cinco rotas e seis cabeçalhos. O verificador passou nos 20 casos sintéticos locais e no Kaggle v2.
