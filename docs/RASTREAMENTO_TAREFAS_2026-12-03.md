@@ -117,3 +117,12 @@ O contrato verifica tipo de conteúdo, política de referência, enquadramento, 
 O comando python scripts/contrato_5002/contract.py passou em 20/20 casos sintéticos, localmente e no [Kaggle privado v2](https://www.kaggle.com/code/douglasgonzaga/dg-contract-5002-20261214). O Kaggle recebeu somente o verificador sintético e seus metadados. Ruff passou nos dois scripts.
 
 Por leitura, tests/test_r06_logout_csrf.py verifica o estado da sessão após logout e tests/test_field_crypto_security_properties.py verifica cifragem e rejeição de conteúdo adulterado. Esses testes não foram executados neste lote. A revisão não equivale à auditoria completa da Cloudflare.
+
+### Regressão defensiva e versão 3.3.4
+
+O commit b9f1bb2 ajusta instantes dos testes para UTC explícito. O formato sem fuso era interpretado como horário de São Paulo mesmo quando a máquina usava UTC. Isso afetava as expectativas de expiração de sessão e de bloqueio. Nenhuma regra de autenticação foi modificada.
+
+- A primeira tentativa parou após 115 aprovações por falta de escrita na cópia de teste. Com a cópia em memória, 546 testes passaram e dois falharam por horário. Após o ajuste, os 548 passaram em 294,07 s, inclusive os testes de logout e de criptografia citados acima.
+- Recorte de 43 arquivos test_*.py em tests cujo nome corresponde a auth|csrf|permiss|security|crypto|rbac|sess|csp|tenant|isol|privac|cookie. Pytest 9.2.0, dois workers, Linux, Python 3.12, sem rede, bancos temporários. Esse recorte não mede a cobertura global.
+- O Codex Security 0.13.0 reconheceu SECURITY.md na raiz, nucleo, rotas e tests. Validação de política e diagnóstico MCP, sem varredura de vulnerabilidades.
+- Commit 7ef8268 do PR #174 aplica o patch de versão pelo script oficial local. O GitHub bloqueou o início do job hospedado. Ruff passou nos arquivos Python alterados.
