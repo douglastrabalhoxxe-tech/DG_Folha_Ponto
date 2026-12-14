@@ -1,10 +1,11 @@
-"""Contrato sint?tico das respostas de liveness. Sem rede ou depend?ncias."""
+"""Contrato sintético de disponibilidade e prontidão. Sem rede ou dependências."""
 
 import json
 from pathlib import Path
 
 EXPECTED = {
     "X-Content-Type-Options": "nosniff",
+    "Permissions-Policy": "geolocation=(), microphone=(), camera=(), payment=()",
     "X-Frame-Options": "SAMEORIGIN",
     "Referrer-Policy": "strict-origin-when-cross-origin",
     "Cross-Origin-Opener-Policy": "same-origin",
@@ -12,13 +13,13 @@ EXPECTED = {
 }
 
 
-def check(status, mime, payload, headers):
+def check(status, mime, payload, headers, *, ready=False):
     errors = [key for key, value in EXPECTED.items() if headers.get(key) != value]
     if status != 200:
         errors.append("HTTP")
     if mime != "application/json":
         errors.append("Content-Type")
-    if payload != {"status": "ok"}:
+    if payload != {"status": "ready" if ready else "ok"}:
         errors.append("JSON")
     return errors
 
@@ -40,7 +41,16 @@ def synthetic():
     for number, (*args, expected) in enumerate(cases, 1):
         if check(*args) != expected:
             raise AssertionError(f"case {number}")
-    return {"passed": len(cases), "failed": 0}
+    readiness = [
+        (200, {"status": "ready"}, []),
+        (503, {"status": "not_ready"}, ["HTTP", "JSON"]),
+        (200, {"status": "ok"}, ["JSON"]),
+        (200, {"status": "ready", "extra": 1}, ["JSON"]),
+    ]
+    for status, payload, expected in readiness:
+        if check(status, good[1], payload, EXPECTED, ready=True) != expected:
+            raise AssertionError("readiness")
+    return {"passed": len(cases) + len(readiness), "failed": 0}
 
 
 if __name__ == "__main__":
