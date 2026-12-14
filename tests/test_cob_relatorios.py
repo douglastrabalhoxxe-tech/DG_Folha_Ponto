@@ -264,7 +264,7 @@ def test_relatorios_portal_periodo_invalido_e_relatorio_self():
     c = app.test_client()
     tok = _csrf(c)
     c.post(
-        "/app/funcionario/login",
+        "/login",
         data={
             "username": "portal.relatorio",
             "password": "SenhaForte1",
@@ -303,11 +303,11 @@ def test_relatorio_challenge_foto_erros_e_jornada():
 
     app = create_app({"TESTING": True})
     c = app.test_client()
-    page = c.get("/app/funcionario/login").get_data(as_text=True)
+    page = c.get("/login").get_data(as_text=True)
     m = re.search(r'name="csrf_token" value="([^"]+)"', page)
     assert m
     c.post(
-        "/app/funcionario/login",
+        "/login",
         data={
             "username": "portal.relatorio2",
             "password": "SenhaForte1",

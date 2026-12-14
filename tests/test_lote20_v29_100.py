@@ -448,10 +448,10 @@ def test_portal_perfil_portal_futuro_covers_arcs_1622_1625():
 
     app = create_app({"TESTING": True, "ENABLE_RETIRED_API_INTERNAL_ROUTES": True})
     c = app.test_client()
-    page = c.get("/app/funcionario/login").get_data(as_text=True)
+    page = c.get("/login").get_data(as_text=True)
     token = re.search(r'name="csrf_token" value="([^"]+)"', page).group(1)
     r = c.post(
-        "/app/funcionario/login",
+        "/login",
         data={"username": "portal.perfil2", "password": "SenhaForte1",
               "csrf_token": token},
     )
@@ -484,10 +484,10 @@ def test_portal_perfil_resumo_sem_dados():
 
     app = create_app({"TESTING": True, "ENABLE_RETIRED_API_INTERNAL_ROUTES": True})
     c = app.test_client()
-    page = c.get("/app/funcionario/login").get_data(as_text=True)
+    page = c.get("/login").get_data(as_text=True)
     token = re.search(r'name="csrf_token" value="([^"]+)"', page).group(1)
     c.post(
-        "/app/funcionario/login",
+        "/login",
         data={"username": "portal.perfil3", "password": "SenhaForte1",
               "csrf_token": token},
     )
@@ -1935,10 +1935,10 @@ def test_portal_perfil_historico_com_outra_pessoa_no_resumo():
     c = app.test_client()
     import re
 
-    page = c.get("/app/funcionario/login").get_data(as_text=True)
+    page = c.get("/login").get_data(as_text=True)
     m = re.search(r'name="csrf_token" value="([^"]+)"', page)
     r = c.post(
-        "/app/funcionario/login",
+        "/login",
         data={"username": "portal.resumo", "password": "SenhaForte1",
               "csrf_token": m.group(1)},
         follow_redirects=False,

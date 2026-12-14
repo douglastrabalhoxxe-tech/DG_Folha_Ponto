@@ -778,7 +778,7 @@ def _resolve_funcionario_app_fid(
         return None, redirect(url_for("funcionario_app_facial_admin"))
     fid = _to_int(session_fid)
     if not fid:
-        return None, redirect(url_for("funcionario_app_login"))
+        return None, redirect(url_for("login"))
     if requested_fid and _to_int(requested_fid) != fid:
         return None, redirect_to_portal(fid)
     return fid, None
@@ -1758,7 +1758,7 @@ def init_funcionarios_routes(app: Flask) -> None:
             return redirect(url_for("funcionario_app_facial_admin"))
         fid = get_session_funcionario_id()
         if not fid:
-            return redirect(url_for("funcionario_app_login"))
+            return redirect(url_for("login"))
         return redirect_to_portal(fid)
 
     @app.route("/app/funcionario/facial")
@@ -1771,7 +1771,6 @@ def init_funcionarios_routes(app: Flask) -> None:
             active="tablet_piloto",
         )
 
-    @app.route("/app/funcionario/login", methods=["GET", "POST"])
     @_portal_login_limit
     def funcionario_app_login() -> ResponseReturnValue:
         portal_apk_version = str(session.get("portal_apk_version") or "").strip()
@@ -2882,7 +2881,7 @@ def init_funcionarios_routes(app: Flask) -> None:
         if denied:
             return denied
         if not fid:
-            return redirect(url_for("funcionario_app_login"))
+            return redirect(url_for("login"))
         hoje = date.today()
         mes = request.args.get("mes", default=hoje.month, type=int)
         ano = request.args.get("ano", default=hoje.year, type=int)
@@ -2907,7 +2906,7 @@ def init_funcionarios_routes(app: Flask) -> None:
         if denied:
             return denied
         if not fid:
-            return redirect(url_for("funcionario_app_login"))
+            return redirect(url_for("login"))
         hoje = date.today()
         mes = request.args.get("mes", default=hoje.month, type=int)
         ano = request.args.get("ano", default=hoje.year, type=int)
@@ -2932,7 +2931,7 @@ def init_funcionarios_routes(app: Flask) -> None:
         if denied:
             return denied
         if not fid:
-            return redirect(url_for("funcionario_app_login"))
+            return redirect(url_for("login"))
         hoje = date.today()
         context = _build_funcionario_app_context(fid, hoje.month, hoje.year)
         if not context:
@@ -3003,7 +3002,7 @@ def init_funcionarios_routes(app: Flask) -> None:
         if denied:
             return denied
         if not fid:
-            return redirect(url_for("funcionario_app_login"))
+            return redirect(url_for("login"))
         hoje = date.today()
         context = _build_funcionario_app_context(fid, hoje.month, hoje.year)
         if not context:
@@ -3083,7 +3082,7 @@ def init_funcionarios_routes(app: Flask) -> None:
         if denied:
             return denied
         if not fid:
-            return redirect(url_for("funcionario_app_login"))
+            return redirect(url_for("login"))
         hoje = date.today()
         mes = request.args.get("mes", default=hoje.month, type=int)
         ano = request.args.get("ano", default=hoje.year, type=int)
@@ -3150,7 +3149,7 @@ def init_funcionarios_routes(app: Flask) -> None:
         if denied:
             return denied
         if not fid:
-            return redirect(url_for("funcionario_app_login"))
+            return redirect(url_for("login"))
         hoje = date.today()
         mes = request.args.get("mes", default=hoje.month, type=int)
         ano = request.args.get("ano", default=hoje.year, type=int)
@@ -3214,7 +3213,7 @@ def init_funcionarios_routes(app: Flask) -> None:
         if denied:
             return denied
         if not fid:
-            return redirect(url_for("funcionario_app_login"))
+            return redirect(url_for("login"))
 
         hoje = date.today()
         mes = request.args.get("mes", hoje.month, type=int)

@@ -360,7 +360,6 @@
   "/app/funcionario/contestacoes [GET] -> funcionario_app_contestacoes",
   "/app/funcionario/espelho [GET] -> funcionario_app_espelho",
   "/app/funcionario/facial [GET] -> funcionario_app_facial_admin",
-  "/app/funcionario/login [GET,POST] -> funcionario_app_login",
   "/app/funcionario/logout [POST] -> funcionario_app_logout",
   "/app/funcionario/mes [GET] -> funcionario_app_mes",
   "/app/funcionario/perfil [GET] -> funcionario_app_perfil",

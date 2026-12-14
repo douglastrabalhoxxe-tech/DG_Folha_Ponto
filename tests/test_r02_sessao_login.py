@@ -159,7 +159,7 @@ def test_login_do_portal_falha_sem_sessao_persistida():
 
     app = create_app({"TESTING": True})
     c = app.test_client()
-    page = c.get("/app/funcionario/login").get_data(as_text=True)
+    page = c.get("/login").get_data(as_text=True)
     m = re.search(r'name="csrf_token" value="([^"]+)"', page)
     csrf = m.group(1) if m else ""
 
@@ -168,7 +168,7 @@ def test_login_do_portal_falha_sem_sessao_persistida():
         side_effect=RuntimeError("falha sintetica do repositorio de sessoes"),
     ):
         r = c.post(
-            "/app/funcionario/login",
+            "/login",
             data={"username": "portal.r02", "password": "SenhaForte1", "csrf_token": csrf},
         )
     assert r.status_code in (200, 302, 400, 401, 403, 503), r.status_code
@@ -200,12 +200,12 @@ def test_login_do_portal_cria_sessao_persistida():
 
     app = create_app({"TESTING": True})
     c = app.test_client()
-    page = c.get("/app/funcionario/login").get_data(as_text=True)
+    page = c.get("/login").get_data(as_text=True)
     m = re.search(r'name="csrf_token" value="([^"]+)"', page)
     csrf = m.group(1) if m else ""
 
     r = c.post(
-        "/app/funcionario/login",
+        "/login",
         data={"username": "portal.r02b", "password": "SenhaForte1", "csrf_token": csrf},
     )
     assert r.status_code in (200, 302), r.status_code

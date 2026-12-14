@@ -47,10 +47,10 @@ def _login_admin(c):
 
 
 def _login_portal(c, username="extra.user", password="SenhaForte1"):
-    page = c.get("/app/funcionario/login").get_data(as_text=True)
+    page = c.get("/login").get_data(as_text=True)
     m = re.search(r'name="csrf_token" value="([^"]+)"', page)
     c.post(
-        "/app/funcionario/login",
+        "/login",
         data={"username": username, "password": password, "csrf_token": m.group(1)},
     )
     return m.group(1)

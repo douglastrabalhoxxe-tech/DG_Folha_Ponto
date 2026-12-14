@@ -307,10 +307,10 @@ def test_portal_funcionario_envia_e_le_o_proprio_anexo():
 
     app = create_app({"TESTING": True})
     c = app.test_client()
-    page = c.get("/app/funcionario/login").get_data(as_text=True)
+    page = c.get("/login").get_data(as_text=True)
     m = _re.search(r'name="csrf_token" value="([^"]+)"', page)
     r = c.post(
-        "/app/funcionario/login",
+        "/login",
         data={"username": "portal.um", "password": "SenhaForte1", "csrf_token": m.group(1) if m else ""},
     )
     assert r.status_code in (200, 302)

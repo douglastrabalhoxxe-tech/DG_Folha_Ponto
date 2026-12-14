@@ -63,9 +63,9 @@ def _login_admin(c):
 
 
 def _login_portal(c):
-    token = _csrf(c, ("/app/funcionario/login",))
+    token = _csrf(c, ("/login",))
     c.post(
-        "/app/funcionario/login",
+        "/login",
         data={
             "username": "portal.mega",
             "password": "SenhaForte1",

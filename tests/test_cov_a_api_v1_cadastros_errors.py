@@ -111,11 +111,11 @@ def test_scopes_nao_admin_e_self_access():
         conn.commit()
 
     c2 = app.test_client()
-    page = c2.get("/app/funcionario/login").get_data(as_text=True)
+    page = c2.get("/login").get_data(as_text=True)
     match = re.search(r'name="csrf_token" value="([^"]+)"', page)
     assert match
     c2.post(
-        "/app/funcionario/login",
+        "/login",
         data={
             "username": "gestor.operacao",
             "password": "SenhaForte1",

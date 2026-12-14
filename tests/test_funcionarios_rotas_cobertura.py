@@ -120,10 +120,10 @@ def _portal_web(app, fid):
             conn.commit()
         grant_permission("func.portal", "portal.ponto.register")
     c = app.test_client()
-    page = c.get("/app/funcionario/login").get_data(as_text=True)
+    page = c.get("/login").get_data(as_text=True)
     m = re.search(r'name="csrf_token" value="([^"]+)"', page)
     c.post(
-        "/app/funcionario/login",
+        "/login",
         data={"username": "func.portal", "password": "SenhaForte1", "csrf_token": m.group(1)},
     )
     token = _csrf_fresco(c, ("/app/funcionario",))
@@ -233,12 +233,12 @@ def test_portal_espelho_valor_oculto_com_permissao():
         grant_permission("func.portal", "portal.ponto.register")
 
     c = app.test_client()
-    page = c.get("/app/funcionario/login").get_data(as_text=True)
+    page = c.get("/login").get_data(as_text=True)
     import re as _re
 
     m = _re.search(r'name="csrf_token" value="([^"]+)"', page)
     c.post(
-        "/app/funcionario/login",
+        "/login",
         data={"username": "func.portal", "password": "SenhaForte1", "csrf_token": m.group(1)},
     )
     today = __import__("datetime").date.today()
@@ -473,10 +473,10 @@ def _portal_clt_web():
             conn.commit()
         grant_permission("func.clt", "portal.ponto.register")
     c = app.test_client()
-    page = c.get("/app/funcionario/login").get_data(as_text=True)
+    page = c.get("/login").get_data(as_text=True)
     m = re.search(r'name="csrf_token" value="([^"]+)"', page)
     c.post(
-        "/app/funcionario/login",
+        "/login",
         data={"username": "func.clt", "password": "SenhaForte1", "csrf_token": m.group(1)},
     )
     token = _csrf_fresco(c, ("/app/funcionario",))

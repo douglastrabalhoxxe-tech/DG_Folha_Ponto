@@ -2349,13 +2349,13 @@ def test_funcionario_perfil_com_outro_funcionario_resumo():
 
     app = create_app({"TESTING": True})
     c = app.test_client()
-    page = c.get("/app/funcionario/login")
+    page = c.get("/login")
 
     import re
 
     m = re.search(r'name="csrf_token" value="([^"]+)"', page.get_data(as_text=True))
     c.post(
-        "/app/funcionario/login",
+        "/login",
         data={"username": "perfil.portal", "password": "SenhaForte1",
               "csrf_token": m.group(1) if m else ""},
     )
@@ -3512,13 +3512,13 @@ def test_dashboard_portal_redirect(monkeypatch):
 
     app = create_app({"TESTING": True, "ENABLE_RETIRED_API_INTERNAL_ROUTES": True})
     c = app.test_client()
-    page = c.get("/app/funcionario/login")
+    page = c.get("/login")
 
     import re
 
     m = re.search(r'name="csrf_token" value="([^"]+)"', page.get_data(as_text=True))
     c.post(
-        "/app/funcionario/login",
+        "/login",
         data={"username": "dash.portal", "password": "SenhaForte1",
               "csrf_token": m.group(1) if m else ""},
     )

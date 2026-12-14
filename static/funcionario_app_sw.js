@@ -239,7 +239,7 @@ self.addEventListener('fetch', (event) => {
   // (o navegador segue 302 de POST como GET) para a tela de bater ponto,
   // que usa a prova do dispositivo salva neste aparelho.
   if (request.method === 'POST'
-      && (url.pathname === '/login' || url.pathname === '/app/funcionario/login')) {
+      && url.pathname === '/login') {
     event.respondWith(
       fetch(request).catch(() => Response.redirect(PORTAL_PUNCH_PAGE, 302))
     );
@@ -264,15 +264,14 @@ self.addEventListener('fetch', (event) => {
 
   // HTML (navegacao): network-first; a resposta boa e cacheada para uso
   // offline futuro. Sem rede:
-  // - /, /login e /app/funcionario/login vao direto para a tela de bater
+  // - / e /login vao direto para a tela de bater
   //   ponto do Portal (shell em modo portal cacheado): sem internet nao ha
   //   login, e a prova do dispositivo banca a sessao offline;
   // - demais paginas do app caem no cache da URL, depois no shell do
   //   portal, depois na pagina offline.
   if (isHtmlNavigation(request)) {
     const isPortalApp = url.pathname === '/app/funcionario' || url.pathname.startsWith('/app/funcionario/');
-    const isLoginEntry = url.pathname === '/' || url.pathname === '/login'
-      || url.pathname === '/app/funcionario/login';
+    const isLoginEntry = url.pathname === '/' || url.pathname === '/login';
     const isPunch = url.pathname === PORTAL_PUNCH_PAGE || url.pathname === TABLET_SHELL
       || url.pathname.startsWith('/tablet/');
     const isShellRequest = isPunch || isPortalApp;

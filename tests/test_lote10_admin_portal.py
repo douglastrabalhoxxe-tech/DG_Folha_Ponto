@@ -93,11 +93,11 @@ def _login_admin(c):
 def _login_portal(c, username="portal.lt10"):
     import re
 
-    page = c.get("/app/funcionario/login").get_data(as_text=True)
+    page = c.get("/login").get_data(as_text=True)
     m = re.search(r'name="csrf_token" value="([^"]+)"', page)
     token = m.group(1) if m else ""
     r = c.post(
-        "/app/funcionario/login",
+        "/login",
         data={"username": username, "password": "SenhaForte1", "csrf_token": token},
     )
     assert r.status_code in (200, 302)
