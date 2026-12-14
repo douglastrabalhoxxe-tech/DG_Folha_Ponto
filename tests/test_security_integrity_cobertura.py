@@ -92,13 +92,15 @@ def test_is_user_locked_invalido():
 
 
 def test_is_user_locked_expirado():
-    row = {"locked_until": (datetime.now() - timedelta(minutes=5)).isoformat()}
+    from nucleo.time_utils import utc_now
+    row = {"locked_until": (utc_now() - timedelta(minutes=5)).isoformat()}
     locked, until = si.is_user_locked(row)
     assert locked is False
 
 
 def test_is_user_locked_ativo():
-    row = {"locked_until": (datetime.now() + timedelta(minutes=10)).isoformat()}
+    from nucleo.time_utils import utc_now
+    row = {"locked_until": (utc_now() + timedelta(minutes=10)).isoformat()}
     locked, until = si.is_user_locked(row)
     assert locked is True
     assert until is not None

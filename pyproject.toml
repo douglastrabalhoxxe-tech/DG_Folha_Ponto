@@ -8,7 +8,7 @@ addopts = "-v --tb=short -n auto"
 [tool.ruff]
 target-version = "py312"
 line-length = 120
-extend-exclude = [".venv", "tools", "android", "dist", "dados", "__pycache__"]
+extend-exclude = [".venv", "tools", "android", "dist", "dados", "__pycache__", "*.json"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]

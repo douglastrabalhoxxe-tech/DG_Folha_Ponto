@@ -445,7 +445,7 @@ def test_login_required_branches(monkeypatch, caplog):
     import nucleo.auth as A
 
     c = app.test_client()
-    app.before_request_funcs.clear()
+    # Nao limpa before_request_funcs; o guard do portal permite usuarios nao-portal.
     assert c.get("/api/portal/guard").status_code == 401
     assert c.get("/guard").status_code == 302
     assert c.get("/app/funcionario/guard").status_code == 302

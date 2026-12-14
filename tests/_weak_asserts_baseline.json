@@ -1,8 +1,21 @@
 {
   "totals": {
-    "status_ne_500": 0,
+    "status_ne_500": 1,
     "bool_tautology": 0
   },
-  "by_file": {},
-  "files": {}
+  "by_file": {
+    "test_pentest_fase1_20261212.py": {
+      "status_ne_500": 1,
+      "bool_tautology": 0
+    }
+  },
+  "files": {
+    "tests/test_pentest_fase1_20261212.py": [
+      {
+        "kind": "status_ne_500",
+        "line": 183,
+        "test": "test_f03_historico_parametros_invalidos_400"
+      }
+    ]
+  }
 }
