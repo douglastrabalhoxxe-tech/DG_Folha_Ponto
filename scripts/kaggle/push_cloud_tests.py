@@ -305,7 +305,7 @@ def main() -> int:
             "language": "python",
             "kernel_type": "script",
             "is_private": True,
-            "enable_gpu": False,
+            "enable_gpu": True,
             "enable_tpu": False,
             "enable_internet": True,
             "dataset_sources": [dataset_id],
