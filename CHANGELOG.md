@@ -1529,3 +1529,5 @@ A instalação e a homologação em aparelho real ainda não foram executadas.
 ## 2026-12-14 — Testes da porta 5002 (PR #174)
 
 - O commit a6e7001 adiciona verificações de /health e /live e 14 casos sintéticos para o verificador.
+
+- PR #174 (04703d7) amplia a verificação da 5002 para cinco rotas e seis cabeçalhos. O verificador passou nos 20 casos sintéticos locais e no Kaggle v2.

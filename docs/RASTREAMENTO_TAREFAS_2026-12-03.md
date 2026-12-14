@@ -102,3 +102,18 @@ Backups SHA-256 dos arquivos alterados em `.opencode/safety/versionamento-login-
 
 - python -B scripts/contrato_5002/local.py verificou HTTP 200, JSON e cinco cabeçalhos em /health e /live na 5002. A instância local tinha mudanças fora do PR.
 - python scripts/contrato_5002/contract.py passou em 14/14 casos locais e no Kaggle privado (dg-contract-5002-20261214, v1, result.json). Ruff passou. O Kaggle testou somente o verificador. Sem acesso ao banco ou à produção.
+
+## Revisão defensiva da empresa Teste — PR #174, commit 04703d7
+
+Em 14/12/2026, python -B scripts/contrato_5002/local.py consultou somente 127.0.0.1 na porta 5002, sem proxy ou redirecionamento. O serviço ativo usa uma cópia com alterações locais. O resultado descreve essa execução.
+
+| Rotas | HTTP | JSON | Cabeçalhos por rota |
+|---|---|---|---|
+| /health, /live, /api/v1/system/live | 200 | {"status":"ok"} | 6/6 |
+| /ready, /api/v1/system/ready | 200 | {"status":"ready"} | 6/6 |
+
+O contrato verifica tipo de conteúdo, política de referência, enquadramento, isolamento de origem (COOP e CORP), permissões e bloqueio de detecção automática de MIME. A prontidão usa SELECT 1 e o inventário de migrações com cache (servicos/monitoring_service.py, função build_database_readiness_snapshot). Isso não comprova a integridade dos registros.
+
+O comando python scripts/contrato_5002/contract.py passou em 20/20 casos sintéticos, localmente e no [Kaggle privado v2](https://www.kaggle.com/code/douglasgonzaga/dg-contract-5002-20261214). O Kaggle recebeu somente o verificador sintético e seus metadados. Ruff passou nos dois scripts.
+
+Por leitura, tests/test_r06_logout_csrf.py verifica o estado da sessão após logout e tests/test_field_crypto_security_properties.py verifica cifragem e rejeição de conteúdo adulterado. Esses testes não foram executados neste lote. A revisão não equivale à auditoria completa da Cloudflare.
