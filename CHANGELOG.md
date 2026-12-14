@@ -18,11 +18,11 @@
   `models/face_detection_yunet/`). v3 corrige as URLs, confere SHA-256, move
   fonte/Python/temporários para `/tmp/dgfp-kaggle` e adiciona retry a
   `kernels_status`/`kernels_output` (429).
-- **Automação por commit/push:** novo `.github/workflows/kaggle-cloud.yml`
-  roda no **runner hospedado do GitHub (`ubuntu-latest`, sem WSL/PC)** em push
-  para `main`, PR para `main` e `workflow_dispatch`; instala o Kaggle CLI
-  pinado, executa a bateria no Kaggle, valida a cobertura 100% e sobe os
-  artefatos como artifact.
+- **Automação por commit/push:** CI estática (Ruff, pip-audit/bandit, ESLint) roda
+  no **runner self-hosted** `ubuntu-dg-folha-ponto-wsl` (WSL) em push/PR para
+  `main` — **sem cota GitHub**. A bateria pesada (pytest + cobertura 100%) fica no
+  Kaggle e é disparada **sob demanda** via `workflow_dispatch` (Actions → Tests
+  (Kaggle) → Run workflow), com orquestração leve no mesmo self-hosted.
 - **CI sem WSL:** `.github/workflows/ci.yml` (Ruff, pip-audit/bandit, ESLint)
   migrada para `ubuntu-latest`; o job `pytest` foi movido para o Kaggle para
   não rodar a suíte no PC nem duplicar execução.

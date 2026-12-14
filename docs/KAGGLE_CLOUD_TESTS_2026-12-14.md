@@ -15,8 +15,8 @@ sem ocupar disco/CPU do PC e sem enviar dados reais ou segredos.
 | Pacote de código | ✅ Verificado | 1.207 arquivos, 56,0 MiB; nenhum `.env`, banco, backup, `dados/`, `runtime/`, chave ou token no zip |
 | Metadata JSON | ✅ Corrigido | gravado via Python com `encoding="utf-8"` (sem BOM — o Kaggle rejeitava BOM) |
 | Execução completa da bateria | 🔄 Pronta (v3) | v1 falhou no `venv` do Python 3.13; v2 instalou as deps no Python 3.12 portátil, mas falhou no download do YuNet por URL errada. v3 corrige as URLs dos ONNX e move fonte/Python/temporários para `/tmp`, deixando a saída do kernel pequena |
-| Automação por commit/push | ✅ Workflow criado | `.github/workflows/kaggle-cloud.yml` roda no **runner hospedado do GitHub (`ubuntu-latest`, sem WSL/PC)**, em push para `main`, PR para `main` e `workflow_dispatch`; instala Kaggle CLI pinada, executa o kernel, valida cobertura e sobe artefatos |
-| CI estática | ✅ Migrada para ubuntu-latest | `.github/workflows/ci.yml` (Ruff, pip-audit/bandit, ESLint) agora usa `ubuntu-latest`; o job `pytest` foi **movido para o Kaggle** (não roda mais no PC) |
+| Automação por commit/push | ⏸️ Pausada (self-hosted offline) | CI estática roda no self-hosted (sem cota) em push/PR; **Tests (Kaggle) só via `workflow_dispatch` manual** — você dispara quando quiser a bateria pesada no Kaggle |
+| CI estática | ✅ Self-hosted | `.github/workflows/ci.yml` (Ruff, pip-audit/bandit, ESLint) no runner self-hosted `ubuntu-dg-folha-ponto-wsl`; **sem minutos GitHub** |
 
 > O token **não** está versionado. Se ele foi colado no chat, revogue/rotacione em
 > <https://www.kaggle.com/settings> e atualize a variável de usuário e o arquivo
@@ -90,52 +90,36 @@ python scripts/kaggle/push_cloud_tests.py --no-push --no-wait
 Opções úteis: `--skip-dataset-push` (reaproveita versão atual do dataset),
 `--skip-kernel-push` (só prepara/acompanha), `--no-wait` (publica e sai).
 
-## Arquitetura: tudo na nuvem, sem WSL/PC
+## Arquitetura: self-hosted (automático) + Kaggle (sob demanda)
 
-- **Runner hospedado do GitHub (`ubuntu-latest`)** faz só a orquestração: instala
-  o Kaggle CLI e publica/acompanha o kernel. Nenhum workflow usa o runner
-  self-hosted (`ubuntu-dg-folha-ponto-wsl`) a partir de 2026-12-14.
-- **Kaggle** executa a bateria pesada (pytest completo + cobertura + portão
-  100%). O PC/DG fica apenas com o código; não roda a suíte nem o runner WSL.
-- **CI estática** (`.github/workflows/ci.yml`): Ruff, pip-audit/bandit e ESLint
-  em `ubuntu-latest`. O job `pytest` foi **removido de lá** — ele agora vive no
-  Kaggle. Assim não há execução duplicada da suíte pesada.
+- **CI estática** (`.github/workflows/ci.yml`): Ruff, pip-audit/bandit, ESLint no
+  **runner self-hosted** `ubuntu-dg-folha-ponto-wsl` (WSL). **Zero minutos GitHub**.
+  Roda **automaticamente** em push/PR para `main`.
+- **Tests (Kaggle)** (`.github/workflows/kaggle-cloud.yml`): orquestração leve no
+  mesmo runner self-hosted; a bateria pesada (pytest completo + cobertura 100%)
+  roda no **kernel do Kaggle** (grátis, mais CPU/RAM/disco).
+  **Não dispara automático** — você aciona via **Actions → Tests (Kaggle) → Run workflow**
+  quando quiser a validação completa.
+- **PC/WSL**: só roda o runner self-hosted (`./run.sh`). Não roda a suíte pesada.
 
-## Gatilho automático por commit/push
+## Gatilho manual por `workflow_dispatch`
 
-`.github/workflows/kaggle-cloud.yml` roda em **push para `main`**, em
-**pull_request para `main`** e em `workflow_dispatch`. Ele:
+`.github/workflows/kaggle-cloud.yml` roda **apenas** quando você dispara
+manualmente (aba **Actions → Tests (Kaggle) → Run workflow**). Ele:
 
-1. usa `actions/setup-python@v5` (3.12) no runner hospedado — sem WSL;
-2. instala o Kaggle CLI `2.2.5`;
-3. usa o secret de repositório `KAGGLE_API_TOKEN` (sem token no código);
-4. executa `scripts/kaggle/push_cloud_tests.py`, que empacota o commit atual e
-   publica dataset/kernel privados.
+1. usa o **runner self-hosted** (já online) para instalar o Kaggle CLI e publicar;
+2. executa `scripts/kaggle/push_cloud_tests.py`, que empacota o commit atual e
+   publica dataset/kernel privados no Kaggle;
+3. **Por padrão (`wait=true`)**: aguarda o kernel, baixa artefatos e **valida
+   cobertura 100%** (linhas + branches). Se falhar, o job falha.
+4. Com `wait=false`: só dispara o kernel (rápido) e imprime o link para acompanhar
+   no site do Kaggle.
+5. Publica `summary.json`, `pytest.xml`, `coverage.json` e logs como artifact
+   do GitHub Actions (`kaggle-artifacts-<run_id>`).
 
-Comportamento por evento:
-
-| Evento | Ação | Custo no runner |
-|---|---|---|
-| push / pull_request | **só dispara** o kernel (`--no-wait`); resultados no Kaggle | ~2–3 min |
-| workflow_dispatch (`wait=true`, padrão) | dispara, **aguarda**, baixa artefatos e **valida cobertura 100%** | duração da suíte |
-
-No modo `wait=true` o job publica `summary.json`, `pytest.xml`, `coverage.json`
-e logs como artifact (`kaggle-artifacts-<run_id>`) e falha se o kernel falhar ou
-se a cobertura ficar incompleta. No modo padrão (push/PR) o job só confirma o
-disparo e imprime o link do kernel.
-
-O workflow não commita, não faz deploy e não usa dados reais.
-
-> **Cota e concorrência (plano Free: 2.000 min/mês no runner hospedado):** por
-> isso o padrão em push/PR é **só disparar** (~3 min), que cabe folgado na cota.
-> O modo que aguarda (horas de runner) fica para `workflow_dispatch` manual,
-> quando você quer o veredito de cobertura. O `concurrency` cancela o job
-> anterior da mesma ref. Dá para disparar/aguardar localmente com
-> `python scripts/kaggle/push_cloud_tests.py --no-wait` (disparar) ou sem
-> `--no-wait` (aguardar).
-
-> O secret `KAGGLE_API_TOKEN` já foi cadastrado no repositório. O valor não
-> aparece em logs, código ou artefatos.
+> **Cota:** o runner self-hosted não tem limite. O kernel do Kaggle tem cota
+> semanal generosa (30h GPU / 20h CPU). Use `wait=false` para disparar rápido e
+> conferir o resultado depois no link do kernel ou no artifact.
 
 ## Arquivos versionados
 
