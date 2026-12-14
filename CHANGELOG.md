@@ -1,3 +1,8 @@
+## 3.3.4 - 2026-12-14 (PR #174)
+
+- Verificação de disponibilidade e prontidão da empresa Teste na porta 5002 (a6e7001, 04703d7).
+- Política de segurança e uso de horários UTC explícitos nos testes de expiração de sessão e bloqueio (b9f1bb2).
+
 ## 3.3.3 - 2026-12-13 (PR #169)
 
 - feat: reconhecimento facial online no Portal/PWA e kiosk offline
