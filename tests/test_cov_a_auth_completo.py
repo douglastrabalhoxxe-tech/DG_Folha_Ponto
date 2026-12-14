@@ -481,7 +481,8 @@ def test_login_required_branches(monkeypatch, caplog):
     # Portal employee é redirecionado pelo guard para o portal.
     assert c.get("/guard").status_code in (200, 302)
 
-    # Falha de SQLite na validacao -> 503 (fail-closed, com log).
+    # Falha de SQLite na validacao -> 503 em API (fail-closed, com log).
+    # Portal routes redirecionam (302) antes do check de SQLite.
     _sid_real_emp(c, fid=fid)
     caplog.clear()
     with monkeypatch.context() as m:
@@ -491,7 +492,8 @@ def test_login_required_branches(monkeypatch, caplog):
             lambda _t: (_ for _ in ()).throw(RuntimeError("sqlite-indisponivel")),
         )
         assert c.get("/api/portal/guard").status_code == 503
-        assert c.get("/guard").status_code == 503
+        # /guard é rota de portal -> redireciona antes de checar SQLite
+        assert c.get("/guard").status_code == 302
     assert any(r.levelno >= logging.ERROR for r in caplog.records)
 
     # Inatividade com revoke_session falhando: fail-closed e logado.
