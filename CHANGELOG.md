@@ -1524,3 +1524,8 @@ A instalação e a homologação em aparelho real ainda não foram executadas.
 
 - versão operacional anterior à consolidação completa da API v1 e da separação
   dos módulos JavaScript/CSS.
+
+
+## 2026-12-14 — Testes da porta 5002 (PR #174)
+
+- O commit a6e7001 adiciona verificações de /health e /live e 14 casos sintéticos para o verificador.

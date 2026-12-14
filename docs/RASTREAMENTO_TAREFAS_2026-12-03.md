@@ -96,3 +96,9 @@ Backups SHA-256 dos arquivos alterados em `.opencode/safety/versionamento-login-
 | ID | Tarefa | Status | Commit/PR | Evidência | Data |
 |---|---|---|---|---|---|
 | GAP2-CI | Fechar 51 linhas / 42 branches do run 47706462429 (23 arquivos) | ✅ Concluído | commit `a058aa1`, PR #125 mergeada em `main` (`155e177c`) | CI run 47856592005: **3644 passed**, portão `linhas 28648/28648 (faltam 0); branches 8234/8234 (faltam 0)`; local: `tests/test_gap2_20261206.py` 34/34 + recorte `--cov` conferindo todos os gaps cobertos + combinado 57 passed; issues #123/#124 fechadas; produção local em `main@155e177c`, serviço reiniciado, `/health` 200 e `/vales` 302→`/login` | 07/12 |
+
+
+## 2026-12-14 — PR #174 para teste (a6e7001)
+
+- python -B scripts/contrato_5002/local.py verificou HTTP 200, JSON e cinco cabeçalhos em /health e /live na 5002. A instância local tinha mudanças fora do PR.
+- python scripts/contrato_5002/contract.py passou em 14/14 casos locais e no Kaggle privado (dg-contract-5002-20261214, v1, result.json). Ruff passou. O Kaggle testou somente o verificador. Sem acesso ao banco ou à produção.

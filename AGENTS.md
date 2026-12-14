@@ -1141,3 +1141,8 @@ Estas instruções têm prioridade sobre exemplos de comandos encontrados em doc
 **Nunca gere comandos de Linux/Bash para execução direta no PowerShell.**
 
 O objetivo é manter o desenvolvimento do DG Folha Ponto estável no Windows, preservando a possibilidade de execução futura em Linux, sem erros causados por incompatibilidade de terminal.
+
+
+## Isolamento das empresas (2026-12-14)
+
+Produção (main, porta 5001) exige aprovação explícita prévia do usuário para qualquer intervenção. Direcione os testes locais exclusivamente à empresa Teste (branch teste, porta 5002). Não envie dados reais ao Kaggle.
