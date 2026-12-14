@@ -126,3 +126,8 @@ O commit b9f1bb2 ajusta instantes dos testes para UTC explícito. O formato sem 
 - Recorte de 43 arquivos test_*.py em tests cujo nome corresponde a auth|csrf|permiss|security|crypto|rbac|sess|csp|tenant|isol|privac|cookie. Pytest 9.2.0, dois workers, Linux, Python 3.12, sem rede, bancos temporários. Esse recorte não mede a cobertura global.
 - O Codex Security 0.13.0 reconheceu SECURITY.md na raiz, nucleo, rotas e tests. Validação de política e diagnóstico MCP, sem varredura de vulnerabilidades.
 - Commit 7ef8268 do PR #174 aplica o patch de versão pelo script oficial local. O GitHub bloqueou o início do job hospedado. Ruff passou nos arquivos Python alterados.
+
+## Organização do projeto — PR #175
+
+- 70c82e7 e 907cc4e retiraram resultados antigos e uma cópia duplicada. A decisão posterior de preservar históricos em 2239cad levou 38 textos de novembro para docs/arquivo/2026-11. O saldo final de 108 arquivos removidos soma 12.707.057 bytes, recuperáveis na revisão 961bc2a.
+- e08f190 e 46bb340 simplificaram AGENTS.md e README.md, atualizaram referências e registraram as regras de versão e Kaggle.

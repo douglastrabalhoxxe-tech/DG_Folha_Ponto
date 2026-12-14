@@ -7,7 +7,7 @@ metadata:
     app: folha-ponto
     app.kubernetes.io/name: folha-ponto
     app.kubernetes.io/part-of: folha-ponto
-    app.kubernetes.io/version: "3.3.4"
+    app.kubernetes.io/version: "3.3.5"
 spec:
   replicas: 1
   selector:
@@ -29,7 +29,7 @@ spec:
       serviceAccountName: folha-ponto
       initContainers:
       - name: seed-dados
-        image: folha-ponto:v3.3.4
+        image: folha-ponto:v3.3.5
         imagePullPolicy: IfNotPresent
         command: ["/bin/sh", "-c"]
         args:
@@ -46,7 +46,7 @@ spec:
           mountPath: /app/dados
       containers:
       - name: folha-ponto
-        image: folha-ponto:v3.3.4
+        image: folha-ponto:v3.3.5
         imagePullPolicy: IfNotPresent
         ports:
         - containerPort: 5000
