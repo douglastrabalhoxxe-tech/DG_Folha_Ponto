@@ -1,3 +1,8 @@
+## 3.3.5 - 2026-12-14 (PR #175)
+
+- Organiza documentação e arquiva 38 históricos de novembro (2239cad, 46bb340).
+- Retira resultados antigos e a cópia duplicada do guia de desempenho (70c82e7, 907cc4e).
+
 ## 3.3.4 - 2026-12-14 (PR #174)
 
 - Verificação de disponibilidade e prontidão da empresa Teste na porta 5002 (a6e7001, 04703d7).
