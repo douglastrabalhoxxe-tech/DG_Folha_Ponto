@@ -15,6 +15,14 @@
 4. A cada pedido com alterações, revise o diff, adicione apenas os arquivos da tarefa, faça commit e push e abra ou atualize o PR. Registre o commit e o PR em `CHANGELOG.md` e no registro de tarefas. Publique também esses registros antes de iniciar a suíte global ou reescrever o histórico.
 5. Informe o que foi inspecionado, alterado e efetivamente testado, com evidências e limitações. Mantenha relatórios, resultados e pendências fora deste arquivo.
 
+## Versão e publicação
+
+Cada alteração integrada à main deve entregar uma nova versão. O fluxo .github/workflows/version-bump.yml incrementa o patch uma vez por PR para main ou teste. Antes do merge, compare com a base atualizada e confira o check bump, VERSION, CHANGELOG.md, README.md e k8s/deployment.yaml. Reserve o formato de título de versão com número de PR no changelog ao script. Se o Actions estiver indisponível, use python scripts/bump_version.py --part patch --pr N --title "Título do PR" na branch sincronizada e publique o resultado. Não replique uma versão já integrada.
+
+## Kaggle
+
+Use notebooks privados com internet desativada e dados sintéticos para testes independentes. No VS Code, use o MCP oficial https://www.kaggle.com/mcp com autenticação protegida. A CLI oficial autenticada também permite executar e consultar os testes. Não coloque tokens no repositório. Confira a versão e a saída da execução antes de relatar aprovação. Separe o resultado do Kaggle das verificações locais da 5002.
+
 ## Validação
 
 - Execute testes somente com autorização explícita, respeitando o escopo já autorizado. Para pytest, use o ambiente virtual, o isolamento de `tests/conftest.py` e `FOLHA_PONTO_DISABLE_REDIS=1`. Não reutilize bancos operacionais nem contorne a proteção do SQLite.

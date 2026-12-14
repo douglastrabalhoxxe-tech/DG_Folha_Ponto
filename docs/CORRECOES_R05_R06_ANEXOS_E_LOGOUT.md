@@ -1,7 +1,7 @@
 # Correções R-05 e R-06 — Anexos e logout por cookie
 
 Data: 10/11/2026
-Origem: `docs/RELATORIO_SEGURANCA_INTERNET_2026-11-10.md` (R-05, R-06)
+Origem: `docs/arquivo/2026-11/RELATORIO_SEGURANCA_INTERNET_2026-11-10.md` (R-05, R-06)
 Status: **corrigidos e testados** (231/231 testes da suíte completa).
 
 ## R-05 — Anexos aceitos por extensão e nomes sujeitos a colisão
