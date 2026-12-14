@@ -19,9 +19,13 @@
   fonte/Python/temporários para `/tmp/dgfp-kaggle` e adiciona retry a
   `kernels_status`/`kernels_output` (429).
 - **Automação por commit/push:** novo `.github/workflows/kaggle-cloud.yml`
-  dispara a bateria completa no Kaggle em qualquer push de branch e em
-  `workflow_dispatch`, com Python 3.12 portátil pinado e o secret
-  `KAGGLE_API_TOKEN`; artefatos sobem como artifact do GitHub Actions.
+  roda no **runner hospedado do GitHub (`ubuntu-latest`, sem WSL/PC)** em push
+  para `main`, PR para `main` e `workflow_dispatch`; instala o Kaggle CLI
+  pinado, executa a bateria no Kaggle, valida a cobertura 100% e sobe os
+  artefatos como artifact.
+- **CI sem WSL:** `.github/workflows/ci.yml` (Ruff, pip-audit/bandit, ESLint)
+  migrada para `ubuntu-latest`; o job `pytest` foi movido para o Kaggle para
+  não rodar a suíte no PC nem duplicar execução.
 - Evidências: `docs/KAGGLE_CLOUD_TESTS_2026-12-14.md`.
 
 ## 3.3.3 - 2026-12-13 (PR #169)

@@ -1,6 +1,8 @@
-# CI básica — DG Folha Ponto
-# Lint + suíte sintética do DG Folha Ponto. Sem deploy; sem produção; dados
-# exclusivamente sintéticos; sem recursos externos.
+# CI estática — DG Folha Ponto
+# Lint, segurança (pip-audit/bandit) e JavaScript (ESLint) no runner hospedado
+# do GitHub — sem WSL/PC. A suíte pesada (pytest completo + cobertura 100%) roda
+# no Kaggle: ver .github/workflows/kaggle-cloud.yml. Sem deploy; sem produção;
+# dados exclusivamente sintéticos; sem recursos externos.
 name: CI
 on:
   push:
@@ -18,18 +20,14 @@ concurrency:
 jobs:
   lint:
     name: Ruff
-    # Forma de array obrigatoria: com string unica ("ubuntu-24.04") o job nao
-    # casa com o label custom do runner self-hosted e falha em 2s sem runner
-    # (runner_id=0). Testado em 2026-12-05: [self-hosted, Linux, X64,
-    # ubuntu-24.04] despacha para o runner self-hosted; self-hosted tambem.
-    runs-on: [self-hosted, Linux, X64, ubuntu-24.04]
+    # Runner hospedado do GitHub: não depende do WSL/PC. A suíte pesada roda
+    # no Kaggle (ver .github/workflows/kaggle-cloud.yml).
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      # Python 3.12 portatil baseline x86-64 (python-build-standalone).
-      # O setup-python baixa um build linux-26.04 que exige AVX2; a CPU do
-      # runner self-hosted (WSL) so tem SSE4.2 e falha com
-      # "CPU ISA level is lower than required". Build e SHA-256 fixados.
+      # Python 3.12 portatil baseline x86-64 (python-build-standalone), com
+      # build e SHA-256 fixados para reprodutibilidade.
       - name: Provision Python 3.12 (portable baseline)
         shell: bash
         run: |
@@ -55,18 +53,14 @@ jobs:
 
   security:
     name: Security (pip-audit + bandit)
-    # Forma de array obrigatoria: com string unica ("ubuntu-24.04") o job nao
-    # casa com o label custom do runner self-hosted e falha em 2s sem runner
-    # (runner_id=0). Testado em 2026-12-05: [self-hosted, Linux, X64,
-    # ubuntu-24.04] despacha para o runner self-hosted; self-hosted tambem.
-    runs-on: [self-hosted, Linux, X64, ubuntu-24.04]
+    # Runner hospedado do GitHub: não depende do WSL/PC. A suíte pesada roda
+    # no Kaggle (ver .github/workflows/kaggle-cloud.yml).
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      # Python 3.12 portatil baseline x86-64 (python-build-standalone).
-      # O setup-python baixa um build linux-26.04 que exige AVX2; a CPU do
-      # runner self-hosted (WSL) so tem SSE4.2 e falha com
-      # "CPU ISA level is lower than required". Build e SHA-256 fixados.
+      # Python 3.12 portatil baseline x86-64 (python-build-standalone), com
+      # build e SHA-256 fixados para reprodutibilidade.
       - name: Provision Python 3.12 (portable baseline)
         shell: bash
         run: |
@@ -96,11 +90,9 @@ jobs:
 
   javascript:
     name: JavaScript (ESLint)
-    # Forma de array obrigatoria: com string unica ("ubuntu-24.04") o job nao
-    # casa com o label custom do runner self-hosted e falha em 2s sem runner
-    # (runner_id=0). Testado em 2026-12-05: [self-hosted, Linux, X64,
-    # ubuntu-24.04] despacha para o runner self-hosted; self-hosted tambem.
-    runs-on: [self-hosted, Linux, X64, ubuntu-24.04]
+    # Runner hospedado do GitHub: não depende do WSL/PC. A suíte pesada roda
+    # no Kaggle (ver .github/workflows/kaggle-cloud.yml).
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -115,201 +107,3 @@ jobs:
       # `npm run lint:js` e não são convertidos em sucesso com --max-warnings=0.
       - name: ESLint (zero errors)
         run: npm run lint:js:errors
-
-  test:
-    name: pytest (suíte sintética)
-    # Forma de array obrigatoria: com string unica ("ubuntu-24.04") o job nao
-    # casa com o label custom do runner self-hosted e falha em 2s sem runner
-    # (runner_id=0). Testado em 2026-12-05: [self-hosted, Linux, X64,
-    # ubuntu-24.04] despacha para o runner self-hosted; self-hosted tambem.
-    runs-on: [self-hosted, Linux, X64, ubuntu-24.04]
-    timeout-minutes: 300
-    env:
-      FOLHA_PONTO_DISABLE_REDIS: "1"
-      FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD: "TempTest-2026-A9!"
-      FOLHA_PONTO_AUDIT_KEY: "test-audit-key-32-chars-minimum!!"
-      FOLHA_PONTO_ALLOW_PLAINTEXT_BACKUP: "1"
-      FOLHA_PONTO_ALLOWED_PATH_ROOTS: "/tmp"
-      FOLHA_PONTO_LOGIN_RATE: "100000 per minute"
-      FOLHA_PONTO_PORTAL_LOGIN_RATE: "100000 per minute"
-      FOLHA_PONTO_API_LOGIN_RATE: "100000 per minute"
-    steps:
-      - uses: actions/checkout@v4
-      # Alguns testes de JS avaliam os helpers com `node -e`; nas imagens
-      # hosted o node ja vem instalado, no runner self-hosted (WSL) nao.
-      - name: Set up Node.js 22 (testes de JS chamam `node -e`)
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-      # Python 3.12 portatil baseline x86-64 (python-build-standalone).
-      # O setup-python baixa um build linux-26.04 que exige AVX2; a CPU do
-      # runner self-hosted (WSL) so tem SSE4.2 e falha com
-      # "CPU ISA level is lower than required". Build e SHA-256 fixados.
-      - name: Provision Python 3.12 (portable baseline)
-        shell: bash
-        run: |
-          set -euo pipefail
-          DEST="$RUNNER_TEMP/py312"
-          rm -rf "$DEST"
-          mkdir -p "$DEST"
-          curl -fsSL --retry 3 -o "$RUNNER_TEMP/py312.tar.gz" \
-            "https://github.com/astral-sh/python-build-standalone/releases/download/20261201/cpython-3.12.16%2B20261201-x86_64-unknown-linux-gnu-install_only.tar.gz"
-          echo "ed82eead6b80ced86c75b6c7ecaa204e2dc4cb5b780eea0475f68414595afe55  $RUNNER_TEMP/py312.tar.gz" | sha256sum -c -
-          tar xzf "$RUNNER_TEMP/py312.tar.gz" -C "$DEST"
-          echo "$DEST/python/bin" >> "$GITHUB_PATH"
-          "$DEST/python/bin/python3" --version
-          "$DEST/python/bin/python3" -m pip --version
-      - name: Create isolated venv and install dependencies
-        run: |
-          python -m venv .ci-venv
-          .ci-venv/bin/pip install --no-cache-dir --upgrade pip
-          .ci-venv/bin/pip install --no-cache-dir -r requirements.txt -r requirements-dev.txt
-          .ci-venv/bin/pip check
-      - name: Compile sanity check
-        run: .ci-venv/bin/python -m compileall -q app.py nucleo modelos servicos rotas
-      # Modelos públicos do OpenCV Zoo (não versionados: dados/ é ignorado).
-      # Downloads fixados por commit e conferidos pelo SHA-256 que o próprio
-      # serviço facial exige (EXPECTED_MODELS). Sem segredos; sem dados reais.
-      # Cache key inclui os commits fixados para invalidação automática em upgrade.
-      - name: Cache facial models (ONNX)
-        id: cache-facial-models
-        uses: actions/cache@v4
-        with:
-          path: dados/modelos_face
-          key: facial-models-${{ hashFiles('.github/workflows/ci.yml') }}-${{ runner.os }}
-          restore-keys: |
-            facial-models-
-
-      - name: Fetch pinned facial models (SHA-256 verified)
-        if: steps.cache-facial-models.outputs.cache-hit != 'true'
-        run: |
-          set -euo pipefail
-          mkdir -p dados/modelos_face
-          DET_COMMIT=f12e12798e8314f7c074a6656816c048dcc95b7a
-          REC_COMMIT=ba91a3b91d00d76e86540d4013f944bd6b514e39
-          curl -fsSL -o dados/modelos_face/face_detection_yunet_2023mar.onnx \
-            "https://media.githubusercontent.com/media/opencv/opencv_zoo/${DET_COMMIT}/models/face_detection_yunet/face_detection_yunet_2023mar.onnx"
-          curl -fsSL -o dados/modelos_face/face_recognition_sface_2021dec.onnx \
-            "https://media.githubusercontent.com/media/opencv/opencv_zoo/${REC_COMMIT}/models/face_recognition_sface/face_recognition_sface_2021dec.onnx"
-          cd dados/modelos_face
-          echo "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4  face_detection_yunet_2023mar.onnx" | sha256sum -c -
-          echo "0ba9fbfa01b5270c96627c4ef784da859931e02f04419c829e83484087c34e79  face_recognition_sface_2021dec.onnx" | sha256sum -c -
-      # Uma unica execucao da suite inteira. O split anterior usava
-      # --ignore=glob, que o pytest NAO expande: o "batch 1" rodava a suite
-      # completa (3555 testes) e o batch 2 reexecutava 611 testes com -k,
-      # mascarando falhas por falta de pipefail. Uma execucao unica elimina a
-      # duplicacao e cobre 100% da suite exatamente uma vez.
-      - name: Run synthetic test suite
-        run: |
-          set -euo pipefail
-          D=/tmp/ci-cov
-          # O runner self-hosted reaproveita /tmp/ci-cov entre execucoes. Sem
-          # limpar, o "coverage combine" do portao somaria datafiles de runs
-          # antigos (medidos contra outra revisao) e poderia mascarar lacunas.
-          rm -rf "$D"
-          mkdir -p "$D"
-          # addopts do pyproject traz "-n auto" (xdist), mas a canonica de
-          # cobertura 100% (v30) foi medida SEQUENCIAL: sob xdist testes que
-          # dependem de estado de outro teste no mesmo processo perdem
-          # cobertura e o portao falha com lacunas falsas (51 linhas/42
-          # branches na run #234). Sobrescrevemos addopts para rodar
-          # sequencial, igual a medicao canonica.
-          TMPDIR="$D" TMP="$D" COVERAGE_FILE="$D/coverage.data" \
-          XDG_CACHE_HOME="$D/xdg" \
-          .ci-venv/bin/python -m pytest -q \
-            -o addopts="-v --tb=short" \
-            --basetemp "$D/basetemp" \
-            -o cache_dir="$D/pytest-cache" \
-            --cov=app --cov=nucleo --cov=servicos --cov=modelos --cov=rotas \
-            --cov-branch \
-            2>&1 | tee "$D/pytest.log"
-      # Com pytest-xdist (-n auto no addopts), o conftest da a cada worker seu
-      # proprio COVERAGE_FILE. O controller grava "$D/coverage.data" e os
-      # workers gravam "coverage-master-<worker>.data.<host>.<pid>.<rand>".
-      # O combine automatico do pytest-cov so enxerga o padrao do controller e
-      # descarta os workers; por isso combinamos explicitamente as duas fontes
-      # num target distinto (nunca no mesmo arquivo de entrada).
-      - name: Consolidate coverage report
-        run: |
-          set -euo pipefail
-          D=/tmp/ci-cov
-          COV="$GITHUB_WORKSPACE/.ci-venv/bin/coverage"
-          rm -f "$D/coverage-combined.data" "$D/coverage.json"
-          shopt -s nullglob
-          # O conftest renomeia o COVERAGE_FILE por worker para
-          # "coverage-<workerid>.data" (master/gw0/gw1...); com xdist o
-          # pytest-cov ainda pode anexar ".<host>.<pid>.<rand>". O glob
-          # amplo abaixo pega TODOS os datafiles por worker, nao so o
-          # controller — o padrao antigo (coverage.data + coverage-master-*.data.*)
-          # deixava de fora os workers gwN e o portao falhava com lacunas falsas.
-          datafiles=()
-          for f in "$D"/coverage*.data*; do
-            [ "$(basename "$f")" = "coverage-combined.data" ] && continue
-            datafiles+=("$f")
-          done
-          if [ ${#datafiles[@]} -eq 0 ]; then
-            echo "FALHA: nenhum datafile de cobertura encontrado em $D" >&2
-            exit 1
-          fi
-          printf 'combinando %d datafile(s)\n' "${#datafiles[@]}"
-          COVERAGE_FILE="$D/coverage-combined.data" "$COV" combine "${datafiles[@]}"
-          COVERAGE_FILE="$D/coverage-combined.data" "$COV" json -o "$D/coverage.json"
-          ls -l "$D/coverage-combined.data" "$D/coverage.json"
-      # --cov-fail-under só olha linhas, por isso o portão lê os totais do JSON
-      # e exige zero linhas E zero branches descobertas.
-      - name: Coverage gate (100% lines and branches)
-        run: |
-          D=/tmp/ci-cov
-          .ci-venv/bin/python - "$D/coverage.json" <<'PY'
-          import json
-          import sys
-
-          caminho = sys.argv[1]
-          with open(caminho, encoding="utf-8") as handle:
-              relatorio = json.load(handle)
-          totais = relatorio["totals"]
-
-          linhas = totais["num_statements"]
-          cobertas_linhas = totais["covered_lines"]
-          branches = totais["num_branches"]
-          cobertas_branches = totais["covered_branches"]
-          faltam_linhas = totais["missing_lines"]
-          faltam_branches = totais["missing_branches"]
-
-          print(
-              f"linhas {cobertas_linhas}/{linhas} (faltam {faltam_linhas}); "
-              f"branches {cobertas_branches}/{branches} (faltam {faltam_branches})"
-          )
-
-          if faltam_linhas or faltam_branches:
-              # Nomeia arquivo/linha/arco para a falha ser diagnosticável pelo log
-              # (foi assim que a lacuna 271/297 da janela do monitor foi achada).
-              pendencias = [
-                  (arquivo, info)
-                  for arquivo, info in relatorio["files"].items()
-                  if info["missing_lines"] or info["missing_branches"]
-              ]
-              pendencias.sort(
-                  key=lambda par: (
-                      -(len(par[1]["missing_lines"]) + len(par[1]["missing_branches"])),
-                      par[0],
-                  )
-              )
-              print(f"FALHA: cobertura incompleta em {len(pendencias)} arquivo(s)")
-              for arquivo, info in pendencias:
-                  arcos = [list(arco) for arco in info["missing_branches"]]
-                  print(
-                      f"  {arquivo}: linhas {info['missing_lines']}; branches {arcos}"
-                  )
-              sys.exit(1)
-          if cobertas_linhas != linhas or cobertas_branches != branches:
-              print("FALHA: totais incoerentes no coverage.json")
-              sys.exit(1)
-          print("OK: 100% de linhas e 100% de branches")
-          PY
-      - name: Coverage summary
-        if: always()
-        env:
-          COVERAGE_FILE: /tmp/ci-cov/coverage-combined.data
-        run: |
-          .ci-venv/bin/coverage report --skip-empty --show-missing 2>/dev/null || true
