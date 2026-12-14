@@ -301,7 +301,8 @@ def test_portal_login_pages_e_erros_cobertura(monkeypatch):
         {"username": "portal.func", "password": "SenhaForte1", "csrf_token": ""}
     )
     assert _status_portal(r) == 503
-    body = r[0].get_data(as_text=True) if isinstance(r, tuple) else (r if isinstance(r, str) else r.get_data(as_text=True))
+    inner = r[0] if isinstance(r, tuple) else r
+    body = inner if isinstance(inner, str) else inner.get_data(as_text=True)
     assert "regist" in body.lower()
     monkeypatch.setattr(
         "modelos.sessoes_model.create_session", create_session_original
