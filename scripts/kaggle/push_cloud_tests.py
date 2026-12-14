@@ -25,6 +25,7 @@ import os
 import shutil
 import time
 import zipfile
+from collections.abc import Callable
 from pathlib import Path
 
 from kaggle.api.kaggle_api_extended import KaggleApi
@@ -195,11 +196,34 @@ def status_valor(obj: object) -> str:
     return ""
 
 
+def chamar_com_retry(
+    descricao: str,
+    funcao: Callable[..., object],
+    *args: object,
+    tentativas: int = 6,
+    espera: int = 20,
+    **kwargs: object,
+) -> object:
+    """Repete chamadas da API do Kaggle em 429/timeout sem esconder o erro."""
+    ultimo: Exception | None = None
+    for tentativa in range(1, tentativas + 1):
+        try:
+            return funcao(*args, **kwargs)
+        except Exception as exc:  # noqa: BLE001 - retry explicito e registrado
+            ultimo = exc
+            if tentativa == tentativas:
+                break
+            pausa = espera * tentativa
+            log(f"{descricao} falhou (tentativa {tentativa}/{tentativas}): {exc}; aguardando {pausa}s")
+            time.sleep(pausa)
+    raise RuntimeError(f"{descricao} falhou apos {tentativas} tentativas: {ultimo}")
+
+
 def aguardar_kernel(api: KaggleApi, slug: str, timeout: int, intervalo: int) -> tuple[str, object]:
     limite = time.time() + timeout
     ultimo = ""
     while time.time() < limite:
-        estado = api.kernels_status(slug)
+        estado = chamar_com_retry("kernels_status", api.kernels_status, slug)
         valor = status_valor(estado)
         if valor != ultimo:
             log(f"status={valor or 'desconhecido'} detalhe={str(estado)[:400]}")
@@ -212,7 +236,16 @@ def aguardar_kernel(api: KaggleApi, slug: str, timeout: int, intervalo: int) -> 
 
 def baixar_artefatos(api: KaggleApi, slug: str, destino: Path) -> list[str]:
     destino.mkdir(parents=True, exist_ok=True)
-    arquivos, proxima = api.kernels_output(slug, path=str(destino), force=True, quiet=True)
+    arquivos, proxima = chamar_com_retry(
+        "kernels_output",
+        api.kernels_output,
+        slug,
+        path=str(destino),
+        force=True,
+        quiet=True,
+        tentativas=8,
+        espera=30,
+    )
     log(f"artefatos baixados em {destino}: {len(arquivos or [])} arquivo(s); proxima_pagina={bool(proxima)}")
     return list(arquivos or [])
 

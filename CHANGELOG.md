@@ -13,6 +13,15 @@
 - v1 do kernel falhou porque o Python 3.13 do Kaggle não consegue criar `venv`
   (`ensurepip` retorna 1). O runner v2 usa o Python 3.12.16 portátil pinado do
   CI, com download e SHA-256 verificados.
+- v2 instalou todas as dependências (pip check limpo), mas falhou no download
+  dos modelos ONNX por URL errada (`models/face_detection/` em vez de
+  `models/face_detection_yunet/`). v3 corrige as URLs, confere SHA-256, move
+  fonte/Python/temporários para `/tmp/dgfp-kaggle` e adiciona retry a
+  `kernels_status`/`kernels_output` (429).
+- **Automação por commit/push:** novo `.github/workflows/kaggle-cloud.yml`
+  dispara a bateria completa no Kaggle em qualquer push de branch e em
+  `workflow_dispatch`, com Python 3.12 portátil pinado e o secret
+  `KAGGLE_API_TOKEN`; artefatos sobem como artifact do GitHub Actions.
 - Evidências: `docs/KAGGLE_CLOUD_TESTS_2026-12-14.md`.
 
 ## 3.3.3 - 2026-12-13 (PR #169)

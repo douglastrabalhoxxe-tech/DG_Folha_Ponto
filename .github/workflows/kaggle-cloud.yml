@@ -1,0 +1,82 @@
+# Bateria completa no Kaggle, disparada automaticamente por commit/push.
+# Não faz deploy, não usa dados reais e não versiona o token: a credencial fica
+# no secret KAGGLE_API_TOKEN do repositório.
+name: Kaggle Cloud Tests
+
+on:
+  # Dispara em qualquer push de branch (inclusive branches de PR). Evita
+  # execução duplicada de push + pull_request para o mesmo commit.
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kaggle-cloud-${{ github.ref }}
+  # Um push novo cancela o job anterior da mesma ref no GitHub, mas o kernel
+  # do Kaggle já disparado não é cancelado pela API pública; para reduzir
+  # consumo de cota, evite pushes muito próximos na mesma branch.
+  cancel-in-progress: true
+
+jobs:
+  kaggle:
+    name: Kaggle (bateria completa)
+    # Mesmo runner self-hosted usado pela CI existente. O job apenas empacota,
+    # publica e acompanha o kernel; a suíte roda na infraestrutura do Kaggle.
+    runs-on: [self-hosted, Linux, X64, ubuntu-24.04]
+    # A suíte canônica leva ~1h15; no CPU do Kaggle pode demorar mais. Margem
+    # para instalação, retries de fila e download de artefatos.
+    timeout-minutes: 480
+    env:
+      KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+      KAGGLE_CONFIG_DIR: ${{ runner.temp }}/kaggle-config
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      # Mesmo Python 3.12 portátil pinado da CI. Evita depender do python3 do
+      # runner e do `ensurepip` de imagens externas (foi o que quebrou o
+      # Python 3.13 do Kaggle na execução v1).
+      - name: Provision Python 3.12 (portable baseline)
+        shell: bash
+        run: |
+          set -euo pipefail
+          DEST="$RUNNER_TEMP/py312"
+          rm -rf "$DEST"
+          mkdir -p "$DEST"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/py312.tar.gz" \
+            "https://github.com/astral-sh/python-build-standalone/releases/download/20261201/cpython-3.12.16%2B20261201-x86_64-unknown-linux-gnu-install_only.tar.gz"
+          echo "ed82eead6b80ced86c75b6c7ecaa204e2dc4cb5b780eea0475f68414595afe55  $RUNNER_TEMP/py312.tar.gz" | sha256sum -c -
+          tar xzf "$RUNNER_TEMP/py312.tar.gz" -C "$DEST"
+          echo "$DEST/python/bin" >> "$GITHUB_PATH"
+          "$DEST/python/bin/python3" --version
+
+      - name: Install pinned Kaggle CLI
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$KAGGLE_CONFIG_DIR"
+          python -m venv .kaggle-venv
+          .kaggle-venv/bin/pip install --no-cache-dir --upgrade pip
+          .kaggle-venv/bin/pip install --no-cache-dir "kaggle==2.2.5"
+          .kaggle-venv/bin/kaggle config view
+
+      - name: Trigger and follow full test battery on Kaggle
+        shell: bash
+        run: |
+          set -euo pipefail
+          .kaggle-venv/bin/python scripts/kaggle/push_cloud_tests.py \
+            --work-dir "$RUNNER_TEMP/kaggle-work" \
+            --timeout 27000 \
+            --poll-interval 60
+
+      - name: Upload Kaggle artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kaggle-artifacts-${{ github.run_id }}
+          path: ${{ runner.temp }}/kaggle-work/artifacts
+          if-no-files-found: warn
+          retention-days: 14

@@ -34,10 +34,13 @@ ROOT = Path("/kaggle/working")
 INPUT = Path("/kaggle/input")
 ART = ROOT / "artifacts"
 LOGS = ART / "logs"
-TMP = ROOT / "tmp"
-SRC = ROOT / "src"
-PY_ROOT = ROOT / "py312"
-NODE_ROOT = ROOT / "node"
+# Fonte, Python e temporarios ficam fora de /kaggle/working para nao serem
+# empacotados como saida do kernel (o download de artefatos fica pequeno).
+BASE = Path("/tmp/dgfp-kaggle")
+TMP = BASE / "tmp"
+SRC = BASE / "src"
+PY_ROOT = BASE / "py312"
+NODE_ROOT = BASE / "node"
 
 # Mesmo Python portatil 3.12.16 usado no CI (python-build-standalone x86_64).
 # O Python do kernel Kaggle e 3.13 e o `venv`/`ensurepip` dele falha; usar o
@@ -55,6 +58,10 @@ MODEL_COMMITS = {
 MODEL_SHA256 = {
     "face_detection_yunet_2023mar.onnx": "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4",
     "face_recognition_sface_2021dec.onnx": "0ba9fbfa01b5270c96627c4ef784da859931e02f04419c829e83484087c34e79",
+}
+MODEL_SUBDIRS = {
+    "face_detection_yunet_2023mar.onnx": "face_detection_yunet",
+    "face_recognition_sface_2021dec.onnx": "face_recognition_sface",
 }
 
 # Ambiente sintetico, identico ao job pytest do .github/workflows/ci.yml, com
@@ -233,9 +240,7 @@ def ensure_models(project: Path) -> dict:
         destino = modelos / nome
         url = (
             "https://media.githubusercontent.com/media/opencv/opencv_zoo/"
-            f"{commit}/models/"
-            + ("face_detection" if nome.startswith("face_detection") else "face_recognition")
-            + f"/{nome}"
+            f"{commit}/models/{MODEL_SUBDIRS[nome]}/{nome}"
         )
         if destino.exists():
             digest = sha256_file(destino)
