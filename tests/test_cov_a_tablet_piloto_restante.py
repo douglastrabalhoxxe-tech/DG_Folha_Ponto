@@ -37,17 +37,17 @@ def _preparar(app, nome="dev-resto"):
 
     with app.app_context():
         autorizar_funcionario(1)
-        criar_dispositivo(
+        resp = criar_dispositivo(
             {
                 "nome": "Tablet Resto",
                 "identificador_unico": nome,
                 "gps_modo": "sempre",
-                "chave": "1234",
                 "modo_kiosk": False,
             }
         )
+        codigo = resp["codigo_pareamento"]
         cred = parear_dispositivo(
-            {"identificador_unico": nome, "codigo": "1234"}, ip_origem="10.0.0.11"
+            {"identificador_unico": nome, "codigo": codigo}, ip_origem="10.0.0.11"
         )
     return cred["credencial_dispositivo"]
 

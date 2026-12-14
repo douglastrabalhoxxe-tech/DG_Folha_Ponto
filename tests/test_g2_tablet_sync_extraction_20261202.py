@@ -47,16 +47,16 @@ def _create_app_and_device(tmp_path: Path, identifier: str = "dev-g2-sync"):
     init_db()
     app = create_app({"TESTING": True})
     with app.app_context():
-        criar_dispositivo(
+        resp = criar_dispositivo(
             {
                 "nome": "Tablet G2",
                 "identificador_unico": identifier,
                 "gps_modo": "sempre",
-                "chave": "2468",
             }
         )
+        codigo = resp["codigo_pareamento"]
         pareado = parear_dispositivo(
-            {"identificador_unico": identifier, "codigo": "2468"},
+            {"identificador_unico": identifier, "codigo": codigo},
             ip_origem="198.51.100.20",
         )
     return app, str(pareado["credencial_dispositivo"])

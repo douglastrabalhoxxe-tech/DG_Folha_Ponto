@@ -47,20 +47,20 @@ def _criar_dispositivo(app):
     from servicos.tablet_piloto_service import criar_dispositivo, parear_dispositivo
 
     with app.app_context():
-        criar_dispositivo({
+        resp = criar_dispositivo({
             "nome": "Kiosque Offline",
             "identificador_unico": "dev-off-errors",
             "gps_modo": "fixo",
-            "chave": "9911",
             "modo_kiosk": True,
         })
+        codigo = resp["codigo_pareamento"]
         with get_tablet_conn() as conn:
             conn.execute(
                 "UPDATE tablet_dispositivos SET gps_latitude_fixa=?, gps_longitude_fixa=?, gps_precisao_fixa=?, gps_localizacao_fixa_em=? WHERE identificador_unico=?",
                 (-23.5, -46.6, 10, "2026-01-05T08:00:00", "dev-off-errors"),
             )
             conn.commit()
-        return parear_dispositivo({"identificador_unico": "dev-off-errors", "codigo": "9911"}, ip_origem="10.0.0.30")
+        return parear_dispositivo({"identificador_unico": "dev-off-errors", "codigo": codigo}, ip_origem="10.0.0.30")
 
 
 def _jwk_e_privada():

@@ -500,15 +500,17 @@ def test_portal_perfil_resumo_sem_dados():
 
 def _seed_tablet_device2(svc, chave, nome, status="ativo", modo_kiosk=0, gps_modo="fixo",
                          identificador="dev-nonportal-1", credencial_forte=""):
+    from datetime import datetime, timedelta
     chave_hash = svc._sha256(chave)
+    expira_em = (datetime.now() + timedelta(minutes=10)).isoformat()
     with svc.get_tablet_conn(None) as tconn:
         dev_id = int(tconn.execute(
             """INSERT INTO tablet_dispositivos
                 (nome, identificador_unico, chave_hash, status, gps_modo,
-                 modo_kiosk, credencial_forte_hash, criado_em)
-               VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now'))""",
+                 modo_kiosk, credencial_forte_hash, codigo_pareamento, pareamento_expira_em, criado_em)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))""",
             (nome, identificador, chave_hash, status, gps_modo, modo_kiosk,
-             credencial_forte),
+             credencial_forte, svc.encrypt_text(chave), expira_em),
         ).lastrowid)
         tconn.commit()
     return dev_id
@@ -1114,7 +1116,7 @@ def test_parear_dispositivo_codigo_invalido_lanca_permissionerror():
 
     # gatethoo rate limiter de pareamento ainda bloqueia; o dispositivo
     # inexistente cai no erro controlado do sistema
-    with pytest.raises(ValueError):
+    with pytest.raises(PermissionError):
         svc.parear_dispositivo(
             {"identificador_unico": "dev-este-nao-existe", "codigo": "chave-x"},
             ip_origem="127.0.0.1",

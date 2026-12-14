@@ -279,7 +279,7 @@ def test_parear_dispositivo_inexistente_lanca():
 
     import servicos.tablet_piloto_service as svc
 
-    with pytest.raises(ValueError, match="nao foi encontrado"):
+    with pytest.raises(PermissionError, match="nao foi encontrado"):
         svc.parear_dispositivo(
             {"identificador_unico": "dev-inexistente", "codigo": "x" * 64},
             ip_origem="127.0.0.1",
