@@ -20,6 +20,7 @@
 | Etapa 1 Fix | Elegibilidade sob instrumentação corrigida | ✅ Concluído | commit `b5b2767`, PR #116 | smoke 35 passed, seeded=17 | 03/12 |
 | A-01 | FOLHA_PONTO_HOME isola caminhos por tenant (17 arquivos) | ✅ Concluído | commit `6540e7b`, PR #117 mergeada | `docs/EVIDENCIAS_MULTIEMPRESA_A01_2026-12-03.md`, `tests/test_multiempresa_home_20261203.py` (11 passed) | 03/12 |
 | S-01/S-03 | Validação com wrapper do modelo (11 testes) | ✅ Concluído | `wt-val-s0103` em `0db0f40` | 11 passed em 14,49 s | 03/12 |
+| K-Cloud-01 | Kaggle MCP + bateria completa na nuvem | ✅ Implementado/publicado (execução final em andamento) | commit `335f028`, PR #173 | `docs/KAGGLE_CLOUD_TESTS_2026-12-14.md`; dataset/kernel privados publicados; `ruff`/`compileall` limpos | 14/12 |
 
 ## ✅ TODAS AS ETAPAS CONCLUÍDAS (2026-12-05) — nenhuma tarefa em andamento
 

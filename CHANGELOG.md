@@ -1,4 +1,4 @@
-## 2026-12-14 - Kaggle: MCP conectado e bateria completa na nuvem
+## 2026-12-14 - Kaggle: MCP conectado e bateria completa na nuvem (PR #173)
 
 - Instalado Kaggle CLI 2.2.5 e configurada credencial fora do repo.
 - MCP oficial do Kaggle conectado globalmente no OpenCode via

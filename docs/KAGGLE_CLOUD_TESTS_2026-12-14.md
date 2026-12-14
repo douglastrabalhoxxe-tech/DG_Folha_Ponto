@@ -20,6 +20,10 @@ sem ocupar disco/CPU do PC e sem enviar dados reais ou segredos.
 > <https://www.kaggle.com/settings> e atualize a variável de usuário e o arquivo
 > `access_token`.
 
+Commit desta entrega: `335f028` — branch
+`feat/kaggle-cloud-tests-20261214` — PR
+[#173](https://github.com/douglastrabalhoxxe-tech/DG_Folha_Ponto/pull/173).
+
 ## O que o kernel executa
 
 Ordem e portões espelham `.github/workflows/ci.yml`:
