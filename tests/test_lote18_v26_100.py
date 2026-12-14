@@ -86,15 +86,13 @@ def _seed_tablet_batida(svc, dev_id, fid, uuid_b, ts="2026-01-05T08:00:00", **ov
 # ---------------------------------------------------------------------------
 # parear_dispositivo — código errado atinge failure path (2366-2367)
 # ---------------------------------------------------------------------------
-def test_parear_dispositivo_codigo_invalido_lanca_valueerror():
+def test_parear_dispositivo_codigo_invalido_lanca_permissionerror():
     _base_db()
     import servicos.tablet_piloto_service as svc
 
-    # código não confere: o pré-carregamento devolve falsy → o _required...
-    # levanta ValueError antes do branch de falha de pareamento (2366-2367 é
-    # código morto — _required_dispositivo_row_dict sempre lança primeiro).
+    # Código não confere no HMAC → PermissionError (branch 2366-2367 agora atingível)
     _seed_tablet_device(svc, chave="chave-lote18-neg2", identificador="dev-lote18-neg2")
-    with pytest.raises(ValueError):
+    with pytest.raises(PermissionError, match="Codigo de pareamento invalido"):
         svc.parear_dispositivo(
             {"identificador_unico": "dev-lote18-neg2", "codigo": "outro"},
         )

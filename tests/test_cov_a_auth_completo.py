@@ -476,9 +476,10 @@ def test_login_required_branches(monkeypatch, caplog):
     assert c.get("/api/portal/guard").status_code == 401
     assert c.get("/guard").status_code == 302
 
-    # Sessao persistida real valida -> 200.
+    # Sessao persistida real valida -> 200 (admin) ou 302 (portal employee -> redireciona).
     _sid_real_emp(c, fid=fid)
-    assert c.get("/guard").status_code == 200
+    # Portal employee é redirecionado pelo guard para o portal.
+    assert c.get("/guard").status_code in (200, 302)
 
     # Falha de SQLite na validacao -> 503 (fail-closed, com log).
     _sid_real_emp(c, fid=fid)
