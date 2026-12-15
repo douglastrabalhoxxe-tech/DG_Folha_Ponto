@@ -1,3 +1,7 @@
+## 3.3.6 - 2026-12-15 (PR #178)
+
+- Consolidação de testes e execução privada no Kaggle
+
 ## 3.3.5 - 2026-12-14 (PR #175)
 
 - Organiza documentação e arquiva 38 históricos de novembro (2239cad, 46bb340).
