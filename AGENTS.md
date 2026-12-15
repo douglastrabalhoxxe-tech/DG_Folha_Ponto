@@ -1,5 +1,11 @@
 # DG Folha Ponto — instruções para agentes
 
+## Gestão do GitHub
+
+Leia este AGENTS.md antes de iniciar qualquer tarefa. O Codex é responsável pela gestão do repositório e decide a organização de branches, commits, PRs, issues e validações. Conduza as tarefas até a entrega e informe resultados e bloqueios. Use as ferramentas e os especialistas disponíveis. Quando faltar uma capacidade, procure uma integração ou skill adequada, instale-a quando autorizado ou crie um recurso reutilizável quando necessário.
+
+Crie branches de trabalho a partir de teste e dirija os PRs a teste. Integre alterações validadas nessa branch dentro do escopo autorizado. A empresa Teste, na porta 5002, é o ambiente de validação. Qualquer envio, merge ou intervenção em main ou na produção da porta 5001 exige autorização explícita prévia do usuário.
+
 ## Ambientes e dados
 
 - **Produção — `main`, porta 5001.** Nunca acesse, altere ou reinicie a instância sem aprovação explícita prévia do usuário. A autorização para testes não inclui produção.
