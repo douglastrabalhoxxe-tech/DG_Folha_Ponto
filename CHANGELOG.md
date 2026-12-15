@@ -1546,3 +1546,5 @@ A instalação e a homologação em aparelho real ainda não foram executadas.
 - PR #178 consolida testes de usuários, vales e empresas e remove sete casos redundantes com cobertura equivalente no recorte.
 
 - PR #179 prepara o pré-CI privado e offline no Kaggle (3037547).
+
+- PR #179 (9d4e2f2) ajusta o empacotamento privado no Kaggle e o comando de início da suíte.

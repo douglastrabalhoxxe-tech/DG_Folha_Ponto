@@ -140,3 +140,5 @@ O ZIP local aceita 80% de cobertura, configura acesso à internet e não remove 
 
 - PR #179 (3037547): pré-CI privado e offline, limpeza por execução e 13 testes de política aprovados no Kaggle. Suíte global pendente.
 - PR #180 (e71d78d): gestão do GitHub pelo Codex e aprovação específica para main.
+
+- PR #179 (9d4e2f2): os uploads anteriores retornaram 403 na consulta. O pacote único com nome curto chegou a ready e a API confirmou isPrivate. A instalação offline passou. A primeira execução parou antes do pytest por tipo incorreto no comando. A segunda foi enviada com a correção. A aprovação global continua pendente.
