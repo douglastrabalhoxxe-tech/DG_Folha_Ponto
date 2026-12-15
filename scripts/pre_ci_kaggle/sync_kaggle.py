@@ -252,7 +252,13 @@ def _build_stage(args, branch, stage):
 # ───────────────────────── Kaggle ─────────────────────────
 def _absent(kind, ref):
     r = kaggle(kind, "status", ref, check=False)
-    return r.returncode != 0 and "404" in (r.stderr + r.stdout)
+    # Kaggle conceals unknown private references with an access-denied response.
+    output = (r.stderr + r.stdout).lower()
+    return r.returncode != 0 and (
+        "404" in output
+        or (kind == "datasets" and "403 client error: forbidden" in output)
+        or (kind == "kernels" and "permission 'kernels.get' was denied" in output)
+    )
 
 
 def cleanup_remote(kind, ref):
