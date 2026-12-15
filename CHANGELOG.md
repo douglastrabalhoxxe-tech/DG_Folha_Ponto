@@ -1,3 +1,7 @@
+## 3.3.7 - 2026-12-15 (PR #180)
+
+- Formaliza gestão do GitHub pelo Codex
+
 ## 3.3.6 - 2026-12-15 (PR #178)
 
 - Consolidação de testes e execução privada no Kaggle
