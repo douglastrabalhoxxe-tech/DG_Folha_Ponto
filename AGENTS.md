@@ -3,7 +3,7 @@
 ## Ambientes e dados
 
 - **Produção — `main`, porta 5001.** Nunca acesse, altere ou reinicie a instância sem aprovação explícita prévia do usuário. A autorização para testes não inclui produção.
-- **Empresa Teste — `teste`, porta 5002.** Direcione as verificações locais do serviço exclusivamente a essa instância. Confirme a porta, a pasta da empresa (`FOLHA_PONTO_HOME`) e o banco antes de acessar o serviço.
+- **Empresa Teste — `teste`, porta 5002.** Direcione as verificações locais do serviço exclusivamente a essa instância. Confirme a porta, a pasta da empresa (`FOLHA_PONTO_HOME`) e o banco antes de acessar o serviço. O usuário autoriza reiniciar apenas o serviço da empresa Teste quando necessário. Confirme a identidade do serviço antes e verifique a saúde da 5002 após o reinício. Nunca reinicie um serviço compartilhado com produção.
 - Prefira dados sintéticos e bancos temporários. A autorização para consultar dados reais na 5002 não permite alterá-los ou exportá-los. Nunca envie dados reais, credenciais ou fotos pessoais ao Kaggle, ao Git ou a relatórios.
 - Trate deploy, alterações de infraestrutura, permissões, segredos e dados operacionais como etapas separadas, sujeitas a autorização específica. Só altere Android/TWA quando estiver no escopo solicitado.
 
@@ -24,6 +24,9 @@ Cada alteração integrada à main deve entregar uma nova versão. O fluxo .gith
 Use notebooks privados com internet desativada e dados sintéticos para testes independentes. No VS Code, use o MCP oficial https://www.kaggle.com/mcp com autenticação protegida. A CLI oficial autenticada também permite executar e consultar os testes. Não coloque tokens no repositório. Confira a versão e a saída da execução antes de relatar aprovação. Separe o resultado do Kaggle das verificações locais da 5002.
 
 ## Validação
+
+- Investigue e corrija toda falha encontrada, inclusive as preexistentes. Reproduza o erro, confirme o contrato e repita o teste afetado e o conjunto relacionado após a correção. Não pule testes, mascare erros ou enfraqueça asserções. Se houver bloqueio externo, registre a causa e mantenha a validação pendente.
+- Ao consolidar testes redundantes, compare linhas e ramos executados antes e depois. Preserve a independência dos cenários e só retire casos se a cobertura dos arquivos afetados permanecer igual.
 
 - Execute testes somente com autorização explícita, respeitando o escopo já autorizado. Para pytest, use o ambiente virtual, o isolamento de `tests/conftest.py` e `FOLHA_PONTO_DISABLE_REDIS=1`. Não reutilize bancos operacionais nem contorne a proteção do SQLite.
 - Comece pelos testes afetados com `python -m pytest -q tests/arquivo.py`, substituindo o caminho pelo arquivo real. Para a suíte completa, use `python -m pytest -q`.
