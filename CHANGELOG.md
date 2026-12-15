@@ -1,4 +1,4 @@
-## 2026-12-14 - Kaggle: integração do pacote pré-CI V3
+## 2026-12-14 - Kaggle: integração do pacote pré-CI V3 (commit c375426, PR #177)
 
 - Adicionado `scripts/pre_ci_kaggle/` como fluxo de pré-CI isolado, com slugs
   Kaggle exclusivos e privados. O empacotamento usa `git archive` e filtra
