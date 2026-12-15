@@ -131,3 +131,9 @@ O commit b9f1bb2 ajusta instantes dos testes para UTC explícito. O formato sem 
 
 - 70c82e7 e 907cc4e retiraram resultados antigos e uma cópia duplicada. A decisão posterior de preservar históricos em 2239cad levou 38 textos de novembro para docs/arquivo/2026-11. O saldo final de 108 arquivos removidos soma 12.707.057 bytes, recuperáveis na revisão 961bc2a.
 - e08f190 e 46bb340 simplificaram AGENTS.md e README.md, atualizaram referências e registraram as regras de versão e Kaggle.
+
+- PR #178 (15/12): Kaggle privado v6 confirmou 157 casos na referência e 150 após retirar sete redundâncias, com conjuntos idênticos de linhas e ramos executados no recorte. Os 54 testes com preparação compartilhada passaram. Python 3.13 no recorte, sem validação global.
+
+### Revisão do pacote pré-CI V3 do Copilot
+
+O ZIP local aceita 80% de cobertura, configura acesso à internet e não remove os recursos remotos. A revisão da branch do PR #177 eleva o portão para 100% de linhas e ramos e valida o resultado por commit, nonce e hash. Ainda pressupõe a visibilidade do dataset existente, usa downloads durante a execução e deixa notebook e dataset no Kaggle. O pacote permanece fora de teste até validar preparação offline, privacidade e limpeza automática. O recorte validado no PR #178 foi executado em recursos privados separados, removidos após a coleta do resultado.

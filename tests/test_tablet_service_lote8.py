@@ -279,7 +279,7 @@ def test_parear_dispositivo_inexistente_lanca():
 
     import servicos.tablet_piloto_service as svc
 
-    with pytest.raises(ValueError, match="nao foi encontrado"):
+    with pytest.raises(PermissionError, match="Dispositivo esperado nao foi encontrado"):
         svc.parear_dispositivo(
             {"identificador_unico": "dev-inexistente", "codigo": "x" * 64},
             ip_origem="127.0.0.1",
@@ -411,13 +411,6 @@ def test_registrar_historico_apk_noop_igual():
             )
             is None
         )
-
-
-def test_apk_publicado_info_invalido_cai_em_ponto():
-    import servicos.tablet_piloto_service as svc
-
-    r = svc._apk_publicado_info("tipo-inexistente")
-    assert isinstance(r, dict)
 
 
 def test_listar_funcionarios_terminal_com_foto(monkeypatch):

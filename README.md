@@ -23,30 +23,13 @@ serviço da empresa Teste, confirme a porta **5002**, o diretório
 `FOLHA_PONTO_HOME` e o banco da empresa. A produção (`main`, porta **5001**)
 exige autorização explícita prévia para qualquer acesso ou intervenção.
 
-Na raiz da cópia de desenvolvimento, use Python 3.12 e PowerShell. Estes comandos
-preparam o ambiente e executam um teste de isolamento do SQLite com dados
-sintéticos. Não é necessário iniciar o servidor nem copiar dados de uma empresa.
+A suíte roda exclusivamente no Kaggle privado. Use a CLI autenticada ou o MCP
+oficial no VS Code. Confira as [regras de testes e limpeza](AGENTS.md) antes de
+enviar o código. Use bancos sintéticos e desative o acesso à internet no notebook.
 
-```powershell
-py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt -r requirements-dev.txt
-.\.venv\Scripts\python.exe -m pip check
-$env:FOLHA_PONTO_DISABLE_REDIS = "1"
-.\.venv\Scripts\python.exe -m pytest -q -n 0 tests/test_sqlite_isolation.py
-```
-
-No Linux, use `python3.12 -m venv .venv`, execute os módulos com
-`.venv/bin/python` e defina `export FOLHA_PONTO_DISABLE_REDIS=1` antes dos testes.
-O [script de preparação](scripts/linux/setup_developer.sh) automatiza a configuração local.
-
-Para verificar o código e executar a suíte completa, use o mesmo ambiente.
-Os testes faciais dependem dos modelos ONNX. Consulte o [fluxo de CI](.github/workflows/ci.yml)
-para obter os arquivos e verificar as somas SHA-256.
-
-```powershell
-.\.venv\Scripts\python.exe -m ruff check app.py nucleo modelos servicos rotas tests
-.\.venv\Scripts\python.exe -m pytest -q
-```
+Para testes faciais, confira as somas SHA-256 dos modelos ONNX no [fluxo de CI](.github/workflows/ci.yml).
+Ao terminar, registre o resultado, exclua o notebook e os dados temporários do
+Kaggle e limpe a subpasta da tarefa em `D:\temp`.
 
 ## Onde encontrar o código
 
@@ -68,7 +51,7 @@ do Git e de serviços externos de teste. Veja [proteção de segredos](docs/SEGU
 
 ## Referências
 
-- Versão: arquivo `VERSION` (3.3.5)
+- Versão: arquivo `VERSION` (3.3.6)
 
 [Regras para agentes](AGENTS.md) · [Histórico de versões](CHANGELOG.md) · [Arquivo de novembro](docs/arquivo/2026-11/)
 

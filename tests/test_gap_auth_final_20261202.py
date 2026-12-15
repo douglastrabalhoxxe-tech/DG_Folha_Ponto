@@ -219,40 +219,6 @@ def test_get_validated_portal_funcionario_id_token_invalido_admin(monkeypatch):
             get_validated_portal_funcionario_id()
 
 
-def test_get_validated_portal_funcionario_id_sem_sid():
-    _db()
-    from nucleo.auth import PortalSessionInvalidError, get_validated_portal_funcionario_id
-
-    with _app().test_request_context("/"):
-        from flask import session
-        session.clear()
-        session["logged_in"] = True
-        session["username"] = "func"
-        session["role"] = "padrao"
-        session["funcionario_id"] = 1
-        with pytest.raises(PortalSessionInvalidError):
-            get_validated_portal_funcionario_id()
-
-
-def test_get_validated_portal_funcionario_id_token_invalido(monkeypatch):
-    _db()
-    import modelos.sessoes_model as sm
-    from nucleo.auth import PortalSessionInvalidError, get_validated_portal_funcionario_id
-
-    with _app().test_request_context("/"):
-        from flask import session
-        session.clear()
-        session["logged_in"] = True
-        session["username"] = "func"
-        session["role"] = "padrao"
-        session["funcionario_id"] = 1
-        session["sid"] = "sid123"
-
-        monkeypatch.setattr(sm, "get_session_row_by_token", lambda t: None)
-        with pytest.raises(PortalSessionInvalidError):
-            get_validated_portal_funcionario_id()
-
-
 def test_get_validated_portal_funcionario_id_sessao_revogado(monkeypatch):
     _db()
     import modelos.sessoes_model as sm

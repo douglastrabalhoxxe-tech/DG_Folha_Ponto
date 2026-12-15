@@ -865,18 +865,6 @@ def test_api_contract_v1_not_dict_payload():
         assert r.status_code == 400
 
 
-def test_api_ok_sem_payload():
-    d, db = _db()
-    from app import create_app
-
-    app = create_app({"TESTING": True})
-    with app.test_request_context("/health"):
-        from nucleo.api_response import api_ok
-
-        r = api_ok()
-        assert r.get_json() == {"ok": True}
-
-
 def test_telemetry_backup_age_com_backups(monkeypatch):
     from datetime import datetime
 
