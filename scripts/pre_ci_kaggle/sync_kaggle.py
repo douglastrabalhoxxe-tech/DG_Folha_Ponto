@@ -15,6 +15,7 @@ import tarfile
 import tempfile
 import time
 import uuid
+import zipfile
 from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
 
@@ -145,8 +146,8 @@ def _build_stage(args, branch, stage):
     if git("status", "--porcelain").strip():
         raise SystemExit("Árvore suja: commit obrigatório")
     nonce = uuid.uuid4().hex
-    dataset_slug = "dg-src-" + nonce
-    kernel_slug = "dg-ci-" + nonce
+    dataset_slug = "dg-src-" + nonce[:20]
+    kernel_slug = "dg-ci-" + nonce[:20]
     dataset_ref = f"{KAGGLE_USER}/{dataset_slug}"
     kernel_ref = f"{KAGGLE_USER}/{kernel_slug}"
     ds, kn = stage / "dataset", stage / "kernel"
@@ -272,7 +273,13 @@ def cleanup_remote(kind, ref):
 
 def upload_dataset(ds, message):
     ref = json.loads((ds / "dataset-metadata.json").read_text(encoding="utf8"))["id"]
-    r = kaggle("datasets", "create", "-p", str(ds), "--dir-mode", "skip")
+    upload = ds.parent / "upload"
+    upload.mkdir()
+    shutil.copyfile(ds / "dataset-metadata.json", upload / "dataset-metadata.json")
+    with zipfile.ZipFile(upload / "inputs.bin", "x", compression=zipfile.ZIP_STORED) as archive:
+        for filename in ("project.tar.gz", "meta.json", "offline.tar"):
+            archive.write(ds / filename, filename)
+    r = kaggle("datasets", "create", "-p", str(upload), "--dir-mode", "skip")
     if "private dataset is being created" not in r.stdout.lower() or ref not in r.stdout:
         raise SystemExit(f"Criação privada não confirmada para {ref}")
 
@@ -289,14 +296,15 @@ def _wait_private_dataset(ds, ref):
     folder.mkdir()
     kaggle("datasets", "metadata", ref, "-p", str(folder))
     data = json.loads((folder / "dataset-metadata.json").read_text(encoding="utf8"))
-    if data.get("isPrivate", data.get("is_private")) is not True:
+    info = data.get("info", data)
+    if info.get("isPrivate", info.get("is_private")) is not True:
         raise SystemExit("Privacidade do dataset não confirmada")
 
 
 def fetch_output(kref: str, dest: Path) -> dict | None:
     dest.mkdir(parents=True, exist_ok=True)
     kaggle("kernels", "output", kref, "-p", str(dest), check=False)
-    f = dest / "result.json"
+    f = dest / "pre-ci" / "result.json"
     if f.exists():
         try:
             return json.loads(f.read_text(encoding="utf-8"))

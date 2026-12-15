@@ -10,7 +10,6 @@ Regras rígidas aplicadas:
 - Nunca roda nem empurra na branch `main` (nem `master`).
 - Nunca permite pular testes (`skipped > 0` ou `xfailed > 0` falha a execução).
 """
-import glob
 import hashlib
 import json
 import os
@@ -21,6 +20,7 @@ import sys
 import tarfile
 import time
 import uuid
+import zipfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -76,10 +76,17 @@ def strip_ansi(text: str) -> str:
 
 
 def find_input():
-    hits = glob.glob(f"{INPUT}/**/project.tar.gz", recursive=True)
-    if len(hits) != 1:
-        raise RuntimeError(f"esperava exatamente 1 project.tar.gz em {INPUT}, achei: {hits}")
-    return Path(hits[0]).parent
+    paths = list(Path(INPUT).rglob("inputs.bin"))
+    if len(paths) != 1:
+        raise RuntimeError("Esperado um pacote privado")
+    work = BASE / "input"
+    work.mkdir()
+    with zipfile.ZipFile(paths[0]) as archive:
+        expected = {"project.tar.gz", "meta.json", "offline.tar"}
+        if sorted(archive.namelist()) != sorted(expected):
+            raise RuntimeError("Conteúdo inesperado no pacote")
+        archive.extractall(work)
+    return work
 
 
 def sha256_file(path: Path) -> str:
@@ -199,7 +206,7 @@ def run_tests(py, proj, meta):
     workers = max(1, min(workers, 8))
     junit_path = TMP / "junit.xml"
     cmd = [
-        py, "-m", "pytest", "-n", str(workers),
+        str(py), "-m", "pytest", "-n", str(workers),
         *(f"--cov={target}" for target in EXPECTED_COV_TARGETS),
         "--cov-branch",
         f"--cov-fail-under={EXPECTED_MIN_COV}",
