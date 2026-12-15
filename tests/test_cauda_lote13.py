@@ -68,10 +68,6 @@ def test_api_contract_transform(monkeypatch):
 
 # --- openapi_inventory ---
 
-def test_openapi_inventory_integer_uuid():
-    pass
-
-
 # --- domain_outbox ---
 
 def test_domain_outbox_sem_lastrowid(monkeypatch, tmp_path):

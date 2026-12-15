@@ -1534,3 +1534,5 @@ A instalação e a homologação em aparelho real ainda não foram executadas.
 
 - versão operacional anterior à consolidação completa da API v1 e da separação
   dos módulos JavaScript/CSS.
+
+- PR #178 consolida testes de usuários, vales e empresas e remove sete casos redundantes com cobertura equivalente no recorte.

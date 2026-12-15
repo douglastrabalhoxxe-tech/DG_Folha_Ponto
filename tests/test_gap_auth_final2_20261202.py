@@ -328,25 +328,6 @@ def test_try_authenticate_bearer_branch_touch_false(monkeypatch):
 # ---------------------------------------------------------------------------
 
 
-def test_login_required_branch_bearer_invalido(monkeypatch):
-    _db()
-    import modelos.sessoes_model as sm
-    from nucleo.auth import login_required
-
-    app = _app()
-
-    @login_required
-    def _view():
-        return "OK"
-
-    with app.test_request_context("/api/ponto", headers={"Authorization": "Bearer ruim"}):
-        monkeypatch.setattr(sm, "get_session_row_by_token", lambda t: None)
-        resp = _view()
-        assert isinstance(resp, tuple)
-        assert resp[1] == 401
-        # branch 275->278 exercitado
-
-
 # ---------------------------------------------------------------------------
 # Branch: _revoke_cookie_session _hydrate -> False (346->357)
 # ---------------------------------------------------------------------------

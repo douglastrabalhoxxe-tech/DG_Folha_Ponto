@@ -639,14 +639,6 @@ def test_analytics_salvar_anexo_justificativa_limite_12mb(monkeypatch):
             assert "12 MB" in str(exc)
 
 
-def test_analytics_salvar_anexo_justificativa_funcionario_fora_escopo():
-    """Linha 107: funcionario is None (inalcançável por HTTP, documentado)."""
-    # Este ramo é protegido pelo _funcionario_clt_para_documento que já
-    # retorna erro antes; inalcançável com dados válidos.
-    # Documentado apenas; não forçar via mock da regra de negócio.
-    pass
-
-
 def test_analytics_salvar_anexo_justificativa_colisao_nome_unico(monkeypatch):
     """Linhas 124-125: AnexoInvalido por colisão de secrets.token_hex (10 tentativas)."""
     # Colisão estatisticamente impossível sem forçar; documentado como
