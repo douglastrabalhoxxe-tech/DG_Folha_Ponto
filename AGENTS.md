@@ -3,7 +3,7 @@
 ## Ambientes e dados
 
 - **Produção — `main`, porta 5001.** Nunca acesse, altere ou reinicie a instância sem aprovação explícita prévia do usuário. A autorização para testes não inclui produção.
-- **Empresa Teste — `teste`, porta 5002.** Direcione as verificações locais do serviço exclusivamente a essa instância. Confirme a porta, a pasta da empresa (`FOLHA_PONTO_HOME`) e o banco antes de acessar o serviço.
+- **Empresa Teste — `teste`, porta 5002.** Direcione as verificações locais do serviço exclusivamente a essa instância. Confirme a porta, a pasta da empresa (`FOLHA_PONTO_HOME`) e o banco antes de acessar o serviço. O usuário autoriza reiniciar apenas o serviço da empresa Teste quando necessário. Confirme a identidade do serviço antes e verifique a saúde da 5002 após o reinício. Nunca reinicie um serviço compartilhado com produção.
 - Prefira dados sintéticos e bancos temporários. A autorização para consultar dados reais na 5002 não permite alterá-los ou exportá-los. Nunca envie dados reais, credenciais ou fotos pessoais ao Kaggle, ao Git ou a relatórios.
 - Trate deploy, alterações de infraestrutura, permissões, segredos e dados operacionais como etapas separadas, sujeitas a autorização específica. Só altere Android/TWA quando estiver no escopo solicitado.
 
@@ -19,15 +19,20 @@
 
 Cada alteração integrada à main deve entregar uma nova versão. O fluxo .github/workflows/version-bump.yml incrementa o patch uma vez por PR para main ou teste. Antes do merge, compare com a base atualizada e confira o check bump, VERSION, CHANGELOG.md, README.md e k8s/deployment.yaml. Reserve o formato de título de versão com número de PR no changelog ao script. Se o Actions estiver indisponível, use python scripts/bump_version.py --part patch --pr N --title "Título do PR" na branch sincronizada e publique o resultado. Não replique uma versão já integrada.
 
-## Kaggle
+## Testes no Kaggle e arquivos temporários
 
-Use notebooks privados com internet desativada e dados sintéticos para testes independentes. No VS Code, use o MCP oficial https://www.kaggle.com/mcp com autenticação protegida. A CLI oficial autenticada também permite executar e consultar os testes. Não coloque tokens no repositório. Confira a versão e a saída da execução antes de relatar aprovação. Separe o resultado do Kaggle das verificações locais da 5002.
+- Execute todos os testes automatizados e medições de desempenho exclusivamente no Kaggle privado. Não use CPU local, Docker local ou runner local para a suíte. Se o Kaggle estiver indisponível, registre o bloqueio e preserve o trabalho. Não migre a execução para este computador.
+- Use o MCP oficial do Kaggle (`https://www.kaggle.com/mcp`) ou a CLI autenticada. Confirme que o notebook e cada conjunto de dados são privados. Envie apenas o código necessário, dependências e dados sintéticos. Exclua histórico Git, segredos, fotos, configurações operacionais e bancos reais. Mantenha a rede desativada durante os testes.
+- Use CPU no Kaggle para Flask, pytest e SQLite. Só use GPU ou TPU para cargas compatíveis que comprovadamente se beneficiem do acelerador.
+- Quando uma transferência exigir arquivos locais, use uma subpasta exclusiva em `D:\temp`. Não salve artefatos de teste na pasta do projeto ou em outros diretórios temporários. Registre apenas o resumo necessário no PR e na documentação.
+- Ao terminar, inclusive em caso de falha, apague os notebooks, conjuntos de dados temporários e arquivos locais criados para a tarefa. Confira a remoção. Nunca exclua recursos preexistentes ou de outros trabalhos.
 
 ## Validação
 
-- Execute testes somente com autorização explícita, respeitando o escopo já autorizado. Para pytest, use o ambiente virtual, o isolamento de `tests/conftest.py` e `FOLHA_PONTO_DISABLE_REDIS=1`. Não reutilize bancos operacionais nem contorne a proteção do SQLite.
-- Comece pelos testes afetados com `python -m pytest -q tests/arquivo.py`, substituindo o caminho pelo arquivo real. Para a suíte completa, use `python -m pytest -q`.
-- Na raiz do projeto, valide o escopo Python com `python -m ruff check app.py nucleo modelos servicos rotas tests`, `python -m compileall -q app.py nucleo modelos servicos rotas tests` e `python -m pip check`.
+- Investigue e corrija toda falha encontrada, inclusive as preexistentes. Reproduza o erro, confirme o contrato e repita o teste afetado e o conjunto relacionado após a correção. Não pule testes, mascare erros ou enfraqueça asserções. Se houver bloqueio externo, registre a causa e mantenha a validação pendente.
+- Ao consolidar testes redundantes, compare linhas e ramos executados antes e depois. Preserve a independência dos cenários e só retire casos se a cobertura dos arquivos afetados permanecer igual.
+
+- No Kaggle, respeite o isolamento de `tests/conftest.py`, use banco temporário por teste e desative o Redis com `FOLHA_PONTO_DISABLE_REDIS=1`. Compare o recorte alterado com a referência nas mesmas condições.
 - Respeite a configuração de `pyproject.toml` e o portão de cobertura da CI. Não aumente exclusões nem adicione pragmas para esconder lacunas de cobertura. Diferencie resultados parciais dos globais.
 
 ## Terminal e portabilidade
