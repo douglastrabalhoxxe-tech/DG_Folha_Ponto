@@ -377,6 +377,7 @@ def main():
     modes.add_argument("--run", action="store_true")
     modes.add_argument("--setup", action="store_true")
     ap.add_argument("--offline-bundle", type=Path)
+    ap.add_argument("--yes", action="store_true", help="Confirma o envio privado já autorizado")
     ap.add_argument("--timeout-min", type=int, default=90)
     ap.set_defaults(cov_target=COV_TARGET, min_cov=MIN_COV)
     args = ap.parse_args()
@@ -394,7 +395,7 @@ def main():
     try:
         if args.dry_run:
             return 0
-        if input("Confirma envio privado dos arquivos revisados ao Kaggle? [sim/N] ").strip().lower() != "sim":
+        if not args.yes and input("Confirma envio privado dos arquivos revisados ao Kaggle? [sim/N] ").strip().lower() != "sim":
             raise SystemExit("Envio não autorizado")
         result = run_on_kaggle(ds, kn, meta, args.timeout_min)
         print(result.get("test_counts"), result.get("coverage"), result.get("branch_coverage"))
