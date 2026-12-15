@@ -91,6 +91,8 @@ def archive_path_allowed(name: str) -> bool:
     if normalized not in {
         ".env.example", "app.py", "pyproject.toml", "VERSION", "requirements.txt",
         "requirements-dev.txt", "requirements.lock", "scripts/windows/windows_service.py",
+        "scripts/full_backup_package.py", "scripts/android/gerar_kiosque_offline_assets.py",
+        "tests/_app_snapshot.json", "tests/_weak_asserts_baseline.json",
     } and not (
         path.parts[0] in {"modelos", "rotas", "servicos", "nucleo", "tests"} and path.suffix == ".py"
         or path.parts[0] == "templates" and path.suffix in {".html", ".jinja", ".txt"}

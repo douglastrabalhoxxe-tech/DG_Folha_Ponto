@@ -1540,3 +1540,5 @@ A instalação e a homologação em aparelho real ainda não foram executadas.
   dos módulos JavaScript/CSS.
 
 - PR #178 consolida testes de usuários, vales e empresas e remove sete casos redundantes com cobertura equivalente no recorte.
+
+- PR #179 prepara o pré-CI privado e offline no Kaggle (3037547).

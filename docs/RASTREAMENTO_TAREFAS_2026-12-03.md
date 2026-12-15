@@ -137,3 +137,5 @@ O commit b9f1bb2 ajusta instantes dos testes para UTC explícito. O formato sem 
 ### Revisão do pacote pré-CI V3 do Copilot
 
 O ZIP local aceita 80% de cobertura, configura acesso à internet e não remove os recursos remotos. A revisão da branch do PR #177 eleva o portão para 100% de linhas e ramos e valida o resultado por commit, nonce e hash. Ainda pressupõe a visibilidade do dataset existente, usa downloads durante a execução e deixa notebook e dataset no Kaggle. O pacote permanece fora de teste até validar preparação offline, privacidade e limpeza automática. O recorte validado no PR #178 foi executado em recursos privados separados, removidos após a coleta do resultado.
+
+- PR #179 (3037547): pré-CI privado e offline, limpeza por execução e 13 testes de política aprovados no Kaggle. Suíte global pendente.
