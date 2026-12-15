@@ -102,6 +102,7 @@ local_server.pid
 __pycache__/
 .coverage
 coverage.xml
+.kaggle_stage/
 
 # ---- Documentos de pessoas (PDFs operacionais/pessoais) ----
 documentação/

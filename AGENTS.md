@@ -41,6 +41,7 @@ unidade diretamente.
 | **Fase 12 (correções auditoria)** | 🔄 Em execução | Branch `fase12/correcoes-auditoria-20261203` ativo. Commits `f1d8140` + `88ec2e7` + `c0fb340`, PR #118. Lotes A, C, D, E, F 100% concluídos. Lote B 4/5 (B5/DB-06 revertido por quebrar 32 testes). Lote G 2/3 (G1 pendente). Restam: B5, G1. Commits + PR por lote concluído. |
 | **A-01 (multiempresa home)** | ✅ Concluído | Commit `6540e7b`, PR #117 OPEN. 17 arquivos isolam caminhos por tenant via `FOLHA_PONTO_HOME`. |
 | **Etapa 0 + gap 23 testes** | ✅ Concluído | Commits `94bb373`, `d89d267`, `64f05db`, `ff6ae88`, `8a615e7`, `b5b2767` (PRs #114, #116). |
+| **K-PreCI-01 (Kaggle pré-CI V3)** | 🔄 Em validação | Configuração em `feat/kaggle-preci-v3-root-20261214`; não enviar dados da árvore operacional; guia em `scripts/pre_ci_kaggle/SETUP.md`. |
 
 ## GLOBAL v30 APROVADA — canônica vigente (2026-11-17) — 100% / 100%
 
