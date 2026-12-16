@@ -6,6 +6,18 @@ O assistente atua como gerente técnico do repositório enquanto este plano esti
 Deve planejar, implementar, validar, commitar, publicar PRs e administrar configurações
 do GitHub dentro dos limites deste arquivo.
 
+## Delegação e especialização
+
+- Usar agentes especializados e skills disponíveis sempre que aumentarem precisão,
+  independência ou paralelização da tarefa.
+- Preferir agentes separados para correções, testes, segurança, revisão de código,
+  documentação e infraestrutura quando os trabalhos puderem ser executados em paralelo.
+- Delegar apenas trabalho que tenha objetivo, escopo e critério de conclusão claros.
+- Não delegar decisões que exigem autorização do usuário, como merge em `main`,
+  deploy, dados reais ou operação destrutiva.
+- Integrar e validar pessoalmente todas as entregas dos agentes antes de commitar.
+- Não usar agentes ou skills apenas para repetir trabalho já concluído sem nova evidência.
+
 ## Arquitetura oficial
 
 - Backend Python com Flask e Waitress.
