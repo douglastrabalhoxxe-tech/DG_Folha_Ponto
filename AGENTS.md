@@ -38,9 +38,16 @@ unidade diretamente.
 | **Etapa 1 (performance)** | ✅ Concluída (com ressalvas) | 3.491 passed / 13 failed / 25 errors. Falhas são ambientais (modelos ONNX ausentes no worktree), não regressões de código. Artefatos em `perf-etapa1/`. |
 | **Etapa 2 (performance - xdist + banco-modelo)** | ✅ Concluída | `pytest-xdist==3.6.1` instalado. `-n auto` adicionado ao pyproject.toml. conftest.py atualizado com hook pytest_configure para isolar COVERAGE_FILE por worker. `tests/_model_db.py` criado para banco-modelo 1× por sessão. `tests/test_cov_a_demo_service.py` usa copy_model_to(). Isolamento verificado: 48 testes passando com -n auto (56s) vs -n 1 (73s), mesma quantidade de falhas (pré-existentes) em ambos. |
 | **Etapa 4 (performance - tmpfs)** | ✅ Concluída | Variável FOLHA_PONTO_TMPDIR adicionada ao conftest.py para redirecionar arquivos temporários para RAM disk. |
-| **Fase 12 (correções auditoria)** | 🔄 Em execução | Branch `fase12/correcoes-auditoria-20261203` ativo. Commits `f1d8140` + `88ec2e7` + `c0fb340`, PR #118. Lotes A, C, D, E, F 100% concluídos. Lote B 4/5 (B5/DB-06 revertido por quebrar 32 testes). Lote G 2/3 (G1 pendente). Restam: B5, G1. Commits + PR por lote concluído. |
+| **Fase 12 (correções auditoria)** | ✅ Concluída | Commits `f1d8140` + `88ec2e7` + `c0fb340` + `d732a86` + `1103a36`, PR #118. Lotes A–G concluídos. |
 | **A-01 (multiempresa home)** | ✅ Concluído | Commit `6540e7b`, PR #117 OPEN. 17 arquivos isolam caminhos por tenant via `FOLHA_PONTO_HOME`. |
 | **Etapa 0 + gap 23 testes** | ✅ Concluído | Commits `94bb373`, `d89d267`, `64f05db`, `ff6ae88`, `8a615e7`, `b5b2767` (PRs #114, #116). |
+
+## CI atual
+
+- Repositório público: `https://github.com/douglastrabalhoxxe-tech/DG_Folha_Ponto`
+- GitHub Actions: jobs `Ruff`, `Security`, `JavaScript` e `pytest` usam runners `ubuntu-latest`.
+- Validação primeiro em `teste`; promoção para `main` somente após CI verde e autorização explícita.
+- Não existe integração pré-CI com Kaggle neste projeto.
 
 ## GLOBAL v30 APROVADA — canônica vigente (2026-11-17) — 100% / 100%
 

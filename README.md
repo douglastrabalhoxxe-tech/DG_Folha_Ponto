@@ -14,6 +14,9 @@ o Portal do Funcionário e o Kiosque Fixo continuam sendo o escopo ativo.
 Esta instância é **somente local**. Não há URL pública funcional; referências
 a `example.com` neste arquivo e no código-fonte são **placeholders** do domínio
 original, substituídos por um marcador público não utilizado no acesso.
+O código-fonte está publicado publicamente no GitHub:
+`https://github.com/douglastrabalhoxxe-tech/DG_Folha_Ponto`.
+Essa publicação não expõe o servidor local nem altera o modo operacional da aplicação.
  
 - URL pública: `https://example.com` (placeholder — não há exposição externa)
 - URL no servidor: `http://127.0.0.1:5001` (porta 5001 desde a correção do 502 em 2026-11-27)

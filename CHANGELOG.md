@@ -1,6 +1,7 @@
 ## 3.3.4 - 2026-12-16 (PR #181)
 
-- chore: remover integracao pre-CI do Kaggle
+- chore: remover integracao pre-CI do Kaggle e migrar a CI para runners Ubuntu hospedados pelo GitHub.
+- docs: atualizar AGENTS, README e rastreamento de tarefas com o estado público do repositório e a remoção do Kaggle.
 
 ## 3.3.3 - 2026-12-13 (PR #169)
 
