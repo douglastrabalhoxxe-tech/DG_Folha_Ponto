@@ -1,16 +1,3 @@
-## 2026-12-14 - Kaggle: integração do pacote pré-CI V3 (commit c375426, PR #177)
-
-- Adicionado `scripts/pre_ci_kaggle/` como fluxo de pré-CI isolado, com slugs
-  Kaggle exclusivos e privados. O empacotamento usa `git archive` e filtra
-  arquivos sensíveis, não commitados e possíveis segredos.
-- Adaptado o runner à fixture real do projeto, Python 3.12.16 e modelos ONNX
-  com hashes fixados. O gate segue o CI canônico: 100% de cobertura de linhas
-  e branches, sem testes pulados nem metadados que reduzam o limite.
-- Lock Linux/Python 3.12 com hashes e testes focados incluídos. Nove testes do
-  pacote, Ruff e compileall aprovados. Suíte global e execução remota não
-  realizadas nesta etapa.
-- Arquivos acima de 10 MiB geram aviso; acima de 50 MiB o empacotamento bloqueia.
-
 ## 3.3.3 - 2026-12-13 (PR #169)
 
 - feat: reconhecimento facial online no Portal/PWA e kiosk offline
