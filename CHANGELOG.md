@@ -2,6 +2,8 @@
 
 - chore: remover integracao pre-CI do Kaggle e migrar a CI para runners Ubuntu hospedados pelo GitHub.
 - docs: atualizar AGENTS, README e rastreamento de tarefas com o estado público do repositório e a remoção do Kaggle.
+- governance: tornar o AGENTS enxuto e autorizar a gestão técnica do repositório, com proteção de branches, segurança, CI/CD e bloqueios explícitos para produção.
+- security: remover o secret obsoleto KAGGLE_API_TOKEN; habilitar Dependabot, secret scanning, push protection e branch protection em teste/main.
 
 ## 3.3.3 - 2026-12-13 (PR #169)
 
