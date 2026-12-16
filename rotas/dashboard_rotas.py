@@ -455,7 +455,7 @@ def init_dashboard_routes(app: Any):
             landing = os.getenv("FOLHA_PONTO_ROOT_LANDING", "portal").strip().lower()
             if landing == "admin":
                 return redirect("/login")
-            return redirect("/app/funcionario/login")
+            return redirect("/login")
         return redirect_after_login()
 
     @app.route("/dashboard/clima-mes")

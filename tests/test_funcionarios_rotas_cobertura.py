@@ -320,6 +320,14 @@ def test_portal_login_limit_sem_limiter():
             return "ok"
 
         assert funcionarios_rotas._portal_login_limit(_view) is _view
+
+        class _FakeLimiter:
+            def limit(self, rate):
+                assert rate
+                return lambda func: func
+
+        funcionarios_rotas.get_limiter = lambda: _FakeLimiter()
+        assert funcionarios_rotas._portal_login_limit(_view) is _view
     finally:
         funcionarios_rotas.get_limiter = original
 

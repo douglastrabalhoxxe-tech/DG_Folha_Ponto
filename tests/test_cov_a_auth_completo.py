@@ -52,7 +52,7 @@ def _app():
     def dashboard():
         return "dash"
 
-    @app.route("/app/funcionario/login")
+    @app.route("/login")
     def funcionario_app_login():
         return "portal-login"
 

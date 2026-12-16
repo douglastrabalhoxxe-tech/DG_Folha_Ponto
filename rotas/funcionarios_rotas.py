@@ -8,7 +8,7 @@ import sqlite3
 import traceback
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from datetime import date, datetime
-from typing import Any, Literal, ParamSpec, Protocol, TypedDict, TypeVar, cast
+from typing import Any, ParamSpec, Protocol, TypedDict, TypeVar, cast
 
 from flask import (
     Flask,
@@ -37,7 +37,7 @@ from modelos.usuarios_model import (
     PORTAL_PONTO_PERMISSION,
 )
 from nucleo.path_utils import documentacao_root
-from nucleo.security_integrity import LoginBlockedError, PasswordPolicyError
+from nucleo.security_integrity import PasswordPolicyError
 from rotas.auth_rotas import get_limiter
 from servicos import ponto_service
 from servicos.analytics_service import AnalyticsService
@@ -273,10 +273,6 @@ get_usuario_by_func = cast(
 )
 get_usuario_by_id = cast(
     Callable[[int], Record | None], usuarios_model.get_usuario_by_id
-)
-verificar_login = cast(
-    Callable[..., Record | Literal[False]],
-    usuarios_model.verificar_login,
 )
 log_acao = cast(LogAcaoProtocol, auditoria_model.log_acao)
 aplica_horario_fixo = cast(
@@ -778,7 +774,7 @@ def _resolve_funcionario_app_fid(
         return None, redirect(url_for("funcionario_app_facial_admin"))
     fid = _to_int(session_fid)
     if not fid:
-        return None, redirect(url_for("funcionario_app_login"))
+        return None, redirect(url_for("login"))
     if requested_fid and _to_int(requested_fid) != fid:
         return None, redirect_to_portal(fid)
     return fid, None
@@ -1758,7 +1754,7 @@ def init_funcionarios_routes(app: Flask) -> None:
             return redirect(url_for("funcionario_app_facial_admin"))
         fid = get_session_funcionario_id()
         if not fid:
-            return redirect(url_for("funcionario_app_login"))
+            return redirect(url_for("login"))
         return redirect_to_portal(fid)
 
     @app.route("/app/funcionario/facial")
@@ -1770,94 +1766,6 @@ def init_funcionarios_routes(app: Flask) -> None:
             "funcionario_app_facial_admin.html",
             active="tablet_piloto",
         )
-
-    @app.route("/app/funcionario/login", methods=["GET", "POST"])
-    @_portal_login_limit
-    def funcionario_app_login() -> ResponseReturnValue:
-        portal_apk_version = str(session.get("portal_apk_version") or "").strip()
-        try:
-            portal_apk_version_code = int(session.get("portal_apk_version_code") or 0)
-        except (TypeError, ValueError):
-            portal_apk_version_code = 0
-        if request.args.get("apk_client") == "portal":
-            app_version = str(request.args.get("app_version") or "").strip()[:64]
-            try:
-                app_version_code = int(request.args.get("app_version_code") or 0)
-            except (TypeError, ValueError):
-                app_version_code = 0
-            if app_version and app_version_code > 0:
-                portal_apk_version = app_version
-                portal_apk_version_code = app_version_code
-                session["portal_apk_version"] = portal_apk_version
-                session["portal_apk_version_code"] = portal_apk_version_code
-
-        if request.method == "GET" and session.get("logged_in"):
-            return redirect_after_login()
-
-        error = None
-        if request.method == "POST":
-            username = request.form.get("username", "").strip()
-            password = (
-                request.form.get("password", "") or request.form.get("senha", "")
-            ).strip()
-            if not username or not password:
-                error = "Usuário e senha são obrigatórios."
-            else:
-                try:
-                    user_data = verificar_login(
-                        username,
-                        password,
-                        origin=request.remote_addr or "",
-                    )
-                    if user_data:
-                        # R-02: a sessao persistida e criada e confirmada antes
-                        # de o cookie ser considerado autenticado.
-                        try:
-                            from modelos.sessoes_model import create_session
-
-                            sid = create_session(
-                                username,
-                                funcionario_id=user_data.get("funcionario_id"),
-                                ip=request.remote_addr or "",
-                                user_agent=request.headers.get("User-Agent", ""),
-                                channel="web",
-                            )
-                        except Exception:
-                            logger.exception(
-                                "Falha ao registrar sessao ativa no login do Portal"
-                            )
-                            session.clear()
-                            error = (
-                                "Não foi possível registrar sua sessão. "
-                                "Tente novamente em instantes."
-                            )
-                            return render_template(
-                                "app_funcionario_login.html", error=error
-                            )
-                        session.clear()
-                        if portal_apk_version and portal_apk_version_code > 0:
-                            session["portal_apk_version"] = portal_apk_version
-                            session["portal_apk_version_code"] = portal_apk_version_code
-                        session.permanent = True
-                        session["logged_in"] = True
-                        session["username"] = username
-                        role = user_data.get("role", "padrao")
-                        session["role"] = role
-                        session["funcionario_id"] = user_data.get("funcionario_id")
-                        session["permissions"] = user_data.get("permissions", [])
-                        session["last_activity"] = datetime.now().isoformat()
-                        session["sid"] = sid
-                        func_id = user_data.get("funcionario_id")
-                        if not func_id:
-                            session.clear()
-                            error = "Usuário sem funcionário associado. Contate o administrador."
-                        else:
-                            return redirect_to_portal(_to_int(func_id))
-                    else:
-                        error = "Usuário ou senha inválidos."
-                except LoginBlockedError:
-                    error = "UsuÃ¡rio ou senha invÃ¡lidos."
-        return render_template("app_funcionario_login.html", error=error)
 
     @app.route("/app/funcionario/logout", methods=["POST"])
     def funcionario_app_logout() -> ResponseReturnValue:
@@ -2882,7 +2790,7 @@ def init_funcionarios_routes(app: Flask) -> None:
         if denied:
             return denied
         if not fid:
-            return redirect(url_for("funcionario_app_login"))
+            return redirect(url_for("login"))
         hoje = date.today()
         mes = request.args.get("mes", default=hoje.month, type=int)
         ano = request.args.get("ano", default=hoje.year, type=int)
@@ -2907,7 +2815,7 @@ def init_funcionarios_routes(app: Flask) -> None:
         if denied:
             return denied
         if not fid:
-            return redirect(url_for("funcionario_app_login"))
+            return redirect(url_for("login"))
         hoje = date.today()
         mes = request.args.get("mes", default=hoje.month, type=int)
         ano = request.args.get("ano", default=hoje.year, type=int)
@@ -2932,7 +2840,7 @@ def init_funcionarios_routes(app: Flask) -> None:
         if denied:
             return denied
         if not fid:
-            return redirect(url_for("funcionario_app_login"))
+            return redirect(url_for("login"))
         hoje = date.today()
         context = _build_funcionario_app_context(fid, hoje.month, hoje.year)
         if not context:
@@ -3003,7 +2911,7 @@ def init_funcionarios_routes(app: Flask) -> None:
         if denied:
             return denied
         if not fid:
-            return redirect(url_for("funcionario_app_login"))
+            return redirect(url_for("login"))
         hoje = date.today()
         context = _build_funcionario_app_context(fid, hoje.month, hoje.year)
         if not context:
@@ -3083,7 +2991,7 @@ def init_funcionarios_routes(app: Flask) -> None:
         if denied:
             return denied
         if not fid:
-            return redirect(url_for("funcionario_app_login"))
+            return redirect(url_for("login"))
         hoje = date.today()
         mes = request.args.get("mes", default=hoje.month, type=int)
         ano = request.args.get("ano", default=hoje.year, type=int)
@@ -3150,7 +3058,7 @@ def init_funcionarios_routes(app: Flask) -> None:
         if denied:
             return denied
         if not fid:
-            return redirect(url_for("funcionario_app_login"))
+            return redirect(url_for("login"))
         hoje = date.today()
         mes = request.args.get("mes", default=hoje.month, type=int)
         ano = request.args.get("ano", default=hoje.year, type=int)
@@ -3214,7 +3122,7 @@ def init_funcionarios_routes(app: Flask) -> None:
         if denied:
             return denied
         if not fid:
-            return redirect(url_for("funcionario_app_login"))
+            return redirect(url_for("login"))
 
         hoje = date.today()
         mes = request.args.get("mes", hoje.month, type=int)
@@ -3744,7 +3652,6 @@ def init_funcionarios_routes(app: Flask) -> None:
     _route_handlers = (
         funcionarios,
         portal_funcionario,
-        funcionario_app_login,
         funcionario_app_logout,
         funcionario_app_service_worker,
         api_portal_home,

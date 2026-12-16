@@ -1,8 +1,8 @@
 {
   "name": "DG Folha Ponto - DG Projetos Mecânicos",
   "short_name": "DG Folha Ponto",
-  "id": "/app/funcionario/",
-  "start_url": "/app/funcionario/login",
+  "id": "/login/",
+  "start_url": "/login",
   "scope": "/",
   "display": "standalone",
   "display_override": ["fullscreen", "standalone"],
