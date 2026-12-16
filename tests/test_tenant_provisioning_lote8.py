@@ -216,32 +216,34 @@ def test_save_logo_ok_e_erros(tmp_path, monkeypatch):
         rotas._save_logo("tenant-x", _UploadGrande())
 
 
-def test_admin_tenants_get_200():
+def _tenant_app():
     from app import create_app
-    from nucleo.database import init_db, set_db_path_for_testing
 
-    d = tempfile.mkdtemp()
-    set_db_path_for_testing(os.path.join(d, "t.db"))
-    init_db()
-    app = create_app({"TESTING": True})
-    c = app.test_client()
-    _login_admin(c)
+    directory, _ = _db()
+    return create_app({"TESTING": True}), directory
+
+
+def _admin_client(app):
+    client = app.test_client()
+    _login_admin(client)
+    return client
+
+
+def _tenant_form_token(client):
+    return _csrf(client.get("/admin/tenants").get_data(as_text=True))
+
+
+def test_admin_tenants_get_200():
+    app, _ = _tenant_app()
+    c = _admin_client(app)
     r = c.get("/admin/tenants")
     assert r.status_code == 200
 
 
 def test_admin_tenants_post_ok():
-    from app import create_app
-    from nucleo.database import init_db, set_db_path_for_testing
-
-    d = tempfile.mkdtemp()
-    set_db_path_for_testing(os.path.join(d, "t.db"))
-    init_db()
-    app = create_app({"TESTING": True})
-    c = app.test_client()
-    _login_admin(c)
-    page = c.get("/admin/tenants").get_data(as_text=True)
-    token = _csrf(page)
+    app, _ = _tenant_app()
+    c = _admin_client(app)
+    token = _tenant_form_token(c)
     r = c.post(
         "/admin/tenants",
         data={
@@ -266,17 +268,9 @@ def test_admin_tenants_post_ok():
 
 
 def test_admin_tenants_post_sem_dominio():
-    from app import create_app
-    from nucleo.database import init_db, set_db_path_for_testing
-
-    d = tempfile.mkdtemp()
-    set_db_path_for_testing(os.path.join(d, "t.db"))
-    init_db()
-    app = create_app({"TESTING": True})
-    c = app.test_client()
-    _login_admin(c)
-    page = c.get("/admin/tenants").get_data(as_text=True)
-    token = _csrf(page)
+    app, _ = _tenant_app()
+    c = _admin_client(app)
+    token = _tenant_form_token(c)
     r = c.post(
         "/admin/tenants",
         data={
@@ -294,17 +288,9 @@ def test_admin_tenants_post_sem_dominio():
 
 
 def test_admin_tenants_post_senha_com_quebra_linha():
-    from app import create_app
-    from nucleo.database import init_db, set_db_path_for_testing
-
-    d = tempfile.mkdtemp()
-    set_db_path_for_testing(os.path.join(d, "t.db"))
-    init_db()
-    app = create_app({"TESTING": True})
-    c = app.test_client()
-    _login_admin(c)
-    page = c.get("/admin/tenants").get_data(as_text=True)
-    token = _csrf(page)
+    app, _ = _tenant_app()
+    c = _admin_client(app)
+    token = _tenant_form_token(c)
     r = c.post(
         "/admin/tenants",
         data={
@@ -322,17 +308,9 @@ def test_admin_tenants_post_senha_com_quebra_linha():
 
 
 def test_admin_tenants_post_senha_fraca():
-    from app import create_app
-    from nucleo.database import init_db, set_db_path_for_testing
-
-    d = tempfile.mkdtemp()
-    set_db_path_for_testing(os.path.join(d, "t.db"))
-    init_db()
-    app = create_app({"TESTING": True})
-    c = app.test_client()
-    _login_admin(c)
-    page = c.get("/admin/tenants").get_data(as_text=True)
-    token = _csrf(page)
+    app, _ = _tenant_app()
+    c = _admin_client(app)
+    token = _tenant_form_token(c)
     r = c.post(
         "/admin/tenants",
         data={
@@ -350,17 +328,9 @@ def test_admin_tenants_post_senha_fraca():
 
 
 def test_admin_tenants_post_tenant_duplicado():
-    from app import create_app
-    from nucleo.database import init_db, set_db_path_for_testing
-
-    d = tempfile.mkdtemp()
-    set_db_path_for_testing(os.path.join(d, "t.db"))
-    init_db()
-    app = create_app({"TESTING": True})
-    c = app.test_client()
-    _login_admin(c)
-    page = c.get("/admin/tenants").get_data(as_text=True)
-    token = _csrf(page)
+    app, _ = _tenant_app()
+    c = _admin_client(app)
+    token = _tenant_form_token(c)
     base = {
         "csrf_token": token,
         "empresa_nome": "Empresa Dup",
@@ -370,8 +340,7 @@ def test_admin_tenants_post_tenant_duplicado():
         "admin_password": "SenhaForte1",
     }
     c.post("/admin/tenants", data=base, follow_redirects=False)
-    page = c.get("/admin/tenants").get_data(as_text=True)
-    token = _csrf(page)
+    token = _tenant_form_token(c)
     base["csrf_token"] = token
     base["domain"] = "dup2.example.com"
     base["port"] = "8094"
@@ -383,13 +352,7 @@ def test_admin_tenants_post_tenant_duplicado():
 
 
 def test_admin_tenants_viewer_403():
-    from app import create_app
-    from nucleo.database import init_db, set_db_path_for_testing
-
-    d = tempfile.mkdtemp()
-    set_db_path_for_testing(os.path.join(d, "t.db"))
-    init_db()
-    app = create_app({"TESTING": True})
+    app, _ = _tenant_app()
     with app.app_context():
         from modelos import usuarios_model as um
 
@@ -430,13 +393,7 @@ def test_find_free_port_pulando_ocupadas(monkeypatch):
 def test_admin_tenants_flash_integrity_error():
     import sqlite3
 
-    from app import create_app
-    from nucleo.database import init_db, set_db_path_for_testing
-
-    d = tempfile.mkdtemp()
-    set_db_path_for_testing(os.path.join(d, "t.db"))
-    init_db()
-    app = create_app({"TESTING": True})
+    app, _ = _tenant_app()
 
     import rotas.tenant_provisioning_rotas as rotas
 
@@ -446,8 +403,7 @@ def test_admin_tenants_flash_integrity_error():
     original = rotas.create_request
     rotas.create_request = _boom
     try:
-        c = app.test_client()
-        _login_admin(c)
+        c = _admin_client(app)
         page = c.get("/admin/tenants").get_data(as_text=True)
         m = re.search(r'name="csrf_token" value="([^"]+)"', page)
         r = c.post(
@@ -467,23 +423,15 @@ def test_admin_tenants_flash_integrity_error():
 
 
 def test_admin_tenants_post_com_logo_ok():
-    from app import create_app
-    from nucleo.database import init_db, set_db_path_for_testing
-
-    d = tempfile.mkdtemp()
-    set_db_path_for_testing(os.path.join(d, "t.db"))
-    init_db()
-    app = create_app({"TESTING": True})
+    app, d = _tenant_app()
     from pathlib import Path
 
     import rotas.tenant_provisioning_rotas as rotas
 
     rotas.UPLOAD_ROOT = Path(d) / "uploads"
 
-    c = app.test_client()
-    _login_admin(c)
-    page = c.get("/admin/tenants").get_data(as_text=True)
-    token = _csrf(page)
+    c = _admin_client(app)
+    token = _tenant_form_token(c)
 
     logo = io.BytesIO(b"\x89PNG\r\n\x1a\n" + b"0" * 100)
     logo.name = "logo.png"

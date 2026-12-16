@@ -53,9 +53,9 @@
   `source-verification.json` antes de atualizar canônica (continua v12:
   **87,17% linhas/75,75% branches**). Guard SQLite/pinagem VAPID e ressalvas
   antigas mantidos. Sem subagentes, Git, produção ou configuração IA. Ler
-  `RETOMADA_2026-11-12.md`; a pausa e estados anteriores abaixo são históricos.
+  `arquivo/2026-11/RETOMADA_2026-11-12.md`; a pausa e estados anteriores abaixo são históricos.
 
-- **Sessão pausada pelo usuário:** retomada em `RETOMADA_2026-11-12.md`; ao pedir
+- **Sessão pausada pelo usuário:** retomada em `arquivo/2026-11/RETOMADA_2026-11-12.md`; ao pedir
   “continue”, prosseguir sem exigir novo contexto. Pós-v12: **70 testes novos,
   97 passed/233,79s**, três módulos com 100% de linhas/branches no recorte.
   Corrigidos JSON inválido no portal (500→400) e acesso legado por homônimos
@@ -175,7 +175,7 @@
 - Em andamento: execução global significativa de **701 testes**, verbose, JUnit, branches e durações. Artefatos `/tmp/opencode/audit-final-etapa-2026-11-11.*`; fontes congeladas. Confirmar resultado antes de alegar aprovação.
 - Ruff dos arquivos de teste alterados e compilação aprovados; Ruff global: **774 diagnósticos/171 arquivos**. Sem exclusões artificiais novas. Próxima fila: ponto_model/portal/offline/Bearer, e F821 `PY` da fachada forecast ainda só inspecionado. A missão de 100% permanece aberta.
 
-Status: T1–T2 implementados e testados. T3–T7 concluídos. R-01..R-06 corrigidos e testados (docs/DIAGNOSTICO_RELATORIO_SEGURANCA_2026-11-10.md). **Cobertura completa v3: 83,63% (22.475/26.873; 4.398 faltando; 625 passed, 5 failed) — meta: 100%. As 5 falhas foram corrigidas nos recortes locais dos módulos afetados, mas a suíte completa ainda não foi repetida.** **Handoff atual: `docs/HANDOFF_SESSAO_2026-11-11.md`**.
+Status: T1–T2 implementados e testados. T3–T7 concluídos. R-01..R-06 corrigidos e testados (docs/arquivo/2026-11/DIAGNOSTICO_RELATORIO_SEGURANCA_2026-11-10.md). **Cobertura completa v3: 83,63% (22.475/26.873; 4.398 faltando; 625 passed, 5 failed) — meta: 100%. As 5 falhas foram corrigidas nos recortes locais dos módulos afetados, mas a suíte completa ainda não foi repetida.** **Handoff atual: `docs/arquivo/2026-11/HANDOFF_SESSAO_2026-11-11.md`**.
 
 ## Tarefas
 

@@ -1,11 +1,29 @@
-## 3.3.4 - 2026-12-16 (PR #181)
+## 3.3.8 - 2026-12-16 (PR #181)
 
-- chore: remover integracao pre-CI do Kaggle e migrar a CI para runners Ubuntu hospedados pelo GitHub.
-- docs: atualizar AGENTS, README e rastreamento de tarefas com o estado público do repositório e a remoção do Kaggle.
-- governance: tornar o AGENTS enxuto e autorizar a gestão técnica do repositório, com proteção de branches, segurança, CI/CD e bloqueios explícitos para produção.
-- security: remover o secret obsoleto KAGGLE_API_TOKEN; habilitar Dependabot, secret scanning, push protection e branch protection em teste/main.
-- governance: definir arquitetura oficial, isolamento de dados/banco, regras de testes, frontend/Android, dependências, incidentes, rollback e conclusão no AGENTS.
-- governance: priorizar agentes especializados e skills disponíveis em tarefas complexas ou paralelizáveis.
+- chore: remove pre-CI do Kaggle, unifica /login e fecha o portao de cobertura 100%
+- chore(ci): suporte sintetica em runners Ubuntu hospedados pelo GitHub, sem Kaggle.
+- feat(login): rota `/login` unica; `/app/funcionario/login` removida e redirects do portal apontam para `/login`; golden `tests/_app_snapshot.json` atualizado (3 chaves Flask 3.1).
+- test(cobertura): 47 testes sinteticos novos (`tests/test_cobertura_ci_portal_20261216.py` e `tests/test_cobertura_ci_seguranca_20261216.py`) fecham 98 linhas e 41 branches do portao em 15 arquivos.
+- fix(app.py): elimina ramo inalcancavel do Origin/Referer check (precedencia de Origin preservada, um unico parse), sem mudanca de comportamento.
+- test(tablet): migracao F-04 `pareamento_expira_em` exercitada sobre banco legado fiel.
+
+## 3.3.7 - 2026-12-15 (PR #180)
+
+- Formaliza gestão do GitHub pelo Codex
+
+## 3.3.6 - 2026-12-15 (PR #178)
+
+- Consolidação de testes e execução privada no Kaggle
+
+## 3.3.5 - 2026-12-14 (PR #175)
+
+- Organiza documentação e arquiva 38 históricos de novembro (2239cad, 46bb340).
+- Retira resultados antigos e a cópia duplicada do guia de desempenho (70c82e7, 907cc4e).
+
+## 3.3.4 - 2026-12-14 (PR #174)
+
+- Verificação de disponibilidade e prontidão da empresa Teste na porta 5002 (a6e7001, 04703d7).
+- Política de segurança e uso de horários UTC explícitos nos testes de expiração de sessão e bloqueio (b9f1bb2).
 
 ## 3.3.3 - 2026-12-13 (PR #169)
 
@@ -1533,3 +1551,5 @@ A instalação e a homologação em aparelho real ainda não foram executadas.
 
 - versão operacional anterior à consolidação completa da API v1 e da separação
   dos módulos JavaScript/CSS.
+
+- PR #178 consolida testes de usuários, vales e empresas e remove sete casos redundantes com cobertura equivalente no recorte.

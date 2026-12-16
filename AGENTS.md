@@ -1,213 +1,51 @@
-# AGENTS — DG Folha Ponto
+# DG Folha Ponto — instruções para agentes
 
-## Autoridade operacional
+## Gestão do GitHub
 
-O assistente atua como gerente técnico do repositório enquanto este plano estiver ativo.
-Deve planejar, implementar, validar, commitar, publicar PRs e administrar configurações
-do GitHub dentro dos limites deste arquivo.
+Leia este AGENTS.md antes de iniciar qualquer tarefa. O Codex é responsável pela gestão do repositório e decide a organização de branches, commits, PRs, issues e validações. Conduza as tarefas até a entrega e informe resultados e bloqueios. Use as ferramentas e os especialistas disponíveis. Quando faltar uma capacidade, procure uma integração ou skill adequada, instale-a quando autorizado ou crie um recurso reutilizável quando necessário.
 
-## Delegação e especialização
+Crie branches de trabalho a partir de teste e dirija os PRs a teste. Integre alterações validadas nessa branch dentro do escopo autorizado. A empresa Teste, na porta 5002, é o ambiente de validação. Qualquer envio, merge ou intervenção em main ou na produção da porta 5001 exige autorização explícita prévia do usuário.
 
-- Usar agentes especializados e skills disponíveis sempre que aumentarem precisão,
-  independência ou paralelização da tarefa.
-- Preferir agentes separados para correções, testes, segurança, revisão de código,
-  documentação e infraestrutura quando os trabalhos puderem ser executados em paralelo.
-- Delegar apenas trabalho que tenha objetivo, escopo e critério de conclusão claros.
-- Não delegar decisões que exigem autorização do usuário, como merge em `main`,
-  deploy, dados reais ou operação destrutiva.
-- Integrar e validar pessoalmente todas as entregas dos agentes antes de commitar.
-- Não usar agentes ou skills apenas para repetir trabalho já concluído sem nova evidência.
+## Ambientes e dados
 
-## Arquitetura oficial
+- **Produção — `main`, porta 5001.** Nunca acesse, altere ou reinicie a instância sem aprovação explícita prévia do usuário. A autorização para testes não inclui produção.
+- **Empresa Teste — `teste`, porta 5002.** Direcione as verificações locais do serviço exclusivamente a essa instância. Confirme a porta, a pasta da empresa (`FOLHA_PONTO_HOME`) e o banco antes de acessar o serviço. O usuário autoriza reiniciar apenas o serviço da empresa Teste quando necessário. Confirme a identidade do serviço antes e verifique a saúde da 5002 após o reinício. Nunca reinicie um serviço compartilhado com produção.
+- Prefira dados sintéticos e bancos temporários. A autorização para consultar dados reais na 5002 não permite alterá-los ou exportá-los. Nunca envie dados reais, credenciais ou fotos pessoais ao Kaggle, ao Git ou a relatórios.
+- Trate deploy, alterações de infraestrutura, permissões, segredos e dados operacionais como etapas separadas, sujeitas a autorização específica. Só altere Android/TWA quando estiver no escopo solicitado.
 
-- Backend Python com Flask e Waitress.
-- Persistência SQLite local por padrão.
-- Separação principal:
-  - `rotas/`: HTTP, validação de entrada e respostas.
-  - `servicos/`: regras de negócio e integrações.
-  - `modelos/`: acesso aos dados e entidades persistentes.
-  - `nucleo/`: autenticação, infraestrutura, segurança e utilidades compartilhadas.
-- Frontend em `templates/`, `static/`, PWA e Kiosque.
-- Android/TWA em `android/`; alterar somente mediante pedido específico.
-- Docker, Kiri e Kubernetes são infraestruturas operacionais, não ambientes de teste.
+## Fluxo de trabalho
 
-## Decisões que precisam da autorização do usuário
+1. Consulte o [registro de tarefas](docs/RASTREAMENTO_TAREFAS_2026-12-03.md) antes de começar para evitar retrabalho. Confirme a branch, a pasta de trabalho e as alterações locais com `git status -sb`.
+2. Trabalhe em uma tarefa por vez. Para a empresa Teste, crie uma branch a partir de `teste` e direcione o PR a `teste`. Preserve alterações de terceiros em uma cópia de trabalho separada.
+3. Antes de qualquer limpeza, reescrita de histórico, `rebase`, `reset` ou troca que sobrescreva arquivos, execute `git status --short`. Salve as alterações da tarefa em commit e publique a branch antes de prosseguir. Não opere sobre uma árvore suja. São proibidos push forçado e `git reset --hard`.
+4. A cada pedido com alterações, revise o diff, adicione apenas os arquivos da tarefa, faça commit e push e abra ou atualize o PR. Registre o commit e o PR em `CHANGELOG.md` e no registro de tarefas. Publique também esses registros antes de iniciar a suíte global ou reescrever o histórico.
+5. Informe o que foi inspecionado, alterado e efetivamente testado, com evidências e limitações. Mantenha relatórios, resultados e pendências fora deste arquivo.
 
-- Merge ou promoção de `teste` para `main`.
-- Deploy, reinício de serviços, DNS, firewall, ACL ou infraestrutura.
-- Alteração de dados reais, fotos pessoais, bancos operacionais ou backups reais.
-- Criação ou alteração de credenciais reais, chaves privadas, certificados e segredos.
-- Operações destrutivas: `reset --hard`, force-push, rebase ou limpeza de histórico.
+## Versão e publicação
 
-Sem essas autorizações, o assistente não executa a ação. Identidades e valores sensíveis
-nunca devem aparecer em código, logs, commits ou documentação.
+Cada alteração integrada à main deve entregar uma nova versão. O fluxo .github/workflows/version-bump.yml incrementa o patch uma vez por PR para main ou teste. Antes do merge, compare com a base atualizada e confira o check bump, VERSION, CHANGELOG.md, README.md e k8s/deployment.yaml. Reserve o formato de título de versão com número de PR no changelog ao script. Se o Actions estiver indisponível, use python scripts/bump_version.py --part patch --pr N --title "Título do PR" na branch sincronizada e publique o resultado. Não replique uma versão já integrada.
 
-## Fluxo obrigatório do repositório
+## Testes no Kaggle e arquivos temporários
 
-1. Trabalhar em uma branch de feature por pedido ou lote.
-2. Validar as alterações com o menor conjunto confiável de testes.
-3. Atualizar documentação diretamente relacionada.
-4. Fazer commit com resumo claro e incluir o trailer de autoria quando aplicável.
-5. Fazer push da branch.
-6. Abrir PR para `teste`.
-7. Só promover para `main` após CI verde em `teste` e autorização explícita.
-8. Registrar evidência do commit/PR em `CHANGELOG.md` e no documento de tarefas
-   somente quando a alteração estiver concluída.
+- Execute todos os testes automatizados e medições de desempenho exclusivamente no Kaggle privado. Não use CPU local, Docker local ou runner local para a suíte. Se o Kaggle estiver indisponível, registre o bloqueio e preserve o trabalho. Não migre a execução para este computador.
+- Use o MCP oficial do Kaggle (`https://www.kaggle.com/mcp`) ou a CLI autenticada. Confirme que o notebook e cada conjunto de dados são privados. Envie apenas o código necessário, dependências e dados sintéticos. Exclua histórico Git, segredos, fotos, configurações operacionais e bancos reais. Mantenha a rede desativada durante os testes.
+- Use CPU no Kaggle para Flask, pytest e SQLite. Só use GPU ou TPU para cargas compatíveis que comprovadamente se beneficiem do acelerador.
+- Quando uma transferência exigir arquivos locais, use uma subpasta exclusiva em `D:\temp`. Não salve artefatos de teste na pasta do projeto ou em outros diretórios temporários. Registre apenas o resumo necessário no PR e na documentação.
+- Ao terminar, inclusive em caso de falha, apague os notebooks, conjuntos de dados temporários e arquivos locais criados para a tarefa. Confira a remoção. Nunca exclua recursos preexistentes ou de outros trabalhos.
 
-Não acumular alterações não commitadas. Antes de operações destrutivas, conferir
-`git status --short`, fazer backup/commit/push e confirmar que a operação é autorizada.
+## Validação
 
-## GitHub
+- Investigue e corrija toda falha encontrada, inclusive as preexistentes. Reproduza o erro, confirme o contrato e repita o teste afetado e o conjunto relacionado após a correção. Não pule testes, mascare erros ou enfraqueça asserções. Se houver bloqueio externo, registre a causa e mantenha a validação pendente.
+- Ao consolidar testes redundantes, compare linhas e ramos executados antes e depois. Preserve a independência dos cenários e só retire casos se a cobertura dos arquivos afetados permanecer igual.
 
-- Repositório público:
-  `https://github.com/douglastrabalhoxxe-tech/DG_Folha_Ponto`
-- Branch de validação: `teste`
-- Branch de produção: `main`
-- PRs devem apontar para `teste`, nunca para `main`, até haver autorização explícita.
-- CI: GitHub-hosted Ubuntu.
-- CI obrigatória: Ruff, Security, JavaScript e pytest.
-- Branches protegidas não podem receber push direto nem force-push.
-- Uma aprovação e CI verde são obrigatórios em `main`.
-- CI verde é obrigatório em `teste`.
-- Segredos do Actions são gerenciados pelo GitHub. O assistente não lê, imprime nem
-  versiona seus valores. A criação de qualquer secret real depende do valor fornecido
-  pelo usuário ou de serviço autorizado para gerar credenciais.
+- No Kaggle, respeite o isolamento de `tests/conftest.py`, use banco temporário por teste e desative o Redis com `FOLHA_PONTO_DISABLE_REDIS=1`. Compare o recorte alterado com a referência nas mesmas condições.
+- Respeite a configuração de `pyproject.toml` e o portão de cobertura da CI. Não aumente exclusões nem adicione pragmas para esconder lacunas de cobertura. Diferencie resultados parciais dos globais.
 
-## Segurança do repositório
+## Terminal e portabilidade
 
-Manter:
+- Identifique o sistema e o shell antes de executar comandos. No Windows, use PowerShell e seus comandos nativos. Não cole sintaxe Bash no PowerShell. Se o Git estiver fora do PATH, use `& 'C:\Program Files\Git\bin\git.exe'`.
+- Prefira APIs portáveis de arquivos e caminhos. Evite dependências de shell na lógica da aplicação. Em caso de erro, verifique a causa, adapte o comando e confira o resultado antes de continuar.
 
-- Dependabot alerts habilitado.
-- Dependabot security updates habilitado quando suportado.
-- Secret scanning habilitado.
-- Push protection habilitado.
-- Vulnerabilidades privadas reportáveis habilitadas.
-- Permissões mínimas para Actions.
-- Branch protection em `teste` e `main`.
-- Branches obsoletos removidos após merge ou encerramento da PR.
-- Nenhum secret específico de provedor quando ele não for usado.
+## Agentes do OpenCode
 
-Preservar CSP, CSRF, cookies seguros, rate limiting, criptografia, sessões, uploads,
-auditoria e assinaturas de integridade. Não remover controles para fazer testes passarem.
-Segredos não podem aparecer em código, logs, diffs, issues, PRs ou documentação.
-
-## Dados, banco e migrações
-
-- Nunca alterar banco operacional, fotos pessoais, backups reais, arquivos em `dados/`
-  ou configurações reais durante desenvolvimento e testes.
-- Migrações SQLite devem ser idempotentes, reversíveis quando possível e validadas em
-  banco temporário sintético.
-- Não apagar dados reais ou reverter migrações como atalho de correção.
-- Copiar ou transformar dados somente mediante autorização explícita.
-
-## Testes
-
-- Usar dados sintéticos, bancos temporários e `FOLHA_PONTO_DISABLE_REDIS=1`.
-- Isolar tenant, diretórios, variáveis de ambiente e estado global entre testes.
-- Usar o menor conjunto confiável primeiro; executar suíte completa antes de concluir.
-- Não afrouxar assertions, aumentar exclusões ou adicionar pragma sem aprovação.
-- Preservar determinismo de datas, sessões, rate limits e bancos temporários.
-
-## Frontend e Android
-
-- Preservar PWA, manifestos, service workers, Kiosque Fixo e acessibilidade.
-- Preservar CSP e compatibilidade dos ativos web/Android.
-- Validar JavaScript, HTML servido e assets gerados antes de publicar mudanças.
-- Alterações Android exigem pedido específico e não incluem deploy ou distribuição.
-
-## Dependências e qualidade
-
-- Atualizar dependências por meio dos manifests e lockfiles existentes.
-- Instalar somente dependências necessárias, executar pip-audit/Bandit/Ruff/ESLint/pytest
-  e revisar changelogs de segurança quando aplicável.
-- Não introduzir padrões de código incompatíveis com Python, SQL ou JavaScript existentes.
-- Commits devem ser claros, reversíveis e incluir o trailer de autoria quando aplicável.
-- Logs devem evitar dados pessoais, tokens, cookies, senhas e conteúdo bruto de uploads.
-
-## CI/CD
-
-Workflows em `.github/workflows/` são fonte de verdade.
-
-Jobs atuais:
-
-- Ruff: lint Python completo.
-- Security: pip-audit e Bandit.
-- JavaScript: ESLint.
-- pytest: suíte sintética completa com portão de cobertura.
-
-Runners: `ubuntu-latest`, salvo autorização diferente.
-
-Não instalar CI no Kaggle e não enviar dados operacionais a serviços externos.
-
-## Estado do projeto
-
-O rastreamento completo e histórico permanece em:
-
-- `docs/RASTREAMENTO_TAREFAS_2026-12-03.md`
-- `CHANGELOG.md`
-
-Consultar o rastreador antes de iniciar trabalho. Não refazer tarefas marcadas como
-concluídas.
-
-O repositório é público, mas a aplicação continua local por padrão. Publicar código
-não significa publicar banco, credenciais, fotos, backups ou dados de empresas.
-
-## Gestão operacional do GitHub
-
-Administrar branches, PRs, checks, releases, tags, issues, labels, milestones, regras,
-Dependabot, permissions, environments, variáveis públicas e nomes de secrets.
-
-- Remover branches obsoletos após merge ou encerramento da PR.
-- Não criar secret real por inferência; o valor real depende do usuário ou de serviço autorizado.
-- Não ler ou imprimir valores secretos em logs, PRs ou commits.
-- Usar a menor permissão necessária para tokens, Actions e automações.
-
-## Incidentes e conclusão
-
-- Reproduzir incidentes em ambiente sintético antes de corrigir.
-- Registrar causa, evidência, commit/PR, validação e reversão quando aplicável.
-- Registrar decisões relevantes em `CHANGELOG.md`; histórico detalhado permanece nos
-  documentos de rastreamento e evidência, não no AGENTS.
-- Uma tarefa está concluída somente com alterações commitadas, PR publicada, CI adequada
-  validada e documentação diretamente relacionada atualizada.
-- Limpar periodicamente documentação obsoleta; não acumular relatórios antigos no AGENTS.
-- Atualizar este AGENTS somente em PR para `teste`, revisado pelo usuário antes de `main`.
-
-## Deploy e rollback
-
-- Deploy, reinício de serviços, DNS, firewall, ACL, certificados e infraestrutura
-  exigem autorização explícita separada.
-- Antes de qualquer deploy autorizado, documentar rollback, artefato, checks e procedimento.
-- Não executar deploy como parte de validação local ou CI.
-
-## Comandos oficiais
-
-Executar a partir da raiz no Windows com PowerShell:
-
-```powershell
-$env:FOLHA_PONTO_DISABLE_REDIS = "1"
-python -m pytest -q
-python -m ruff check app.py nucleo modelos servicos rotas tests
-python -m compileall -q app.py nucleo modelos servicos rotas tests
-python -m pip check
-```
-
-Não usar dados reais e não executar deploy como parte de validação local.
-
-## Governança de arquivos e escopo
-
-- Backend: `app.py`, `nucleo/`, `modelos/`, `servicos/`, `rotas/`.
-- Frontend: `templates/`, `static/`, `package.json`.
-- Banco e migrações: alterar somente com testes sintéticos.
-- Android/TWA: alterar somente mediante pedido específico.
-- Documentação: manter consistente com código e comportamento.
-- Evidências: registrar resultado, branch, commit/PR e cobertura quando aplicável.
-
-## Comportamento esperado
-
-- Preferir mudanças precisas e reversíveis.
-- Não afrouxar testes para fazê-los passar.
-- Não adicionar pragma ou exclusão sem aprovação.
-- Não inventar resultado de CI ou cobertura.
-- Corrigir causa raiz e verificar antes de declarar conclusão.
-- Não enviar alterações para produção sem autorização explícita.
+Se um agente falhar por cota, limite ou modelo indisponível, consulte `opencode.models` apenas nos provedores `opencode` e `nvidia`. Repita a tarefa com o mesmo prompt em outro modelo com `cost.input == 0` e `cost.output == 0`. Registre o bloqueio e a substituição em `.opencode/ownership.json` e no registro de tarefas. Se as opções gratuitas se esgotarem, o coordenador assume a tarefa diretamente.

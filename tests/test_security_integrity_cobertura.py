@@ -98,7 +98,7 @@ def test_is_user_locked_expirado():
 
 
 def test_is_user_locked_ativo():
-    row = {"locked_until": (datetime.now() + timedelta(minutes=10)).isoformat()}
+    row = {"locked_until": (datetime.now(UTC) + timedelta(minutes=10)).isoformat()}
     locked, until = si.is_user_locked(row)
     assert locked is True
     assert until is not None
@@ -114,7 +114,7 @@ def test_register_login_failure_expira_bucket(tmp_path):
     conn = sqlite3.connect(str(tmp_path / "b.db"))
     conn.row_factory = sqlite3.Row
     si.ensure_security_integrity_schema(conn)
-    antigo = (datetime.now() - timedelta(hours=2)).isoformat()
+    antigo = (datetime.now(UTC) - timedelta(hours=2)).isoformat()
     conn.execute(
         "INSERT INTO login_failure_buckets(username, origin, failed_count, first_at) "
         "VALUES (?, ?, ?, ?)",
@@ -159,7 +159,7 @@ def test_register_login_success_limpa():
     conn.execute(
         "UPDATE usuarios SET failed_login_count=3, failed_login_first_at=?, locked_until=? "
         "WHERE id=1",
-        ((datetime.now() - timedelta(minutes=30)).isoformat(), (datetime.now() + timedelta(minutes=30)).isoformat()),
+        ((datetime.now(UTC) - timedelta(minutes=30)).isoformat(), (datetime.now(UTC) + timedelta(minutes=30)).isoformat()),
     )
     si.register_login_success(conn, 1, username="admin", origin="web")
     conn.close()

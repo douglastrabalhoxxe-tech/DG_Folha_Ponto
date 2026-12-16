@@ -26,7 +26,7 @@ Write-Host "`n=== COMMIT ==="
     AUDITORIA/evidencias/resultados_testes/verify_js_csrf.py `
     AUDITORIA/evidencias/resultados_testes/classify_js_csrf_candidates.py `
     AUDITORIA/evidencias/resultados_testes/js_csrf_verificacao.json `
-    docs/HANDOFF_AUDITORIA_2026-11-28_FASE_2_THROUGH_11.md
+    docs/arquivo/2026-11/HANDOFF_AUDITORIA_2026-11-28_FASE_2_THROUGH_11.md
 
 & $git commit -m $commitMsg
 
