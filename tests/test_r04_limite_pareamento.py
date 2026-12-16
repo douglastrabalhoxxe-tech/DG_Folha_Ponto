@@ -203,15 +203,18 @@ def test_pareamento_legitimo_preservado_no_servico():
     with app.app_context():
         from servicos.tablet_piloto_service import criar_dispositivo, parear_dispositivo
 
-        criar_dispositivo(
+        dispositivo_criado = criar_dispositivo(
             {
                 "nome": "Tablet R04",
                 "identificador_unico": "dev-r04",
                 "gps_modo": "sempre",
-                "chave": "7788",
             }
         )
         r = parear_dispositivo(
-            {"identificador_unico": "dev-r04", "codigo": "7788"}, ip_origem="8.8.8.8"
+            {
+                "identificador_unico": "dev-r04",
+                "codigo": dispositivo_criado["codigo_pareamento"],
+            },
+            ip_origem="8.8.8.8",
         )
         assert r is not None
