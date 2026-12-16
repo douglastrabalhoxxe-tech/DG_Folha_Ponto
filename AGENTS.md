@@ -6,6 +6,19 @@ O assistente atua como gerente técnico do repositório enquanto este plano esti
 Deve planejar, implementar, validar, commitar, publicar PRs e administrar configurações
 do GitHub dentro dos limites deste arquivo.
 
+## Arquitetura oficial
+
+- Backend Python com Flask e Waitress.
+- Persistência SQLite local por padrão.
+- Separação principal:
+  - `rotas/`: HTTP, validação de entrada e respostas.
+  - `servicos/`: regras de negócio e integrações.
+  - `modelos/`: acesso aos dados e entidades persistentes.
+  - `nucleo/`: autenticação, infraestrutura, segurança e utilidades compartilhadas.
+- Frontend em `templates/`, `static/`, PWA e Kiosque.
+- Android/TWA em `android/`; alterar somente mediante pedido específico.
+- Docker, Kiri e Kubernetes são infraestruturas operacionais, não ambientes de teste.
+
 ## Decisões que precisam da autorização do usuário
 
 - Merge ou promoção de `teste` para `main`.
@@ -62,6 +75,43 @@ Manter:
 - Branches obsoletos removidos após merge ou encerramento da PR.
 - Nenhum secret específico de provedor quando ele não for usado.
 
+Preservar CSP, CSRF, cookies seguros, rate limiting, criptografia, sessões, uploads,
+auditoria e assinaturas de integridade. Não remover controles para fazer testes passarem.
+Segredos não podem aparecer em código, logs, diffs, issues, PRs ou documentação.
+
+## Dados, banco e migrações
+
+- Nunca alterar banco operacional, fotos pessoais, backups reais, arquivos em `dados/`
+  ou configurações reais durante desenvolvimento e testes.
+- Migrações SQLite devem ser idempotentes, reversíveis quando possível e validadas em
+  banco temporário sintético.
+- Não apagar dados reais ou reverter migrações como atalho de correção.
+- Copiar ou transformar dados somente mediante autorização explícita.
+
+## Testes
+
+- Usar dados sintéticos, bancos temporários e `FOLHA_PONTO_DISABLE_REDIS=1`.
+- Isolar tenant, diretórios, variáveis de ambiente e estado global entre testes.
+- Usar o menor conjunto confiável primeiro; executar suíte completa antes de concluir.
+- Não afrouxar assertions, aumentar exclusões ou adicionar pragma sem aprovação.
+- Preservar determinismo de datas, sessões, rate limits e bancos temporários.
+
+## Frontend e Android
+
+- Preservar PWA, manifestos, service workers, Kiosque Fixo e acessibilidade.
+- Preservar CSP e compatibilidade dos ativos web/Android.
+- Validar JavaScript, HTML servido e assets gerados antes de publicar mudanças.
+- Alterações Android exigem pedido específico e não incluem deploy ou distribuição.
+
+## Dependências e qualidade
+
+- Atualizar dependências por meio dos manifests e lockfiles existentes.
+- Instalar somente dependências necessárias, executar pip-audit/Bandit/Ruff/ESLint/pytest
+  e revisar changelogs de segurança quando aplicável.
+- Não introduzir padrões de código incompatíveis com Python, SQL ou JavaScript existentes.
+- Commits devem ser claros, reversíveis e incluir o trailer de autoria quando aplicável.
+- Logs devem evitar dados pessoais, tokens, cookies, senhas e conteúdo bruto de uploads.
+
 ## CI/CD
 
 Workflows em `.github/workflows/` são fonte de verdade.
@@ -89,6 +139,34 @@ concluídas.
 
 O repositório é público, mas a aplicação continua local por padrão. Publicar código
 não significa publicar banco, credenciais, fotos, backups ou dados de empresas.
+
+## Gestão operacional do GitHub
+
+Administrar branches, PRs, checks, releases, tags, issues, labels, milestones, regras,
+Dependabot, permissions, environments, variáveis públicas e nomes de secrets.
+
+- Remover branches obsoletos após merge ou encerramento da PR.
+- Não criar secret real por inferência; o valor real depende do usuário ou de serviço autorizado.
+- Não ler ou imprimir valores secretos em logs, PRs ou commits.
+- Usar a menor permissão necessária para tokens, Actions e automações.
+
+## Incidentes e conclusão
+
+- Reproduzir incidentes em ambiente sintético antes de corrigir.
+- Registrar causa, evidência, commit/PR, validação e reversão quando aplicável.
+- Registrar decisões relevantes em `CHANGELOG.md`; histórico detalhado permanece nos
+  documentos de rastreamento e evidência, não no AGENTS.
+- Uma tarefa está concluída somente com alterações commitadas, PR publicada, CI adequada
+  validada e documentação diretamente relacionada atualizada.
+- Limpar periodicamente documentação obsoleta; não acumular relatórios antigos no AGENTS.
+- Atualizar este AGENTS somente em PR para `teste`, revisado pelo usuário antes de `main`.
+
+## Deploy e rollback
+
+- Deploy, reinício de serviços, DNS, firewall, ACL, certificados e infraestrutura
+  exigem autorização explícita separada.
+- Antes de qualquer deploy autorizado, documentar rollback, artefato, checks e procedimento.
+- Não executar deploy como parte de validação local ou CI.
 
 ## Comandos oficiais
 
