@@ -18,7 +18,6 @@ Todos os testes usam dados sintéticos, DB temporário e FOLHA_PONTO_DISABLE_RED
 
 from __future__ import annotations
 
-import contextlib
 import logging
 import os
 import sqlite3
@@ -162,6 +161,32 @@ def test_app_boot_check_cookie_secure_zero(monkeypatch, caplog):
     assert any("FOLHA_PONTO_COOKIE_SECURE=0 em producao" in r.getMessage() for r in caplog.records)
 
 
+def test_app_boot_check_cookie_secure_um_sem_aviso(monkeypatch, caplog):
+    """COOKIE_SECURE=1 -> ramo falso do if, sem warning de cookie (branch [471,477])."""
+    import app as app_module
+
+    _nova_app({})
+    caplog.set_level(logging.WARNING)
+
+    monkeypatch.setenv("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
+    monkeypatch.delenv("FOLHA_PONTO_FORCE_HTTPS", raising=False)
+    monkeypatch.delenv("FLASK_ENV", raising=False)
+    monkeypatch.setenv("FOLHA_PONTO_COOKIE_SECURE", "1")
+
+    a = app_module.create_app({})
+    assert a.config["SESSION_COOKIE_SECURE"] is True
+    with a.test_request_context("/"):
+        from flask import g
+        g._boot_security_checked = False
+        app_module._register_boot_security_check(a)
+        a.preprocess_request()
+
+    assert a.config["SESSION_COOKIE_SECURE"] is True
+    assert not any(
+        "FOLHA_PONTO_COOKIE_SECURE=0 em producao" in r.getMessage() for r in caplog.records
+    )
+
+
 def test_app_origin_check_valido(monkeypatch):
     """Origin válido (mesmo host) -> ok=True, segue para CSRF (linhas 750-752)."""
     import app as app_module
@@ -193,6 +218,25 @@ def test_app_origin_check_malformado_origin(monkeypatch, caplog):
         assert result is None  # modo log não bloqueia
 
     assert any("Origin/Referer divergente" in r.getMessage() and "http://[" in r.getMessage() for r in caplog.records)
+
+
+def test_app_origin_check_referer_valido_sem_origin(monkeypatch, caplog):
+    """Referer válido sem Origin -> ok=True, segue para CSRF (branch [755,761])."""
+    import app as app_module
+
+    _nova_app({})
+    a = app_module.create_app({"TESTING": True, "WTF_CSRF_ENABLED": False})
+    a.config["ORIGIN_CHECK_MODE"] = "log"
+    caplog.set_level(logging.WARNING)
+
+    with a.test_request_context(
+        "/login", method="POST", headers={"Referer": "http://localhost/login"}
+    ):
+        app_module._register_request_hooks(a, testing=True)
+        result = a.preprocess_request()
+        assert result is None  # Origin/Referer confere com o host
+
+    assert not any("Origin/Referer divergente" in r.getMessage() for r in caplog.records)
 
 
 def test_app_origin_check_malformado_referer(monkeypatch, caplog):
@@ -991,46 +1035,64 @@ def test_tablet_db_migracao_pareamento_expira_em_legado():
 
     from servicos.tablet_piloto_db import _init_tablet_piloto_db_uncached
 
-    # Cria banco com tabela legada (sem pareamento_expira_em)
+    # Banco legado fiel: cria a estrutura atual completa e depois REMOVE a
+    # coluna pareamento_expira_em (unica diferença do esquema anterior a
+    # migração F-04), mantendo um dispositivo com código de pareamento
+    # pendente. Assim toda a inicialização intermediária continua valida e o
+    # único caminho exercitado é a migração em si.
     d = tempfile.mkdtemp()
     db_path = os.path.join(d, "legacy.db")
+    _init_tablet_piloto_db_uncached(db_path)
+
     conn = sqlite3.connect(db_path)
     conn.row_factory = sqlite3.Row
-    # Cria apenas a tabela tablet_dispositivos legada
-    conn.execute("""
-        CREATE TABLE tablet_dispositivos (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            nome TEXT NOT NULL,
-            identificador_unico TEXT NOT NULL UNIQUE,
-            chave_hash TEXT NOT NULL,
-            status TEXT NOT NULL DEFAULT 'ativo',
-            codigo_pareamento TEXT DEFAULT ''
-        )
-    """)
+    ddl_atual = conn.execute(
+        "SELECT sql FROM sqlite_master WHERE type='table' AND name='tablet_dispositivos'"
+    ).fetchone()[0]
+    linhas_ddl = [
+        linha
+        for linha in ddl_atual.splitlines()
+        if "pareamento_expira_em" not in linha
+    ]
+    # A coluna removida era a ultima: a linha anterior ficaria com vírgula
+    # sobrando antes do fecha-parenteses.
+    for indice, linha in enumerate(linhas_ddl):
+        if linha.strip().startswith(")") and indice > 0:
+            anterior = linhas_ddl[indice - 1].rstrip()
+            if anterior.endswith(","):
+                linhas_ddl[indice - 1] = anterior[:-1]
+            break
+    ddl_legado = "\n".join(linhas_ddl)
+    conn.execute("DROP TABLE tablet_dispositivos")
+    conn.execute(ddl_legado)
     conn.execute(
-        "INSERT INTO tablet_dispositivos (nome, identificador_unico, chave_hash, codigo_pareamento, status) VALUES (?, ?, ?, ?, ?)",
-        ("Legado", "dev-legado", "hash123", "codigo-pendente", "ativo")
+        "INSERT INTO tablet_dispositivos (nome, identificador_unico, "
+        "chave_hash, status, codigo_pareamento) VALUES (?, ?, ?, ?, ?)",
+        ("Legado", "dev-legado", "hash123", "ativo", "codigo-pendente"),
     )
     conn.commit()
     conn.close()
 
-    # Chama migração via _init_tablet_piloto_db_uncached
+    # Chama a migração real (abre a própria conexão pelo caminho do banco)
+    _init_tablet_piloto_db_uncached(db_path)
+
     conn2 = sqlite3.connect(db_path)
     conn2.row_factory = sqlite3.Row
-    with contextlib.suppress(Exception):
-        _init_tablet_piloto_db_uncached(conn2)
+    cols = {
+        row["name"]
+        for row in conn2.execute("PRAGMA table_info(tablet_dispositivos)").fetchall()
+    }
+    assert "pareamento_expira_em" in cols
 
-    # Verifica coluna adicionada
-    cols = {row["name"] for row in conn2.execute("PRAGMA table_info(tablet_dispositivos)").fetchall()}
-    # Se a migração rolou, a coluna deve existir
-    if "pareamento_expira_em" in cols:
-        # Verifica expiração no passado para dispositivo com código pendente
-        row = conn2.execute("SELECT pareamento_expira_em FROM tablet_dispositivos WHERE identificador_unico=?", ("dev-legado",)).fetchone()
-        assert row["pareamento_expira_em"] != ""
-        # Deve ser datetime('now', '-1 day') aproximadamente
-        expira = datetime.fromisoformat(row["pareamento_expira_em"].replace("Z", "+00:00").replace("T", " "))
-        agora = datetime.now()
-        assert (agora - expira).total_seconds() > 12 * 3600  # mais de 12h no passado
+    row = conn2.execute(
+        "SELECT pareamento_expira_em FROM tablet_dispositivos "
+        "WHERE identificador_unico=?",
+        ("dev-legado",),
+    ).fetchone()
+    assert row["pareamento_expira_em"] != ""
+    # datetime('now','-1 day'): mais de 12h no passado.
+    expira = datetime.strptime(row["pareamento_expira_em"], "%Y-%m-%d %H:%M:%S")
+    assert (datetime.now() - expira).total_seconds() > 12 * 3600
 
     conn2.close()
 
