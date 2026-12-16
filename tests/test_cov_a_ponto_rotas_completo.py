@@ -65,9 +65,9 @@ def _login_admin(c):
 
 
 def _login_employee(c):
-    token = _csrf(c, "/app/funcionario/login")
+    token = _csrf(c)
     r = c.post(
-        "/app/funcionario/login",
+        "/login",
         data={
             "username": "ponto.empregado",
             "password": "SenhaForte1",

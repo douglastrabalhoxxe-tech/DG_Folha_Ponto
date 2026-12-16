@@ -122,7 +122,7 @@ def _nao_admin_web():
 
 
 def _portal_web(app, fid, com_permissao=True):
-    """App com funcionário + usuário portal autenticado via /app/funcionario/login."""
+    """App com funcionário + usuário portal autenticado via o login web vigente."""
     from modelos.usuarios_model import add_usuario, grant_permission
     from nucleo.database import get_conn
     from nucleo.security_integrity import sign_user
@@ -136,12 +136,19 @@ def _portal_web(app, fid, com_permissao=True):
         if com_permissao:
             grant_permission("tab.portal", "portal.ponto.register")
     c = app.test_client()
-    page = c.get("/app/funcionario/login").get_data(as_text=True)
+    page = c.get("/login").get_data(as_text=True)
     m = re.search(r'name="csrf_token" value="([^"]+)"', page)
-    c.post(
-        "/app/funcionario/login",
+    assert m, "formulário web de login deve fornecer token CSRF"
+    response = c.post(
+        "/login",
         data={"username": "tab.portal", "password": "SenhaForte1", "csrf_token": m.group(1)},
     )
+    assert response.status_code in (302, 303), response.get_data(as_text=True)
+    with c.session_transaction() as portal_session:
+        assert portal_session.get("logged_in") is True
+        assert portal_session.get("username") == "tab.portal"
+        assert portal_session.get("funcionario_id") == fid
+        assert portal_session.get("sid")
     token = _csrf_fresco(c, ("/app/funcionario",))
     return _CsrfClient(c, token)
 

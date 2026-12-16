@@ -120,12 +120,7 @@ def _portal_web(app, fid):
             conn.commit()
         grant_permission("func.portal", "portal.ponto.register")
     c = app.test_client()
-    page = c.get("/app/funcionario/login").get_data(as_text=True)
-    m = re.search(r'name="csrf_token" value="([^"]+)"', page)
-    c.post(
-        "/app/funcionario/login",
-        data={"username": "func.portal", "password": "SenhaForte1", "csrf_token": m.group(1)},
-    )
+    _login_web(c, "func.portal")
     token = _csrf_fresco(c, ("/app/funcionario",))
     return _CsrfClient(c, token)
 
@@ -233,14 +228,7 @@ def test_portal_espelho_valor_oculto_com_permissao():
         grant_permission("func.portal", "portal.ponto.register")
 
     c = app.test_client()
-    page = c.get("/app/funcionario/login").get_data(as_text=True)
-    import re as _re
-
-    m = _re.search(r'name="csrf_token" value="([^"]+)"', page)
-    c.post(
-        "/app/funcionario/login",
-        data={"username": "func.portal", "password": "SenhaForte1", "csrf_token": m.group(1)},
-    )
+    _login_web(c, "func.portal")
     today = __import__("datetime").date.today()
     r = c.get(f"/api/portal/espelho?mes={today.month}&ano={today.year}")
     assert r.status_code == 200
@@ -331,6 +319,14 @@ def test_portal_login_limit_sem_limiter():
         def _view():
             return "ok"
 
+        assert funcionarios_rotas._portal_login_limit(_view) is _view
+
+        class _FakeLimiter:
+            def limit(self, rate):
+                assert rate
+                return lambda func: func
+
+        funcionarios_rotas.get_limiter = lambda: _FakeLimiter()
         assert funcionarios_rotas._portal_login_limit(_view) is _view
     finally:
         funcionarios_rotas.get_limiter = original
@@ -473,12 +469,7 @@ def _portal_clt_web():
             conn.commit()
         grant_permission("func.clt", "portal.ponto.register")
     c = app.test_client()
-    page = c.get("/app/funcionario/login").get_data(as_text=True)
-    m = re.search(r'name="csrf_token" value="([^"]+)"', page)
-    c.post(
-        "/app/funcionario/login",
-        data={"username": "func.clt", "password": "SenhaForte1", "csrf_token": m.group(1)},
-    )
+    _login_web(c, "func.clt")
     token = _csrf_fresco(c, ("/app/funcionario",))
     return app, fid, _CsrfClient(c, token)
 

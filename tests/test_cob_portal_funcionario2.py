@@ -88,40 +88,36 @@ def _csrf(c, paths=("/app/funcionario", "/meu-ponto", "/login")):
     return ""
 
 
-def test_app_login_fluxos():
+def test_login_web_fluxos():
     app, fid = _app()
     c = app.test_client()
 
-    # GET com parametros do APK.
-    r = c.get("/app/funcionario/login?apk_client=portal&app_version=1.2.3&app_version_code=42")
+    assert c.get("/login").status_code == 200
+    csrf = _csrf(c, ("/login",))
+
+    r = c.post("/login", data={"username": "", "password": "", "csrf_token": csrf})
     assert r.status_code in (200, 302)
 
-    # GET com versao invalida.
-    r = c.get("/app/funcionario/login?apk_client=portal&app_version=1.2.3&app_version_code=0")
-    assert r.status_code in (200, 302)
-
-    # POST vazio: erro.
-    csrf = _csrf(c)
-    r = c.post("/app/funcionario/login", data={"username": "", "password": "", "csrf_token": csrf})
-    assert r.status_code in (200, 302)
-
-    # POST errado.
     r = c.post(
-        "/app/funcionario/login",
-        data={"username": "portal.func", "password": "SenhaErrada1", "csrf_token": csrf},
+        "/login",
+        data={
+            "username": "portal.func",
+            "password": "SenhaErrada1",
+            "csrf_token": csrf,
+        },
     )
     assert r.status_code in (200, 302)
 
-    # POST correto do funcionario.
     r = c.post(
-        "/app/funcionario/login",
-        data={"username": "portal.func", "password": "SenhaForte1", "csrf_token": csrf},
+        "/login",
+        data={
+            "username": "portal.func",
+            "password": "SenhaForte1",
+            "csrf_token": csrf,
+        },
     )
     assert r.status_code in (200, 302)
-
-    # Sessao ativa: GET redireciona.
-    r = c.get("/app/funcionario/login")
-    assert r.status_code in (200, 302)
+    assert r.status_code == 302
 
 
 def test_portal_justificativas_clt():
@@ -229,69 +225,20 @@ def test_portal_vales_ciencia():
     assert r.status_code in (200, 400, 403, 404)
 
 
-def test_portal_login_pages_e_erros_cobertura(monkeypatch):
+def test_portal_login_web_e_erros_cobertura(monkeypatch):
     app, fid = _app()
     c = app.test_client()
 
-    r = c.get(
-        "/app/funcionario/login?apk_client=portal&app_version=2.0.0&app_version_code=abc"
-    )
+    r = c.get("/login")
     assert r.status_code == 200
-
-    with c.session_transaction() as sess:
-        sess["portal_apk_version_code"] = "codigo-invalido"
-    assert c.get("/app/funcionario/login").status_code == 200
-
-    with app.app_context():
-        from modelos.usuarios_model import add_usuario
-        from nucleo.database import get_conn
-        from nucleo.security_integrity import sign_user
-
-        add_usuario("sem.func", "SenhaForte1", "padrao", None)
-        with get_conn() as conn:
-            uid = int(
-                conn.execute(
-                    "SELECT id FROM usuarios WHERE username='sem.func'"
-                ).fetchone()[0]
-            )
-            sign_user(conn, uid)
-            conn.commit()
+    csrf = _csrf(c, ("/login",))
 
     from modelos.sessoes_model import create_session as create_session_original
-
-    def _status_portal(value):
-        if isinstance(value, tuple):
-            return value[1]
-        return getattr(value, "status_code", 200)
-
-    def _portal_post(data):
-        with app.test_request_context(
-            "/app/funcionario/login",
-            method="POST",
-            data=data,
-        ):
-            from flask import session
-
-            session.clear()
-            view = app.view_functions["funcionario_app_login"]
-            return getattr(view, "__wrapped__", view)()
-
-
-    r = _portal_post(
-        {"username": "sem.func", "password": "SenhaForte1", "csrf_token": ""}
+    r = c.post(
+        "/login",
+        data={"username": "portal.func", "password": "", "csrf_token": csrf},
     )
-    assert _status_portal(r) == 200
-    assert "funcionario" in (r if isinstance(r, str) else r.get_data(as_text=True)).lower()
-
-    # Admin NAO tem funcionario associado: o portal informa isso na tela de
-    # login (comportamento atual; antes havia redirect para /facial).
-    r = _portal_post(
-        {"username": "admin", "password": "TempTest-2026-A9!", "csrf_token": ""}
-    )
-    assert _status_portal(r) == 200
-    assert "sem funcionário associado" in (
-        r if isinstance(r, str) else r.get_data(as_text=True)
-    ).lower()
+    assert r.status_code == 200
 
     # Falha ao criar sessao persistida: erro e tela de login, sem redirect.
     def _raise_session(*args, **kwargs):
@@ -300,27 +247,42 @@ def test_portal_login_pages_e_erros_cobertura(monkeypatch):
     monkeypatch.setattr(
         "modelos.sessoes_model.create_session", _raise_session
     )
-    r = _portal_post(
-        {"username": "portal.func", "password": "SenhaForte1", "csrf_token": ""}
+    r = c.post(
+        "/login",
+        data={
+            "username": "portal.func",
+            "password": "SenhaForte1",
+            "csrf_token": csrf,
+        },
     )
-    assert _status_portal(r) == 200
-    assert "regist" in (r if isinstance(r, str) else r.get_data(as_text=True)).lower()
+    assert r.status_code == 503
+    assert "regist" in r.get_data(as_text=True).lower()
     monkeypatch.setattr(
         "modelos.sessoes_model.create_session", create_session_original
     )
+    blocked_client = app.test_client()
+    page = blocked_client.get("/login").get_data(as_text=True)
+    match = re.search(r'name="csrf_token" value="([^"]+)"', page)
+    assert match
+    csrf = match.group(1)
 
     # Login bloqueado por politica: mensagem generica de credenciais.
-    import rotas.funcionarios_rotas as fr
+    import rotas.auth_rotas as auth_rotas
     from nucleo.security_integrity import LoginBlockedError
 
     def _raise_blocked(*args, **kwargs):
         raise LoginBlockedError("bloqueado")
 
-    monkeypatch.setattr(fr, "verificar_login", _raise_blocked)
-    r = _portal_post(
-        {"username": "portal.func", "password": "SenhaForte1", "csrf_token": ""}
+    monkeypatch.setattr(auth_rotas, "verificar_login", _raise_blocked)
+    r = blocked_client.post(
+        "/login",
+        data={
+            "username": "portal.func",
+            "password": "SenhaForte1",
+            "csrf_token": csrf,
+        },
     )
-    assert _status_portal(r) == 200
+    assert r.status_code == 200
 
     # Logout com servico de sessao falhando ainda limpa e redireciona.
     def _raise_revoke(*args, **kwargs):

@@ -1090,10 +1090,10 @@ def test_foto_put_portal_self_access_sem_gestao_403():
             conn.commit()
         grant_permission("foto.self", "portal.ponto.register")
     c = app.test_client()
-    page = c.get("/app/funcionario/login").get_data(as_text=True)
+    page = c.get("/login").get_data(as_text=True)
     m = re.search(r'name="csrf_token" value="([^"]+)"', page)
     c.post(
-        "/app/funcionario/login",
+        "/login",
         data={"username": "foto.self", "password": "SenhaForte1", "csrf_token": m.group(1)},
     )
     token = None

@@ -139,3 +139,28 @@ O commit b9f1bb2 ajusta instantes dos testes para UTC explícito. O formato sem 
 O ZIP local aceita 80% de cobertura, configura acesso à internet e não remove os recursos remotos. A revisão da branch do PR #177 eleva o portão para 100% de linhas e ramos e valida o resultado por commit, nonce e hash. Ainda pressupõe a visibilidade do dataset existente, usa downloads durante a execução e deixa notebook e dataset no Kaggle. O pacote permanece fora de teste até validar preparação offline, privacidade e limpeza automática. O recorte validado no PR #178 foi executado em recursos privados separados, removidos após a coleta do resultado.
 
 - PR #180 (e71d78d): gestão do GitHub pelo Codex e aprovação específica para main.
+
+## PR #181 - pre-CI do Kaggle removido, login unico e portao de cobertura 100%
+
+Escopo: branch `feat/kaggle-preci-v3-root-20261214`, base `teste`.
+
+- `4a47660`: remove a integracao pre-CI do Kaggle e unifica o login em `/login`
+  (`/app/funcionario/login` deixa de existir; golden `tests/_app_snapshot.json`
+  com as 3 chaves novas do Flask 3.1; manifest/SW do funcionario ajustados).
+- `4c8929e`: 47 testes sinteticos novos em `tests/test_cobertura_ci_portal_20261216.py`
+  (9) e `tests/test_cobertura_ci_seguranca_20261216.py` (38). Faltavam 98 linhas e
+  41 branches no portao, em 15 arquivos.
+- `a58cee6`: fecha o ramo inalcancavel do Origin/Referer check em `app.py`
+  (precedencia de Origin preservada, um unico parse) e corrige o teste da migracao
+  F-04 de `servicos/tablet_piloto_db.py`, que monta agora um banco legado fiel.
+- Rodadas CI desta branch: 49788123484 pytest verde e portao em
+  29155/29157 linhas e 8401/8404 branches; 49847885623 repetiu o resultado.
+  O residual era o ramo morto do origin check e a migracao F-04.
+- Merge de `teste` (3.3.7) resolvido por merge commit, sem rebase nem force push:
+  AGENTS.md, README.md, VERSION, k8s/deployment.yaml e CHANGELOG.md ficam com o
+  conteudo da base; conflitos de teste resolvidos sem afrouxar assercoes.
+- Versao 3.3.8 gerada pelo script oficial (`scripts/bump_version.py --part patch
+  --pr 181`) na branch sincronizada.
+- Validacao: recortes locais pontuais (171 testes de app/auth/csr/csp + os 47 novos,
+  todos aprovados) e Ruff/compileall limpos nos arquivos alterados. A suíte global
+  nao roda mais em CPU local (regra do AGENTS); a validacao integral fica no CI.

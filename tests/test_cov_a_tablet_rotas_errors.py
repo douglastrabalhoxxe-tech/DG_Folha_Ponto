@@ -172,20 +172,24 @@ def test_apk_and_assetlinks_errors(monkeypatch):
 
 
 def _login_portal(c):
-    page = c.get("/app/funcionario/login").get_data(as_text=True)
+    page = c.get("/login").get_data(as_text=True)
     import re
 
     match = re.search(r'name="csrf_token" value="([^"]+)"', page)
     assert match
     r = c.post(
-        "/app/funcionario/login",
+        "/login",
         data={
             "username": "portal.tab",
             "password": "SenhaForte1",
             "csrf_token": match.group(1),
         },
     )
-    assert r.status_code in (200, 302)
+    assert r.status_code in (302, 303)
+    with c.session_transaction() as portal_session:
+        assert portal_session.get("logged_in") is True
+        assert portal_session.get("username") == "portal.tab"
+        assert portal_session.get("sid")
 
 
 def _portal_headers(c):

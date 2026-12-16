@@ -136,7 +136,7 @@ def test_api_sem_sid_responde_401():
 
 
 def test_login_do_portal_falha_sem_sessao_persistida():
-    """R-02: o login do Portal tambem falha de forma segura."""
+    """R-02: o login canônico também falha de forma segura para o Portal."""
     from app import create_app
     from modelos.funcionarios_model import add_funcionario
     from modelos.usuarios_model import add_usuario
@@ -159,19 +159,17 @@ def test_login_do_portal_falha_sem_sessao_persistida():
 
     app = create_app({"TESTING": True})
     c = app.test_client()
-    page = c.get("/app/funcionario/login").get_data(as_text=True)
-    m = re.search(r'name="csrf_token" value="([^"]+)"', page)
-    csrf = m.group(1) if m else ""
+    csrf = _csrf(c)
 
     with mock.patch(
         "modelos.sessoes_model.create_session",
         side_effect=RuntimeError("falha sintetica do repositorio de sessoes"),
     ):
         r = c.post(
-            "/app/funcionario/login",
+            "/login",
             data={"username": "portal.r02", "password": "SenhaForte1", "csrf_token": csrf},
         )
-    assert r.status_code in (200, 302, 400, 401, 403, 503), r.status_code
+    assert r.status_code == 503, r.status_code
     with c.session_transaction() as sess:
         assert not sess.get("logged_in"), "Portal nao pode autenticar sem sessao persistida"
         assert not sess.get("sid")
@@ -200,14 +198,12 @@ def test_login_do_portal_cria_sessao_persistida():
 
     app = create_app({"TESTING": True})
     c = app.test_client()
-    page = c.get("/app/funcionario/login").get_data(as_text=True)
-    m = re.search(r'name="csrf_token" value="([^"]+)"', page)
-    csrf = m.group(1) if m else ""
+    csrf = _csrf(c)
 
     r = c.post(
-        "/app/funcionario/login",
+        "/login",
         data={"username": "portal.r02b", "password": "SenhaForte1", "csrf_token": csrf},
     )
-    assert r.status_code in (200, 302), r.status_code
+    assert r.status_code == 302, r.status_code
     with c.session_transaction() as sess:
         assert sess.get("sid"), "login do Portal deve registrar a sessao no servidor"

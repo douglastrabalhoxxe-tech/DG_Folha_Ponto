@@ -53,6 +53,7 @@ def _admin_web():
 
 
 def _portal_web(app, fid):
+    from modelos.sessoes_model import create_session
     from modelos.usuarios_model import add_usuario, grant_permission
     from nucleo.database import get_conn
     from nucleo.security_integrity import sign_user
@@ -64,13 +65,26 @@ def _portal_web(app, fid):
             sign_user(conn, uid)
             conn.commit()
         grant_permission("vales.portal", "portal.ponto.register")
+        sid = create_session(
+            "vales.portal",
+            funcionario_id=fid,
+            ip="127.0.0.1",
+            user_agent="teste-vales",
+            channel="web",
+        )
     c = app.test_client()
-    page = c.get("/app/funcionario/login").get_data(as_text=True)
-    m = re.search(r'name="csrf_token" value="([^"]+)"', page)
-    c.post(
-        "/app/funcionario/login",
-        data={"username": "vales.portal", "password": "SenhaForte1", "csrf_token": m.group(1)},
-    )
+    with c.session_transaction() as portal_session:
+        portal_session.update(
+            {
+                "logged_in": True,
+                "username": "vales.portal",
+                "role": "padrao",
+                "permissions": ["portal.ponto.register"],
+                "funcionario_id": fid,
+                "last_activity": datetime.now().isoformat(),
+                "sid": sid,
+            }
+        )
     return c
 
 
@@ -336,18 +350,10 @@ def test_v1_list_self_sem_permissao():
 def test_vales_page_portal_employee_direto():
     from flask import session
 
-    from modelos.sessoes_model import create_session
-
     app, c, h = _admin_web()
-    _portal_web(app, 1)
-    with app.app_context():
-        sid = create_session(
-            "vales.portal",
-            funcionario_id=1,
-            ip="127.0.0.1",
-            user_agent="teste-vales",
-            channel="web",
-        )
+    portal = _portal_web(app, 1)
+    with portal.session_transaction() as portal_session:
+        sid = portal_session["sid"]
     with app.test_request_context("/vales"):
         session.clear()
         session.update(

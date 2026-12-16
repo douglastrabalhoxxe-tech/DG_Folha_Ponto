@@ -52,7 +52,7 @@ def _app():
     def dashboard():
         return "dash"
 
-    @app.route("/app/funcionario/login")
+    @app.route("/login")
     def funcionario_app_login():
         return "portal-login"
 
@@ -163,7 +163,15 @@ def _sid_real_emp(
         "sid": sid,
     }
     if not omit_last_activity:
-        extra["last_activity"] = last_activity or datetime.now(UTC).isoformat()
+        if last_activity is None:
+            from nucleo.time_utils import utc_now_iso
+            extra["last_activity"] = utc_now_iso()
+        else:
+            extra["last_activity"] = (
+                last_activity.isoformat()
+                if isinstance(last_activity, datetime)
+                else str(last_activity)
+            )
     if must_change_password is not None:
         extra["must_change_password"] = must_change_password
     with client.session_transaction() as sess:
@@ -502,7 +510,7 @@ def test_login_required_branches(monkeypatch, caplog):
     _sid_real_emp(
         c,
         fid=fid,
-        last_activity=(datetime.now(UTC) - timedelta(minutes=60)).isoformat(),
+        last_activity=datetime.now(UTC) - timedelta(minutes=60),
     )
     app.config["SESSION_TIMEOUT_MINUTES"] = 10
     assert c.get("/api/portal/guard").status_code == 401
@@ -526,7 +534,7 @@ def test_login_required_branches(monkeypatch, caplog):
     _sid_real_emp(
         c,
         fid=fid,
-        last_activity=(datetime.now(UTC) - timedelta(minutes=5)).isoformat(),
+        last_activity=datetime.now(UTC) - timedelta(minutes=5),
     )
     assert c.get("/app/funcionario/guard").status_code == 302
     app.config.pop("FUNCIONARIO_APP_SESSION_TIMEOUT_MINUTES")
@@ -593,21 +601,21 @@ def test_require_validated_session_permission(monkeypatch):
         session["logged_in"] = True
         session["username"] = "emp"
         session["sid"] = "sid-1"
-        session["last_activity"] = datetime.now(UTC).isoformat()
+        session["last_activity"] = datetime.now().isoformat()
         monkeypatch.setattr(S, "get_session_row_by_token", lambda _t: None)
         assert _status(A.require_validated_session_permission("x")) == 401
 
         session["logged_in"] = True
         session["username"] = "emp"
         session["sid"] = "sid-1"
-        session["last_activity"] = datetime.now(UTC).isoformat()
+        session["last_activity"] = datetime.now().isoformat()
         monkeypatch.setattr(
             S,
             "get_session_row_by_token",
             lambda _t: {
                 "username": "outro",
                 "funcionario_id": fid,
-                "last_seen_at": datetime.now(UTC).isoformat(),
+                "last_seen_at": datetime.now().isoformat(),
             },
         )
         monkeypatch.setattr(S, "is_access_token_valid", lambda _r: True)
@@ -617,14 +625,14 @@ def test_require_validated_session_permission(monkeypatch):
         session["logged_in"] = True
         session["username"] = "emp"
         session["sid"] = "sid-1"
-        session["last_activity"] = datetime.now(UTC).isoformat()
+        session["last_activity"] = datetime.now().isoformat()
         monkeypatch.setattr(
             S,
             "get_session_row_by_token",
             lambda _t: {
                 "username": "emp",
                 "funcionario_id": fid,
-                "last_seen_at": datetime.now(UTC).isoformat(),
+                "last_seen_at": datetime.now().isoformat(),
             },
         )
         with get_conn() as conn:
@@ -640,7 +648,7 @@ def test_require_validated_session_permission(monkeypatch):
         session["logged_in"] = True
         session["username"] = "emp"
         session["sid"] = "sid-1"
-        session["last_activity"] = datetime.now(UTC).isoformat()
+        session["last_activity"] = datetime.now().isoformat()
         monkeypatch.setattr(
             S,
             "get_session_row_by_token",
@@ -656,14 +664,14 @@ def test_require_validated_session_permission(monkeypatch):
         session["logged_in"] = True
         session["username"] = "emp"
         session["sid"] = "sid-1"
-        session["last_activity"] = datetime.now(UTC).isoformat()
+        session["last_activity"] = datetime.now().isoformat()
         monkeypatch.setattr(
             S,
             "get_session_row_by_token",
             lambda _t: {
                 "username": "emp",
                 "funcionario_id": fid,
-                "last_seen_at": (datetime.now(UTC) - timedelta(minutes=60)).isoformat(),
+                "last_seen_at": (datetime.now() - timedelta(minutes=60)).isoformat(),
             },
         )
         monkeypatch.setattr(S, "revoke_session", lambda *_a, **_k: True)
@@ -673,14 +681,14 @@ def test_require_validated_session_permission(monkeypatch):
         session["logged_in"] = True
         session["username"] = "emp"
         session["sid"] = "sid-1"
-        session["last_activity"] = datetime.now(UTC).isoformat()
+        session["last_activity"] = datetime.now().isoformat()
         monkeypatch.setattr(
             S,
             "get_session_row_by_token",
             lambda _t: {
                 "username": "emp",
                 "funcionario_id": fid,
-                "last_seen_at": datetime.now(UTC).isoformat(),
+                "last_seen_at": datetime.now().isoformat(),
             },
         )
         monkeypatch.setattr(S, "touch_session", lambda _t: True)
@@ -693,7 +701,7 @@ def test_require_validated_session_permission(monkeypatch):
         session["logged_in"] = True
         session["username"] = "emp"
         session["sid"] = "sid-1"
-        session["last_activity"] = datetime.now(UTC).isoformat()
+        session["last_activity"] = datetime.now().isoformat()
         monkeypatch.setattr(A, "_hydrate_session_from_server_row", lambda *_a, **_k: False)
         assert _status(A.require_validated_session_permission("x")) == 503
         monkeypatch.setattr(A, "_hydrate_session_from_server_row", lambda *_a, **_k: True)
@@ -703,7 +711,7 @@ def test_require_validated_session_permission(monkeypatch):
         session["username"] = "admin"
         session["role"] = "admin"
         session["sid"] = "sid-1"
-        session["last_activity"] = datetime.now(UTC).isoformat()
+        session["last_activity"] = datetime.now().isoformat()
         session["must_change_password"] = True
         monkeypatch.setattr(
             S,
@@ -711,7 +719,7 @@ def test_require_validated_session_permission(monkeypatch):
             lambda _t: {
                 "username": "admin",
                 "funcionario_id": None,
-                "last_seen_at": datetime.now(UTC).isoformat(),
+                "last_seen_at": datetime.now().isoformat(),
             },
         )
         assert _status(A.require_validated_session_permission("x")) == 428
@@ -726,7 +734,7 @@ def test_require_validated_session_permission(monkeypatch):
             lambda _t: {
                 "username": "emp",
                 "funcionario_id": fid,
-                "last_seen_at": datetime.now(UTC).isoformat(),
+                "last_seen_at": datetime.now().isoformat(),
             },
         )
         monkeypatch.setattr(S, "touch_session", lambda _t: False)
@@ -736,7 +744,7 @@ def test_require_validated_session_permission(monkeypatch):
         session["logged_in"] = True
         session["username"] = "emp"
         session["sid"] = "sid-1"
-        session["last_activity"] = datetime.now(UTC).isoformat()
+        session["last_activity"] = datetime.now().isoformat()
         monkeypatch.setattr(
             S, "get_session_row_by_token", lambda _t: (_ for _ in ()).throw(RuntimeError("x"))
         )
@@ -747,7 +755,7 @@ def test_require_validated_session_permission(monkeypatch):
         session["logged_in"] = True
         session["username"] = "emp"
         session["sid"] = "cookie-1"
-        session["last_activity"] = datetime.now(UTC).isoformat()
+        session["last_activity"] = datetime.now().isoformat()
         monkeypatch.setattr(S, "get_session_row_by_token", lambda _t: None)
         assert _status(A.require_validated_session_permission("x")) == 401
         assert session.get("username") == "emp"

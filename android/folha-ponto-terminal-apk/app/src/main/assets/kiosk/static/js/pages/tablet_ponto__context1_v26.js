@@ -480,9 +480,10 @@ function startOfflineFaceProvision(device, options = {}) {
 }
 
 async function ensureOfflineModelsReady() {
-    if (!PORTAL_PONTO_MODE || !window.KioskOfflineFace || !serverAvailable()) return false;
+    // Offline models apenas para quiosques fixos (APKs), não para PWA/Portal
+    if (!window.KioskOfflineFace || !serverAvailable()) return false;
     const device = getDevice();
-    if (!device?.identificador_unico || !String(device.identificador_unico).startsWith('portal-web-')) return false;
+    if (!device?.dispositivo?.modo_kiosk) return false;
     try {
         const ready = await window.KioskOfflineFace.readiness(device, true);
         if (ready.ready) {
@@ -501,16 +502,16 @@ async function ensureOfflineModelsReady() {
 
 async function prepareOfflineFace() {
     const device = getDevice();
-    const portalOffline = PORTAL_PONTO_MODE && String(device?.identificador_unico || '').startsWith('portal-web-');
-    if (!device?.dispositivo?.modo_kiosk && !portalOffline) {
+    // Offline facial disponível SOMENTE para quiosques fixos (APKs), não para PWA/Portal
+    if (!device?.dispositivo?.modo_kiosk) {
         setOfflineFaceStatus();
-        return {ready: false, message: 'Offline facial disponível somente no quiosque fixo ou no Portal autorizado.'};
+        return {ready: false, message: 'Offline facial disponível somente no quiosque fixo.'};
     }
     if (!window.KioskOfflineFace) {
         setOfflineFaceStatus('error', 'Motor seguro do quiosque não foi carregado.');
         return {ready: false, message: 'Motor seguro do quiosque não foi carregado.'};
     }
-    const local = await window.KioskOfflineFace.readiness(device, portalOffline);
+    const local = await window.KioskOfflineFace.readiness(device, false);
     if (local.ready) {
         setOfflineFaceStatus(
             'ready',
@@ -1905,9 +1906,7 @@ async function refreshPortalContextNow() {
         updateDeviceLabel();
         updatePunchCooldownUi();
         setTerminalFeedback('Acesso autorizado. A foto identifica qualquer funcionário cadastrado.');
-        // Prepara (em segundo plano) o pacote facial offline do Portal: baixa
-        // modelos ONNX + embeddings do roster autorizado, para bater sem internet.
-        void prepareOfflineFace().catch(() => null);
+        // Portal NÃO prepara pacote facial offline - usa reconhecimento online do servidor
         return true;
     } catch (error) {
         // Falha de rede (sem status/codigo HTTP) ou sessao expirada (401):
@@ -1991,7 +1990,10 @@ async function pairDevice() {
         await loadRecentPunchHistory();
         showView('view-home');
         document.getElementById('tablet-feedback').textContent = 'Tablet pareado e pronto para registrar batidas.';
-        void prepareOfflineFace();
+        // Preparar offline facial apenas para quiosques fixos (APKs)
+        if (data.dispositivo?.modo_kiosk) {
+            void prepareOfflineFace();
+        }
     } catch (error) {
         feedback.textContent = error.message;
     } finally {
@@ -2022,7 +2024,10 @@ async function refreshPairingIfPossibleOnce() {
     populateFuncionarios(device.funcionarios || []);
     if (!serverAvailable()) {
         showHomeUnlessResultActive();
-        void prepareOfflineFace();
+        // Preparar offline facial apenas para quiosques fixos (APKs)
+        if (device.dispositivo?.modo_kiosk) {
+            void prepareOfflineFace();
+        }
         return false;
     }
     try {
@@ -2049,7 +2054,10 @@ async function refreshPairingIfPossibleOnce() {
         updateDeviceLabel();
         localStorage.setItem(LAST_SERVER_TIME_KEY, data.servidor_hora || new Date().toISOString());
         populateFuncionarios(device.funcionarios);
-        void prepareOfflineFace();
+        // Preparar offline facial apenas para quiosques fixos (APKs)
+        if (data.dispositivo?.modo_kiosk) {
+            void prepareOfflineFace();
+        }
     } catch (error) {
         document.getElementById('tablet-feedback').textContent = error.message;
         return false;
@@ -2903,8 +2911,8 @@ function clearCapturedImage() {
 }
 
 function canUseOfflineFaceFallback(error) {
-    const portalOffline = PORTAL_PONTO_MODE && String(getDevice()?.identificador_unico || '').startsWith('portal-web-');
-    return Boolean(error?.offlineFallback && ((isKioskDevice() && isFixedGpsMode()) || portalOffline));
+    // Offline fallback apenas para quiosques fixos (APKs), não para Portal/PWA
+    return Boolean(error?.offlineFallback && isKioskDevice() && isFixedGpsMode());
 }
 
 async function startOfflineFaceRecognition() {
@@ -2930,29 +2938,14 @@ async function registerPortalOfflineCapturedFace() {
         showFailure('Autorize este aparelho no Portal com internet uma vez para poder bater ponto offline.');
         return;
     }
-    // Se o pacote facial local estiver pronto, valida no aparelho (prova
-    // assinada, igual ao quiosque). Se nao estiver, enfileira com a foto: o
-    // servidor valida o rosto na sincronizacao, sem travar a batida offline.
-    let reconhecimento = {
+    // Portal NÃO usa reconhecimento facial offline local - apenas enfileira a foto
+    // para o servidor validar na sincronização. Isso evita baixar modelos ONNX no PWA.
+    const reconhecimento = {
         status: 'pendente',
         confianca: 0,
         motivo: 'offline_foto_enviada_para_validacao_no_servidor',
         frontalDataUrl: capturedImageData
     };
-    try {
-        if (window.KioskOfflineFace) {
-            const ready = await window.KioskOfflineFace.readiness(device, false);
-            if (ready.ready) {
-                reconhecimento = await window.KioskOfflineFace.recognizeOffline(capturedImageData, device);
-            }
-        }
-    } catch (error) {
-        void logKioskEvent(
-            'reconhecimento_offline_nao_disponivel_fila_com_foto',
-            {erro: String(error?.message || '').slice(0, 200)},
-            {nivel: 'warning'}
-        );
-    }
     try {
         const result = await registerPunch(self, reconhecimento);
         if (result.modo === 'rejeitado') {
@@ -3054,6 +3047,7 @@ async function validateCapturedFace() {
             }
         }
     } catch (error) {
+        // Offline fallback apenas para quiosques fixos, não para Portal/PWA
         if (canUseOfflineFaceFallback(error)) {
             try {
                 await startOfflineFaceRecognition();
@@ -3812,9 +3806,12 @@ async function syncOfflineQueueNow(options = {}) {
     let records = await loadQueueRecords({includeLegacy: allowLegacy});
     if (!records.length) {
         if (!lightweight) {
-            void prepareOfflineFace().catch(error => {
-                setOfflineFaceStatus('error', error.message || 'Falha ao atualizar modelos faciais.');
-            });
+            // Preparar offline facial apenas para quiosques fixos (APKs)
+            if (device.dispositivo?.modo_kiosk) {
+                void prepareOfflineFace().catch(error => {
+                    setOfflineFaceStatus('error', error.message || 'Falha ao atualizar modelos faciais.');
+                });
+            }
         }
         return {sent: 0, accepted: 0, rejected: 0, pending: 0, errors: []};
     }
@@ -3982,9 +3979,12 @@ async function syncOfflineQueueNow(options = {}) {
         setSyncFlowState(pending ? 'salvo_localmente' : 'sincronizado', {pending});
     }
     if (!lightweight) {
-        void prepareOfflineFace().catch(error => {
-            setOfflineFaceStatus('error', error.message || 'Falha ao atualizar modelos faciais.');
-        });
+        // Preparar offline facial apenas para quiosques fixos (APKs)
+        if (device.dispositivo?.modo_kiosk) {
+            void prepareOfflineFace().catch(error => {
+                setOfflineFaceStatus('error', error.message || 'Falha ao atualizar modelos faciais.');
+            });
+        }
         void uploadKioskDiagnostics().catch(() => null);
     }
     return {
@@ -4246,13 +4246,21 @@ window.addEventListener('online', async () => {
     schedulePendingQueueSync({resetBackoff: true});
     await refreshPairingIfPossible();
     void uploadKioskDiagnostics().catch(() => null);
-    void prepareOfflineFace();
-    void ensureOfflineModelsReady();
+    const device = getDevice();
+    // Preparar offline facial apenas para quiosques fixos (APKs)
+    if (device?.dispositivo?.modo_kiosk) {
+        void prepareOfflineFace();
+        void ensureOfflineModelsReady();
+    }
 });
 window.addEventListener('offline', () => {
     updateNetworkStatus();
     void logKioskEvent('conexao_offline', {}, {nivel: 'warning'});
-    void prepareOfflineFace();
+    const device = getDevice();
+    // Preparar offline facial apenas para quiosques fixos (APKs)
+    if (device?.dispositivo?.modo_kiosk) {
+        void prepareOfflineFace();
+    }
 });
 window.addEventListener('storage', event => {
     if (!PORTAL_PONTO_MODE || event.key !== PORTAL_CONTEXT_PROOF_KEY
@@ -4265,7 +4273,10 @@ window.addEventListener('kiosk-native-connection', async () => {
     void logKioskEvent('conexao_nativa_alterada', {modo: diagnosticConnectionMode()});
     if (punchInFlight) return;
     if (!serverAvailable()) {
-        void prepareOfflineFace();
+        const device = getDevice();
+        if (device?.dispositivo?.modo_kiosk) {
+            void prepareOfflineFace();
+        }
         return;
     }
     schedulePendingQueueSync({resetBackoff: true});

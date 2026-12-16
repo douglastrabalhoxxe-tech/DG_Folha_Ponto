@@ -745,19 +745,14 @@ def _register_request_hooks(app: Flask, testing: bool) -> None:
         if not origin and not referer:
             return  # Clientes sem Origin/Referer (APK, ferramentas CLI) -> CSRF normal
         target_host = request.host
-        ok = False
-        if origin:
-            try:
-                from urllib.parse import urlparse
-                ok = urlparse(origin).netloc == target_host
-            except Exception:
-                ok = False
-        elif referer:
-            try:
-                from urllib.parse import urlparse
-                ok = urlparse(referer).netloc == target_host
-            except Exception:
-                ok = False
+        # Chegando aqui ao menos um dos dois existe (linha 745); Origin tem
+        # precedencia sobre Referer. Um unico parse tambem evita um ramo de
+        # decisao que nunca poderia ser alcancado com os dois ausentes.
+        try:
+            from urllib.parse import urlparse
+            ok = urlparse(origin or referer).netloc == target_host
+        except Exception:
+            ok = False
         mode = app.config.get("ORIGIN_CHECK_MODE", "log")
         if not ok:
             if mode == "enforce":

@@ -275,7 +275,7 @@ def _cookie_session_rejected(error: str, message: str) -> ResponseReturnValue:
     if request.path.startswith("/app/funcionario") or request.path.startswith(
         "/meu-ponto"
     ):
-        return redirect(url_for("funcionario_app_login"))
+        return redirect(url_for("login"))
     return redirect(url_for("login"))
 
 
@@ -377,7 +377,7 @@ def _expired_cookie_session_response() -> ResponseReturnValue:
     if request.path.startswith("/app/funcionario") or request.path.startswith(
         "/meu-ponto"
     ):
-        return redirect(url_for("funcionario_app_login"))
+        return redirect(url_for("login"))
     return redirect(url_for("login"))
 
 
@@ -401,7 +401,7 @@ def login_required[**P](
             if request.path.startswith("/api/"):
                 return _api_unauthorized()
             if request.path.startswith("/app/funcionario"):
-                return redirect(url_for("funcionario_app_login"))
+                return redirect(url_for("login"))
             return redirect(url_for("login"))
 
         revoked = _revoke_cookie_session()
@@ -654,7 +654,7 @@ def redirect_to_portal(
     dest = portal_home_url(funcionario_id)
     if dest:
         return redirect(dest)
-    return redirect(url_for("funcionario_app_login"))
+    return redirect(url_for("login"))
 
 
 def redirect_after_login() -> ResponseReturnValue:

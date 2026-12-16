@@ -2,7 +2,6 @@
 
 import os
 import sys
-import tempfile
 import uuid
 from datetime import datetime
 
@@ -13,14 +12,21 @@ os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!
 os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
 
 
-def _ctx():
+def _ctx(tmp_path, monkeypatch, request):
     from flask import Flask
 
     from modelos.funcionarios_model import add_funcionario
-    from nucleo.database import init_db, set_db_path_for_testing
+    from nucleo.database import (
+        get_current_db_path,
+        init_db,
+        set_db_path_for_testing,
+    )
 
-    d = tempfile.mkdtemp()
-    set_db_path_for_testing(os.path.join(d, "t.db"))
+    db_path = tmp_path / "t.db"
+    previous_db_path = get_current_db_path()
+    request.addfinalizer(lambda: set_db_path_for_testing(previous_db_path))
+    monkeypatch.setenv("FOLHA_PONTO_TABLET_DB", str(db_path))
+    set_db_path_for_testing(str(db_path))
     init_db()
     add_funcionario("Admin Um", "11144477735", "", "", "Op", 10, "2026-01-01", "Ativo")
     app = Flask(__name__)
@@ -37,17 +43,20 @@ def _preparar(app, nome="dev-resto"):
 
     with app.app_context():
         autorizar_funcionario(1)
-        criar_dispositivo(
+        dispositivo = criar_dispositivo(
             {
                 "nome": "Tablet Resto",
                 "identificador_unico": nome,
                 "gps_modo": "sempre",
-                "chave": "1234",
                 "modo_kiosk": False,
             }
         )
         cred = parear_dispositivo(
-            {"identificador_unico": nome, "codigo": "1234"}, ip_origem="10.0.0.11"
+            {
+                "identificador_unico": nome,
+                "codigo": dispositivo["codigo_pareamento"],
+            },
+            ip_origem="10.0.0.11",
         )
     return cred["credencial_dispositivo"]
 
@@ -131,12 +140,12 @@ def _payload_regularizacao(uid, hora, **extra):
     return dados
 
 
-def test_regularizacao_branches_de_validacao():
+def test_regularizacao_branches_de_validacao(tmp_path, monkeypatch, request):
     import pytest
 
     import servicos.tablet_piloto_service as svc
 
-    app = _ctx()
+    app = _ctx(tmp_path, monkeypatch, request)
     chave = _preparar(app, "dev-reg")
     disp = _dispositivo(app, chave, "dev-reg")
     dia = datetime.now().date().isoformat()
@@ -217,10 +226,10 @@ def test_regularizacao_branches_de_validacao():
             )
 
 
-def test_regularizacao_consumo_com_sucesso(monkeypatch):
+def test_regularizacao_consumo_com_sucesso(monkeypatch, tmp_path, request):
     import servicos.tablet_piloto_service as svc
 
-    app = _ctx()
+    app = _ctx(tmp_path, monkeypatch, request)
     chave = _preparar(app, "dev-reg2")
     disp = _dispositivo(app, chave, "dev-reg2")
     dia = datetime.now().date().isoformat()
@@ -272,12 +281,12 @@ def test_regularizacao_consumo_com_sucesso(monkeypatch):
         assert auditoria is not None
 
 
-def test_regularizacao_override_manual_de_rosto(monkeypatch):
+def test_regularizacao_override_manual_de_rosto(monkeypatch, tmp_path, request):
     import pytest
 
     import servicos.tablet_piloto_service as svc
 
-    app = _ctx()
+    app = _ctx(tmp_path, monkeypatch, request)
     chave = _preparar(app, "dev-reg3")
     disp = _dispositivo(app, chave, "dev-reg3")
     dia = datetime.now().date().isoformat()
@@ -322,12 +331,12 @@ def test_regularizacao_override_manual_de_rosto(monkeypatch):
             svc._consumir_regularizacao_manual_fila(other, item2, disp)
 
 
-def test_idempotencia_conteudo_e_auditoria(monkeypatch):
+def test_idempotencia_conteudo_e_auditoria(monkeypatch, tmp_path, request):
     import pytest
 
     import servicos.tablet_piloto_service as svc
 
-    app = _ctx()
+    app = _ctx(tmp_path, monkeypatch, request)
     chave = _preparar(app, "dev-idem")
     disp = _dispositivo(app, chave, "dev-idem")
     uid = str(uuid.uuid4())
@@ -410,13 +419,15 @@ def test_idempotencia_conteudo_e_auditoria(monkeypatch):
         assert svc._resolver_batida_idempotente({"uuid_batida": ""}, disp) is None
 
 
-def test_idempotencia_aplicado_e_pacote_offline_divergente():
+def test_idempotencia_aplicado_e_pacote_offline_divergente(
+    tmp_path, monkeypatch, request
+):
     import pytest
 
     import servicos.tablet_piloto_service as svc
     from nucleo.database import get_conn
 
-    app = _ctx()
+    app = _ctx(tmp_path, monkeypatch, request)
     chave = _preparar(app, "dev-idem2")
     disp = _dispositivo(app, chave, "dev-idem2")
     uid = str(uuid.uuid4())
@@ -473,13 +484,13 @@ def test_idempotencia_aplicado_e_pacote_offline_divergente():
             svc._resolver_batida_idempotente(payload, disp)
 
 
-def test_resumo_piloto_e_registrar_sync():
+def test_resumo_piloto_e_registrar_sync(tmp_path, monkeypatch, request):
     import pytest
 
     from nucleo.database import get_conn
     from servicos.tablet_piloto_service import registrar_sync, resumo_piloto
 
-    app = _ctx()
+    app = _ctx(tmp_path, monkeypatch, request)
     chave = _preparar(app)
     with app.app_context():
         with pytest.raises(PermissionError):
@@ -527,7 +538,7 @@ def test_resumo_piloto_e_registrar_sync():
         assert resumo["motor_facial"]
 
 
-def test_sync_log_com_coluna_criptografada(tmp_path, monkeypatch):
+def test_sync_log_com_coluna_criptografada(tmp_path, monkeypatch, request):
     from nucleo.database import get_conn
     from nucleo.tablet_data_crypto import provision_tablet_data_keyring
     from servicos.tablet_piloto_service import registrar_sync
@@ -536,7 +547,7 @@ def test_sync_log_com_coluna_criptografada(tmp_path, monkeypatch):
     monkeypatch.setenv("FOLHA_PONTO_TABLET_DATA_KEY_FILE", str(keyring))
     provision_tablet_data_keyring(keyring)
 
-    app = _ctx()
+    app = _ctx(tmp_path, monkeypatch, request)
     chave = _preparar(app)
     with app.app_context():
         with get_conn() as conn:

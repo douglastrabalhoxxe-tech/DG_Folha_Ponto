@@ -116,6 +116,14 @@ def reset_redis_cache() -> None:
         _redis_checked = False
 
 
+def reset_state_for_testing() -> None:
+    """Reinicia cache Redis e contadores em memoria sem tocar no Redis remoto."""
+    reset_redis_cache()
+    with _local_lock:
+        _local_attempts.clear()
+        _shared_attempts.clear()
+
+
 def _local_count(chave: str, now: float) -> int:
     with _local_lock:
         valores = [

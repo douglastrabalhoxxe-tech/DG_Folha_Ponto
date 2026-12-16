@@ -248,6 +248,10 @@ def sqlite_test_directory():
 def caminhos_sinteticos(tmp_path, monkeypatch):
     """Isola os destinos com constantes históricas, sem substituir operações."""
     _sqlite_boundary.approve_directory(tmp_path)
+    import nucleo.limite_pareamento as limite_pareamento
+
+    monkeypatch.setenv("FOLHA_PONTO_DISABLE_SHARED_RATE_LIMIT", "1")
+    limite_pareamento.reset_state_for_testing()
     import app
     import modelos.funcionarios_model as funcionarios
     import nucleo.database as database
@@ -288,6 +292,8 @@ def caminhos_sinteticos(tmp_path, monkeypatch):
     monkeypatch.setenv("FOLHA_PONTO_HOME", str(tmp_path))
     monkeypatch.setenv("FOLHA_PONTO_BACKUP_DIR", str(tmp_path / "backup"))
     monkeypatch.setenv("FOLHA_PONTO_BRANDING_DIR", str(tmp_path / "branding"))
+    yield
+    limite_pareamento.reset_state_for_testing()
 
 
 @pytest.fixture(scope="function")

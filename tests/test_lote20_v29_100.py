@@ -445,17 +445,15 @@ def test_portal_perfil_portal_futuro_covers_arcs_1622_1625():
         conn.commit()
 
     from app import create_app
+    from modelos.sessoes_model import create_session
+    from nucleo.time_utils import utc_now_iso
 
     app = create_app({"TESTING": True, "ENABLE_RETIRED_API_INTERNAL_ROUTES": True})
     c = app.test_client()
-    page = c.get("/app/funcionario/login").get_data(as_text=True)
-    token = re.search(r'name="csrf_token" value="([^"]+)"', page).group(1)
-    r = c.post(
-        "/app/funcionario/login",
-        data={"username": "portal.perfil2", "password": "SenhaForte1",
-              "csrf_token": token},
-    )
-    assert r.status_code in (200, 302)
+    sid = create_session("portal.perfil2", funcionario_id=fid)
+    with c.session_transaction() as sess:
+        sess.update(logged_in=True, username="portal.perfil2", role="padrao",
+                    funcionario_id=fid, sid=sid, last_activity=utc_now_iso())
     r = c.get("/api/portal/perfil")
     assert r.status_code == 200
 
@@ -481,16 +479,15 @@ def test_portal_perfil_resumo_sem_dados():
         conn.commit()
 
     from app import create_app
+    from modelos.sessoes_model import create_session
+    from nucleo.time_utils import utc_now_iso
 
     app = create_app({"TESTING": True, "ENABLE_RETIRED_API_INTERNAL_ROUTES": True})
     c = app.test_client()
-    page = c.get("/app/funcionario/login").get_data(as_text=True)
-    token = re.search(r'name="csrf_token" value="([^"]+)"', page).group(1)
-    c.post(
-        "/app/funcionario/login",
-        data={"username": "portal.perfil3", "password": "SenhaForte1",
-              "csrf_token": token},
-    )
+    sid = create_session("portal.perfil3", funcionario_id=fid)
+    with c.session_transaction() as sess:
+        sess.update(logged_in=True, username="portal.perfil3", role="padrao",
+                    funcionario_id=fid, sid=sid, last_activity=utc_now_iso())
     r = c.get("/api/portal/perfil")
     assert r.status_code == 200
 
@@ -1111,12 +1108,22 @@ def test_parear_dispositivo_codigo_invalido_lanca_permissionerror():
     import servicos.tablet_piloto_service as svc
 
     svc.init_tablet_piloto_db()
+    lote18._seed_tablet_device(
+        svc, chave="chave-lote20-invalida", identificador="dev-lote20-invalido"
+    )
 
-    # gatethoo rate limiter de pareamento ainda bloqueia; o dispositivo
-    # inexistente cai no erro controlado do sistema
-    with pytest.raises(ValueError):
+    with svc.get_tablet_conn(None) as tconn:
+        tconn.execute(
+            """UPDATE tablet_dispositivos
+               SET pareamento_expira_em=datetime('now', '+1 day')
+               WHERE identificador_unico=?""",
+            ("dev-lote20-invalido",),
+        )
+        tconn.commit()
+
+    with pytest.raises(PermissionError, match="Codigo de pareamento invalido"):
         svc.parear_dispositivo(
-            {"identificador_unico": "dev-este-nao-existe", "codigo": "chave-x"},
+            {"identificador_unico": "dev-lote20-invalido", "codigo": "chave-x"},
             ip_origem="127.0.0.1",
         )
 
@@ -1930,20 +1937,15 @@ def test_portal_perfil_historico_com_outra_pessoa_no_resumo():
         sign_user(conn, uid)
 
     from app import create_app
+    from modelos.sessoes_model import create_session
+    from nucleo.time_utils import utc_now_iso
 
     app = create_app({"TESTING": True, "ENABLE_RETIRED_API_INTERNAL_ROUTES": True})
     c = app.test_client()
-    import re
-
-    page = c.get("/app/funcionario/login").get_data(as_text=True)
-    m = re.search(r'name="csrf_token" value="([^"]+)"', page)
-    r = c.post(
-        "/app/funcionario/login",
-        data={"username": "portal.resumo", "password": "SenhaForte1",
-              "csrf_token": m.group(1)},
-        follow_redirects=False,
-    )
-    assert r.status_code in (200, 302)
+    sid = create_session("portal.resumo", funcionario_id=fid_b)
+    with c.session_transaction() as sess:
+        sess.update(logged_in=True, username="portal.resumo", role="padrao",
+                 funcionario_id=fid_b, sid=sid, last_activity=utc_now_iso())
     r = c.get("/api/portal/perfil")
     assert r.status_code == 200
     body = r.get_json() or {}

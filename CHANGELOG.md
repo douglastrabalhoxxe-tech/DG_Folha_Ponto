@@ -1,3 +1,12 @@
+## 3.3.8 - 2026-12-16 (PR #181)
+
+- chore: remove pre-CI do Kaggle, unifica /login e fecha o portao de cobertura 100%
+- chore(ci): suporte sintetica em runners Ubuntu hospedados pelo GitHub, sem Kaggle.
+- feat(login): rota `/login` unica; `/app/funcionario/login` removida e redirects do portal apontam para `/login`; golden `tests/_app_snapshot.json` atualizado (3 chaves Flask 3.1).
+- test(cobertura): 47 testes sinteticos novos (`tests/test_cobertura_ci_portal_20261216.py` e `tests/test_cobertura_ci_seguranca_20261216.py`) fecham 98 linhas e 41 branches do portao em 15 arquivos.
+- fix(app.py): elimina ramo inalcancavel do Origin/Referer check (precedencia de Origin preservada, um unico parse), sem mudanca de comportamento.
+- test(tablet): migracao F-04 `pareamento_expira_em` exercitada sobre banco legado fiel.
+
 ## 3.3.7 - 2026-12-15 (PR #180)
 
 - Formaliza gestão do GitHub pelo Codex

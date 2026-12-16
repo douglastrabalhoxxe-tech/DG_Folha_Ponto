@@ -72,7 +72,7 @@ def _app():
     a.add_url_rule("/login", "login", lambda: "login")
     a.add_url_rule("/conta/seguranca", "conta_seguranca", lambda: "conta")
     a.add_url_rule(
-        "/app/funcionario/login", "funcionario_app_login", lambda: "portal-login"
+        "/login", "funcionario_app_login", lambda: "portal-login"
     )
     a.add_url_rule(
         "/app/funcionario/<int:fid>/", "funcionario_app_home", lambda fid: "home"

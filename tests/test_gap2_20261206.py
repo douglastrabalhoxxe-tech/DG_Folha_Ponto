@@ -1079,6 +1079,8 @@ def test_login_required_timeout_nao_numerico_cai_para_dez():
 
 
 def test_portal_session_expirada_revoga_e_limpa():
+    from datetime import UTC
+
     from flask import Flask, session
 
     from modelos.sessoes_model import create_session
@@ -1091,7 +1093,7 @@ def test_portal_session_expirada_revoga_e_limpa():
     add_usuario("portal.expirado", "SenhaForte1", "padrao", fid)
     sid = create_session("portal.expirado", funcionario_id=fid)
 
-    antigo = (datetime.now() - timedelta(hours=2)).isoformat(timespec="seconds")
+    antigo = (datetime.now(UTC) - timedelta(hours=2)).isoformat(timespec="seconds")
     with get_conn() as conn:
         conn.execute(
             "UPDATE sessoes_ativas SET last_seen_at=? WHERE username=?",
@@ -1112,7 +1114,7 @@ def test_portal_session_expirada_revoga_e_limpa():
                 "role": "padrao",
                 "funcionario_id": fid,
                 "sid": sid,
-                "last_activity": datetime.now().isoformat(),
+                "last_activity": datetime.now(UTC).isoformat(),
             }
         )
         with pytest.raises(PortalSessionInvalidError, match="inatividade"):

@@ -775,10 +775,10 @@ def _app_portal():
 
 
 def _login_portal(c):
-    r = c.get("/app/funcionario/login")
+    r = c.get("/login")
     m = re.search(r'csrf_token" value="([^"]+)"', r.get_data(as_text=True))
     csrf = m.group(1) if m else ""
-    r = c.post("/app/funcionario/login",
+    r = c.post("/login",
                data={"username": "portal.func", "password": "SenhaForte1", "csrf_token": csrf})
     return r
 

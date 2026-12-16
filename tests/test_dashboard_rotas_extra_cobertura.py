@@ -47,13 +47,20 @@ def _login_admin(c):
 
 
 def _login_portal(c, username="extra.user", password="SenhaForte1"):
-    page = c.get("/app/funcionario/login").get_data(as_text=True)
+    response = c.get("/login")
+    assert response.status_code == 200
+    page = response.get_data(as_text=True)
     m = re.search(r'name="csrf_token" value="([^"]+)"', page)
-    c.post(
-        "/app/funcionario/login",
+    assert m
+    response = c.post(
+        "/login",
         data={"username": username, "password": password, "csrf_token": m.group(1)},
     )
-    return m.group(1)
+    assert response.status_code == 302, response.get_data(as_text=True)[:500]
+    with c.session_transaction() as portal_session:
+        assert portal_session.get("logged_in") is True
+        assert portal_session.get("username") == username
+        assert portal_session.get("sid")
 
 
 def _user_padrao_perfil(app, fid_usuario):

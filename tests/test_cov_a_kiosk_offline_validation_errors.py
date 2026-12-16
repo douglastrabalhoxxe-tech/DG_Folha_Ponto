@@ -3,7 +3,6 @@
 import base64
 import os
 import sys
-import tempfile
 import uuid
 from datetime import datetime
 
@@ -15,7 +14,7 @@ os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
 FOTO = b"\xff\xd8\xff" + b"\x00" * 64
 
 
-def _ctx():
+def _ctx(database_path):
     from flask import Flask
 
     from modelos.funcionarios_model import add_funcionario
@@ -23,8 +22,7 @@ def _ctx():
     from nucleo.field_crypto import encrypt_json
     from servicos.tablet_piloto_db import init_tablet_piloto_db
 
-    d = tempfile.mkdtemp()
-    set_db_path_for_testing(os.path.join(d, "t.db"))
+    set_db_path_for_testing(str(database_path))
     init_db()
     init_tablet_piloto_db()
     add_funcionario("Kiosque", "11144477735", "", "", "Op", 10, "2026-01-01", "Ativo")
@@ -47,20 +45,20 @@ def _criar_dispositivo(app):
     from servicos.tablet_piloto_service import criar_dispositivo, parear_dispositivo
 
     with app.app_context():
-        criar_dispositivo({
+        criado = criar_dispositivo({
             "nome": "Kiosque Offline",
             "identificador_unico": "dev-off-errors",
             "gps_modo": "fixo",
-            "chave": "9911",
             "modo_kiosk": True,
         })
+        codigo_pareamento = criado["codigo_pareamento"]
         with get_tablet_conn() as conn:
             conn.execute(
                 "UPDATE tablet_dispositivos SET gps_latitude_fixa=?, gps_longitude_fixa=?, gps_precisao_fixa=?, gps_localizacao_fixa_em=? WHERE identificador_unico=?",
                 (-23.5, -46.6, 10, "2026-01-05T08:00:00", "dev-off-errors"),
             )
             conn.commit()
-        return parear_dispositivo({"identificador_unico": "dev-off-errors", "codigo": "9911"}, ip_origem="10.0.0.30")
+        return parear_dispositivo({"identificador_unico": "dev-off-errors", "codigo": codigo_pareamento}, ip_origem="10.0.0.30")
 
 
 def _jwk_e_privada():
@@ -168,8 +166,12 @@ def test_early_rejection_offline():
         validar_batida_kiosk_offline({**base, "validacao_status": "pendente"}, {"modo_kiosk": 1, "gps_modo": "fixo", "gps_latitude_fixa": -23.0, "gps_longitude_fixa": -46.0})
 
 
-def test_authenticated_offline_errors():
-    app = _ctx()
+def test_authenticated_offline_errors(tmp_path, request):
+    from nucleo.database import get_current_db_path, set_db_path_for_testing
+
+    original_db_path = get_current_db_path()
+    request.addfinalizer(lambda: set_db_path_for_testing(original_db_path))
+    app = _ctx(tmp_path / "t.db")
     provision, privada, _cred = _provisionar(app)
     device = _dispositivo(app)
 
