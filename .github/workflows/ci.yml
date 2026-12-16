@@ -3,6 +3,7 @@
 # exclusivamente sintéticos; sem recursos externos.
 name: CI
 on:
+  workflow_dispatch:
   push:
     branches: [main, teste]
   pull_request:
