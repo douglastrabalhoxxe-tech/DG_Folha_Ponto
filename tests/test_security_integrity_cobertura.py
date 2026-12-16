@@ -2,7 +2,7 @@
 
 import os
 import sys
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
@@ -92,7 +92,7 @@ def test_is_user_locked_invalido():
 
 
 def test_is_user_locked_expirado():
-    row = {"locked_until": (datetime.now() - timedelta(minutes=5)).isoformat()}
+    row = {"locked_until": (datetime.now(UTC) - timedelta(minutes=5)).isoformat()}
     locked, until = si.is_user_locked(row)
     assert locked is False
 

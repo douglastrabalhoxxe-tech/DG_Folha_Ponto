@@ -4,7 +4,7 @@ import logging
 import os
 import sys
 import tempfile
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
@@ -163,7 +163,15 @@ def _sid_real_emp(
         "sid": sid,
     }
     if not omit_last_activity:
-        extra["last_activity"] = last_activity or datetime.now().isoformat()
+        if last_activity is None:
+            from nucleo.time_utils import utc_now_iso
+            extra["last_activity"] = utc_now_iso()
+        else:
+            extra["last_activity"] = (
+                last_activity.isoformat()
+                if isinstance(last_activity, datetime)
+                else str(last_activity)
+            )
     if must_change_password is not None:
         extra["must_change_password"] = must_change_password
     with client.session_transaction() as sess:
@@ -502,7 +510,7 @@ def test_login_required_branches(monkeypatch, caplog):
     _sid_real_emp(
         c,
         fid=fid,
-        last_activity=(datetime.now() - timedelta(minutes=60)).isoformat(),
+        last_activity=datetime.now(UTC) - timedelta(minutes=60),
     )
     app.config["SESSION_TIMEOUT_MINUTES"] = 10
     assert c.get("/api/portal/guard").status_code == 401
@@ -526,7 +534,7 @@ def test_login_required_branches(monkeypatch, caplog):
     _sid_real_emp(
         c,
         fid=fid,
-        last_activity=(datetime.now() - timedelta(minutes=5)).isoformat(),
+        last_activity=datetime.now(UTC) - timedelta(minutes=5),
     )
     assert c.get("/app/funcionario/guard").status_code == 302
     app.config.pop("FUNCIONARIO_APP_SESSION_TIMEOUT_MINUTES")

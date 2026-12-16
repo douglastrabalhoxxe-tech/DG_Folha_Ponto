@@ -10,8 +10,10 @@
  "before_request": {
   "None": [
    "app._register_upload_guard.<locals>._allow_large_restore_uploads",
+   "app._register_boot_security_check.<locals>._boot_security_check",
    "flask_wtf.csrf.CSRFProtect.init_app.<locals>.csrf_protect",
    "app._register_request_hooks.<locals>.sync_db_session",
+   "app._register_request_hooks.<locals>._verify_origin_for_state_changing",
    "app._register_request_hooks.<locals>._proteger_documentacao",
    "flask_limiter._extension.Limiter._check_request_limit",
    "nucleo.auth.register_access_guards.<locals>._portal_employee_guard"

@@ -248,6 +248,10 @@ def sqlite_test_directory():
 def caminhos_sinteticos(tmp_path, monkeypatch):
     """Isola os destinos com constantes históricas, sem substituir operações."""
     _sqlite_boundary.approve_directory(tmp_path)
+    import nucleo.limite_pareamento as limite_pareamento
+    limite_pareamento.reset_redis_cache()
+    limite_pareamento._local_attempts.clear()
+    limite_pareamento._shared_attempts.clear()
     import app
     import modelos.funcionarios_model as funcionarios
     import nucleo.database as database
