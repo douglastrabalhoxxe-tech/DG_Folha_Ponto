@@ -75,9 +75,9 @@ def _csrf_fresco(c, paginas):
 
 
 def _login_web(c, username, password="SenhaForte1"):
-    page = c.get("/login").get_data(as_text=True)
-    m = re.search(r'name="csrf_token" value="([^"]+)"', page)
-    c.post("/login", data={"username": username, "password": password, "csrf_token": m.group(1)})
+    from _cob_helpers import sessao_persistida_cliente
+
+    sessao_persistida_cliente(c, username)
 
 
 def _app_com_funcionario():
@@ -144,12 +144,9 @@ def _portal_web(app, fid):
             conn.commit()
         grant_permission("rel.portal", "portal.ponto.register")
     c = app.test_client()
-    page = c.get("/app/funcionario/login").get_data(as_text=True)
-    m = re.search(r'name="csrf_token" value="([^"]+)"', page)
-    c.post(
-        "/app/funcionario/login",
-        data={"username": "rel.portal", "password": "SenhaForte1", "csrf_token": m.group(1)},
-    )
+    from _cob_helpers import sessao_persistida_cliente
+
+    sessao_persistida_cliente(c, "rel.portal", fid)
     token = _csrf_fresco(c, ("/app/funcionario",))
     return _CsrfClient(c, token)
 

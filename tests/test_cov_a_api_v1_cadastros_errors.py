@@ -98,37 +98,44 @@ def test_validate_payloads_invalidos():
 def test_scopes_nao_admin_e_self_access():
     app, fid = _app()
     c = app.test_client()
-    h = _login(c)
+    _login(c)
 
     # Usuário com escopo de setor não pode criar escopo global ou acessar fora do setor.
     from modelos.usuarios_model import add_usuario
     from nucleo.access_scope import replace_user_scopes
     from nucleo.database import get_conn
 
-    add_usuario("gestor.operacao", "SenhaForte1", "padrao", None)
+    add_usuario("gestor.operacao", "SenhaForte1", "padrao", fid)
     with get_conn() as conn:
         replace_user_scopes(conn, "gestor.operacao", [{"tipo": "setor", "valor": "Operacao"}])
         conn.commit()
 
     c2 = app.test_client()
-    page = c2.get("/app/funcionario/login").get_data(as_text=True)
+    page = c2.get("/login").get_data(as_text=True)
     match = re.search(r'name="csrf_token" value="([^"]+)"', page)
     assert match
-    c2.post(
-        "/app/funcionario/login",
+    r_login = c2.post(
+        "/login",
         data={
             "username": "gestor.operacao",
             "password": "SenhaForte1",
             "csrf_token": match.group(1),
         },
     )
+    assert r_login.status_code == 302
+    page = c2.get("/app/funcionario").get_data(as_text=True)
+    match = re.search(r'name="csrf_token" value="([^"]+)"', page)
+    assert match
+    h2 = {"X-CSRFToken": match.group(1)}
     r = c2.post(
         "/api/v1/usuarios",
         json={"username": "fora.escopo", "password": "SenhaForte1", "role": "padrao", "access_scopes": [{"tipo": "global", "valor": "*"}]},
-        headers=h,
+        headers=h2,
     )
     # Rota may ignore access_scopes or reject it; both are safe expected results.
     assert r.status_code in (201, 400, 403)
 
-    r = c2.get("/api/v1/funcionarios", headers=h)
-    assert r.status_code in (401, 403)
+    r = c2.get("/api/v1/funcionarios", headers=h2)
+    assert r.status_code == 200
+    funcionarios = r.get_json()["data"]
+    assert [item["id"] for item in funcionarios] == [fid]

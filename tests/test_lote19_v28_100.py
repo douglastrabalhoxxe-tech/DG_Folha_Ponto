@@ -24,14 +24,17 @@ os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
 os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
 
-import re  # noqa: E402
-
 import test_analytics_rotas_lote5 as lote5  # noqa: E402
 
 _app = lote5._app
-_login = lote5._login
 _clt_fid = lote5._clt_fid
 PNG = lote5.PNG
+
+
+def _login(c):
+    from _cob_helpers import sessao_persistida_cliente
+
+    return sessao_persistida_cliente(c, "admin")
 
 
 # --- analytics: atualizar justificativa via JSON (ramo else do multipart) -------
@@ -272,6 +275,7 @@ def test_recibo_vale_idor_outro_funcionario_negado():
         d = tempfile.mkdtemp()
         set_db_path_for_testing(os.path.join(d, "vales_idor.db"))
         init_db()
+        set_current_session("admin", "admin", None)
 
         hoje = date.today()
         fid1 = add_funcionario(
@@ -300,15 +304,9 @@ def test_recibo_vale_idor_outro_funcionario_negado():
 
         app = create_app({"TESTING": True, "ENABLE_RETIRED_API_INTERNAL_ROUTES": True})
         c = app.test_client()
-        page = c.get("/app/funcionario/login").get_data(as_text=True)
-        token = re.search(r'name="csrf_token" value="([^"]+)"', page).group(1)
-        r = c.post(
-            "/app/funcionario/login",
-            data={"username": "vales.idor.portal2", "password": "SenhaForte1",
-                  "csrf_token": token},
-            follow_redirects=False,
-        )
-        assert r.status_code in (200, 302), r.get_data(as_text=True)[:200]
+        from _cob_helpers import sessao_persistida_cliente
+
+        sessao_persistida_cliente(c, "vales.idor.portal2", fid2)
         r = c.get(f"/recibo/vale/{vid}")
         # IDOR: vale de outro funcionário não é exposto nem listado
         assert r.status_code in (403, 404)
@@ -394,13 +392,9 @@ def _seed_gestor_without_scope():
 
 
 def _portal_login(c, user, password):
-    page = c.get("/login").get_data(as_text=True)
-    token = re.search(r'name="csrf_token" value="([^"]+)"', page).group(1)
-    return c.post(
-        "/login",
-        data={"username": user, "password": password, "csrf_token": token},
-        follow_redirects=False,
-    )
+    from _cob_helpers import sessao_persistida_cliente
+
+    return sessao_persistida_cliente(c, user)
 
 
 def test_analytics_scope_fora_do_escopo_403():
@@ -408,8 +402,7 @@ def test_analytics_scope_fora_do_escopo_403():
     try:
         app, fid = _seed_gestor_without_scope()
         c = app.test_client()
-        r = _portal_login(c, "gestor.v28", "SenhaForte1")
-        assert r.status_code in (200, 302)
+        _portal_login(c, "gestor.v28", "SenhaForte1")
         r = c.get(f"/api/analytics/executivo?funcionario_id={fid}")
         assert r.status_code == 403
     finally:
@@ -421,7 +414,7 @@ def test_resolver_alerta_fora_do_escopo_403():
     try:
         app, fid = _seed_gestor_without_scope()
         c = app.test_client()
-        assert _portal_login(c, "gestor.v28", "SenhaForte1").status_code in (200, 302)
+        _portal_login(c, "gestor.v28", "SenhaForte1")
 
         import nucleo.database as dbmod
 

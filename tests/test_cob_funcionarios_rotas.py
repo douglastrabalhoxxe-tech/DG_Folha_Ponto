@@ -59,15 +59,16 @@ def _login_admin(c):
 
 
 def _login_portal(c):
-    token = _csrf(c, ("/app/funcionario/login",))
-    c.post(
-        "/app/funcionario/login",
+    token = _csrf(c, ("/login",))
+    response = c.post(
+        "/login",
         data={
             "username": "portal.func",
             "password": "SenhaForte1",
             "csrf_token": token,
         },
     )
+    assert response.status_code in (200, 302)
     return _csrf(c, ("/app/funcionario",))
 
 

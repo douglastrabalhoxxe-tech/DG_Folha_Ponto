@@ -154,7 +154,7 @@ def test_registrar_sucesso_sem_redis(monkeypatch):
 # ------------------------- security_headers -------------------------
 
 
-def _aplicado(monkeypatch, monkeypatch_setenv, path, headers=None, env=None):
+def _aplicado(monkeypatch, path, headers=None, env=None):
     from app import create_app
 
     if env:
@@ -164,28 +164,27 @@ def _aplicado(monkeypatch, monkeypatch_setenv, path, headers=None, env=None):
 
     from nucleo.security_headers import apply_security_headers
 
-    with app.test_request_context(path, headers=headers), app.test_request_context(path, headers=headers):
+    with app.test_request_context(path, base_url="http://localhost/", headers=headers):
         from flask import Response as _Resp
 
         resp = _Resp("<x>")
         return apply_security_headers(resp)
 
 
-def test_request_is_secure_com_trust_proxy_https():
+def test_request_is_secure_com_trust_proxy_https(monkeypatch):
     d, db = _db()
     from app import create_app
 
-    os.environ["FOLHA_PONTO_TRUST_PROXY"] = "true"
-    try:
-        app = create_app({"TESTING": True})
-        with app.test_request_context(
-            "/health", headers={"X-Forwarded-Proto": "https"}
-        ):
-            from nucleo.security_headers import request_is_secure
+    monkeypatch.setenv("FOLHA_PONTO_TRUST_PROXY", "true")
+    app = create_app({"TESTING": True})
+    with app.test_request_context(
+        "/health",
+        base_url="http://localhost/",
+        headers={"X-Forwarded-Proto": "https"},
+    ):
+        from nucleo.security_headers import request_is_secure
 
-            assert request_is_secure() is True
-    finally:
-        os.environ.pop("FOLHA_PONTO_TRUST_PROXY", None)
+        assert request_is_secure() is True
 
 
 def test_apply_security_headers_wasm_e_mjs():
@@ -222,7 +221,9 @@ def test_apply_security_headers_hsts_e_csp_desabilitado(monkeypatch):
     from nucleo.security_headers import apply_security_headers
 
     with app.test_request_context(
-        "/health", headers={"X-Forwarded-Proto": "https"}
+        "/health",
+        base_url="http://localhost/",
+        headers={"X-Forwarded-Proto": "https"},
     ):
         resp = apply_security_headers(_Resp("x"))
         assert "Strict-Transport-Security" in resp.headers
@@ -238,7 +239,9 @@ def test_request_is_secure_cf_visitor_invalido_retorna_falso(monkeypatch):
     app = create_app({"TESTING": True})
 
     with app.test_request_context(
-        "/health", headers={"CF-Visitor": "lixo{"}
+        "/health",
+        base_url="http://localhost/",
+        headers={"CF-Visitor": "lixo{"},
     ):
         from nucleo.security_headers import request_is_secure
 
@@ -946,26 +949,24 @@ def test_register_security_headers(tmp_path):
     assert funcs
 
 
-def test_request_is_secure_cf_visitor_invalido():
+def test_request_is_secure_cf_visitor_invalido(monkeypatch):
     d, db = _db()
-    import os as _os
 
     from app import create_app
 
-    _os.environ["FOLHA_PONTO_TRUST_PROXY"] = "true"
-    try:
-        app = create_app({"TESTING": True})
-        with app.test_request_context(
-            "/health", headers={"X-Forwarded-Proto": "http", "CF-Visitor": "lixo{"}
-        ):
-            from flask import g
+    monkeypatch.setenv("FOLHA_PONTO_TRUST_PROXY", "true")
+    app = create_app({"TESTING": True})
+    with app.test_request_context(
+        "/health",
+        base_url="http://localhost/",
+        headers={"X-Forwarded-Proto": "http", "CF-Visitor": "lixo{"},
+    ):
+        from flask import g
 
-            g.proxy_origin_trusted = True
-            from nucleo.security_headers import request_is_secure
+        g.proxy_origin_trusted = True
+        from nucleo.security_headers import request_is_secure
 
-            assert request_is_secure() is False
-    finally:
-        _os.environ.pop("FOLHA_PONTO_TRUST_PROXY", None)
+        assert request_is_secure() is False
 
 
 def test_security_monitor_execute_falha_retorna_vazio(monkeypatch):

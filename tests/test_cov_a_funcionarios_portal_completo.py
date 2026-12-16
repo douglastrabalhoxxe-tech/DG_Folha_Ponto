@@ -95,7 +95,7 @@ def _app():
     )
 
 
-def _csrf(c, paths=("/login", "/app/funcionario/login")):
+def _csrf(c, paths=("/login",)):
     for path in paths:
         page = c.get(path).get_data(as_text=True)
         m = re.search(r'name="csrf_token" value="([^"]+)"', page)
@@ -105,9 +105,9 @@ def _csrf(c, paths=("/login", "/app/funcionario/login")):
 
 
 def _login_employee(c):
-    token = _csrf(c, ("/app/funcionario/login", "/login"))
+    token = _csrf(c, ("/login",))
     r = c.post(
-        "/app/funcionario/login",
+        "/login",
         data={
             "username": "portal.completo",
             "password": "SenhaForte1",

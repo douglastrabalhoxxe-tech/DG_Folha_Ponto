@@ -47,19 +47,19 @@ def test_portal_push_e_contestacao():
     from app import create_app
 
     app = create_app({"TESTING": True})
-    with app.test_request_context("/api/portal/x", method="POST", json={}):
-        sessao_admin(app, username="portal.cob", role="padrao", fid=1)
-
     c = app.test_client()
-    page = c.get("/app/funcionario/login").get_data(as_text=True)
+    page = c.get("/login").get_data(as_text=True)
     m = re.search(r'name="csrf_token" value="([^"]+)"', page)
-    c.post(
-        "/app/funcionario/login",
+    assert m
+    r_login = c.post(
+        "/login",
         data={"username": "portal.cob", "password": "SenhaForte1", "csrf_token": m.group(1) if m else ""},
     )
+    assert r_login.status_code == 302
     body = c.get("/app/funcionario").get_data(as_text=True)
     csrf = re.search(r'name="csrf_token" value="([^"]+)"', body)
-    csrf = csrf.group(1) if csrf else ""
+    assert csrf
+    csrf = csrf.group(1)
     h = {"X-CSRFToken": csrf}
 
     r = c.post(

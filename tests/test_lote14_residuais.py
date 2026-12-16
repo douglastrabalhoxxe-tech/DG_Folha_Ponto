@@ -60,6 +60,55 @@ def _add_funcionario(**kwargs):
     return add_funcionario(**base)
 
 
+def _portal_client(app, username, funcionario_id):
+    from datetime import datetime
+
+    from modelos.sessoes_model import create_session
+    from nucleo.database import get_conn
+    from nucleo.security_integrity import sign_user
+
+    with get_conn() as conn:
+        user = conn.execute(
+            "SELECT id FROM usuarios WHERE username=?", (username,)
+        ).fetchone()
+        assert user is not None, f"usuario portal sintetico nao encontrado: {username}"
+        uid = int(user["id"])
+        conn.execute(
+            "UPDATE usuarios SET must_change_password=0 WHERE id=?", (uid,)
+        )
+        sign_user(conn, uid)
+        conn.commit()
+
+    with app.app_context():
+        sid = create_session(
+            username,
+            funcionario_id=funcionario_id,
+            ip="127.0.0.1",
+            user_agent="teste-lote14",
+            channel="web",
+        )
+    client = app.test_client()
+    with client.session_transaction() as portal_session:
+        portal_session.update(
+            {
+                "logged_in": True,
+                "username": username,
+                "role": "padrao",
+                "funcionario_id": funcionario_id,
+                "last_activity": datetime.now().isoformat(),
+                "sid": sid,
+            }
+        )
+    return client
+
+
+@pytest.fixture(autouse=True)
+def _isolar_arquivos_de_documentacao(tmp_path, monkeypatch):
+    monkeypatch.setenv(
+        "FOLHA_PONTO_DOCUMENTACAO_DIR", str(tmp_path / "documentacao")
+    )
+
+
 # ------------------------- ciencia_stats_service -------------------------
 
 
@@ -1438,11 +1487,9 @@ def test_monitoring_healthcheck_externo_stu(monkeypatch):
 
 
 def test_monitoring_segredos_aviso_curto(monkeypatch, tmp_path):
-    from pathlib import Path
-
     import servicos.monitoring_service as mon
 
-    monkeypatch.setattr(mon, "CONFIG_PATH", Path("/tmp/opencode/nao-existe-test.ini"))
+    monkeypatch.setattr(mon, "CONFIG_PATH", tmp_path / "nao-existe-test.ini")
     monkeypatch.setenv("FOLHA_PONTO_SECRET", "short")
     monkeypatch.setenv("FOLHA_PONTO_FIELD_KEY", "campo-explicito-longo-sintetico-123")
     monkeypatch.setenv("FOLHA_PONTO_BACKUP_KEY", "backup-longo-sintetico-123")
@@ -2348,17 +2395,7 @@ def test_funcionario_perfil_com_outro_funcionario_resumo():
     from app import create_app
 
     app = create_app({"TESTING": True})
-    c = app.test_client()
-    page = c.get("/app/funcionario/login")
-
-    import re
-
-    m = re.search(r'name="csrf_token" value="([^"]+)"', page.get_data(as_text=True))
-    c.post(
-        "/app/funcionario/login",
-        data={"username": "perfil.portal", "password": "SenhaForte1",
-              "csrf_token": m.group(1) if m else ""},
-    )
+    c = _portal_client(app, "perfil.portal", fid_a)
 
     r = c.get("/app/funcionario/perfil")
     assert r.status_code == 200
@@ -3178,7 +3215,7 @@ def test_anexo_justificativa_funcionario_inexistente():
     assert r.status_code == 400
 
 
-def test_download_anexo_arquivo_sumido():
+def test_download_anexo_arquivo_sumido(tmp_path):
     d, db = _db()
     fid = _add_funcionario(
         nome="Ana Download Legado", departamento="Operacao",
@@ -3222,27 +3259,16 @@ def test_download_anexo_arquivo_sumido():
         ).fetchone()[0]
     assert anexo
 
-    import os
     from pathlib import Path
 
-    docs_root = Path(os.environ.get("FOLHA_PONTO_DOCUMENTACAO_DIR", "."))
-    candidatos = [
-        anexo,
-        str(docs_root / anexo),
-        str(Path(os.path.dirname(__file__)).resolve().parent / anexo),
-    ]
-    removido = False
-    for cand in candidatos:
-        if os.path.exists(cand):
-            os.remove(cand)
-            removido = True
-            break
-    if not removido:
-        matches = list(docs_root.rglob("estorno*.pdf"))
-        if matches:
-            os.remove(str(matches[0]))
-            removido = True
-    assert removido, "arquivo de anexo nao encontrado para delete"
+    docs_root = tmp_path / "documentacao"
+    candidato = Path(anexo)
+    if not candidato.is_absolute():
+        candidato = docs_root / candidato
+    candidato = candidato.resolve()
+    assert candidato.is_relative_to(docs_root.resolve())
+    assert candidato.is_file(), "arquivo sintetico de anexo nao encontrado"
+    candidato.unlink()
 
     r = c.get(f"/api/v1/analytics/justifications/{jid}/attachment")
     assert r.status_code == 404
@@ -3511,17 +3537,7 @@ def test_dashboard_portal_redirect(monkeypatch):
     from app import create_app
 
     app = create_app({"TESTING": True, "ENABLE_RETIRED_API_INTERNAL_ROUTES": True})
-    c = app.test_client()
-    page = c.get("/app/funcionario/login")
-
-    import re
-
-    m = re.search(r'name="csrf_token" value="([^"]+)"', page.get_data(as_text=True))
-    c.post(
-        "/app/funcionario/login",
-        data={"username": "dash.portal", "password": "SenhaForte1",
-              "csrf_token": m.group(1) if m else ""},
-    )
+    c = _portal_client(app, "dash.portal", fid)
 
     r = c.get("/dashboard")
     assert r.status_code in (302, 303)

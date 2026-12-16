@@ -91,18 +91,30 @@ def _login_admin(c):
 
 
 def _login_portal(c, username="portal.lt10"):
+    from datetime import datetime
+
+    from modelos.sessoes_model import create_session
+    from modelos.usuarios_model import get_usuario_by_username
+
+    user = get_usuario_by_username(username)
+    assert user, f"usuario portal sintetico nao encontrado: {username}"
+    fid = user.get("funcionario_id")
+    sid = create_session(username, funcionario_id=fid, channel="web")
+    with c.session_transaction() as sess:
+        sess["logged_in"] = True
+        sess["username"] = username
+        sess["funcionario_id"] = fid
+        sess["sid"] = sid
+        sess["last_activity"] = datetime.now().isoformat()
+
+    r = c.get("/app/funcionario")
+    assert r.status_code == 200, r.status_code
     import re
 
-    page = c.get("/app/funcionario/login").get_data(as_text=True)
-    m = re.search(r'name="csrf_token" value="([^"]+)"', page)
-    token = m.group(1) if m else ""
-    r = c.post(
-        "/app/funcionario/login",
-        data={"username": username, "password": "SenhaForte1", "csrf_token": token},
+    m2 = re.search(
+        r'name="csrf_token" value="([^"]+)"',
+        r.get_data(as_text=True),
     )
-    assert r.status_code in (200, 302)
-    page = c.get("/app/funcionario").get_data(as_text=True)
-    m2 = re.search(r'name="csrf_token" value="([^"]+)"', page)
     return m2.group(1) if m2 else ""
 
 

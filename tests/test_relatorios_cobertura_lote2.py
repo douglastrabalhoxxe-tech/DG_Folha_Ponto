@@ -55,9 +55,9 @@ def _admin_web():
         sign_user(conn, uid)
         conn.commit()
     c = app.test_client()
-    page = c.get("/login").get_data(as_text=True)
-    m = re.search(r'name="csrf_token" value="([^"]+)"', page)
-    c.post("/login", data={"username": "admin", "password": "TempTest-2026-A9!", "csrf_token": m.group(1)})
+    from _cob_helpers import sessao_persistida_cliente
+
+    sessao_persistida_cliente(c, "admin")
     page = c.get("/relatorios").get_data(as_text=True)
     m = re.search(r'name="csrf_token" value="([^"]+)"', page)
     headers = {"X-CSRFToken": m.group(1)} if m else {}
@@ -77,12 +77,9 @@ def _portal_web(app, fid):
             conn.commit()
         grant_permission("rel.portal", "portal.ponto.register")
     c = app.test_client()
-    page = c.get("/app/funcionario/login").get_data(as_text=True)
-    m = re.search(r'name="csrf_token" value="([^"]+)"', page)
-    c.post(
-        "/app/funcionario/login",
-        data={"username": "rel.portal", "password": "SenhaForte1", "csrf_token": m.group(1)},
-    )
+    from _cob_helpers import sessao_persistida_cliente
+
+    sessao_persistida_cliente(c, "rel.portal", fid)
     page = c.get("/app/funcionario").get_data(as_text=True)
     m = re.search(r'name="csrf_token" value="([^"]+)"', page)
     token = m.group(1) if m else ""
@@ -131,10 +128,9 @@ def _padrao_web(app, permissions=()):
         for perm in permissions:
             grant_permission("rel.padrao", perm)
     c = app.test_client()
-    page = c.get("/login").get_data(as_text=True)
-    m = re.search(r'name="csrf_token" value="([^"]+)"', page)
-    assert m, "csrf token nao encontrado na pagina de login"
-    c.post("/login", data={"username": "rel.padrao", "password": "SenhaForte1", "csrf_token": m.group(1)})
+    from _cob_helpers import sessao_persistida_cliente
+
+    sessao_persistida_cliente(c, "rel.padrao")
     token = None
     for url in ("/conta/seguranca", "/relatorios", "/trabalho"):
         page = c.get(url).get_data(as_text=True)
@@ -158,9 +154,9 @@ def _admin_client_same_app(app):
         sign_user(conn, uid)
         conn.commit()
     c = app.test_client()
-    page = c.get("/login").get_data(as_text=True)
-    m = re.search(r'name="csrf_token" value="([^"]+)"', page)
-    c.post("/login", data={"username": "admin", "password": "TempTest-2026-A9!", "csrf_token": m.group(1)})
+    from _cob_helpers import sessao_persistida_cliente
+
+    sessao_persistida_cliente(c, "admin")
     page = c.get("/relatorios").get_data(as_text=True)
     m = re.search(r'name="csrf_token" value="([^"]+)"', page)
     headers = {"X-CSRFToken": m.group(1)} if m else {}

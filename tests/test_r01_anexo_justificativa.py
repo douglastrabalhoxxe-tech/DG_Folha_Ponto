@@ -16,13 +16,16 @@ os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
 
 
-def _app():
+def _app(tmp_path, monkeypatch):
     from app import create_app
     from modelos.funcionarios_model import add_funcionario
     from nucleo.database import init_db, set_db_path_for_testing
 
     d = tempfile.mkdtemp()
     db = os.path.join(d, "t.db")
+    monkeypatch.setenv(
+        "FOLHA_PONTO_DOCUMENTACAO_DIR", str(tmp_path / "documentacao")
+    )
     set_db_path_for_testing(db)
     init_db()
     f1 = add_funcionario("Funcionario Um", "11144477735", "", "", "Analista", 50, "2026-01-01", "Ativo", tipo_pagamento="mensal")
@@ -73,8 +76,8 @@ def _criar_com_anexo(c, csrf, fid):
     )
 
 
-def test_criacao_com_upload_registra_vinculo():
-    app, f1, f2 = _app()
+def test_criacao_com_upload_registra_vinculo(tmp_path, monkeypatch):
+    app, f1, f2 = _app(tmp_path, monkeypatch)
     c = app.test_client()
     _login(c)
     csrf = _csrf(c)
@@ -97,9 +100,9 @@ def test_criacao_com_upload_registra_vinculo():
     assert str(vinculo["caminho"]) == str(row["anexo_path"])
 
 
-def test_json_nao_pode_injetar_caminho_de_anexo():
+def test_json_nao_pode_injetar_caminho_de_anexo(tmp_path, monkeypatch):
     """R-01: caminho arbitrario no JSON nao pode ser aceito."""
-    app, f1, f2 = _app()
+    app, f1, f2 = _app(tmp_path, monkeypatch)
     c = app.test_client()
     _login(c)
     csrf = _csrf(c)
@@ -139,8 +142,8 @@ def test_json_nao_pode_injetar_caminho_de_anexo():
     )
 
 
-def test_edicao_nao_pode_injetar_caminho_de_anexo():
-    app, f1, f2 = _app()
+def test_edicao_nao_pode_injetar_caminho_de_anexo(tmp_path, monkeypatch):
+    app, f1, f2 = _app(tmp_path, monkeypatch)
     c = app.test_client()
     _login(c)
     csrf = _csrf(c)
@@ -178,8 +181,8 @@ def test_edicao_nao_pode_injetar_caminho_de_anexo():
     assert caminho_rel not in str(row["anexo_path"] or "")
 
 
-def test_download_do_proprio_anexo_permitido():
-    app, f1, f2 = _app()
+def test_download_do_proprio_anexo_permitido(tmp_path, monkeypatch):
+    app, f1, f2 = _app(tmp_path, monkeypatch)
     c = app.test_client()
     _login(c)
     csrf = _csrf(c)
@@ -196,9 +199,9 @@ def test_download_do_proprio_anexo_permitido():
     assert b"CONTEUDO SINTETICO PROPRIO" in rd.data
 
 
-def test_download_de_anexo_de_outro_funcionario_bloqueado():
+def test_download_de_anexo_de_outro_funcionario_bloqueado(tmp_path, monkeypatch):
     """R-01: registro legado apontando para documento de terceiro e recusado."""
-    app, f1, f2 = _app()
+    app, f1, f2 = _app(tmp_path, monkeypatch)
     c = app.test_client()
     _login(c)
     _csrf(c)
@@ -279,7 +282,7 @@ def test_vinculo_do_servidor_autoriza_leitura():
         assert anexo_pertenece_ao_funcionario(conn, jid, 1, "outro/caminho.txt", raiz, "Qualquer") is False
 
 
-def test_portal_funcionario_envia_e_le_o_proprio_anexo():
+def test_portal_funcionario_envia_e_le_o_proprio_anexo(tmp_path, monkeypatch):
     """R-01: o envio interno confiavel do Portal continua funcionando."""
     import io as _io
     import re as _re
@@ -292,6 +295,9 @@ def test_portal_funcionario_envia_e_le_o_proprio_anexo():
 
     d = tempfile.mkdtemp()
     db = os.path.join(d, "t.db")
+    monkeypatch.setenv(
+        "FOLHA_PONTO_DOCUMENTACAO_DIR", str(tmp_path / "documentacao")
+    )
     set_db_path_for_testing(db)
     init_db()
     fid = add_funcionario(
@@ -300,17 +306,24 @@ def test_portal_funcionario_envia_e_le_o_proprio_anexo():
     )
     add_usuario("portal.um", "SenhaForte1", "padrao", fid)
     with get_conn() as conn:
+        conn.execute(
+            "UPDATE usuarios SET must_change_password=0 WHERE username='portal.um'"
+        )
         conn.execute("UPDATE usuarios SET must_change_password=0 WHERE username='admin'")
         uid = int(conn.execute("SELECT id FROM usuarios WHERE username='admin'").fetchone()[0])
+        portal_uid = int(
+            conn.execute("SELECT id FROM usuarios WHERE username='portal.um'").fetchone()[0]
+        )
         sign_user(conn, uid)
+        sign_user(conn, portal_uid)
         conn.commit()
 
     app = create_app({"TESTING": True})
     c = app.test_client()
-    page = c.get("/app/funcionario/login").get_data(as_text=True)
+    page = c.get("/login").get_data(as_text=True)
     m = _re.search(r'name="csrf_token" value="([^"]+)"', page)
     r = c.post(
-        "/app/funcionario/login",
+        "/login",
         data={"username": "portal.um", "password": "SenhaForte1", "csrf_token": m.group(1) if m else ""},
     )
     assert r.status_code in (200, 302)

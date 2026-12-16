@@ -20,6 +20,9 @@ def test_create_app_preserva_comportamento_estrutural(app):
     atual = json.loads(json.dumps(snapshot(app), sort_keys=True))
     esperado = json.loads(GOLDEN.read_text(encoding="utf-8"))
     _assert_snapshot_igual(atual, esperado)
+    assert not any(
+        " -> funcionario_app_login" in regra for regra in atual["rules"]
+    )
 
 
 def test_snapshot_detecta_inversao_na_ordem_dos_hooks(app):

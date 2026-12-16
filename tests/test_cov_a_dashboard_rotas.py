@@ -156,18 +156,31 @@ def test_api_notificacoes_e_dispensadas(monkeypatch):
     assert r.status_code == 400
 
 
-def test_api_notificacoes_portal_restrita():
-    app, _fid = _app()
-    c = app.test_client()
-    page = c.get("/app/funcionario/login").get_data(as_text=True)
-    match = re.search(r'name="csrf_token" value="([^"]+)"', page)
+def _login_portal(c, username="alertas.user", password="SenhaForte1"):
+    response = c.get("/login")
+    assert response.status_code == 200
+    match = re.search(
+        r'name="csrf_token" value="([^"]+)"',
+        response.get_data(as_text=True),
+    )
     assert match
-    c.post(
-        "/app/funcionario/login",
+    response = c.post(
+        "/login",
         data={
-            "username": "alertas.user",
-            "password": "SenhaForte1",
+            "username": username,
+            "password": password,
             "csrf_token": match.group(1),
         },
     )
+    assert response.status_code == 302, response.get_data(as_text=True)[:500]
+    with c.session_transaction() as portal_session:
+        assert portal_session.get("logged_in") is True
+        assert portal_session.get("username") == username
+        assert portal_session.get("sid")
+
+
+def test_api_notificacoes_portal_restrita():
+    app, _fid = _app()
+    c = app.test_client()
+    _login_portal(c)
     assert c.get("/api/notificacoes").status_code in (403, 302)
