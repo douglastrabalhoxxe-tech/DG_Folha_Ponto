@@ -13,6 +13,13 @@ Crie branches de trabalho a partir de teste e dirija os PRs a teste. Integre alt
 - Prefira dados sintéticos e bancos temporários. A autorização para consultar dados reais na 5002 não permite alterá-los ou exportá-los. Nunca envie dados reais, credenciais ou fotos pessoais ao Kaggle, ao Git ou a relatórios.
 - Trate deploy, alterações de infraestrutura, permissões, segredos e dados operacionais como etapas separadas, sujeitas a autorização específica. Só altere Android/TWA quando estiver no escopo solicitado.
 
+### Pastas locais e acesso (estado em 2026-12-16)
+
+- `D:\DG_Folha_Ponto` — pasta da produção (`main`, porta 5001, `https://ponto.tail4df93c.ts.net`). Não desenvolver nela: o checkout atual não está em `main` e tem alterações não commitadas. Não trocar de branch nela sem autorização.
+- `D:\DG_Folha_Ponto_dev` — worktree de `teste` para desenvolvimento e validação.
+- `D:\DG_Folha_Ponto_tenants\teste` — demonstração da Empresa Teste (porta 5002, `https://ponto.tail4df93c.ts.net:8443`). Não é repositório Git.
+- Os acessos externos passam pelo Tailscale Funnel; qualquer alteração de `tailscale serve` ou `funnel` exige autorização.
+
 ## Fluxo de trabalho
 
 1. Consulte o [registro de tarefas](docs/RASTREAMENTO_TAREFAS_2026-12-03.md) antes de começar para evitar retrabalho. Confirme a branch, a pasta de trabalho e as alterações locais com `git status -sb`.
