@@ -1,3 +1,7 @@
+## 3.3.15 - 2026-12-17 (PR #188)
+
+- fix(seguranca): separa chave do blind index (SA-11) e credencial do Portal (SA-07)
+
 ## 3.3.14 - 2026-12-17 (PR #187)
 
 - fix(seguranca): health publico nao expoe commit nem branch (PT-01)
