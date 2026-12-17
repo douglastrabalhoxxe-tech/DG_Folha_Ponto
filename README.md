@@ -51,7 +51,7 @@ do Git e de serviços externos de teste. Veja [proteção de segredos](docs/SEGU
 
 ## Referências
 
-- Versão: arquivo `VERSION` (3.3.8)
+- Versão: arquivo `VERSION` (3.3.9)
 
 [Regras para agentes](AGENTS.md) · [Histórico de versões](CHANGELOG.md) · [Arquivo de novembro](docs/arquivo/2026-11/)
 
