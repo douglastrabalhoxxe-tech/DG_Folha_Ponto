@@ -44,7 +44,8 @@ spec:
         args:
           - |
             if [ ! -f /app/dados/folha_ponto.db ]; then
-              echo "PVC vazio: semeando dados de produção a partir da imagem...";
+              [ -f /app/seed/dados/folha_ponto.db ] || { echo "ERRO: semente sem folha_ponto.db"; exit 1; };
+              echo "PVC vazio: semeando dados a partir da semente do host...";
               mkdir -p /app/dados;
               cp -a /app/seed/dados/. /app/dados/;
             else
@@ -53,6 +54,9 @@ spec:
         volumeMounts:
         - name: dados
           mountPath: /app/dados
+        - name: seed
+          mountPath: /app/seed/dados
+          readOnly: true
       containers:
       - name: folha-ponto
         image: folha-ponto:v3.3.12
@@ -185,6 +189,10 @@ spec:
       - name: dados
         persistentVolumeClaim:
           claimName: folha-ponto-data
+      - name: seed
+        hostPath:
+          path: /var/lib/folha-ponto/seed/dados
+          type: Directory
       - name: config
         configMap:
           name: folha-ponto-config

@@ -1,9 +1,9 @@
 # docker-compose — DG Folha Ponto (Kiri)
 #
-# A imagem já contém o banco de produção e as fotos/biometria/modelos.
-# O volume nomeado "folha_data" é semeado automaticamente pelo Docker a partir
-# dos dados da imagem na PRIMEIRA execução (se o volume estiver vazio). Nas
-# execuções seguintes, o volume PERSISTE as alterações (novas marcações, fotos).
+# A imagem NÃO contém dados. Defina FOLHA_PONTO_SEED_DIR (no .env) com o diretório
+# do host que tem a semente (folha_ponto.db, fotos, biometria, modelos). Na
+# PRIMEIRA execução, com o volume vazio, a semente é copiada para "folha_data".
+# Depois disso o volume PERSISTE as alterações e a semente não é mais usada.
 #
 # Segredos NÃO estão na imagem: vêm do arquivo .env (copie de .env.example).
 
@@ -23,8 +23,10 @@ services:
     ports:
       - "${FOLHA_PONTO_PORT:-5000}:5000"
     volumes:
-      # Persistência: semeado pela imagem na 1a execução, depois mantém dados.
+      # Persistência: semeado a partir do host na 1a execução, depois mantém dados.
       - folha_data:/app/dados
+      # Semente do host, somente leitura (não é gravada pelo container)
+      - ${FOLHA_PONTO_SEED_DIR:?defina FOLHA_PONTO_SEED_DIR no .env}:/app/seed/dados:ro
     env_file:
       - .env
     environment:
@@ -40,6 +42,15 @@ services:
       - FOLHA_PONTO_FORCE_HSTS=1
       - FOLHA_PONTO_TRUST_PROXY=1
       - FOLHA_PONTO_TRUSTED_HOSTS=ponto.tail4df93c.ts.net,localhost,127.0.0.1
+    command:
+      - sh
+      - -c
+      - |
+        if [ ! -f /app/dados/folha_ponto.db ]; then
+          [ -f /app/seed/dados/folha_ponto.db ] || { echo 'ERRO: semente sem folha_ponto.db'; exit 1; }
+          cp -a /app/seed/dados/. /app/dados/
+        fi
+        exec python app.py
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=5)"]
