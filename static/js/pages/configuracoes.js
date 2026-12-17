@@ -1,7 +1,7 @@
 /* ── Controle de funcionalidades online ─────────────────────────────────
    Se FOLHA_PONTO_ENABLE_ONLINE_FEATURES=false, as funções abaixo apenas
-   mostram aviso e não fazem chamadas de rede. Em true (padrão), fazem as
-   chamadas reais quando implementadas.
+   mostram aviso e não fazem chamadas de rede. Em true (padrão), consultam o
+   endpoint local, que faz a chamada externa no servidor (CSP connect-src 'self').
 */
 
 function isOnlineFeaturesEnabled() {
@@ -23,23 +23,74 @@ async function buscarCNPJ() {
         return;
     }
 
-    // TODO: Implementar busca real de CNPJ quando habilitado
-    showToast('Busca de CNPJ será implementada em versão futura.', 'info', 7000);
+    const dados = await consultarCadastro('/api/v1/configuracao/busca-cnpj', { cnpj: cnpj }, 'CNPJ');
+    if (!dados) return;
+    preencherCampos({
+        'cfg-nome': dados.nome,
+        'cfg-endereco': dados.endereco,
+        'cfg-cidade': dados.cidade,
+        'cfg-estado': dados.estado,
+        'cfg-cep': dados.cep,
+        'cfg-tel': dados.telefone,
+        'cfg-email': dados.email,
+    });
+    formatarCEP(document.getElementById('cfg-cep'));
+    formatarTelefone(document.getElementById('cfg-tel'));
+    showToast('Dados do CNPJ preenchidos. Confira e salve.', 'success');
+}
+
+// Envia só o identificador ao endpoint local; retorna payload.data ou null.
+async function consultarCadastro(url, corpo, rotulo) {
+    showToast('Consultando ' + rotulo + '...', 'info', 3000);
+    try {
+        const r = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(corpo)
+        });
+        const payload = await r.json().catch(() => ({}));
+        if (!r.ok || payload.ok === false) {
+            showToast((payload.error && payload.error.message) || ('Falha ao consultar ' + rotulo + '.'), 'warning', 7000);
+            return null;
+        }
+        return payload.data || {};
+    } catch (e) {
+        showToast('Falha de conexão ao consultar ' + rotulo + '. Preencha manualmente.', 'error', 7000);
+        return null;
+    }
+}
+
+// Preenche apenas valores retornados, sem apagar o que o usuário já digitou.
+function preencherCampos(mapa) {
+    Object.keys(mapa).forEach(function (id) {
+        const el = document.getElementById(id);
+        if (el && mapa[id]) el.value = mapa[id];
+    });
 }
 
 async function buscarCEP() {
     const input = document.getElementById('cfg-cep');
     let cep = input.value.replace(/\D/g, '');
 
-    if (cep.length !== 8) return;
+    if (cep.length !== 8) {
+        showToast('Por favor, digite um CEP válido com 8 números.', 'warning');
+        input.focus();
+        return;
+    }
 
     if (!isOnlineFeaturesEnabled()) {
         showToast('Busca de CEP desativada (modo local/offline). Preencha endereço, cidade e estado manualmente.', 'info', 7000);
         return;
     }
 
-    // TODO: Implementar busca real de CEP quando habilitado
-    showToast('Busca de CEP será implementada em versão futura.', 'info', 7000);
+    const dados = await consultarCadastro('/api/v1/configuracao/busca-cep', { cep: cep }, 'CEP');
+    if (!dados) return;
+    preencherCampos({
+        'cfg-endereco': dados.endereco,
+        'cfg-cidade': dados.cidade,
+        'cfg-estado': dados.estado,
+    });
+    showToast('Endereço preenchido pelo CEP. Confira o número e salve.', 'success');
 }
 
 async function importarFeriadosNacionais() {

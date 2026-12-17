@@ -31,12 +31,14 @@ from nucleo.database import (
     validate_managed_path,
 )
 from nucleo.utils import rows_to_list
+from rotas.auth_rotas import get_limiter
 from scripts.full_backup_package import create as full_backup_create
 from scripts.full_backup_package import discard_pending_restore as full_backup_discard_pending
 from scripts.full_backup_package import pending_restore_info as full_backup_pending_info
 from scripts.full_backup_package import stage_restore as full_backup_stage_restore
 from servicos.analytics_service import AnalyticsService
 from servicos.backup_service import list_backups, register_external_backup, restore_db
+from servicos.busca_cadastral_service import BuscaCadastralError, buscar_cep, buscar_cnpj
 from servicos.jobs_service import jobs_service
 from servicos.ponto_import_service import (
     expected_schedule_config,
@@ -685,6 +687,36 @@ def init_config_routes(app: Any):
             {"ano": ano, "importados": importados, "total": len(dados)},
             message=f"{importados} feriado(s) importado(s).",
         )
+
+    busca_limite = get_limiter().limit(os.getenv("FOLHA_PONTO_BUSCA_CADASTRAL_RATE", "20 per minute"))
+
+    def _busca_cadastral(buscar: Any, campo: str):
+        if not _can_manage_config():
+            return access_denied()
+        if not app.config.get("ENABLE_ONLINE_FEATURES", True):
+            return api_v1_error(
+                "online_desativado",
+                "Busca online desativada (modo local/offline). Preencha os dados manualmente.",
+                status=503,
+            )
+        payload = cast(dict[str, Any], request.get_json(silent=True) or {})
+        try:
+            return api_v1_ok(buscar(payload.get(campo)))
+        except BuscaCadastralError as exc:
+            return api_v1_error(exc.code, exc.message, status=exc.status)
+
+    # POST com JSON: o CNPJ/CEP não fica na URL nem nos logs de acesso.
+    @app.route("/api/v1/configuracao/busca-cnpj", methods=["POST"])
+    @login_required
+    @busca_limite
+    def api_v1_busca_cnpj():
+        return _busca_cadastral(buscar_cnpj, "cnpj")
+
+    @app.route("/api/v1/configuracao/busca-cep", methods=["POST"])
+    @login_required
+    @busca_limite
+    def api_v1_busca_cep():
+        return _busca_cadastral(buscar_cep, "cep")
 
     @app.route("/api/backup", methods=["POST"])
     @app.route("/api/v1/configuracao/backups", methods=["POST"])
