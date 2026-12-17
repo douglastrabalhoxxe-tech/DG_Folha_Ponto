@@ -704,6 +704,14 @@ def init_config_routes(app: Any):
             return api_v1_ok(buscar(payload.get(campo)))
         except BuscaCadastralError as exc:
             return api_v1_error(exc.code, exc.message, status=exc.status)
+        except Exception as exc:
+            # Erro inesperado (rede, parsing, tipo): nunca vaza o detalhe ao usuário.
+            logger.warning("Falha inesperada na busca cadastral: %s", type(exc).__name__)
+            return api_v1_error(
+                "servico_indisponivel",
+                "Não foi possível concluir a busca agora. Tente novamente ou preencha manualmente.",
+                status=502,
+            )
 
     # POST com JSON: o CNPJ/CEP não fica na URL nem nos logs de acesso.
     @app.route("/api/v1/configuracao/busca-cnpj", methods=["POST"])

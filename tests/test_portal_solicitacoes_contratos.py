@@ -29,7 +29,7 @@ VALUES = {
     "pix": "pix.sintetico@example.invalid",
     "contato_emergencia": "Contato de teste 90000-0001",
 }
-PASSWORD = "SenhaForte-Teste-2026!"
+PASSWORD = os.environ["FOLHA_PONTO_SENHA_TESTE"]
 CLIENT_SEQUENCE = count(1)
 
 

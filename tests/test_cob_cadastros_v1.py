@@ -66,7 +66,7 @@ def test_crud_usuarios_v1():
         assert rq.status_code in (200, 403)
         ru = c.put(
             f"/api/v1/usuarios/{uid}",
-            json={"username": "novo.usuario", "password": "SenhaForte2", "role": "padrao"},
+            json={"username": "novo.usuario", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "role": "padrao"},
             headers=h,
         )
         assert ru.status_code in (200, 400, 403)

@@ -500,7 +500,7 @@ def test_usuario_permissions_alvo_admin_negada():
     _sessao_padrao_permissions_manage(c)
     from modelos.usuarios_model import add_usuario
 
-    add_usuario("ops.admin", "OpsAdminStrong1", "admin")
+    add_usuario("ops.admin", os.environ["FOLHA_PONTO_SENHA_TESTE"], "admin")
     target = _id_de("ops.admin")
     assert target
     r = c.put(f"/api/usuarios/{target}/permissions", headers={"X-CSRFToken": _csrf(c)}, json={"permissions": []})
@@ -541,12 +541,12 @@ def test_usuario_permissions_self_updated_in_session():
     c = app.test_client()
     from modelos.usuarios_model import add_usuario
 
-    add_usuario("ops.admin", "OpsAdminStrong1", "admin")
+    add_usuario("ops.admin", os.environ["FOLHA_PONTO_SENHA_TESTE"], "admin")
     from modelos.usuarios_model import grant_permission
 
     grant_permission("ops.admin", "permissions.manage")
     csrf = _csrf(c)
-    c.post("/login", data={"username": "ops.admin", "password": "OpsAdminStrong1", "csrf_token": csrf})
+    c.post("/login", data={"username": "ops.admin", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "csrf_token": csrf})
     uid = _id_de("ops.admin")
     r = c.put(f"/api/usuarios/{uid}/permissions", headers={"X-CSRFToken": _csrf(c)},
               json={"permissions": ["ponto.view", "logs.view"]})
@@ -596,7 +596,7 @@ def test_usuario_profile_alvo_admin_negada():
     _sessao_padrao_permissions_manage(c)
     from modelos.usuarios_model import add_usuario
 
-    add_usuario("ops.admin", "OpsAdminStrong1", "admin")
+    add_usuario("ops.admin", os.environ["FOLHA_PONTO_SENHA_TESTE"], "admin")
     target = _id_de("ops.admin")
     assert target
     r = c.put(f"/api/usuarios/{target}/permission-profile", headers={"X-CSRFToken": _csrf(c)},
@@ -639,12 +639,12 @@ def test_usuario_profile_self_updated_in_session():
     c = app.test_client()
     from modelos.usuarios_model import add_usuario
 
-    add_usuario("ops.admin", "OpsAdminStrong1", "admin")
+    add_usuario("ops.admin", os.environ["FOLHA_PONTO_SENHA_TESTE"], "admin")
     from modelos.usuarios_model import grant_permission
 
     grant_permission("ops.admin", "permissions.manage")
     csrf = _csrf(c)
-    c.post("/login", data={"username": "ops.admin", "password": "OpsAdminStrong1", "csrf_token": csrf})
+    c.post("/login", data={"username": "ops.admin", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "csrf_token": csrf})
     uid = _id_de("ops.admin")
     r = c.put(f"/api/usuarios/{uid}/permission-profile", headers={"X-CSRFToken": _csrf(c)},
               json={"profile_key": "auditoria"})

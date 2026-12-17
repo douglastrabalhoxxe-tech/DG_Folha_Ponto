@@ -253,6 +253,18 @@ def test_rota_erro_de_dominio_formato_padrao(tmp_path, monkeypatch):
     assert r.get_json()["ok"] is False
 
 
+def test_rota_erro_inesperado_vira_erro_padrao_502(tmp_path, monkeypatch):
+    _, cliente, cred = _app(tmp_path, monkeypatch)
+    _login(cliente, cred)
+    def _quebra(*_a, **_k):
+        raise RuntimeError("falha interna simulada")
+    monkeypatch.setattr("rotas.config_rotas.buscar_cnpj", _quebra)
+    r = cliente.post("/api/v1/configuracao/busca-cnpj", json={"cnpj": CNPJ_OK})
+    assert r.status_code == 502
+    assert r.get_json()["error"]["code"] == "servico_indisponivel"
+    assert "falha interna" not in r.get_data(as_text=True)
+
+
 def test_rota_flag_desligada_nao_chama_rede(tmp_path, monkeypatch):
     _, cliente, cred = _app(tmp_path, monkeypatch, online=False)
     _login(cliente, cred)
