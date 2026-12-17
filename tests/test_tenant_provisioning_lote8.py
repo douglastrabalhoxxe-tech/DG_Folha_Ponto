@@ -8,7 +8,6 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "synthetic-pytest-audit-key-32-characters")
 os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
 # O arquivo faz varios logins no mesmo IP dentro de um minuto; o limite padrao
@@ -38,11 +37,11 @@ def _login_admin(c):
     with c.application.app_context():
         from modelos import usuarios_model as um
 
-        um.add_usuario("qa.admin", "SenhaForte1", "admin")
+        um.add_usuario("qa.admin", os.environ["FOLHA_PONTO_SENHA_TESTE"], "admin")
     page = c.get("/login").get_data(as_text=True)
     c.post(
         "/login",
-        data={"username": "qa.admin", "password": "SenhaForte1", "csrf_token": _csrf(page)},
+        data={"username": "qa.admin", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "csrf_token": _csrf(page)},
     )
 
 
@@ -255,7 +254,7 @@ def test_admin_tenants_post_ok():
             "port": "8092",
             "emitir_https": "1",
             "usar_redis": "1",
-            "admin_password": "SenhaForte1",
+            "admin_password": os.environ["FOLHA_PONTO_SENHA_TESTE"],
             "created_by": "admin",
         },
         follow_redirects=False,
@@ -277,7 +276,7 @@ def test_admin_tenants_post_sem_dominio():
             "csrf_token": token,
             "empresa_nome": "Empresa Sem Dominio",
             "domain": "",
-            "admin_password": "SenhaForte1",
+            "admin_password": os.environ["FOLHA_PONTO_SENHA_TESTE"],
         },
         follow_redirects=False,
     )
@@ -337,7 +336,7 @@ def test_admin_tenants_post_tenant_duplicado():
         "tenant": "empresa-dup",
         "domain": "dup.example.com",
         "port": "8093",
-        "admin_password": "SenhaForte1",
+        "admin_password": os.environ["FOLHA_PONTO_SENHA_TESTE"],
     }
     c.post("/admin/tenants", data=base, follow_redirects=False)
     token = _tenant_form_token(c)
@@ -356,14 +355,14 @@ def test_admin_tenants_viewer_403():
     with app.app_context():
         from modelos import usuarios_model as um
 
-        um.add_usuario("viewer", "SenhaForte1", "padrao")
+        um.add_usuario("viewer", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
         um.grant_permission("viewer", "portal.view")
 
     c = app.test_client()
     page = c.get("/login").get_data(as_text=True)
     c.post(
         "/login",
-        data={"username": "viewer", "password": "SenhaForte1", "csrf_token": _csrf(page)},
+        data={"username": "viewer", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "csrf_token": _csrf(page)},
     )
     r = c.get("/admin/tenants")
     assert r.status_code == 403
@@ -413,7 +412,7 @@ def test_admin_tenants_flash_integrity_error():
                 "empresa_nome": "Empresa Integrity",
                 "domain": "integrity.example.com",
                 "port": "8096",
-                "admin_password": "SenhaForte1",
+                "admin_password": os.environ["FOLHA_PONTO_SENHA_TESTE"],
             },
             follow_redirects=False,
         )
@@ -442,7 +441,7 @@ def test_admin_tenants_post_com_logo_ok():
             "empresa_nome": "Empresa Logo",
             "domain": "logo.example.com",
             "port": "8095",
-            "admin_password": "SenhaForte1",
+            "admin_password": os.environ["FOLHA_PONTO_SENHA_TESTE"],
             "logo": (logo, "logo.png"),
         },
         content_type="multipart/form-data",

@@ -32,7 +32,6 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "synthetic-pytest-audit-key-32-characters")
 os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
 os.environ.setdefault("FOLHA_PONTO_CENTRAL_START_DATE", "2020-01-01")
@@ -346,7 +345,7 @@ def test_collect_tablet_escopo_fid_null_e_fora_de_escopo():
     import nucleo.security_integrity as security_integrity
     from modelos.usuarios_model import add_usuario, grant_permission
 
-    add_usuario("gestor.tc", "SenhaForte1", "padrao")
+    add_usuario("gestor.tc", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
     with get_conn() as conn:
         uid = int(conn.execute("SELECT id FROM usuarios WHERE username='gestor.tc'").fetchone()[0])
         conn.execute("UPDATE usuarios SET profile_key='gestor_setor' WHERE id=?", (uid,))

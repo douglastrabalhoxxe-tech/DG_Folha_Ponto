@@ -15,7 +15,6 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "synthetic-pytest-audit-key-32-characters")
 os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
 os.environ.setdefault("FOLHA_PONTO_ALLOW_PLAINTEXT_BACKUP", "1")
@@ -44,7 +43,7 @@ def _app_com_usuario_sem_config(tmp_path):
         # permissao config.manage: a negacao tem de vir da propria view.
         # Recebe apenas uma permissao benigna para o login manter a sessao
         # (redirect_after_login limpa sessao de usuario sem nenhuma permissao).
-        add_usuario("sem.config", "SenhaForte1", "padrao", None)
+        add_usuario("sem.config", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", None)
         from modelos.usuarios_model import replace_permissions
 
         replace_permissions("sem.config", ["ponto.view"])
@@ -65,7 +64,7 @@ def test_feriados_importar_usuario_sem_permissao_403(tmp_path):
     cliente = app.test_client()
 
     login = cliente.post(
-        "/login", data={"username": "sem.config", "password": "SenhaForte1"}
+        "/login", data={"username": "sem.config", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"]}
     )
     assert login.status_code in (200, 302), login.status_code
 

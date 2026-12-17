@@ -29,7 +29,6 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
 os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
 os.environ.setdefault("FOLHA_PONTO_ALLOW_PLAINTEXT_BACKUP", "1")
@@ -82,7 +81,7 @@ def _login_admin(client, app):
         "/login",
         data={
             "username": "admin",
-            "password": "TempTest-2026-A9!",
+            "password": os.environ["FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD"],
             "csrf_token": m.group(1) if m else "",
         },
     )
@@ -361,7 +360,7 @@ def test_auditoria_enriquecer_username_sem_funcionario():
 
     app, _ = _nova_app({})
     with app.app_context():
-        add_usuario("usuario.sem.func", "SenhaForte1", "padrao")
+        add_usuario("usuario.sem.func", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
 
     alertas = [{"username": "usuario.sem.func", "tipo": "lockout_repetido"}]
     result = _enriquecer_alertas_com_funcionario(alertas)
@@ -433,7 +432,7 @@ def test_auditoria_rotas_html_sem_permissao():
     from nucleo.security_integrity import sign_user
 
     with app.app_context():
-        add_usuario("user.sem.perm", "SenhaForte1", "padrao")
+        add_usuario("user.sem.perm", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
         with get_conn() as conn:
             conn.execute("UPDATE usuarios SET must_change_password=0 WHERE username='user.sem.perm'")
             uid = conn.execute("SELECT id FROM usuarios WHERE username='user.sem.perm'").fetchone()[0]
@@ -513,7 +512,7 @@ def test_auditoria_api_v1_sem_permissao():
     from nucleo.security_integrity import sign_user
 
     with app.app_context():
-        add_usuario("user.sem.perm.api", "SenhaForte1", "padrao")
+        add_usuario("user.sem.perm.api", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
         with get_conn() as conn:
             conn.execute("UPDATE usuarios SET must_change_password=0 WHERE username='user.sem.perm.api'")
             uid = conn.execute("SELECT id FROM usuarios WHERE username='user.sem.perm.api'").fetchone()[0]
@@ -858,7 +857,7 @@ def test_usuarios_verificar_login_sem_origin_nao_bloqueado():
 
     from unittest.mock import patch
     with patch("modelos.usuarios_model.check_password_hash", return_value=True):
-        result = um.verificar_login("login.sem.origin", "SenhaForte1", origin="")
+        result = um.verificar_login("login.sem.origin", os.environ["FOLHA_PONTO_SENHA_TESTE"], origin="")
         assert result is not False
         assert isinstance(result, dict)
         assert result["username"] == "login.sem.origin"

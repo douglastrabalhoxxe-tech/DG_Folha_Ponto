@@ -19,7 +19,6 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
 os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
 
@@ -286,7 +285,7 @@ def test_replace_user_scopes_usuario_inexistente_e_tipo_invalido():
     _add_funcionario(cpf="11144477735", nome="Ana Scope User")
     from modelos.usuarios_model import add_usuario
 
-    add_usuario("rust.scope", "SenhaForte1", "padrao")
+    add_usuario("rust.scope", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
     with get_conn() as conn:
         with pytest.raises(ValueError, match="objeto"):
             replace_user_scopes(conn, "rust.scope", ["notadict"])
@@ -301,7 +300,7 @@ def test_replace_user_scopes_dedup_e_global():
     from modelos.usuarios_model import add_usuario
     from nucleo.database import get_conn
 
-    add_usuario("rust.dedup", "SenhaForte1", "padrao")
+    add_usuario("rust.dedup", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
     from nucleo.access_scope import replace_user_scopes
 
     _add_funcionario(cpf="11144477735", nome="Ana Dedup OP", departamento="Operacao")
@@ -335,7 +334,7 @@ def test_resolve_employee_scope_gestor_sem_escopo():
     from modelos.usuarios_model import add_usuario
     from nucleo.database import get_conn, set_current_session
 
-    add_usuario("gestor.noscope", "SenhaForte1", "padrao")
+    add_usuario("gestor.noscope", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
     with get_conn() as conn:
         uid = int(conn.execute("SELECT id FROM usuarios WHERE username='gestor.noscope'").fetchone()[0])
         conn.execute("UPDATE usuarios SET profile_key='gestor_setor' WHERE id=?", (uid,))
@@ -437,8 +436,8 @@ def test_get_logs_recent_com_filtros():
     d, db = _db()
     from modelos.usuarios_model import add_usuario
 
-    add_usuario("alice-f1", "SenhaForte1", "padrao")
-    add_usuario("bob-f2", "SenhaForte1", "padrao")
+    add_usuario("alice-f1", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
+    add_usuario("bob-f2", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
 
     from nucleo.structured_logger import get_logs_count, get_logs_recent, structured_logger
 

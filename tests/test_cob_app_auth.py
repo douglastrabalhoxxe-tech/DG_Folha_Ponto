@@ -6,7 +6,6 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
 
 
@@ -118,7 +117,7 @@ def test_portal_employee_e_permissao_limitada():
     fid = add_funcionario(
         "Pessoa Portal", "11144477735", "", "", "Analista", 50, "2026-01-01", "Ativo"
     )
-    add_usuario("portal.user", "SenhaForte1", "padrao", fid)
+    add_usuario("portal.user", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", fid)
     with app.test_request_context("/"):
         from flask import session
 

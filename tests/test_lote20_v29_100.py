@@ -11,7 +11,6 @@ from datetime import date, datetime
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
 os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
 os.environ.setdefault("FOLHA_PONTO_SECRET", "synthetic-pytest-session-secret-2026")
@@ -412,7 +411,7 @@ def test_dashboard_notificacoes_sem_tabelas_tablet_e_sem_dp_colaborador(monkeypa
     token = re.search(r'name="csrf_token" value="([^"]+)"', page).group(1)
     r = c.post(
         "/login",
-        data={"username": "admin", "password": "TempTest-2026-A9!",
+        data={"username": "admin", "password": os.environ["FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD"],
               "csrf_token": token},
         follow_redirects=False,
     )
@@ -437,7 +436,7 @@ def test_portal_perfil_portal_futuro_covers_arcs_1622_1625():
         "2026-12-01", "Ativo", tipo_pagamento="hora",
     )
     set_current_session("admin", "admin", None)
-    add_usuario("portal.perfil2", "SenhaForte1", "padrao", fid)
+    add_usuario("portal.perfil2", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", fid)
     with get_conn() as conn:
         conn.execute(
             "UPDATE usuarios SET must_change_password=0 WHERE username='portal.perfil2'"
@@ -471,7 +470,7 @@ def test_portal_perfil_resumo_sem_dados():
         "2024-01-01", "Ativo", tipo_pagamento="hora",
     )
     set_current_session("admin", "admin", None)
-    add_usuario("portal.perfil3", "SenhaForte1", "padrao", fid)
+    add_usuario("portal.perfil3", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", fid)
     with get_conn() as conn:
         conn.execute(
             "UPDATE usuarios SET must_change_password=0 WHERE username='portal.perfil3'"
@@ -580,7 +579,7 @@ def test_recibo_batida_portal_none_inclui_tablet():
     m = re.search(r'name="csrf_token" value="([^"]+)"', page)
     c.post(
         "/login",
-        data={"username": "admin", "password": "TempTest-2026-A9!",
+        data={"username": "admin", "password": os.environ["FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD"],
               "csrf_token": m.group(1)},
         follow_redirects=False,
     )
@@ -859,7 +858,7 @@ def test_usuarios_integrity_falha_filtra_silenciosamente():
     from modelos.usuarios_model import add_usuario
 
     _db()
-    add_usuario("integrity.ok", "SenhaForte1", "padrao", None)
+    add_usuario("integrity.ok", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", None)
     with dbmod.get_conn() as conn:
         conn.execute(
             """INSERT INTO usuario_permissoes
@@ -876,7 +875,7 @@ def test_usuarios_insert_ignora_permission_trigger_e_nao_assina():
     from modelos.usuarios_model import add_usuario, grant_permission
 
     _db()
-    add_usuario("trigger.ig", "SenhaForte1", "padrao", None)
+    add_usuario("trigger.ig", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", None)
     with dbmod.get_conn() as conn:
         conn.execute(
             """CREATE TRIGGER test_skip_perm_insert
@@ -909,7 +908,7 @@ def test_vale_get_scope_gestor_global_vale_retorna():
         "2024-01-01", "Ativo", tipo_pagamento="hora",
     )
     set_current_session("admin", "admin", None)
-    add_usuario("gestor.vale", "SenhaForte1", "padrao", None)
+    add_usuario("gestor.vale", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", None)
     grant_permission("gestor.vale", "vales.manage")
     with get_conn() as conn:
         conn.execute(
@@ -1492,7 +1491,7 @@ def test_put_funcionario_com_login_fraco_e_foto_invalida():
     from nucleo.database import set_current_session
 
     set_current_session("admin", "admin", None)
-    add_usuario("put.fraco", "SenhaForte1", "padrao", None)
+    add_usuario("put.fraco", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", None)
     with dbmod.get_conn() as conn:
         uid = int(
             conn.execute(
@@ -1707,7 +1706,7 @@ def test_replace_permissions_trigger_ignore_row_missing():
     from modelos.usuarios_model import add_usuario, replace_permissions
 
     _db()
-    add_usuario("trigger.rp", "SenhaForte1", "padrao", None)
+    add_usuario("trigger.rp", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", None)
     with dbmod.get_conn() as conn:
         conn.execute(
             """CREATE TRIGGER test_skip_rp_insert
@@ -1731,7 +1730,7 @@ def test_get_logs_paginated_gestor_setor_sem_employee_ids():
     from nucleo.database import get_conn, set_current_session
 
     _db()
-    add_usuario("gestor.logs", "SenhaForte1", "padrao", None)
+    add_usuario("gestor.logs", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", None)
     with get_conn() as conn:
         uid = int(conn.execute(
             "SELECT id FROM usuarios WHERE username='gestor.logs'"
@@ -1832,7 +1831,7 @@ def test_dashboard_notificacoes_tablet_pendencia_dispensada():
     m = _re.search(r'name="csrf_token" value="([^"]+)"', page)
     r = c.post(
         "/login",
-        data={"username": "admin", "password": "TempTest-2026-A9!",
+        data={"username": "admin", "password": os.environ["FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD"],
               "csrf_token": m.group(1)},
         follow_redirects=False,
     )
@@ -1860,7 +1859,7 @@ def test_dashboard_notificacoes_usuario_sem_funcionario_id():
     d = tempfile.mkdtemp()
     set_db_path_for_testing(os.path.join(d, "dash_fidless.db"))
     init_db()
-    add_usuario("plain.fidless", "SenhaForte1", "padrao", None)
+    add_usuario("plain.fidless", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", None)
     with get_conn() as conn:
         uid = int(conn.execute(
             "SELECT id FROM usuarios WHERE username='plain.fidless'"
@@ -1885,7 +1884,7 @@ def test_dashboard_notificacoes_usuario_sem_funcionario_id():
     m = re.search(r'name="csrf_token" value="([^"]+)"', page)
     r = c.post(
         "/login",
-        data={"username": "plain.fidless", "password": "SenhaForte1",
+        data={"username": "plain.fidless", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"],
               "csrf_token": m.group(1)},
         follow_redirects=False,
     )
@@ -1924,7 +1923,7 @@ def test_portal_perfil_historico_com_outra_pessoa_no_resumo():
     hoje = datetime.now().date().isoformat()
     upsert_registro(fid_a, hoje, "08:00", "12:00", "13:00", "17:00", "", "", "Trabalho")
 
-    add_usuario("portal.resumo", "SenhaForte1", "padrao", fid_b)
+    add_usuario("portal.resumo", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", fid_b)
     with get_conn() as conn:
         uid = int(conn.execute(
             "SELECT id FROM usuarios WHERE username='portal.resumo'"

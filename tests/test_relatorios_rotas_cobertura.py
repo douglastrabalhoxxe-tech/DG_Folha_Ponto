@@ -11,7 +11,6 @@ from datetime import date
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "synthetic-pytest-audit-key-32-characters")
 os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
 os.environ.setdefault("FOLHA_PONTO_ALLOW_PLAINTEXT_BACKUP", "1")
@@ -74,7 +73,7 @@ def _csrf_fresco(c, paginas):
     return ""
 
 
-def _login_web(c, username, password="SenhaForte1"):
+def _login_web(c, username, password=os.environ["FOLHA_PONTO_SENHA_TESTE"]):
     from _cob_helpers import sessao_persistida_cliente
 
     sessao_persistida_cliente(c, username)
@@ -112,7 +111,7 @@ def _admin_web():
         sign_user(conn, uid)
         conn.commit()
     c = app.test_client()
-    _login_web(c, "admin", "TempTest-2026-A9!")
+    _login_web(c, "admin", os.environ["FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD"])
     token = _csrf_fresco(c, ("/relatorios", "/dashboard"))
     return app, fid, _CsrfClient(c, token)
 
@@ -123,7 +122,7 @@ def _padrao_web():
     from modelos.usuarios_model import add_usuario, grant_permission
 
     with app.app_context():
-        add_usuario("rel.user", "SenhaForte1", "padrao")
+        add_usuario("rel.user", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
         grant_permission("rel.user", "ponto.view")
     c = app.test_client()
     _login_web(c, "rel.user")
@@ -137,7 +136,7 @@ def _portal_web(app, fid):
     from nucleo.security_integrity import sign_user
 
     with app.app_context():
-        add_usuario("rel.portal", "SenhaForte1", "padrao", fid)
+        add_usuario("rel.portal", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", fid)
         with get_conn() as conn:
             uid = int(conn.execute("SELECT id FROM usuarios WHERE username='rel.portal'").fetchone()[0])
             sign_user(conn, uid)
@@ -253,7 +252,7 @@ def test_contestacao_tratar_negado():
     from modelos.usuarios_model import add_usuario, grant_permission
 
     with app.app_context():
-        add_usuario("rel.user2", "SenhaForte1", "padrao")
+        add_usuario("rel.user2", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
         grant_permission("rel.user2", "analytics.view")
     c = app.test_client()
     _login_web(c, "rel.user2")
@@ -385,7 +384,7 @@ def test_fluxo_completo_aceite_portal(monkeypatch):
         sign_user(conn, uid)
         conn.commit()
     c_admin = app.test_client()
-    _login_web(c_admin, "admin", "TempTest-2026-A9!")
+    _login_web(c_admin, "admin", os.environ["FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD"])
     today = _date.today()
     r = c_admin.post(f"/api/relatorio/fechamento/{fid}/{today.month}/{today.year}/pago", json={}, headers={"X-CSRFToken": _csrf_fresco(c_admin, ("/relatorios", "/dashboard"))})
     assert r.status_code == 200, r.get_data(as_text=True)[:300]
@@ -444,7 +443,7 @@ def _fluxo_libera(app, fid, with_portal=True):
         sign_user(conn, uid)
         conn.commit()
     c_admin = app.test_client()
-    _login_web(c_admin, "admin", "TempTest-2026-A9!")
+    _login_web(c_admin, "admin", os.environ["FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD"])
     today = _date.today()
     csrf = _csrf_fresco(c_admin, ("/relatorios", "/dashboard"))
     c_admin.post(f"/api/relatorio/fechamento/{fid}/{today.month}/{today.year}/pago", json={}, headers={"X-CSRFToken": csrf})

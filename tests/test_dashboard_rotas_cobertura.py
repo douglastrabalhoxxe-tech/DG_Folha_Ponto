@@ -10,7 +10,6 @@ from unittest.mock import patch
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
 os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
 os.environ.setdefault("FOLHA_PONTO_ALLOW_PLAINTEXT_BACKUP", "1")
@@ -52,8 +51,8 @@ def _popular_dados(app, fid, fid2):
     # Registro normal para clima-mês
     upsert_registro(fid, "2026-01-15", "08:00:00", "17:00:00", "", "", "", "", "Trabalho")
 
-    add_usuario("dash.user", "SenhaForte1", "padrao", fid)
-    add_usuario("dash.gerente", "SenhaForte1", "admin", fid2)
+    add_usuario("dash.user", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", fid)
+    add_usuario("dash.gerente", os.environ["FOLHA_PONTO_SENHA_TESTE"], "admin", fid2)
 
     with app.app_context(), get_conn() as conn:
         conn.execute("UPDATE usuarios SET must_change_password=0 WHERE username='admin'")
@@ -139,7 +138,7 @@ def _login_admin(c):
         "/login",
         data={
             "username": "admin",
-            "password": "TempTest-2026-A9!",
+            "password": os.environ["FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD"],
             "csrf_token": match.group(1),
         },
     )
@@ -152,7 +151,7 @@ def _login_admin(c):
     return match.group(1)
 
 
-def _login_portal(c, username="dash.user", password="SenhaForte1"):
+def _login_portal(c, username="dash.user", password=os.environ["FOLHA_PONTO_SENHA_TESTE"]):
     """Autentica funcionário pelo formulário de login ainda disponível."""
     response = c.get("/login")
     assert response.status_code == 200
@@ -365,7 +364,7 @@ def test_dashboard_clima_mes_sem_permissao_negado():
         conn.commit()
 
     c = app.test_client()
-    _login_portal(c, "dash.user", "SenhaForte1")
+    _login_portal(c, "dash.user", os.environ["FOLHA_PONTO_SENHA_TESTE"])
     r = c.get("/dashboard/clima-mes")
     assert r.status_code in (403, 302)
 
@@ -421,7 +420,7 @@ def test_dashboard_nao_admin_redirect():
         conn.commit()
 
     c = app.test_client()
-    _login_portal(c, "dash.user", "SenhaForte1")
+    _login_portal(c, "dash.user", os.environ["FOLHA_PONTO_SENHA_TESTE"])
     r = c.get("/dashboard")
     assert r.status_code == 302
 
@@ -460,7 +459,7 @@ def test_api_dashboard_nao_admin_restrito():
         conn.commit()
 
     c = app.test_client()
-    _login_portal(c, "dash.user", "SenhaForte1")
+    _login_portal(c, "dash.user", os.environ["FOLHA_PONTO_SENHA_TESTE"])
     r = c.get("/api/dashboard")
     assert r.status_code == 403
 
@@ -773,7 +772,7 @@ def test_api_notificacoes_dispensar_alert_nao_admin():
         conn.commit()
 
     c = app.test_client()
-    _login_portal(c, "dash.user", "SenhaForte1")
+    _login_portal(c, "dash.user", os.environ["FOLHA_PONTO_SENHA_TESTE"])
     # CSRF válido para chegar à verificação de papel
     page = c.get("/app/funcionario").get_data(as_text=True)
     match = re.search(r'name="csrf_token" value="([^"]+)"', page)
@@ -823,7 +822,7 @@ def test_notificacoes_isolamento_por_usuario():
     app, fid1, fid2 = _app_com_dados()
 
     c = app.test_client()
-    _login_portal(c, "dash.user", "SenhaForte1")
+    _login_portal(c, "dash.user", os.environ["FOLHA_PONTO_SENHA_TESTE"])
     r = c.get("/api/notificacoes")
     assert r.status_code in (403, 302)
 
@@ -839,13 +838,13 @@ def test_dashboard_clima_mes_com_permissao_relatorios():
     # Usuário não-portal (sem vínculo com funcionário) com permissão relatorios.view
     from modelos.usuarios_model import add_usuario, grant_permission
     with app.app_context():
-        add_usuario("dash.gestor", "SenhaForte1", "padrao")
+        add_usuario("dash.gestor", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
         grant_permission("dash.gestor", "relatorios.view")
 
     c = app.test_client()
     page = c.get("/login").get_data(as_text=True)
     match = re.search(r'name="csrf_token" value="([^"]+)"', page)
-    c.post("/login", data={"username": "dash.gestor", "password": "SenhaForte1", "csrf_token": match.group(1)})
+    c.post("/login", data={"username": "dash.gestor", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "csrf_token": match.group(1)})
     r = c.get("/dashboard/clima-mes")
     assert r.status_code == 200
 
@@ -856,12 +855,12 @@ def test_api_dashboard_com_permissao_analytics():
     # Contrato atual: /api/dashboard exige is_admin(); analytics.view não basta.
     from modelos.usuarios_model import add_usuario, grant_permission
     with app.app_context():
-        add_usuario("dash.analytics", "SenhaForte1", "padrao")
+        add_usuario("dash.analytics", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
         grant_permission("dash.analytics", "analytics.view")
 
     c = app.test_client()
     page = c.get("/login").get_data(as_text=True)
     match = re.search(r'name="csrf_token" value="([^"]+)"', page)
-    c.post("/login", data={"username": "dash.analytics", "password": "SenhaForte1", "csrf_token": match.group(1)})
+    c.post("/login", data={"username": "dash.analytics", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "csrf_token": match.group(1)})
     r = c.get("/api/dashboard")
     assert r.status_code == 403

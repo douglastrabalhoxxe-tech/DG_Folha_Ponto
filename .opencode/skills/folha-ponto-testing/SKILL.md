@@ -10,9 +10,9 @@ description: Teste pytest, boot de app Flask, DB temporário, Sessões, migraç�
 ```bash
 cd /home/douglas/Projetos/DG_Folha_Ponto
 # Rodar suíte
-FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD='TempTest-2026-A9!' FOLHA_PONTO_AUDIT_KEY='test-audit-key-32-chars-minimum!!' FOLHA_PONTO_ALLOW_PLAINTEXT_BACKUP=1 .venv/bin/python -m pytest -q
+FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD='<senha-admin-de-teste>' FOLHA_PONTO_AUDIT_KEY='test-audit-key-32-chars-minimum!!' FOLHA_PONTO_ALLOW_PLAINTEXT_BACKUP=1 .venv/bin/python -m pytest -q
 # Cobertura (background, ~16–20 min, NUNCA timeout curto)
-setsid nohup env FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD='TempTest-2026-A9!' FOLHA_PONTO_AUDIT_KEY='test-audit-key-32-chars-minimum!!' FOLHA_PONTO_ALLOW_PLAINTEXT_BACKUP=1 .venv/bin/python -m pytest -q --cov=app --cov=nucleo --cov=servicos --cov=modelos --cov=rotas --cov-report=json:docs/coverage.json > /tmp/opencode/covNN.log 2>&1 < /dev/null & disown
+setsid nohup env FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD='<senha-admin-de-teste>' FOLHA_PONTO_AUDIT_KEY='test-audit-key-32-chars-minimum!!' FOLHA_PONTO_ALLOW_PLAINTEXT_BACKUP=1 .venv/bin/python -m pytest -q --cov=app --cov=nucleo --cov=servicos --cov=modelos --cov=rotas --cov-report=json:docs/coverage.json > /tmp/opencode/covNN.log 2>&1 < /dev/null & disown
 ```
 
 ## Fixture base (DB temporário)
@@ -42,7 +42,7 @@ with app.test_request_context("/rota"):
 ## Admin de teste
 
 ```bash
-FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD='TempTest-2026-A9!' FOLHA_PONTO_AUDIT_KEY='test-audit-key-32-chars-minimum!!' FOLHA_PONTO_ALLOW_PLAINTEXT_BACKUP=1
+FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD='<senha-admin-de-teste>' FOLHA_PONTO_AUDIT_KEY='test-audit-key-32-chars-minimum!!' FOLHA_PONTO_ALLOW_PLAINTEXT_BACKUP=1
 ```
 
 Depois de `init_db()`: `UPDATE usuarios SET must_change_password=0 WHERE username='admin'` + `nucleo.security_integrity.sign_user(conn, uid)`.

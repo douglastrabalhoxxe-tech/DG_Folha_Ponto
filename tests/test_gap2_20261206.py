@@ -22,7 +22,6 @@ import pytest
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
 os.environ.setdefault("FOLHA_PONTO_TESTING", "1")
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault(
     "FOLHA_PONTO_AUDIT_KEY", "synthetic-pytest-audit-key-32-characters"
 )
@@ -454,7 +453,7 @@ def test_replace_permissions_lista_vazia_remove_tudo():
     from nucleo.database import get_conn
 
     _db()
-    add_usuario("perms.vazio", "SenhaForte1", "padrao")
+    add_usuario("perms.vazio", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
     grant_permission("perms.vazio", "ponto.view")
     assert get_user_permissions("perms.vazio")
 
@@ -474,7 +473,7 @@ def test_replace_permissions_sem_linha_ignorada(monkeypatch):
     from nucleo.database import get_conn
 
     _db()
-    um.add_usuario("perms.proxy", "SenhaForte1", "padrao")
+    um.add_usuario("perms.proxy", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
     um.grant_permission("perms.proxy", "ponto.view")
 
     real = get_conn()
@@ -661,7 +660,7 @@ def test_ponto_self_adjust_sem_funcionario_na_sessao():
     from nucleo.time_utils import utc_now_iso
 
     app, _ = _new_app()
-    add_usuario("self.sem_fid", "SenhaForte1", "padrao", None)
+    add_usuario("self.sem_fid", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", None)
     # A permissao precisa existir no banco: login_required re-hidrata a sessao
     # a partir de sessoes_ativas e recarrega permissions do banco, descartando
     # o cache injetado apenas no cookie.
@@ -703,7 +702,7 @@ def test_ponto_self_adjust_proprio_ponto_e_salvo():
 
     app, _ = _new_app()
     fid = _add_funcionario(nome="Ponto Proprio")
-    add_usuario("self.com_fid", "SenhaForte1", "padrao", fid)
+    add_usuario("self.com_fid", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", fid)
     grant_permission("self.com_fid", PONTO_SELF_ADJUST_PERMISSION)
     payload = {
         "funcionario_id": fid,
@@ -748,7 +747,7 @@ def test_portal_funcionario_sem_fid_redireciona_login():
     from modelos.usuarios_model import add_usuario
 
     app, _ = _new_app()
-    add_usuario("portal.sem_fid", "SenhaForte1", "padrao", None)
+    add_usuario("portal.sem_fid", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", None)
     ctx = _push_session(app, "portal.sem_fid", "padrao", None, [])
     try:
         with app.test_request_context("/portal-funcionario"):
@@ -778,7 +777,7 @@ def test_avisos_portal_bloqueia_funcionario_do_portal():
 
     app, _ = _new_app()
     fid = _add_funcionario(nome="Portal Avisos")
-    add_usuario("portal.avisos", "SenhaForte1", "padrao", fid)
+    add_usuario("portal.avisos", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", fid)
     ctx = _push_session(app, "portal.avisos", "padrao", fid, [])
     try:
         with app.test_request_context("/avisos-portal"):
@@ -850,7 +849,7 @@ def test_batidas_sem_permissao_tablet_retorna_403():
     from modelos.usuarios_model import add_usuario
 
     app, _ = _new_app()
-    add_usuario("tablet.sem_perm", "SenhaForte1", "padrao", None)
+    add_usuario("tablet.sem_perm", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", None)
     ctx = _push_session(app, "tablet.sem_perm", "padrao", None, [])
     try:
         with app.test_request_context("/batidas"):
@@ -1090,7 +1089,7 @@ def test_portal_session_expirada_revoga_e_limpa():
 
     _db()
     fid = _add_funcionario(nome="Portal Expirado")
-    add_usuario("portal.expirado", "SenhaForte1", "padrao", fid)
+    add_usuario("portal.expirado", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", fid)
     sid = create_session("portal.expirado", funcionario_id=fid)
 
     antigo = (datetime.now(UTC) - timedelta(hours=2)).isoformat(timespec="seconds")

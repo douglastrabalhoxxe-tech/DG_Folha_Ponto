@@ -20,7 +20,6 @@ from datetime import date
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
 os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
 
@@ -288,7 +287,7 @@ def test_recibo_vale_idor_outro_funcionario_negado():
         )
         add_vale(fid1, "2026-11-05", 100.0, "Vale sintético",
                  mes_desconto=hoje.month, ano_desconto=hoje.year)
-        add_usuario("vales.idor.portal2", "SenhaForte1", "padrao", fid2)
+        add_usuario("vales.idor.portal2", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", fid2)
         with get_conn() as conn:
             conn.execute(
                 "UPDATE usuarios SET must_change_password=0 "
@@ -371,7 +370,7 @@ def _seed_gestor_without_scope():
         "2024-01-01", "Ativo", tipo_pagamento="hora",
     )
     set_current_session("admin", "admin", None)
-    add_usuario("gestor.v28", "SenhaForte1", "padrao", None)
+    add_usuario("gestor.v28", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", None)
     grant_permission("gestor.v28", "analytics.view")
     with get_conn() as conn:
         conn.execute(
@@ -402,7 +401,7 @@ def test_analytics_scope_fora_do_escopo_403():
     try:
         app, fid = _seed_gestor_without_scope()
         c = app.test_client()
-        _portal_login(c, "gestor.v28", "SenhaForte1")
+        _portal_login(c, "gestor.v28", os.environ["FOLHA_PONTO_SENHA_TESTE"])
         r = c.get(f"/api/analytics/executivo?funcionario_id={fid}")
         assert r.status_code == 403
     finally:
@@ -414,7 +413,7 @@ def test_resolver_alerta_fora_do_escopo_403():
     try:
         app, fid = _seed_gestor_without_scope()
         c = app.test_client()
-        _portal_login(c, "gestor.v28", "SenhaForte1")
+        _portal_login(c, "gestor.v28", os.environ["FOLHA_PONTO_SENHA_TESTE"])
 
         import nucleo.database as dbmod
 

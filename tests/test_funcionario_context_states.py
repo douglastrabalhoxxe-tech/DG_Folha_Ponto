@@ -1,3 +1,4 @@
+import os
 """Estados de apresentação do portal; DB/sessão reais e contrato de assinatura controlado."""
 
 import copy
@@ -36,7 +37,7 @@ def context_seed(tmp_path_factory, sqlite_test_directory):
         init_db()
         fid = add_funcionario("Pessoa Contexto", "11144477735", "", "", "Cargo", 20, "2025-01-01", "Ativo",
                               tipo_pagamento="mensal", salario_mensal=3200, assinatura_digital_ativa=1)
-        uid = add_usuario("context.employee", "SenhaForte1", "padrao", fid)
+        uid = add_usuario("context.employee", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", fid)
         with get_conn() as conn:
             conn.execute("UPDATE usuarios SET must_change_password=0 WHERE id=?", (uid,))
             sign_user(conn, uid)

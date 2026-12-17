@@ -5,7 +5,6 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
 
 
@@ -22,7 +21,7 @@ def _app():
     init_db()
     fid = add_funcionario("Ana", "11144477735", "", "", "Analista", 50, "2026-01-01", "Ativo")
     upsert_registro(fid, "2026-01-05", "08:00", "17:00", "", "", "", "", "Trabalho")
-    add_usuario("ana.portal", "SenhaForte1", "padrao", fid)
+    add_usuario("ana.portal", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", fid)
     from nucleo.database import get_conn
     from nucleo.security_integrity import sign_user
 
@@ -46,7 +45,7 @@ def test_login_portal_funcionario():
     csrf = _csrf(c)
     r = c.post(
         "/login",
-        data={"username": "ana.portal", "password": "SenhaForte1", "csrf_token": csrf},
+        data={"username": "ana.portal", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "csrf_token": csrf},
     )
     assert r.status_code in (200, 302, 401, 403, 428)
 
@@ -55,7 +54,7 @@ def test_rotas_portal_apos_login_admin():
     app, fid = _app()
     c = app.test_client()
     csrf = _csrf(c)
-    c.post("/login", data={"username": "admin", "password": "TempTest-2026-A9!", "csrf_token": csrf})
+    c.post("/login", data={"username": "admin", "password": os.environ["FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD"], "csrf_token": csrf})
     # APIs legadas /api/portal/* estao aposentadas (404); /api/avisos-portal
     # existe e NEGA por escopo (403, nao 404).
     paths = [
@@ -79,7 +78,7 @@ def test_rotas_app_funcionario():
     app, fid = _app()
     c = app.test_client()
     csrf = _csrf(c)
-    c.post("/login", data={"username": "admin", "password": "TempTest-2026-A9!", "csrf_token": csrf})
+    c.post("/login", data={"username": "admin", "password": os.environ["FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD"], "csrf_token": csrf})
     # Admin NAO e' funcionario do portal: as paginas do portal redirecionam
     # para o login do portal (302). Facial, service worker e avisos abrem (200).
     esperados = {
@@ -107,7 +106,7 @@ def test_post_portal_justificativa_sem_funcionario():
     app, fid = _app()
     c = app.test_client()
     csrf = _csrf(c)
-    c.post("/login", data={"username": "admin", "password": "TempTest-2026-A9!", "csrf_token": csrf})
+    c.post("/login", data={"username": "admin", "password": os.environ["FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD"], "csrf_token": csrf})
     # POST em API legada /api/portal/justificativas: aposentada (404).
     r = c.post(
         "/api/portal/justificativas",
@@ -123,7 +122,7 @@ def test_portal_push_subscribe_unsubscribe():
     app, fid = _app()
     c = app.test_client()
     csrf = _csrf(c)
-    c.post("/login", data={"username": "admin", "password": "TempTest-2026-A9!", "csrf_token": csrf})
+    c.post("/login", data={"username": "admin", "password": os.environ["FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD"], "csrf_token": csrf})
     # POSTs em APIs legadas /api/portal/push/*: aposentadas (404).
     r = c.post(
         "/api/portal/push/subscribe",
@@ -147,7 +146,7 @@ def test_portal_notificacao_lida():
     app, fid = _app()
     c = app.test_client()
     csrf = _csrf(c)
-    c.post("/login", data={"username": "admin", "password": "TempTest-2026-A9!", "csrf_token": csrf})
+    c.post("/login", data={"username": "admin", "password": os.environ["FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD"], "csrf_token": csrf})
     # POST em API legada /api/portal/notificacoes/<id>/lida: aposentada (404).
     r = c.post("/api/portal/notificacoes/1/lida", json={}, headers={"X-CSRFToken": csrf})
     assert r.status_code == 404, (
@@ -159,7 +158,7 @@ def test_portal_espelho_contestar():
     app, fid = _app()
     c = app.test_client()
     csrf = _csrf(c)
-    c.post("/login", data={"username": "admin", "password": "TempTest-2026-A9!", "csrf_token": csrf})
+    c.post("/login", data={"username": "admin", "password": os.environ["FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD"], "csrf_token": csrf})
     # POST em API legada /api/portal/espelho/contestar: aposentada (404).
     r = c.post(
         "/api/portal/espelho/contestar",

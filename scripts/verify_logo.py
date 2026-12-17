@@ -1,6 +1,6 @@
 import os
 os.environ['FOLHA_PONTO_DISABLE_REDIS'] = '1'
-os.environ['FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD'] = 'TempTest-2026-A9!'
+os.environ['FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD'] = os.environ["FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD"]
 os.environ['FOLHA_PONTO_AUDIT_KEY'] = 'test-audit-key-32-chars-minimum!!'
 from app import create_app
 app = create_app()

@@ -8,7 +8,6 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
 
 
@@ -36,7 +35,7 @@ def _app(with_vale=True):
         set_current_session("admin", "admin", None)
         with contextlib.suppress(Exception):
             add_vale(fid, "2026-01-10", 500.0, "Vale transporte")
-    add_usuario("ana.portal", "SenhaForte1", "padrao", fid)
+    add_usuario("ana.portal", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", fid)
     return create_app({"TESTING": True}), fid
 
 
@@ -52,7 +51,7 @@ def _login_funcionario(c):
         "/login",
         data={
             "username": "ana.portal",
-            "password": "SenhaForte1",
+            "password": os.environ["FOLHA_PONTO_SENHA_TESTE"],
             "csrf_token": csrf,
         },
     )
@@ -134,7 +133,7 @@ def test_portal_funcionario_sem_funcionario_vinculado():
         "/login",
         data={
             "username": "ana.portal",
-            "password": "SenhaForte1",
+            "password": os.environ["FOLHA_PONTO_SENHA_TESTE"],
             "csrf_token": csrf,
         },
     )

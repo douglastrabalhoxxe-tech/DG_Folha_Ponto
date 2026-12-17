@@ -8,7 +8,6 @@ from datetime import date, datetime, timedelta
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
 os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
 
@@ -28,9 +27,9 @@ def _app():
         "Tablet Coverage", "11144477735", "", "", "Operador", 10, "2026-01-01", "Ativo"
     )
     upsert_registro(fid, date.today().isoformat(), "08:00:00", "17:00:00", "", "", "", "", "Trabalho")
-    add_usuario("sem.tablet", "SenhaForte1", "padrao", None)
-    add_usuario("portal.tab", "SenhaForte1", "padrao", fid)
-    add_usuario("portal.noperm", "SenhaForte1", "padrao", fid)
+    add_usuario("sem.tablet", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", None)
+    add_usuario("portal.tab", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", fid)
+    add_usuario("portal.noperm", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", fid)
     with get_conn() as conn:
         conn.execute("UPDATE usuarios SET must_change_password=0 WHERE username='admin'")
         conn.execute("UPDATE usuarios SET must_change_password=0 WHERE username='sem.tablet'")
@@ -46,7 +45,7 @@ def _app():
     return create_app({"TESTING": True, "ENABLE_RETIRED_API_INTERNAL_ROUTES": True}), fid
 
 
-def _login(c, username="admin", password="TempTest-2026-A9!"):
+def _login(c, username="admin", password=os.environ["FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD"]):
     page = c.get("/login").get_data(as_text=True)
     import re
 
@@ -181,7 +180,7 @@ def _login_portal(c):
         "/login",
         data={
             "username": "portal.tab",
-            "password": "SenhaForte1",
+            "password": os.environ["FOLHA_PONTO_SENHA_TESTE"],
             "csrf_token": match.group(1),
         },
     )

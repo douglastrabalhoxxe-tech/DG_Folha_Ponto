@@ -98,7 +98,7 @@ def admin_client(base_sintetica):
         "/login",
         data={
             "username": "admin",
-            "password": os.environ.get("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!"),
+            "password": os.environ.get("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", os.environ["FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD"]),
             "csrf_token": token,
         },
         headers={"Referer": "https://localhost/login"},

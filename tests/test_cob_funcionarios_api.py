@@ -7,7 +7,6 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
 
 
@@ -41,7 +40,7 @@ def _login_admin(c):
         "/login",
         data={
             "username": "admin",
-            "password": "TempTest-2026-A9!",
+            "password": os.environ["FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD"],
             "csrf_token": m.group(1) if m else "",
         },
     )
@@ -90,7 +89,7 @@ def test_crud_completo_api_funcionarios():
         "departamento": "Tecnico",
         "carga_horaria": 8,
         "login_username": "criado.api",
-        "login_password": "SenhaForte1",
+        "login_password": os.environ["FOLHA_PONTO_SENHA_TESTE"],
         "login_role": "padrao",
         "salario_mensal": 0,
         "carga_horaria_mensal": 220,

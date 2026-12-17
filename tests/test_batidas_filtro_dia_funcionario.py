@@ -1,3 +1,4 @@
+import os
 """Filtros de batidas: dia exato, janela relativa e funcionário (dados sintéticos)."""
 
 import pytest
@@ -86,7 +87,7 @@ def test_http_pagina_e_api_com_sessao_real(active_db):
         assert csrf is not None
         resposta_login = client.post("/login", data={
             "username": "admin",
-            "password": "TempTest-2026-A9!",
+            "password": os.environ["FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD"],
             "csrf_token": csrf.group(1),
         })
         assert resposta_login.status_code in (200, 302), resposta_login.get_data(as_text=True)[:300]

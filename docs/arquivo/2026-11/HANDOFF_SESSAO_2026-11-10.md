@@ -23,11 +23,11 @@ Histórico de medição nesta sessão: 27% → 61,2% → 67,3% → 69,2% → 72,
 ```bash
 cd /home/douglas/Projetos/DG_Folha_Ponto
 # 1) Suíte completa
-FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD='TempTest-2026-A9!' FOLHA_PONTO_ALLOW_PLAINTEXT_BACKUP=1 \
+FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD='<senha-admin-de-teste>' FOLHA_PONTO_ALLOW_PLAINTEXT_BACKUP=1 \
 FOLHA_PONTO_AUDIT_KEY='test-audit-key-32-chars-minimum!!' .venv/bin/python -m pytest -q
 
 # 2) Cobertura completa (~16–20 min — SEMPRE em background, NUNCA com timeout curto)
-setsid nohup env FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD='TempTest-2026-A9!' \
+setsid nohup env FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD='<senha-admin-de-teste>' \
   FOLHA_PONTO_ALLOW_PLAINTEXT_BACKUP=1 FOLHA_PONTO_AUDIT_KEY='test-audit-key-32-chars-minimum!!' \
   .venv/bin/python -m pytest -q --cov=app --cov=nucleo --cov=servicos --cov=modelos --cov=rotas \
   --cov-report=json:docs/coverage.json > /tmp/opencode/covNN.log 2>&1 < /dev/null & disown

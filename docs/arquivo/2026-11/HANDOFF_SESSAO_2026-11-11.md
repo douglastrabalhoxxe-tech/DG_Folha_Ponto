@@ -350,7 +350,7 @@ cd /home/douglas/Projetos/DG_Folha_Ponto
 
 # Suíte completa (pode demorar ~25 minutos; use background se o shell estiver com timeout curto)
 setsid nohup env COVERAGE_FILE=/tmp/opencode/cov_sessionNN.data \
-  FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD='TempTest-2026-A9!' \
+  FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD='<senha-admin-de-teste>' \
   FOLHA_PONTO_AUDIT_KEY='test-audit-key-32-chars-minimum!!' \
   FOLHA_PONTO_ALLOW_PLAINTEXT_BACKUP=1 \
   FOLHA_PONTO_DISABLE_REDIS=1 \

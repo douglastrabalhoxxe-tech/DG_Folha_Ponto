@@ -7,7 +7,6 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "synthetic-pytest-audit-key-32-characters")
 os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
 
@@ -27,7 +26,7 @@ def _login(c):
     m = re.search(r'name="csrf_token" value="([^"]+)"', page)
     c.post(
         "/login",
-        data={"username": "admin", "password": "TempTest-2026-A9!", "csrf_token": m.group(1)},
+        data={"username": "admin", "password": os.environ["FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD"], "csrf_token": m.group(1)},
     )
 
 
@@ -235,7 +234,7 @@ def test_documentacao_sem_permissao():
     with app.app_context():
         from modelos import usuarios_model as um
 
-        um.add_usuario("viewer", "SenhaForte1", "padrao")
+        um.add_usuario("viewer", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
         # permissão mínima para o login não ser zerado pelo redirect pós-login
         um.grant_permission("viewer", "portal.view")
 
@@ -246,7 +245,7 @@ def test_documentacao_sem_permissao():
     m = re.search(r'name="csrf_token" value="([^"]+)"', page.get_data(as_text=True))
     c.post(
         "/login",
-        data={"username": "viewer", "password": "SenhaForte1", "csrf_token": m.group(1)},
+        data={"username": "viewer", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "csrf_token": m.group(1)},
     )
     r = c.get("/apispec.json")
     assert r.status_code == 403
@@ -276,7 +275,7 @@ def test_demo_boot_loga_ativacao(monkeypatch, tmp_path, caplog):
     monkeypatch.setenv("FOLHA_PONTO_DEMO_MODE", "1")
     monkeypatch.setenv("FOLHA_PONTO_DEMO_ROOT", str(tmp_path))
     monkeypatch.setenv("FOLHA_PONTO_DEMO_DB", str(tmp_path / "demo.db"))
-    monkeypatch.setenv("FOLHA_PONTO_DEMO_PASSWORD", "DemoSenhaForte1")
+    monkeypatch.setenv("FOLHA_PONTO_DEMO_PASSWORD", os.environ["FOLHA_PONTO_SENHA_DEMO_TESTE"])
 
     from app import create_app
     from nucleo.database import set_db_path_for_testing

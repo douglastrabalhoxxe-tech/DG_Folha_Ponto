@@ -5,7 +5,6 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
 
 
@@ -26,7 +25,7 @@ def _login(c):
     page = c.get("/login")
     m = re.search(r'name="csrf_token" value="([^"]+)"', page.get_data(as_text=True))
     token = m.group(1) if m else ""
-    c.post("/login", data={"username": "admin", "password": "TempTest-2026-A9!", "csrf_token": token})
+    c.post("/login", data={"username": "admin", "password": os.environ["FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD"], "csrf_token": token})
     return token
 
 
@@ -57,7 +56,7 @@ def _payload(rule):
         "identificador_unico": "abc",
         "browser_id": "abc",
         "email": "teste@example.com",
-        "senha": "SenhaForte1",
+        "senha": os.environ["FOLHA_PONTO_SENHA_TESTE"],
         "username": "novo",
         "permissao": "ponto.view",
         "titulo_2": "x",

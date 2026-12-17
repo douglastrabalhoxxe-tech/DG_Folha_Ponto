@@ -1,3 +1,4 @@
+import os
 """Escopo e atomicidade do ponto oficial com SQLite e integridade reais."""
 
 import pytest
@@ -57,7 +58,7 @@ def test_escopo_setorial_real_sem_vinculo_e_acesso_negado(ambiente):
     _app, first, second = ambiente
     punch(first)
     punch(second)
-    add_usuario("gestor.sintetico", "SenhaForte1", "padrao", None)
+    add_usuario("gestor.sintetico", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", None)
     with get_conn() as conn:
         replace_user_scopes(conn, "gestor.sintetico", [{"tipo": "setor", "valor": "Operacao"}])
     set_current_session("gestor.sintetico", "padrao", None)

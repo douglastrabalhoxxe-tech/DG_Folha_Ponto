@@ -46,7 +46,7 @@ Suíte completa, 1 processo, commit medido `0db0f40`, início 17:40:50 fim 20:07
 ```powershell
 $env:FOLHA_PONTO_TRUST_PROXY="0"; $env:FOLHA_PONTO_COOKIE_SECURE="0"
 $env:FOLHA_PONTO_FORCE_HTTPS="0"; $env:FOLHA_PONTO_FORCE_HSTS="0"
-$env:FOLHA_PONTO_DISABLE_REDIS="1"; $env:FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD="TempTest-2026-A9!"
+$env:FOLHA_PONTO_DISABLE_REDIS="1"; $env:FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD="<senha-admin-de-teste>"
 $env:FOLHA_PONTO_AUDIT_KEY="test-audit-key-32-chars-minimum!!"
 $env:FOLHA_PONTO_ALLOW_PLAINTEXT_BACKUP="1"
 & "D:\DG_Folha_Ponto\.venv\Scripts\python.exe" -m pytest -q -p no:cacheprovider <alvos>
