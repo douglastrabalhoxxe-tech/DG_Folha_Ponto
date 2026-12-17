@@ -10,8 +10,15 @@ Crie branches de trabalho a partir de teste e dirija os PRs a teste. Integre alt
 
 - **Produção — `main`, porta 5001.** Nunca acesse, altere ou reinicie a instância sem aprovação explícita prévia do usuário. A autorização para testes não inclui produção.
 - **Empresa Teste — `teste`, porta 5002.** Direcione as verificações locais do serviço exclusivamente a essa instância. Confirme a porta, a pasta da empresa (`FOLHA_PONTO_HOME`) e o banco antes de acessar o serviço. O usuário autoriza reiniciar apenas o serviço da empresa Teste quando necessário. Confirme a identidade do serviço antes e verifique a saúde da 5002 após o reinício. Nunca reinicie um serviço compartilhado com produção.
-- Prefira dados sintéticos e bancos temporários. A autorização para consultar dados reais na 5002 não permite alterá-los ou exportá-los. Nunca envie dados reais, credenciais ou fotos pessoais ao Kaggle, ao Git ou a relatórios.
+- Prefira dados sintéticos e bancos temporários. A autorização para consultar dados reais na 5002 não permite alterá-los ou exportá-los. O repositório é público: nunca comite dados reais, credenciais, chaves, fotos pessoais ou backups, nem os envie a relatórios ou serviços externos.
 - Trate deploy, alterações de infraestrutura, permissões, segredos e dados operacionais como etapas separadas, sujeitas a autorização específica. Só altere Android/TWA quando estiver no escopo solicitado.
+
+### Pastas locais e acesso (estado em 2026-12-16)
+
+- `D:\DG_Folha_Ponto` — pasta da produção (`main`, porta 5001, `https://ponto.tail4df93c.ts.net`). Não desenvolver nela: o checkout atual não está em `main` e tem alterações não commitadas. Não trocar de branch nela sem autorização.
+- `D:\DG_Folha_Ponto_dev` — worktree de `teste` para desenvolvimento e validação.
+- `D:\DG_Folha_Ponto_tenants\teste` — demonstração da Empresa Teste (porta 5002, `https://ponto.tail4df93c.ts.net:8443`). Não é repositório Git.
+- Os acessos externos passam pelo Tailscale Funnel; qualquer alteração de `tailscale serve` ou `funnel` exige autorização.
 
 ## Fluxo de trabalho
 
@@ -25,20 +32,19 @@ Crie branches de trabalho a partir de teste e dirija os PRs a teste. Integre alt
 
 Cada alteração integrada à main deve entregar uma nova versão. O fluxo .github/workflows/version-bump.yml incrementa o patch uma vez por PR para main ou teste. Antes do merge, compare com a base atualizada e confira o check bump, VERSION, CHANGELOG.md, README.md e k8s/deployment.yaml. Reserve o formato de título de versão com número de PR no changelog ao script. Se o Actions estiver indisponível, use python scripts/bump_version.py --part patch --pr N --title "Título do PR" na branch sincronizada e publique o resultado. Não replique uma versão já integrada.
 
-## Testes no Kaggle e arquivos temporários
+## Testes e CI no GitHub Actions
 
-- Execute todos os testes automatizados e medições de desempenho exclusivamente no Kaggle privado. Não use CPU local, Docker local ou runner local para a suíte. Se o Kaggle estiver indisponível, registre o bloqueio e preserve o trabalho. Não migre a execução para este computador.
-- Use o MCP oficial do Kaggle (`https://www.kaggle.com/mcp`) ou a CLI autenticada. Confirme que o notebook e cada conjunto de dados são privados. Envie apenas o código necessário, dependências e dados sintéticos. Exclua histórico Git, segredos, fotos, configurações operacionais e bancos reais. Mantenha a rede desativada durante os testes.
-- Use CPU no Kaggle para Flask, pytest e SQLite. Só use GPU ou TPU para cargas compatíveis que comprovadamente se beneficiem do acelerador.
-- Quando uma transferência exigir arquivos locais, use uma subpasta exclusiva em `D:\temp`. Não salve artefatos de teste na pasta do projeto ou em outros diretórios temporários. Registre apenas o resumo necessário no PR e na documentação.
-- Ao terminar, inclusive em caso de falha, apague os notebooks, conjuntos de dados temporários e arquivos locais criados para a tarefa. Confira a remoção. Nunca exclua recursos preexistentes ou de outros trabalhos.
+- A CI oficial roda no GitHub Actions (`.github/workflows/ci.yml`, runners `ubuntu-latest`): Ruff, Security (pip-audit e Bandit), JavaScript (ESLint) e pytest com portão de cobertura de 100% de linhas e ramos. Essas são as verificações obrigatórias para `teste` e `main`. O Kaggle foi descontinuado e não é mais usado.
+- Localmente, rode a suíte sintética com `FOLHA_PONTO_DISABLE_REDIS=1`, banco temporário e dados sintéticos. Não rode testes com dados reais.
+- A validação manual na Empresa Teste (porta 5002) é complementar à CI e não a substitui.
+- Quando precisar de arquivos temporários, use uma subpasta exclusiva em `D:\temp`. Não salve artefatos de teste na pasta do projeto. Apague os temporários ao terminar, sem tocar em recursos de outros trabalhos.
 
 ## Validação
 
 - Investigue e corrija toda falha encontrada, inclusive as preexistentes. Reproduza o erro, confirme o contrato e repita o teste afetado e o conjunto relacionado após a correção. Não pule testes, mascare erros ou enfraqueça asserções. Se houver bloqueio externo, registre a causa e mantenha a validação pendente.
 - Ao consolidar testes redundantes, compare linhas e ramos executados antes e depois. Preserve a independência dos cenários e só retire casos se a cobertura dos arquivos afetados permanecer igual.
 
-- No Kaggle, respeite o isolamento de `tests/conftest.py`, use banco temporário por teste e desative o Redis com `FOLHA_PONTO_DISABLE_REDIS=1`. Compare o recorte alterado com a referência nas mesmas condições.
+- Nos testes, respeite o isolamento de `tests/conftest.py`, use banco temporário por teste e desative o Redis com `FOLHA_PONTO_DISABLE_REDIS=1`. Compare o recorte alterado com a referência nas mesmas condições.
 - Respeite a configuração de `pyproject.toml` e o portão de cobertura da CI. Não aumente exclusões nem adicione pragmas para esconder lacunas de cobertura. Diferencie resultados parciais dos globais.
 
 ## Terminal e portabilidade

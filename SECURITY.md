@@ -17,4 +17,4 @@ O escopo inclui aplicação Flask, API, portal do funcionário, quiosque, sincro
 
 Registre em canal privado a versão, o ambiente, o controle esperado, o resultado observado e o impacto. Use exemplos sintéticos. Separe resultados de testes executados, observações por leitura e hipóteses pendentes. A resposta de prontidão do serviço não atesta integridade dos registros nem isolamento entre empresas.
 
-O Kaggle privado recebe apenas o código necessário aos testes, dependências e dados sintéticos. Apague a tarefa e os dados temporários ao terminar. Nenhuma exceção de risco ou exclusão de componente foi aprovada neste documento.
+O repositório é público. Nunca versione dados reais, credenciais, chaves, certificados, fotos pessoais ou backups. Segredos de CI ficam apenas nos segredos do GitHub Actions. Nenhuma exceção de risco ou exclusão de componente foi aprovada neste documento.
