@@ -4,6 +4,8 @@
 # do host que tem a semente (folha_ponto.db, fotos, biometria, modelos). Na
 # PRIMEIRA execução, com o volume vazio, a semente é copiada para "folha_data".
 # Depois disso o volume PERSISTE as alterações e a semente não é mais usada.
+# Antes de copiar, pare o app no host: o banco da semente deve estar fechado
+# (sem gravações em andamento) para a cópia ser consistente.
 #
 # Segredos NÃO estão na imagem: vêm do arquivo .env (copie de .env.example).
 
@@ -46,9 +48,14 @@ services:
       - sh
       - -c
       - |
+        set -e
         if [ ! -f /app/dados/folha_ponto.db ]; then
           [ -f /app/seed/dados/folha_ponto.db ] || { echo 'ERRO: semente sem folha_ponto.db'; exit 1; }
-          cp -a /app/seed/dados/. /app/dados/
+          # Banco por último, via arquivo temporário: se a cópia for interrompida,
+          # folha_ponto.db não existe e a próxima execução refaz a cópia.
+          find /app/seed/dados -mindepth 1 -maxdepth 1 ! -name folha_ponto.db -exec cp -a {} /app/dados/ \;
+          cp -a /app/seed/dados/folha_ponto.db /app/dados/folha_ponto.db.tmp
+          mv /app/dados/folha_ponto.db.tmp /app/dados/folha_ponto.db
         fi
         exec python app.py
     restart: unless-stopped

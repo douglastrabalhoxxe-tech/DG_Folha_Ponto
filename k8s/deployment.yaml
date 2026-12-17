@@ -43,11 +43,15 @@ spec:
         command: ["/bin/sh", "-c"]
         args:
           - |
+            set -e
             if [ ! -f /app/dados/folha_ponto.db ]; then
               [ -f /app/seed/dados/folha_ponto.db ] || { echo "ERRO: semente sem folha_ponto.db"; exit 1; };
               echo "PVC vazio: semeando dados a partir da semente do host...";
               mkdir -p /app/dados;
-              cp -a /app/seed/dados/. /app/dados/;
+              # Banco por último, via temporário: cópia interrompida é refeita no próximo start.
+              find /app/seed/dados -mindepth 1 -maxdepth 1 ! -name folha_ponto.db -exec cp -a {} /app/dados/ \;
+              cp -a /app/seed/dados/folha_ponto.db /app/dados/folha_ponto.db.tmp;
+              mv /app/dados/folha_ponto.db.tmp /app/dados/folha_ponto.db;
             else
               echo "PVC já possui dados: mantendo estado existente.";
             fi
