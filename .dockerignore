@@ -1,6 +1,8 @@
 # .dockerignore — DG Folha Ponto
-# Objetivo: embutir dados/produção na imagem (banco, fotos, biometria, modelos)
-# mas NUNCA embutir segredos/chaves nem lixo de dev.
+# Dados reais (banco, fotos, biometria, modelos) NUNCA entram na imagem.
+# Chegam por volume/semente montada no host (ver docker-compose.yml e k8s/).
+# Segredos/chaves tambem nunca entram.
+dados/
 
 # Segredos e configuração sensível (NUNCA na imagem publicável)
 .env

@@ -7,7 +7,7 @@ metadata:
     app: folha-ponto
     app.kubernetes.io/name: folha-ponto
     app.kubernetes.io/part-of: folha-ponto
-    app.kubernetes.io/version: "3.3.12"
+    app.kubernetes.io/version: "3.3.13"
 spec:
   replicas: 1
   selector:
@@ -34,7 +34,7 @@ spec:
       serviceAccountName: folha-ponto
       initContainers:
       - name: seed-dados
-        image: folha-ponto:v3.3.12
+        image: folha-ponto:v3.3.13
         imagePullPolicy: IfNotPresent
         securityContext:
           allowPrivilegeEscalation: false
@@ -43,19 +43,27 @@ spec:
         command: ["/bin/sh", "-c"]
         args:
           - |
+            set -e
             if [ ! -f /app/dados/folha_ponto.db ]; then
-              echo "PVC vazio: semeando dados de produção a partir da imagem...";
+              [ -f /app/seed/dados/folha_ponto.db ] || { echo "ERRO: semente sem folha_ponto.db"; exit 1; };
+              echo "PVC vazio: semeando dados a partir da semente do host...";
               mkdir -p /app/dados;
-              cp -a /app/seed/dados/. /app/dados/;
+              # Banco por último, via temporário: cópia interrompida é refeita no próximo start.
+              find /app/seed/dados -mindepth 1 -maxdepth 1 ! -name folha_ponto.db -exec cp -a {} /app/dados/ \;
+              cp -a /app/seed/dados/folha_ponto.db /app/dados/folha_ponto.db.tmp;
+              mv /app/dados/folha_ponto.db.tmp /app/dados/folha_ponto.db;
             else
               echo "PVC já possui dados: mantendo estado existente.";
             fi
         volumeMounts:
         - name: dados
           mountPath: /app/dados
+        - name: seed
+          mountPath: /app/seed/dados
+          readOnly: true
       containers:
       - name: folha-ponto
-        image: folha-ponto:v3.3.12
+        image: folha-ponto:v3.3.13
         imagePullPolicy: IfNotPresent
         securityContext:
           allowPrivilegeEscalation: false
@@ -185,6 +193,10 @@ spec:
       - name: dados
         persistentVolumeClaim:
           claimName: folha-ponto-data
+      - name: seed
+        hostPath:
+          path: /var/lib/folha-ponto/seed/dados
+          type: Directory
       - name: config
         configMap:
           name: folha-ponto-config

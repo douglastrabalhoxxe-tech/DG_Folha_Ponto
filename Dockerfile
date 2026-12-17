@@ -1,11 +1,9 @@
 # Dockerfile — DG Folha Ponto
 #
-# Empacota a aplicação JUNTO com os dados de produção (banco SQLite, fotos,
-# biometria e modelos faciais). Os segredos (vapid_keys.json, .env, config.ini)
-# NÃO são embutidos: vêm de variáveis de ambiente / volume no runtime.
-#
-# ATENÇÃO: uma imagem construída com este Dockerfile contém DADOS REAIS.
-# Publique-a APENAS em registro PRIVADO. Nunca envie para registro público.
+# Imagem SEM dados: banco SQLite, fotos e biometria NÃO são embutidos. A semente
+# vem de um diretório do host montado em /app/seed/dados (somente leitura) e é
+# copiada para o volume de dados só na primeira execução.
+# Segredos (vapid_keys.json, .env, config.ini) também não entram.
 
 # ---- Estágio 1: builder (dependências) ----
 FROM python:3.12-slim AS builder
@@ -28,13 +26,11 @@ WORKDIR /app
 RUN groupadd --system folha && useradd --system --gid folha --home-dir /home/folha folha
 COPY --from=builder /root/.local /home/folha/.local
 
-# Copia código + dados de produção (dados/ entra por causa do .dockerignore)
+# Copia o código (dados/ fica de fora pelo .dockerignore)
 COPY . .
 
-# Cópia de semente para Kiri/K8s: quando o PVC nascer vazio, o initContainer
-# copia /app/seed/dados para o volume (sem sobrescrever dados existentes).
-RUN mkdir -p /app/seed \
-    && cp -a /app/dados /app/seed/dados \
+# Ponto de montagem da semente (somente leitura, fornecida pelo host)
+RUN mkdir -p /app/seed/dados \
     && chown -R folha:folha /app /home/folha
 
 # Diretórios de runtime e permissões
