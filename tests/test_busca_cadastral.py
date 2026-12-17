@@ -173,6 +173,23 @@ def test_fetch_padrao_usa_urllib_com_timeout(monkeypatch):
     assert {k.lower() for k in capturado["headers"]} <= {"user-agent", "accept"}
 
 
+def test_resposta_acima_do_limite_vira_erro_502(monkeypatch):
+    """SA-12: o corpo do provedor e lido com limite; excesso vira erro de dominio."""
+
+    class Resp(io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+    grande = json.dumps({**RESP_CEP, "pad": "x" * svc.MAX_RESPOSTA_BYTES}).encode("utf-8")
+    monkeypatch.setattr(svc.urllib.request, "urlopen", lambda req, timeout: Resp(grande))
+    with pytest.raises(BuscaCadastralError) as err:
+        buscar_cep(CEP_OK)
+    assert (err.value.code, err.value.status) == ("servico_indisponivel", 502)
+
+
 # ---------------------------------------------------------------- rotas
 
 

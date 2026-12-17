@@ -107,21 +107,20 @@ def _configure_models(monkeypatch, tmp_path, *, missing_yunet=False):
     return yunet_bytes, sface_bytes
 
 
-def test_portal_contexto_recuperado_por_prova_sem_sessao(monkeypatch):
+def test_portal_contexto_sem_sessao_nao_renova_prova(monkeypatch):
+    """SA-02: a prova persistida nao renova a si mesma sem sessao valida."""
     import rotas.portal_ponto_rotas as modulo
 
     app = base._nova_app()
     fid = base._funcionario(app)
     c = base._portal_web(app, fid, com_permissao=True)
-    proof, identificador = _contexto(c)
+    proof, _identificador = _contexto(c)
 
     monkeypatch.setattr(modulo, "is_portal_employee", lambda: False)
     monkeypatch.setattr(modulo, "get_validated_portal_funcionario_id", lambda: None)
     r = c.post("/api/v1/portal/ponto/contexto", json={"contexto_portal": proof})
-    assert r.status_code == 200, r.get_data(as_text=True)
-    body = r.get_json()
-    assert body["ok"] is True
-    assert body["dispositivo"]["identificador_unico"] == identificador
+    assert r.status_code == 401, r.get_data(as_text=True)
+    assert r.get_json()["code"] == "sessao_portal_invalida"
     from servicos.tablet_piloto_db import get_tablet_conn
 
     with get_tablet_conn() as conn:

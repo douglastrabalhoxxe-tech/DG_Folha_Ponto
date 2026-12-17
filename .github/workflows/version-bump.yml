@@ -12,6 +12,10 @@ on:
     types: [opened, synchronize, reopened]
     branches: [main, teste]
 
+concurrency:
+  group: version-bump-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
 permissions:
   contents: write
   pull-requests: write
@@ -22,14 +26,26 @@ jobs:
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
-      # Checkout explícito do branch do PR (não do merge ref) para o push ser ff.
-      - uses: actions/checkout@v4
+      # SA-10/SA-13: actions fixadas por SHA e nenhum código do branch da PR é
+      # executado com o token de escrita. O script de bump vem do branch base
+      # (confiável) e só lê/escreve VERSION, CHANGELOG.md, README.md e o k8s.
+      - name: Checkout do branch da PR (somente dados)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: ${{ github.event.pull_request.head.repo.full_name }}
-          ref: ${{ github.event.pull_request.head.ref }}
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: pr
           fetch-depth: 0
           token: ${{ secrets.GITHUB_TOKEN }}
-      - uses: actions/setup-python@v5
+      - name: Checkout do script confiável (branch base da PR)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: trusted
+          sparse-checkout: scripts/bump_version.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
       - name: Bump de versão neste PR (idempotente por nº da PR)
@@ -38,14 +54,25 @@ jobs:
           PR_TITLE: ${{ github.event.pull_request.title }}
         run: |
           set -euo pipefail
-          python scripts/bump_version.py --part patch --pr "$PR_NUMBER" --title "$PR_TITLE"
-          echo "Nova versão: $(cat VERSION)"
+          # Symlink na árvore da PR poderia redirecionar a escrita para fora do checkout.
+          for f in VERSION CHANGELOG.md README.md k8s k8s/deployment.yaml; do
+            if [ -L "pr/$f" ]; then echo "Symlink recusado: $f"; exit 1; fi
+          done
+          python -I trusted/scripts/bump_version.py --root pr --part patch --pr "$PR_NUMBER" --title "$PR_TITLE"
+          echo "Nova versão: $(cat pr/VERSION)"
       - name: Commit do bump no branch do PR (no-op se nada mudou)
-        uses: stefanzweifel/git-auto-commit-action@v5
-        with:
-          commit_message: "chore(version): bump automático de versão (PR #${{ github.event.pull_request.number }})"
-          file_pattern: "VERSION CHANGELOG.md README.md k8s/deployment.yaml"
-          branch: ${{ github.event.pull_request.head.ref }}
-          commit_user_name: "github-actions[bot]"
-          commit_user_email: "41898282+github-actions[bot]@users.noreply.github.com"
-          commit_author: "github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>"
+        working-directory: pr
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- VERSION CHANGELOG.md README.md k8s/deployment.yaml
+          if git diff --cached --quiet; then
+            echo "Nada a commitar."
+            exit 0
+          fi
+          git commit -m "chore(version): bump automático de versão (PR #${PR_NUMBER})"
+          git push origin "HEAD:refs/heads/${HEAD_REF}"

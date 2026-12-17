@@ -9,18 +9,33 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import os
+import time
 from datetime import datetime
 from typing import Any
 from uuid import UUID, uuid4
 
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from flask import current_app
-from itsdangerous import BadSignature, URLSafeSerializer
+from itsdangerous import BadSignature, SignatureExpired, URLSafeSerializer, URLSafeTimedSerializer
 
 from servicos.tablet_piloto_db import get_tablet_conn, init_tablet_piloto_db
 from servicos.tablet_piloto_service import listar_funcionarios_terminal
 
 PORTAL_DEVICE_PREFIX = "portal-web-"
 _TOKEN_SALT = "portal-ponto-browser-context-v1"
+_TIMED_TOKEN_SALT = "portal-ponto-browser-context-v2"
+_CONTEXTO_DIAS_PADRAO = 30
+
+
+def contexto_max_age() -> int:
+    """Validade da prova do navegador (FOLHA_PONTO_PORTAL_CONTEXTO_DIAS, 1..90)."""
+    try:
+        dias = int(os.getenv("FOLHA_PONTO_PORTAL_CONTEXTO_DIAS", _CONTEXTO_DIAS_PADRAO))
+    except ValueError:
+        dias = _CONTEXTO_DIAS_PADRAO
+    return min(max(dias, 1), 90) * 86400
 
 
 def _secret() -> bytes:
@@ -51,9 +66,23 @@ def _credential(browser_id: str) -> str:
     ).hexdigest()
 
 
-def _serializer() -> URLSafeSerializer:
-    # Sem TTL de descarte: pendencias antigas continuam entregaveis quando a
-    # sessao atual tiver permissao. O token isolado nunca autoriza uma chamada.
+def _context_key() -> bytes:
+    # SA-07: subchave HKDF propria da prova do navegador, separada da sessao.
+    return HKDF(
+        algorithm=hashes.SHA256(), length=32, salt=None,
+        info=b"folha-ponto/portal-context-v2",
+    ).derive(_secret())
+
+
+def _serializer() -> URLSafeTimedSerializer:
+    # SA-02: a prova expira (contexto_max_age) e, sem sessao, so autoriza as
+    # rotas de fila offline; contexto, foto e provisionamento exigem sessao.
+    return URLSafeTimedSerializer(_context_key(), salt=_TIMED_TOKEN_SALT)
+
+
+def _legacy_serializer() -> URLSafeSerializer:
+    # Provas v1 (sem validade) so sao aceitas com sessao valida, para migrar o
+    # aparelho para a prova com validade sem perder a fila local.
     return URLSafeSerializer(_secret(), salt=_TOKEN_SALT)
 
 
@@ -111,16 +140,34 @@ def _portal_photo_url(employee: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
-def _browser_from_proof(token: Any) -> str:
+def _load_proof(token: Any, *, legacy: bool) -> tuple[dict[str, Any], float | None]:
+    try:
+        context, emitted = _serializer().loads(
+            token, max_age=contexto_max_age(), return_timestamp=True,
+        )
+        return context, emitted.timestamp()
+    except SignatureExpired:
+        raise
+    except BadSignature:
+        if not legacy:
+            raise
+    return _legacy_serializer().loads(token), None
+
+
+def _browser_from_proof(token: Any, *, legacy: bool = True) -> str:
+    return _proof_info(token, legacy=legacy)[0]
+
+
+def _proof_info(token: Any, *, legacy: bool = True) -> tuple[str, float | None]:
     if not isinstance(token, str) or not token or len(token) > 1024:
         raise PermissionError("Contexto do Portal ausente ou invalido.")
     try:
-        context = _serializer().loads(token)
+        context, emitted = _load_proof(token, legacy=legacy)
         if not isinstance(context, dict) or set(context) != {"v", "browser_id"}:
             raise ValueError("Contexto invalido.")
         if type(context["v"]) is not int or context["v"] != 1:
             raise ValueError("Versao de contexto invalida.")
-        return _browser_uuid(context["browser_id"])
+        return _browser_uuid(context["browser_id"]), emitted
     except (BadSignature, ValueError, TypeError) as exc:
         raise PermissionError("Contexto do Portal invalido. Abra novamente a tela de batida.") from exc
 
@@ -130,38 +177,66 @@ def prova_contexto_valida(token: object) -> bool:
 
     Usada pelo fallback offline das rotas de ponto: com a sessao expirada, a
     prova persistida no navegador continua autorizando o DISPOSITIVO (a face
-    identifica o funcionario na prova da batida).
+    identifica o funcionario na prova da batida) ate expirar. Provas legadas
+    sem validade nao valem sem sessao.
     """
     try:
-        _browser_from_proof(token)
+        _browser_from_proof(token, legacy=False)
         return True
     except (PermissionError, ValueError):
         return False
 
 
-def criar_contexto_portal(payload: dict[str, Any]) -> dict[str, Any]:
+def _own_photo_only(employee: dict[str, Any], funcionario_id: int | None) -> dict[str, Any]:
+    # SA-03 (LGPD art. 11): o Portal e aparelho pessoal; so a foto do proprio
+    # cadastro e oferecida. Colegas seguem identificados pela face no servidor.
+    result = _portal_photo_url(employee)
+    if result.get("foto_url") and (
+        funcionario_id is None or int(result["funcionario_id_sistema"]) != int(funcionario_id)
+    ):
+        result["foto_url"] = ""
+    return result
+
+
+def criar_contexto_portal(
+    payload: dict[str, Any], funcionario_id: int | None = None,
+) -> dict[str, Any]:
     # Um UUID conhecido nao prova posse de um contexto existente. Recuperar o
     # aparelho exige a prova assinada anterior; novas identidades sao do servidor.
     # Prova presente mas invalida falha sem trocar o aparelho de uma fila antiga.
     proof = payload.get("contexto_portal")
-    browser_id = (
-        str(uuid4()) if proof is None or proof == "" else _browser_from_proof(proof)
-    )
+    emitted: float | None = None
+    if proof is None or proof == "":
+        browser_id = str(uuid4())
+    else:
+        browser_id, emitted = _proof_info(proof)
     device = _device(browser_id, create=True)
+    # Reusa a prova enquanto estiver na primeira metade da validade: evita
+    # trocar o valor salvo a cada abertura (abas sincronizadas pelo storage).
+    if emitted is not None and time.time() - emitted < contexto_max_age() / 2:
+        token = proof
+    else:
+        token = _serializer().dumps({"v": 1, "browser_id": browser_id})
     return {
         "dispositivo": device,
         "funcionarios": [
-            _portal_photo_url(employee) for employee in listar_funcionarios_terminal()
+            _own_photo_only(employee, funcionario_id)
+            for employee in listar_funcionarios_terminal()
         ],
         "servidor_hora": datetime.now().isoformat(timespec="seconds"),
-        "contexto_portal": _serializer().dumps({"v": 1, "browser_id": browser_id}),
+        "contexto_portal": token,
     }
 
 
-def preparar_payload_portal(payload: dict[str, Any]) -> dict[str, Any]:
-    """Confere o contexto e injeta autoridade interna sem restringir funcionario."""
+def preparar_payload_portal(
+    payload: dict[str, Any], *, legacy: bool = True,
+) -> dict[str, Any]:
+    """Confere o contexto e injeta autoridade interna sem restringir funcionario.
+
+    ``legacy=False`` (fallback sem sessao) recusa provas v1 sem validade.
+    """
     token = payload.get("chave")
-    browser_id = _browser_from_proof(token)
+    browser_id = _browser_from_proof(token, legacy=legacy)
     identifier = PORTAL_DEVICE_PREFIX + browser_id
     if payload.get("identificador_unico") != identifier:
         raise PermissionError("O dispositivo nao corresponde ao contexto do Portal.")
@@ -196,10 +271,15 @@ def preparar_payload_portal(payload: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
-def resultado_reconhecimento_portal(resultado: dict[str, Any]) -> dict[str, Any]:
+def resultado_reconhecimento_portal(
+    resultado: dict[str, Any], funcionario_id: int | None = None,
+) -> dict[str, Any]:
     result = dict(resultado)
     if isinstance(result.get("funcionario"), dict):
-        result["funcionario"] = _portal_photo_url(result["funcionario"])
+        result["funcionario"] = (
+            _portal_photo_url(result["funcionario"]) if funcionario_id is None
+            else _own_photo_only(result["funcionario"], funcionario_id)
+        )
     return result
 
 

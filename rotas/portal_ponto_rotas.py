@@ -23,7 +23,6 @@ from servicos.portal_ponto_service import (
     criar_contexto_portal,
     obter_dispositivo_portal,
     preparar_payload_portal,
-    prova_contexto_valida,
     resultado_reconhecimento_portal,
 )
 from servicos.tablet_piloto_service import (
@@ -82,16 +81,30 @@ def _portal_device_authorized() -> bool:
         return False
     if payload.get("identificador_unico") and payload.get("chave"):
         try:
-            preparar_payload_portal(payload)
+            preparar_payload_portal(payload, legacy=False)
             return True
         except (PermissionError, ValueError):
             return False
-    if payload.get("contexto_portal"):
-        return prova_contexto_valida(payload.get("contexto_portal"))
     return False
 
 
-def _portal_authorized(handler):
+def _session_employee_id() -> int:
+    """Funcionario da sessao valida; 0 quando a chamada veio do fallback offline."""
+    try:
+        return int(get_validated_portal_funcionario_id() or 0)
+    except PortalSessionInvalidError:
+        return 0
+
+
+def _portal_authorized(handler=None, *, offline: bool = True):
+    """``offline=False``: a rota exige sessao valida (sem fallback da prova).
+
+    SA-02: renovar a prova, baixar fotos e provisionar referencias faciais
+    nunca acontece so com o token persistido no navegador.
+    """
+    if handler is None:
+        return lambda inner: _portal_authorized(inner, offline=offline)
+
     @wraps(handler)
     def wrapped(*args, **kwargs):
         try:
@@ -107,8 +120,8 @@ def _portal_authorized(handler):
             return handler(*args, **kwargs)
         except PortalSessionInvalidError as exc:
             # Sem sessao valida, a prova assinada do dispositivo mantem o
-            # acesso offline (batidas, recibos, provisionamento, modelos).
-            if _portal_device_authorized():
+            # acesso offline (batidas, recibos, diagnosticos, modelos) ate expirar.
+            if offline and _portal_device_authorized():
                 return handler(*args, **kwargs)
             return _json({"ok": False, "error": str(exc), "code": "sessao_portal_invalida"}, 401)
         except PermissionError as exc:
@@ -150,19 +163,26 @@ def _portal_authorized(handler):
 
 def init_portal_ponto_routes(app: Any) -> None:
     @app.route("/api/v1/portal/ponto/contexto", methods=["POST"])
-    @_portal_authorized
+    @_portal_authorized(offline=False)
     def api_portal_ponto_contexto():
-        return _json({"ok": True, **criar_contexto_portal(_payload())})
+        return _json({
+            "ok": True,
+            **criar_contexto_portal(_payload(), _session_employee_id()),
+        })
 
     @app.route("/api/v1/portal/ponto/offline/provisionar", methods=["POST"])
-    @_portal_authorized
+    @_portal_authorized(offline=False)
     def api_portal_ponto_offline_provisionar():
         payload = _payload()
         # Autoridade do contexto (prova do navegador); a sessao e a permissao
         # ja foram conferidas por @_portal_authorized.
         preparar_payload_portal(payload)
         device = obter_dispositivo_portal(payload)
-        provisionamento = provisionar_portal_offline(device, payload)
+        # SA-03: o aparelho pessoal so recebe a referencia facial do proprio
+        # funcionario; o roster completo fica restrito ao Kiosque Fixo.
+        provisionamento = provisionar_portal_offline(
+            device, payload, funcionario_id=_session_employee_id(),
+        )
         return _json({"ok": True, "provisionamento": provisionamento})
 
     @app.route("/api/v1/portal/ponto/offline/modelos/<model_id>", methods=["POST"])
@@ -194,7 +214,10 @@ def init_portal_ponto_routes(app: Any) -> None:
     def api_portal_ponto_reconhecimento():
         payload = preparar_payload_portal(_payload())
         result = reconhecer_rosto_piloto(payload)
-        return _json({"ok": True, "resultado": resultado_reconhecimento_portal(result)})
+        return _json({
+            "ok": True,
+            "resultado": resultado_reconhecimento_portal(result, _session_employee_id()),
+        })
 
     @app.route("/api/v1/portal/ponto/batidas", methods=["POST"])
     @_portal_authorized
@@ -244,7 +267,7 @@ def init_portal_ponto_routes(app: Any) -> None:
         return _json({"ok": True, **resultado})
 
     @app.route("/api/v1/portal/ponto/foto/<int:funcionario_id>", methods=["GET"])
-    @_portal_authorized
+    @_portal_authorized(offline=False)
     def api_portal_ponto_foto(funcionario_id: int):
         preparar_payload_portal({
             "identificador_unico": request.headers.get("X-Device-Id", ""),
@@ -252,6 +275,9 @@ def init_portal_ponto_routes(app: Any) -> None:
         })
         if not funcionario_autorizado_piloto(funcionario_id):
             raise PermissionError("Funcionario nao autorizado para a batida.")
+        # SA-03: foto de colega responde 404 (nao 403, que revoga o aparelho no cliente).
+        if funcionario_id != _session_employee_id():
+            return _json({"ok": False, "error": "Foto nao encontrada.", "code": "nao_encontrada"}, 404)
         foto = ler_foto_funcionario(funcionario_id) or ler_foto_biometria(funcionario_id)
         if not foto:
             return _json({"ok": False, "error": "Foto nao encontrada.", "code": "nao_encontrada"}, 404)

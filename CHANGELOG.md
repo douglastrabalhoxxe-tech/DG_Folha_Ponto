@@ -1,3 +1,7 @@
+## 3.3.12 - 2026-12-17 (PR #185)
+
+- fix(seguranca): corrige achados da auditoria de 2026-12-17
+
 ## 3.3.11 - 2026-12-17 (PR #184)
 
 - chore(seguranca): remove senhas literais do repositorio publico

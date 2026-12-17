@@ -19,6 +19,7 @@ logger = logging.getLogger(__name__)
 CNPJ_URL = "https://brasilapi.com.br/api/cnpj/v1/{}"
 CEP_URL = "https://viacep.com.br/ws/{}/json/"
 TIMEOUT_SEGUNDOS = 5
+MAX_RESPOSTA_BYTES = 64 * 1024
 
 FetchJson = Callable[[str], Any]
 
@@ -38,7 +39,10 @@ def _fetch_json_urllib(url: str) -> Any:
         url, headers={"User-Agent": "DG-Folha-Ponto/1.0", "Accept": "application/json"}
     )
     with urllib.request.urlopen(req, timeout=TIMEOUT_SEGUNDOS) as resp:
-        return json.loads(resp.read().decode("utf-8"))
+        corpo = resp.read(MAX_RESPOSTA_BYTES + 1)
+    if len(corpo) > MAX_RESPOSTA_BYTES:
+        raise ValueError("Resposta do provedor excede o limite.")
+    return json.loads(corpo.decode("utf-8"))
 
 
 def _digitos(valor: Any) -> str:

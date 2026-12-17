@@ -295,9 +295,15 @@ def _store_restore_file(source: Any, allowed_suffixes: tuple[str, ...]) -> Path:
         raw = str(source or "").strip().strip('"')
         if not raw:
             raise ValueError("Informe o caminho do backup no servidor.")
-        origin = Path(raw).expanduser()
+        # SA-04/SA-08: so caminhos dentro das raizes aprovadas
+        # (FOLHA_PONTO_ALLOWED_PATH_ROOTS/tenant) e sem ecoar o caminho.
+        try:
+            origin = Path(validate_managed_path(raw, kind="backup"))
+        except ValueError as exc:
+            logger.warning("Caminho de backup recusado: %s", exc)
+            raise ValueError("Caminho fora das pastas permitidas para backup.") from exc
         if not origin.is_file():
-            raise ValueError(f"Arquivo nao encontrado no servidor: {origin}")
+            raise ValueError("Arquivo nao encontrado no servidor.")
         name = secure_filename(origin.name)
         if not name.lower().endswith(allowed_suffixes):
             raise ValueError(
@@ -1210,14 +1216,18 @@ def init_config_routes(app: Any):
                     "message": "Restauração preparada. Reinicie o serviço para aplicar.",
                 }
             )
-        except FileExistsError as e:
+        except FileExistsError:
+            logger.warning("Restauracao completa recusada: destino ja existe.", exc_info=True)
+            message = "Ja existe uma restauracao preparada. Cancele-a antes de preparar outra."
             if request.path.startswith("/api/v1/"):
-                return api_v1_error("destination_exists", str(e), status=400)
-            return jsonify({"error": str(e)}), 400
-        except Exception as e:
+                return api_v1_error("destination_exists", message, status=400)
+            return jsonify({"error": message}), 400
+        except Exception:
             logger.exception("Erro ao restaurar full backup")
             if request.path.startswith("/api/v1/"):
-                return api_v1_error("full_backup_restore_error", str(e), status=500)
+                return api_v1_error(
+                    "full_backup_restore_error", "Erro ao restaurar full backup.", status=500,
+                )
             return jsonify({"error": "Erro ao restaurar full backup."}), 500
 
     @app.route("/api/full_backup/download/<path:filename>", methods=["GET"])
@@ -1264,7 +1274,7 @@ def init_config_routes(app: Any):
                     artifact.unlink()
             return api_v1_error(
                 "backup_upload_rejected",
-                f"Backup invalido ou incompativel: {exc}",
+                "Backup invalido ou incompativel. Consulte o log do servidor.",
                 status=400,
             )
         return api_v1_ok(
@@ -1295,10 +1305,11 @@ def init_config_routes(app: Any):
                 if handle.read(8) != b"FPFULL1\0":
                     raise ValueError("Arquivo nao e' um pacote de full backup.")
         except Exception as exc:
+            logger.warning("Pacote de full backup reprovado: %s", exc)
             stored.unlink(missing_ok=True)
             return api_v1_error(
                 "full_backup_upload_rejected",
-                f"Pacote invalido: {exc}",
+                "Pacote invalido: arquivo nao e' um pacote de full backup.",
                 status=400,
             )
         return api_v1_ok(
@@ -1343,11 +1354,11 @@ def init_config_routes(app: Any):
             return access_denied()
         try:
             discarded = full_backup_discard_pending(BASE_DIR)
-        except OSError as exc:
+        except OSError:
             logger.exception("Falha ao cancelar restauracao pendente")
             return api_v1_error(
                 "full_backup_cancel_failed",
-                f"Nao foi possivel cancelar a restauracao: {exc}",
+                "Nao foi possivel cancelar a restauracao. Consulte o log do servidor.",
                 status=500,
             )
         return api_v1_ok(
@@ -1379,11 +1390,11 @@ def init_config_routes(app: Any):
             (runtime_dir / "restart_requested").write_text(
                 datetime.now().isoformat(), encoding="utf-8"
             )
-        except OSError as exc:
+        except OSError:
             logger.exception("Falha ao registrar pedido de reinicio")
             return api_v1_error(
                 "reinicio_falhou",
-                f"Nao foi possivel registrar o pedido de reinicio: {exc}",
+                "Nao foi possivel registrar o pedido de reinicio. Consulte o log do servidor.",
                 status=500,
             )
         return api_v1_ok(
