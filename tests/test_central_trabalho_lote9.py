@@ -7,7 +7,6 @@ from datetime import datetime
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "synthetic-pytest-audit-key-32-characters")
 os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
 os.environ.setdefault("FOLHA_PONTO_CENTRAL_START_DATE", "2020-01-01")
@@ -49,7 +48,7 @@ def _usuario_setor(username, setor):
     from modelos.usuarios_model import add_usuario, grant_permission
     from nucleo.database import get_conn
 
-    add_usuario(username, "SenhaForte1", "padrao")
+    add_usuario(username, os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
     import nucleo.security_integrity as security_integrity
 
     with get_conn() as conn:
@@ -376,7 +375,7 @@ def test_update_work_item_fora_do_escopo():
 
     from modelos.usuarios_model import add_usuario
 
-    add_usuario("gestor.finx", "SenhaForte1", "padrao")
+    add_usuario("gestor.finx", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
     with get_conn() as conn:
         uid = int(conn.execute("SELECT id FROM usuarios WHERE username='gestor.finx'").fetchone()[0])
         conn.execute("UPDATE usuarios SET profile_key='gestor_setor' WHERE id=?", (uid,))
@@ -468,7 +467,7 @@ def test_refresh_fora_do_escopo_com_registros_incompletos():
     import nucleo.security_integrity as security_integrity
     from modelos.usuarios_model import add_usuario, grant_permission
 
-    add_usuario("gestor.sc", "SenhaForte1", "padrao")
+    add_usuario("gestor.sc", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
     with get_conn() as conn:
         uid = int(conn.execute("SELECT id FROM usuarios WHERE username='gestor.sc'").fetchone()[0])
         conn.execute("UPDATE usuarios SET profile_key='gestor_setor' WHERE id=?", (uid,))
@@ -555,7 +554,7 @@ def test_lista_gestor_visibilidade_setor_sem_escopo():
     import nucleo.security_integrity as security_integrity
     from modelos.usuarios_model import add_usuario, grant_permission
 
-    add_usuario("gestor.sec", "SenhaForte1", "padrao")
+    add_usuario("gestor.sec", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
     with get_conn() as conn:
         uid = int(conn.execute("SELECT id FROM usuarios WHERE username='gestor.sec'").fetchone()[0])
         conn.execute("UPDATE usuarios SET profile_key='gestor_setor' WHERE id=?", (uid,))

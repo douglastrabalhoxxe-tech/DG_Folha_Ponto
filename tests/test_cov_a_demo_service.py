@@ -7,7 +7,6 @@ from datetime import date, datetime, timedelta
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
 os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
 
@@ -53,7 +52,7 @@ def test_demo_seed_expiry_force_and_invalid_path(monkeypatch):
     monkeypatch.setenv("FOLHA_PONTO_DEMO_MODE", "1")
     monkeypatch.setenv("FOLHA_PONTO_DEMO_ROOT", root)
     monkeypatch.setenv("FOLHA_PONTO_DEMO_DB", db)
-    monkeypatch.setenv("FOLHA_PONTO_DEMO_PASSWORD", "DemoSenhaForte1")
+    monkeypatch.setenv("FOLHA_PONTO_DEMO_PASSWORD", os.environ["FOLHA_PONTO_SENHA_DEMO_TESTE"])
     # Acelera hashing de senha nos testes de seed demo (scrypt -> pbkdf2:sha256:1)
     monkeypatch.setattr(
         "servicos.demo_service.generate_password_hash", _fast_generate_password_hash
@@ -63,7 +62,7 @@ def test_demo_seed_expiry_force_and_invalid_path(monkeypatch):
 
     r = demo_service.seed_demo_data_if_enabled()
     assert r and r["username"] == "demo_admin"
-    assert r["password"] == "DemoSenhaForte1"
+    assert r["password"] == os.environ["FOLHA_PONTO_SENHA_DEMO_TESTE"]
 
     with get_conn() as conn:
         counts = {
@@ -118,7 +117,7 @@ def test_demo_legacy_meta_clear_cleanup_e_calendario(monkeypatch):
     monkeypatch.setenv("FOLHA_PONTO_DEMO_MODE", "1")
     monkeypatch.setenv("FOLHA_PONTO_DEMO_ROOT", root)
     monkeypatch.setenv("FOLHA_PONTO_DEMO_DB", db)
-    monkeypatch.setenv("FOLHA_PONTO_DEMO_PASSWORD", "DemoSenhaForte1")
+    monkeypatch.setenv("FOLHA_PONTO_DEMO_PASSWORD", os.environ["FOLHA_PONTO_SENHA_DEMO_TESTE"])
     # Acelera hashing de senha nos testes de seed demo (scrypt -> pbkdf2:sha256:1)
     monkeypatch.setattr(
         "servicos.demo_service.generate_password_hash", _fast_generate_password_hash
@@ -213,7 +212,7 @@ def test_seed_usuarios_falhas_internas_sao_explicitas(monkeypatch):
         lambda: _FakeConnection(admin_lastrowid=None, employee_lastrowid=1),
     )
     try:
-        demo_service._seed_usuarios({"Funcionario": 1}, "DemoSenhaForte1")
+        demo_service._seed_usuarios({"Funcionario": 1}, os.environ["FOLHA_PONTO_SENHA_DEMO_TESTE"])
         raise AssertionError("admin sem lastrowid deveria falhar")
     except RuntimeError as exc:
         assert "demo administrador" in str(exc)
@@ -224,7 +223,7 @@ def test_seed_usuarios_falhas_internas_sao_explicitas(monkeypatch):
         lambda: _FakeConnection(admin_lastrowid=1, employee_lastrowid=None),
     )
     try:
-        demo_service._seed_usuarios({"Funcionario": 1}, "DemoSenhaForte1")
+        demo_service._seed_usuarios({"Funcionario": 1}, os.environ["FOLHA_PONTO_SENHA_DEMO_TESTE"])
         raise AssertionError("funcionario sem lastrowid deveria falhar")
     except RuntimeError as exc:
         assert "usuario demo" in str(exc)

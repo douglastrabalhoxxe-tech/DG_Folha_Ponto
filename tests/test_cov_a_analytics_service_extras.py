@@ -11,7 +11,6 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
 os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
 
@@ -174,7 +173,7 @@ def _seed_analytics_data():
         departamento="Projetos",
         salario_mensal=8000,
     )
-    add_usuario("analista.extras", "SenhaForte1", "padrao", clt)
+    add_usuario("analista.extras", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", clt)
 
     dias = [f"2026-01-{day:02d}" for day in range(5, 31)]
     dias_falta = {"2026-01-06", "2026-01-13", "2026-01-20"}
@@ -324,7 +323,7 @@ def test_justificativas_escopo_setorial_e_atualizacao(analytics_data):
     from nucleo.database import get_conn, set_current_session
     from servicos.analytics_service import AnalyticsService
 
-    add_usuario("setor.extras", "SenhaForte1", "padrao", None)
+    add_usuario("setor.extras", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", None)
     with get_conn() as conn:
         replace_user_scopes(
             conn,

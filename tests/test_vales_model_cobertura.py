@@ -7,7 +7,6 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
 from tests._usuarios_vales_db import criar_app_com_banco as _db
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "synthetic-pytest-audit-key-32-characters")
 os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
 

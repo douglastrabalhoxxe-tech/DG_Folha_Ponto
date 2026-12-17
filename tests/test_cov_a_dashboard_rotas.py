@@ -8,7 +8,6 @@ from datetime import date, timedelta
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
 os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
 
@@ -37,7 +36,7 @@ def _app():
     dia_parcial = (hoje - timedelta(days=2)).isoformat()
     upsert_registro(fid, dia_parcial, "08:00:00", "", "13:00:00", "", "", "", "Trabalho")
 
-    add_usuario("alertas.user", "SenhaForte1", "padrao", fid)
+    add_usuario("alertas.user", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", fid)
     with get_conn() as conn:
         conn.execute("UPDATE usuarios SET must_change_password=0 WHERE username='admin'")
         sign_user(
@@ -81,7 +80,7 @@ def _login(c):
         "/login",
         data={
             "username": "admin",
-            "password": "TempTest-2026-A9!",
+            "password": os.environ["FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD"],
             "csrf_token": match.group(1),
         },
     )
@@ -156,7 +155,7 @@ def test_api_notificacoes_e_dispensadas(monkeypatch):
     assert r.status_code == 400
 
 
-def _login_portal(c, username="alertas.user", password="SenhaForte1"):
+def _login_portal(c, username="alertas.user", password=os.environ["FOLHA_PONTO_SENHA_TESTE"]):
     response = c.get("/login")
     assert response.status_code == 200
     match = re.search(

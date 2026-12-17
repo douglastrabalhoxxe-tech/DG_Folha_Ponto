@@ -8,7 +8,6 @@ from datetime import date
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "synthetic-pytest-audit-key-32-characters")
 os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
 os.environ.setdefault("FOLHA_PONTO_ALLOW_PLAINTEXT_BACKUP", "1")
@@ -61,7 +60,7 @@ def _portal_web(app, fid):
     from nucleo.security_integrity import sign_user
 
     with app.app_context():
-        add_usuario("rel.portal", "SenhaForte1", "padrao", fid)
+        add_usuario("rel.portal", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", fid)
         with get_conn() as conn:
             uid = int(conn.execute("SELECT id FROM usuarios WHERE username='rel.portal'").fetchone()[0])
             sign_user(conn, uid)
@@ -112,7 +111,7 @@ def _padrao_analytics_web():
     app = _novo_app()
     fid = _funcionario(app)
     with app.app_context():
-        add_usuario("rel.user", "SenhaForte1", "padrao")
+        add_usuario("rel.user", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
         with get_conn() as conn:
             uid = int(conn.execute("SELECT id FROM usuarios WHERE username='rel.user'").fetchone()[0])
             sign_user(conn, uid)

@@ -12,7 +12,6 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
 
 
@@ -47,7 +46,7 @@ def _login(c):
     page = c.get("/login")
     m = re.search(r'name="csrf_token" value="([^"]+)"', page.get_data(as_text=True))
     token = m.group(1) if m else ""
-    c.post("/login", data={"username": "admin", "password": "TempTest-2026-A9!", "csrf_token": token})
+    c.post("/login", data={"username": "admin", "password": os.environ["FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD"], "csrf_token": token})
     return token
 
 
@@ -304,7 +303,7 @@ def test_portal_funcionario_envia_e_le_o_proprio_anexo(tmp_path, monkeypatch):
         "Portal Um", "11144477735", "", "", "Analista", 50, "2026-01-01", "Ativo",
         tipo_pagamento="mensal",
     )
-    add_usuario("portal.um", "SenhaForte1", "padrao", fid)
+    add_usuario("portal.um", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", fid)
     with get_conn() as conn:
         conn.execute(
             "UPDATE usuarios SET must_change_password=0 WHERE username='portal.um'"
@@ -324,7 +323,7 @@ def test_portal_funcionario_envia_e_le_o_proprio_anexo(tmp_path, monkeypatch):
     m = _re.search(r'name="csrf_token" value="([^"]+)"', page)
     r = c.post(
         "/login",
-        data={"username": "portal.um", "password": "SenhaForte1", "csrf_token": m.group(1) if m else ""},
+        data={"username": "portal.um", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "csrf_token": m.group(1) if m else ""},
     )
     assert r.status_code in (200, 302)
 

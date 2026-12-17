@@ -14,7 +14,6 @@ from unittest.mock import MagicMock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "synthetic-pytest-audit-key-32-characters")
 os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
 os.environ.setdefault("FOLHA_PONTO_ALLOW_PLAINTEXT_BACKUP", "1")
@@ -70,7 +69,7 @@ def _portal_web(app, fid):
     from nucleo.security_integrity import sign_user
 
     with app.app_context():
-        add_usuario("rel.portal", "SenhaForte1", "padrao", fid)
+        add_usuario("rel.portal", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", fid)
         with get_conn() as conn:
             uid = int(conn.execute("SELECT id FROM usuarios WHERE username='rel.portal'").fetchone()[0])
             sign_user(conn, uid)
@@ -120,7 +119,7 @@ def _padrao_web(app, permissions=()):
     from nucleo.security_integrity import sign_user
 
     with app.app_context():
-        add_usuario("rel.padrao", "SenhaForte1", "padrao")
+        add_usuario("rel.padrao", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
         with get_conn() as conn:
             uid = int(conn.execute("SELECT id FROM usuarios WHERE username='rel.padrao'").fetchone()[0])
             sign_user(conn, uid)
@@ -194,7 +193,7 @@ def test_relatorios_page_self_access_view(monkeypatch):
     from nucleo.security_integrity import sign_user
 
     with app.app_context():
-        add_usuario("rel.portalview", "SenhaForte1", "padrao", fid)
+        add_usuario("rel.portalview", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", fid)
         with get_conn() as conn:
             uid = int(conn.execute("SELECT id FROM usuarios WHERE username='rel.portalview'").fetchone()[0])
             sign_user(conn, uid)

@@ -36,7 +36,7 @@ def main():
     env.update({'TMPDIR': str(temporary), 'COVERAGE_FILE': str(datafile),
                 'XDG_CACHE_HOME': str(run / 'cache'), 'PYTHONPYCACHEPREFIX': str(run / 'pycache'),
                 'FOLHA_PONTO_DISABLE_REDIS': '1', 'FOLHA_PONTO_ALLOW_PLAINTEXT_BACKUP': '1',
-                'FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD': 'TempTest-2026-A9!',
+                'FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD': os.environ.get('FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD') or os.urandom(16).hex(),
                 'FOLHA_PONTO_AUDIT_KEY': 'synthetic-pytest-audit-key-32-characters',
                 'PYTEST_ADDOPTS': '', 'PYTHONUNBUFFERED': '1',
                 'PYTHONPATH': '/tmp/opencode' + os.pathsep + str(PROJECT),

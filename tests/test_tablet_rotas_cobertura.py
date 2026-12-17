@@ -9,7 +9,6 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "synthetic-pytest-audit-key-32-characters")
 os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
 os.environ.setdefault("FOLHA_PONTO_ALLOW_PLAINTEXT_BACKUP", "1")
@@ -40,7 +39,7 @@ def _usuario_padrao_com_ponto(app):
     from modelos.usuarios_model import add_usuario, grant_permission
 
     with app.app_context():
-        add_usuario("tab.user", "SenhaForte1", "padrao")
+        add_usuario("tab.user", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
         grant_permission("tab.user", "ponto.view")
 
 
@@ -87,7 +86,7 @@ def _csrf_fresco(c, paginas):
     return ""
 
 
-def _login_web(c, username, password="SenhaForte1"):
+def _login_web(c, username, password=os.environ["FOLHA_PONTO_SENHA_TESTE"]):
     page = c.get("/login").get_data(as_text=True)
     m = re.search(r'name="csrf_token" value="([^"]+)"', page)
     c.post("/login", data={"username": username, "password": password, "csrf_token": m.group(1)})
@@ -106,7 +105,7 @@ def _admin_web():
         sign_user(conn, uid)
         conn.commit()
     c = app.test_client()
-    _login_web(c, "admin", "TempTest-2026-A9!")
+    _login_web(c, "admin", os.environ["FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD"])
     token = _csrf_fresco(c, ("/dashboard", "/funcionarios", "/configuracoes"))
     return app, fid, _CsrfClient(c, token)
 
@@ -128,7 +127,7 @@ def _portal_web(app, fid, com_permissao=True):
     from nucleo.security_integrity import sign_user
 
     with app.app_context():
-        add_usuario("tab.portal", "SenhaForte1", "padrao", fid)
+        add_usuario("tab.portal", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", fid)
         with get_conn() as conn:
             uid = int(conn.execute("SELECT id FROM usuarios WHERE username='tab.portal'").fetchone()[0])
             sign_user(conn, uid)
@@ -141,7 +140,7 @@ def _portal_web(app, fid, com_permissao=True):
     assert m, "formulário web de login deve fornecer token CSRF"
     response = c.post(
         "/login",
-        data={"username": "tab.portal", "password": "SenhaForte1", "csrf_token": m.group(1)},
+        data={"username": "tab.portal", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "csrf_token": m.group(1)},
     )
     assert response.status_code in (302, 303), response.get_data(as_text=True)
     with c.session_transaction() as portal_session:

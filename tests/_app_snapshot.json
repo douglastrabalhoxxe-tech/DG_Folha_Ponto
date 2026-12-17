@@ -185,6 +185,8 @@
   "/api/v1/configuracao/backups [POST] -> api_backup",
   "/api/v1/configuracao/backups/<path:filename>/download [GET] -> api_backup_download",
   "/api/v1/configuracao/backups/<path:filename>/restore [POST] -> api_v1_backup_restore",
+  "/api/v1/configuracao/busca-cep [POST] -> api_v1_busca_cep",
+  "/api/v1/configuracao/busca-cnpj [POST] -> api_v1_busca_cnpj",
   "/api/v1/configuracao/caminhos [PATCH] -> api_config_paths_post",
   "/api/v1/configuracao/empresa [GET,POST,PUT] -> api_empresa",
   "/api/v1/configuracao/feriados [POST] -> api_v1_feriados_post",

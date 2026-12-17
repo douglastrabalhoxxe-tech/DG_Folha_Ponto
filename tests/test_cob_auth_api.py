@@ -7,7 +7,6 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
 
 
@@ -23,7 +22,7 @@ def _app():
     set_db_path_for_testing(db)
     init_db()
     add_funcionario("Ana", "11144477735", "", "", "Analista", 50, "2026-01-01", "Ativo")
-    add_usuario("api.user", "SenhaForte1", "padrao", None)
+    add_usuario("api.user", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", None)
     with get_conn() as conn:
         conn.execute("UPDATE usuarios SET must_change_password=0 WHERE username='admin'")
         uid = int(conn.execute("SELECT id FROM usuarios WHERE username='admin'").fetchone()[0])
@@ -34,7 +33,7 @@ def _app():
     )
 
 
-def _login(c, username="admin", password="TempTest-2026-A9!"):
+def _login(c, username="admin", password=os.environ["FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD"]):
     page = c.get("/login").get_data(as_text=True)
     m = re.search(r'name="csrf_token" value="([^"]+)"', page)
     c.post(
@@ -64,7 +63,7 @@ def test_login_api_e_me():
     # Login valido como usuario comum (evita risco de bloquear admin).
     r = c.post(
         "/api/v1/auth/login",
-        json={"username": "api.user", "password": "SenhaForte1", "client_name": "teste"},
+        json={"username": "api.user", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "client_name": "teste"},
     )
     assert r.status_code == 200, r.get_data(as_text=True)[:300]
     corpo = r.get_json(silent=True) or {}
@@ -144,7 +143,7 @@ def test_usuarios_e_permissoes():
         "/api/usuarios",
         json={
             "username": "novo.cob",
-            "password": "SenhaForte1",
+            "password": os.environ["FOLHA_PONTO_SENHA_TESTE"],
             "role": "padrao",
             "funcionario_id": None,
         },

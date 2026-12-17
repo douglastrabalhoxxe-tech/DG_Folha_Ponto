@@ -7,7 +7,6 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
 
 
@@ -248,7 +247,7 @@ def test_relatorios_portal_periodo_invalido_e_relatorio_self():
 
     db, fid = _ambiente()
     with get_conn() as conn:
-        add_usuario("portal.relatorio", "SenhaForte1", "padrao", fid)
+        add_usuario("portal.relatorio", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", fid)
         conn.execute(
             "UPDATE usuarios SET must_change_password=0 WHERE username='portal.relatorio'"
         )
@@ -283,7 +282,7 @@ def test_relatorio_challenge_foto_erros_e_jornada():
     from nucleo.security_integrity import sign_user
 
     with get_conn() as conn:
-        add_usuario("portal.relatorio2", "SenhaForte1", "padrao", fid)
+        add_usuario("portal.relatorio2", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", fid)
         conn.execute(
             "UPDATE usuarios SET must_change_password=0 WHERE username='portal.relatorio2'"
         )

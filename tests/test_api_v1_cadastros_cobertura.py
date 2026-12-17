@@ -10,7 +10,6 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "synthetic-pytest-audit-key-32-characters")
 os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
 os.environ.setdefault("FOLHA_PONTO_ALLOW_PLAINTEXT_BACKUP", "1")
@@ -73,7 +72,7 @@ def _app():
 def _login_admin(c):
     page = c.get("/login").get_data(as_text=True)
     m = re.search(r'name="csrf_token" value="([^"]+)"', page)
-    c.post("/login", data={"username": "admin", "password": "TempTest-2026-A9!", "csrf_token": m.group(1)})
+    c.post("/login", data={"username": "admin", "password": os.environ["FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD"], "csrf_token": m.group(1)})
 
 
 def _csrf_fresco(c):
@@ -101,7 +100,7 @@ def _gestor_client(permissions=("funcionarios.manage",)):
     from nucleo.security_integrity import sign_user
 
     with app.app_context():
-        add_usuario("cad.gestor", "SenhaForte1", "padrao")
+        add_usuario("cad.gestor", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
         with get_conn() as conn:
             uid = int(conn.execute("SELECT id FROM usuarios WHERE username='cad.gestor'").fetchone()[0])
             sign_user(conn, uid)
@@ -111,7 +110,7 @@ def _gestor_client(permissions=("funcionarios.manage",)):
     c = app.test_client()
     page = c.get("/login").get_data(as_text=True)
     m = re.search(r'name="csrf_token" value="([^"]+)"', page)
-    c.post("/login", data={"username": "cad.gestor", "password": "SenhaForte1", "csrf_token": m.group(1)})
+    c.post("/login", data={"username": "cad.gestor", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "csrf_token": m.group(1)})
     token = _csrf_fresco(c)
     return app, fid, _CsrfClient(c, token)
 
@@ -133,7 +132,7 @@ def test_obter_usuario_200_e_404():
     app, fid, c = _admin_client()
     created = c.post(
         "/api/v1/usuarios",
-        json={"username": "obtido.user", "password": "SenhaForte1", "role": "padrao"},
+        json={"username": "obtido.user", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "role": "padrao"},
     ).get_json()
     uid = int(created["data"]["id"])
     r = c.get(f"/api/v1/usuarios/{uid}")
@@ -151,7 +150,7 @@ def test_criar_usuario_201(monkeypatch):
     )
     r = c.post(
         "/api/v1/usuarios",
-        json={"username": "novo.user", "password": "SenhaForte1", "role": "padrao"},
+        json={"username": "novo.user", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "role": "padrao"},
     )
     assert r.status_code == 201
     assert r.headers.get("Location", "").startswith("/api/v1/usuarios/")
@@ -161,11 +160,11 @@ def test_criar_usuario_duplicado_409():
     app, fid, c = _admin_client()
     c.post(
         "/api/v1/usuarios",
-        json={"username": "dup.user", "password": "SenhaForte1", "role": "padrao"},
+        json={"username": "dup.user", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "role": "padrao"},
     )
     r = c.post(
         "/api/v1/usuarios",
-        json={"username": "dup.user", "password": "SenhaForte1", "role": "padrao"},
+        json={"username": "dup.user", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "role": "padrao"},
     )
     assert r.status_code == 409
 
@@ -183,7 +182,7 @@ def test_criar_usuario_role_admin_deny():
     app, fid, c = _gestor_client(permissions=("permissions.manage",))
     r = c.post(
         "/api/v1/usuarios",
-        json={"username": "nao.admin", "password": "SenhaForte1", "role": "admin"},
+        json={"username": "nao.admin", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "role": "admin"},
     )
     assert r.status_code == 403
 
@@ -192,7 +191,7 @@ def test_atualizar_usuario_200():
     app, fid, c = _admin_client()
     created = c.post(
         "/api/v1/usuarios",
-        json={"username": "edit.me", "password": "SenhaForte1", "role": "padrao"},
+        json={"username": "edit.me", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "role": "padrao"},
     ).get_json()
     uid = int(created["data"]["id"])
     r = c.put(
@@ -208,7 +207,7 @@ def test_atualizar_usuario_nao_admin_para_admin_deny():
     from modelos.usuarios_model import add_usuario
 
     with app.app_context():
-        target = add_usuario("target.user", "SenhaForte1", "padrao")
+        target = add_usuario("target.user", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
     r = c.put(
         f"/api/v1/usuarios/{target}",
         json={"username": "target.user", "role": "admin", "funcionario_id": None},
@@ -220,7 +219,7 @@ def test_excluir_usuario_200():
     app, fid, c = _admin_client()
     created = c.post(
         "/api/v1/usuarios",
-        json={"username": "delete.me", "password": "SenhaForte1", "role": "padrao"},
+        json={"username": "delete.me", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "role": "padrao"},
     ).get_json()
     uid = int(created["data"]["id"])
     r = c.delete(f"/api/v1/usuarios/{uid}")
@@ -232,7 +231,7 @@ def test_excluir_usuario_admin_deny_como_gestor():
     from modelos.usuarios_model import add_usuario
 
     with app.app_context():
-        target = add_usuario("target.admin", "SenhaForte1", "admin")
+        target = add_usuario("target.admin", os.environ["FOLHA_PONTO_SENHA_TESTE"], "admin")
     # gestor nao-admin nao pode excluir um usuario com role admin
     r = c.delete(f"/api/v1/usuarios/{target}")
     assert r.status_code == 403
@@ -271,12 +270,12 @@ def test_funcionario_self_list():
     from modelos.usuarios_model import add_usuario, grant_permission
 
     with app.app_context():
-        add_usuario("self.user", "SenhaForte1", "padrao", fid)
+        add_usuario("self.user", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", fid)
         grant_permission("self.user", "funcionarios.view")
     c = app.test_client()
     page = c.get("/login").get_data(as_text=True)
     m = re.search(r'name="csrf_token" value="([^"]+)"', page)
-    c.post("/login", data={"username": "self.user", "password": "SenhaForte1", "csrf_token": m.group(1)})
+    c.post("/login", data={"username": "self.user", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "csrf_token": m.group(1)})
     r = c.get("/api/v1/funcionarios")
     assert r.status_code == 200
 
@@ -492,7 +491,7 @@ def test_get_permissoes_do_usuario_200():
     from modelos.usuarios_model import add_usuario
 
     with app.app_context():
-        target = add_usuario("target.get", "SenhaForte1", "padrao")
+        target = add_usuario("target.get", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
     r = c.get(f"/api/v1/usuarios/{target}/permissoes")
     assert r.status_code == 200
     body = r.get_json()["data"] if "data" in r.get_json() else r.get_json()
@@ -504,7 +503,7 @@ def test_permissoes_put_nao_lista_400():
     from modelos.usuarios_model import add_usuario
 
     with app.app_context():
-        target = add_usuario("target.putl", "SenhaForte1", "padrao")
+        target = add_usuario("target.putl", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
     r = c.put(f"/api/v1/usuarios/{target}/permissoes", json={"permissoes": "ponto.view"})
     assert r.status_code == 400
     r = c.put(f"/api/v1/usuarios/{target}/permissoes", json={"permissoes": [1, 2]})
@@ -516,7 +515,7 @@ def test_permissoes_put_invalida_400():
     from modelos.usuarios_model import add_usuario
 
     with app.app_context():
-        target = add_usuario("target.put2", "SenhaForte1", "padrao")
+        target = add_usuario("target.put2", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
     r = c.put(f"/api/v1/usuarios/{target}/permissoes", json={"permissoes": ["permissao.inexistente"]})
     assert r.status_code == 400
 
@@ -526,7 +525,7 @@ def test_permissoes_put_admin_target_deny_403():
     from modelos.usuarios_model import add_usuario
 
     with app.app_context():
-        target = add_usuario("target.adm2", "SenhaForte1", "admin")
+        target = add_usuario("target.adm2", os.environ["FOLHA_PONTO_SENHA_TESTE"], "admin")
     r = c.put(f"/api/v1/usuarios/{target}/permissoes", json={"permissoes": ["logs.view"]})
     assert r.status_code == 403
 
@@ -536,7 +535,7 @@ def test_permissoes_put_sem_permissao_delegavel_403():
     from modelos.usuarios_model import add_usuario
 
     with app.app_context():
-        target = add_usuario("target.weak", "SenhaForte1", "padrao")
+        target = add_usuario("target.weak", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
     # gestor nao pode delegar "permissions.manage" a terceiros
     r = c.put(f"/api/v1/usuarios/{target}/permissoes", json={"permissoes": ["permissions.manage"]})
     assert r.status_code == 403
@@ -554,7 +553,7 @@ def test_permissoes_put_escopo_global_negado_403():
             "Prog Escopo2", "52998224725", "", "", "Dev", 80,
             "2026-01-01", "Ativo", tipo_pagamento="hora", departamento="Projetos",
         )
-        target = add_usuario("target.scope", "SenhaForte1", "padrao")
+        target = add_usuario("target.scope", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
     with get_conn() as conn:
         replace_user_scopes(conn, "cad.gestor", [{"tipo": "setor", "valor": "Projetos"}])
     r = c.put(
@@ -569,7 +568,7 @@ def test_permissoes_put_valido_200():
     from modelos.usuarios_model import add_usuario
 
     with app.app_context():
-        target = add_usuario("target.ok", "SenhaForte1", "padrao")
+        target = add_usuario("target.ok", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
     r = c.put(
         f"/api/v1/usuarios/{target}/permissoes",
         json={"permissoes": ["ponto.view"], "perfil": ""},
@@ -583,7 +582,7 @@ def test_permissoes_put_integridade_409(monkeypatch):
     from nucleo.security_integrity import SecurityIntegrityError
 
     with app.app_context():
-        target = add_usuario("target.integ", "SenhaForte1", "padrao")
+        target = add_usuario("target.integ", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
 
     def _replace(*a, **kw):
         raise SecurityIntegrityError("assinatura invalida")
@@ -602,7 +601,7 @@ def test_perfil_permissao_invalido_400():
     from modelos.usuarios_model import add_usuario
 
     with app.app_context():
-        target = add_usuario("target.p1", "SenhaForte1", "padrao")
+        target = add_usuario("target.p1", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
     r = c.put(f"/api/v1/usuarios/{target}/perfil-permissao", json={"perfil": "inexistente"})
     assert r.status_code == 400
 
@@ -612,7 +611,7 @@ def test_perfil_gestor_setor_sem_escopo_400():
     from modelos.usuarios_model import add_usuario, get_permission_profiles
 
     with app.app_context():
-        target = add_usuario("target.p2", "SenhaForte1", "padrao")
+        target = add_usuario("target.p2", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
         gestor_key = None
         for perfil in get_permission_profiles():
             if perfil["key"] == "gestor_setor":
@@ -629,7 +628,7 @@ def test_perfil_permissao_valido_200():
     from modelos.usuarios_model import add_usuario, get_permission_profiles
 
     with app.app_context():
-        target = add_usuario("target.p3", "SenhaForte1", "padrao")
+        target = add_usuario("target.p3", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
         perfil = next(
             p for p in get_permission_profiles() if p["key"] != "gestor_setor"
         )
@@ -643,7 +642,7 @@ def test_perfil_permissao_integridade_409(monkeypatch):
     from nucleo.security_integrity import SecurityIntegrityError
 
     with app.app_context():
-        target = add_usuario("target.p4", "SenhaForte1", "padrao")
+        target = add_usuario("target.p4", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
         perfil = get_permission_profiles()[0]
 
     def _replace(*a, **kw):
@@ -790,7 +789,7 @@ def test_patch_usuario_sem_campos_400():
     from modelos.usuarios_model import add_usuario
 
     with app.app_context():
-        target = add_usuario("target.patch", "SenhaForte1", "padrao")
+        target = add_usuario("target.patch", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
     r = c.patch(f"/api/v1/usuarios/{target}", json={})
     assert r.status_code == 400
 
@@ -864,7 +863,7 @@ def test_users_post_permissoes_error_403(monkeypatch):
     monkeypatch.setattr("rotas.api_v1_cadastros_rotas.add_usuario", _add)
     r = c.post(
         "/api/v1/usuarios",
-        json={"username": "perm.err", "password": "SenhaForte1", "role": "padrao"},
+        json={"username": "perm.err", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "role": "padrao"},
     )
     assert r.status_code == 403
 
@@ -879,7 +878,7 @@ def test_usuario_delete_nao_encontrado_404(monkeypatch):
     from modelos.usuarios_model import add_usuario
 
     with app.app_context():
-        target = add_usuario("target.del", "SenhaForte1", "padrao")
+        target = add_usuario("target.del", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
     r = c.delete(f"/api/v1/usuarios/{target}")
     assert r.status_code == 404
 
@@ -889,7 +888,7 @@ def test_usuario_put_senha_fraca_400():
     from modelos.usuarios_model import add_usuario
 
     with app.app_context():
-        target = add_usuario("target.weakpass", "SenhaForte1", "padrao")
+        target = add_usuario("target.weakpass", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
     r = c.put(f"/api/v1/usuarios/{target}", json={"username": "target.weakpass", "role": "padrao", "password": "123", "funcionario_id": None})
     assert r.status_code == 400
 
@@ -906,7 +905,7 @@ def test_usuario_put_integridade_409(monkeypatch):
     from modelos.usuarios_model import add_usuario
 
     with app.app_context():
-        target = add_usuario("target.integ2", "SenhaForte1", "padrao")
+        target = add_usuario("target.integ2", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
     r = c.put(f"/api/v1/usuarios/{target}", json={"username": "target.integ2", "role": "padrao", "funcionario_id": None})
     assert r.status_code == 409
 
@@ -921,7 +920,7 @@ def test_usuario_put_permissao_error_403(monkeypatch):
     from modelos.usuarios_model import add_usuario
 
     with app.app_context():
-        target = add_usuario("target.perm3", "SenhaForte1", "padrao")
+        target = add_usuario("target.perm3", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
     r = c.put(f"/api/v1/usuarios/{target}", json={"username": "target.perm3", "role": "padrao", "funcionario_id": None})
     assert r.status_code == 403
 
@@ -938,7 +937,7 @@ def test_usuario_put_duplicado_409(monkeypatch):
     from modelos.usuarios_model import add_usuario
 
     with app.app_context():
-        target = add_usuario("target.dup2", "SenhaForte1", "padrao")
+        target = add_usuario("target.dup2", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
     r = c.put(f"/api/v1/usuarios/{target}", json={"username": "target.dup2", "role": "padrao", "funcionario_id": None})
     assert r.status_code == 409
 
@@ -950,7 +949,7 @@ def test_sem_permissao_403_para_usuario_padrao():
     from nucleo.security_integrity import sign_user
 
     with app.app_context():
-        add_usuario("no.manage", "SenhaForte1", "padrao")
+        add_usuario("no.manage", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
         with get_conn() as conn:
             uid = int(conn.execute("SELECT id FROM usuarios WHERE username='no.manage'").fetchone()[0])
             sign_user(conn, uid)
@@ -959,7 +958,7 @@ def test_sem_permissao_403_para_usuario_padrao():
     c = app.test_client()
     page = c.get("/login").get_data(as_text=True)
     m = re.search(r'name="csrf_token" value="([^"]+)"', page)
-    c.post("/login", data={"username": "no.manage", "password": "SenhaForte1", "csrf_token": m.group(1)})
+    c.post("/login", data={"username": "no.manage", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "csrf_token": m.group(1)})
     page = c.get("/conta/seguranca").get_data(as_text=True)
     m = re.search(r'name="csrf_token" value="([^"]+)"', page)
     token = m.group(1) if m else ""
@@ -977,7 +976,7 @@ def test_perfil_permissao_admin_target_deny_403():
     from modelos.usuarios_model import add_usuario, get_permission_profiles
 
     with app.app_context():
-        target = add_usuario("target.adm3", "SenhaForte1", "admin")
+        target = add_usuario("target.adm3", os.environ["FOLHA_PONTO_SENHA_TESTE"], "admin")
         perfil = get_permission_profiles()[0]
     r = c.put(f"/api/v1/usuarios/{target}/perfil-permissao", json={"perfil": perfil["key"]})
     assert r.status_code == 403
@@ -995,7 +994,7 @@ def test_perfil_gestor_setor_nao_delegavel_403(monkeypatch):
             "Prog Perfil", "39053344705", "", "", "Dev", 80,
             "2026-01-01", "Ativo", tipo_pagamento="hora", departamento="Operacao",
         )
-        target = add_usuario("target.p6", "SenhaForte1", "padrao")
+        target = add_usuario("target.p6", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
     with get_conn() as conn:
         replace_user_scopes(conn, "cad.gestor", [{"tipo": "setor", "valor": "Operacao"}])
     r = c.put(
@@ -1017,7 +1016,7 @@ def test_perfil_gestor_setor_escopo_fora_403():
             "Prog Perfil2", "39053344705", "", "", "Dev", 80,
             "2026-01-01", "Ativo", tipo_pagamento="hora", departamento="Operacao",
         )
-        target = add_usuario("target.p7", "SenhaForte1", "padrao")
+        target = add_usuario("target.p7", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
     with get_conn() as conn:
         replace_user_scopes(conn, "cad.gestor", [{"tipo": "setor", "valor": "Operacao"}])
     r = c.put(
@@ -1032,7 +1031,7 @@ def test_permissoes_escopo_funcionario_invalido_403():
     from modelos.usuarios_model import add_usuario
 
     with app.app_context():
-        target = add_usuario("target.p8", "SenhaForte1", "padrao")
+        target = add_usuario("target.p8", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
     r = c.put(
         f"/api/v1/usuarios/{target}/permissoes",
         json={"permissoes": ["ponto.view"], "escopos": [{"tipo": "funcionario", "valor": "abc"}]},
@@ -1047,7 +1046,7 @@ def test_usuario_get_sem_permissao_403():
     from nucleo.security_integrity import sign_user
 
     with app.app_context():
-        add_usuario("no.manage2", "SenhaForte1", "padrao")
+        add_usuario("no.manage2", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
         with get_conn() as conn:
             uid = int(conn.execute("SELECT id FROM usuarios WHERE username='no.manage2'").fetchone()[0])
             sign_user(conn, uid)
@@ -1056,7 +1055,7 @@ def test_usuario_get_sem_permissao_403():
     c = app.test_client()
     page = c.get("/login").get_data(as_text=True)
     m = re.search(r'name="csrf_token" value="([^"]+)"', page)
-    c.post("/login", data={"username": "no.manage2", "password": "SenhaForte1", "csrf_token": m.group(1)})
+    c.post("/login", data={"username": "no.manage2", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "csrf_token": m.group(1)})
     from modelos.usuarios_model import get_usuarios
 
     with app.app_context():
@@ -1083,7 +1082,7 @@ def test_foto_put_portal_self_access_sem_gestao_403():
     from nucleo.security_integrity import sign_user
 
     with app.app_context():
-        add_usuario("foto.self", "SenhaForte1", "padrao", fid)
+        add_usuario("foto.self", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", fid)
         with get_conn() as conn:
             uid = int(conn.execute("SELECT id FROM usuarios WHERE username='foto.self'").fetchone()[0])
             sign_user(conn, uid)
@@ -1094,7 +1093,7 @@ def test_foto_put_portal_self_access_sem_gestao_403():
     m = re.search(r'name="csrf_token" value="([^"]+)"', page)
     c.post(
         "/login",
-        data={"username": "foto.self", "password": "SenhaForte1", "csrf_token": m.group(1)},
+        data={"username": "foto.self", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "csrf_token": m.group(1)},
     )
     token = None
     for url in ("/app/funcionario", "/meu-ponto"):

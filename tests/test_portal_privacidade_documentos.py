@@ -77,7 +77,7 @@ def test_provedor_de_autenticacao_indisponivel_nao_desbloqueia_dados(portal_db, 
 
 def test_privacidade_e_documentos_exigem_funcionario_na_sessao(portal_db):
     app, _fid, _other = portal_db
-    client, headers = login(app, "admin", "TempTest-2026-A9!")
+    client, headers = login(app, "admin", os.environ["FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD"])
     for method in (client.get, lambda url: client.post(url, json={"senha": "x"}, headers=headers),
                    lambda url: client.delete(url, headers=headers)):
         assert method("/api/v1/portal/privacidade").status_code == 403

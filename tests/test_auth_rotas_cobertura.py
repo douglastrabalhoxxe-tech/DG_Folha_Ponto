@@ -16,10 +16,9 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
 
-ADMIN_USER, ADMIN_PASS = "admin", "TempTest-2026-A9!"
+ADMIN_USER, ADMIN_PASS = "admin", os.environ["FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD"]
 
 
 def _app():
@@ -60,7 +59,7 @@ def _login(c):
     )
 
 
-def _criar_padrao_permissions_manage(username="gestor.perm", password="SenhaForte1"):
+def _criar_padrao_permissions_manage(username="gestor.perm", password=os.environ["FOLHA_PONTO_SENHA_TESTE"]):
     from modelos.usuarios_model import add_usuario, grant_permission
 
     uid = add_usuario(username, password, "padrao")
@@ -74,7 +73,7 @@ def _criar_padrao_permissions_manage(username="gestor.perm", password="SenhaFort
     return uid
 
 
-def _sessao_padrao_permissions_manage(c, username="gestor.perm", password="SenhaForte1"):
+def _sessao_padrao_permissions_manage(c, username="gestor.perm", password=os.environ["FOLHA_PONTO_SENHA_TESTE"]):
     uid = _criar_padrao_permissions_manage(username, password)
     csrf = _csrf(c)
     c.post("/login", data={"username": username, "password": password, "csrf_token": csrf})
@@ -274,11 +273,11 @@ def test_usuarios_sem_permissao_nega_acesso():
     c = app.test_client()
     from modelos.usuarios_model import add_usuario
 
-    add_usuario("gestor.semperm", "SenhaForte1", "padrao")
+    add_usuario("gestor.semperm", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
     from modelos.usuarios_model import grant_permission
     grant_permission("gestor.semperm", "ponto.view")
     csrf = _csrf(c)
-    c.post("/login", data={"username": "gestor.semperm", "password": "SenhaForte1", "csrf_token": csrf})
+    c.post("/login", data={"username": "gestor.semperm", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "csrf_token": csrf})
     r = c.get("/usuarios")
     assert r.status_code in (401, 403)
 
@@ -295,11 +294,11 @@ def test_usuarios_list_sem_permissao_nega_acesso():
     c = app.test_client()
     from modelos.usuarios_model import add_usuario
 
-    add_usuario("gestor.lista", "SenhaForte1", "padrao")
+    add_usuario("gestor.lista", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
     from modelos.usuarios_model import grant_permission
     grant_permission("gestor.lista", "ponto.view")
     csrf = _csrf(c)
-    c.post("/login", data={"username": "gestor.lista", "password": "SenhaForte1", "csrf_token": csrf})
+    c.post("/login", data={"username": "gestor.lista", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "csrf_token": csrf})
     assert c.get("/api/usuarios_list").status_code in (401, 403)
 
 
@@ -312,7 +311,7 @@ def test_conta_senha_sucesso_altera_e_encerra_outras_sessoes():
     c = app.test_client()
     _login(c)
     r = c.put("/api/v1/conta/senha",
-              json={"senha_atual": ADMIN_PASS, "nova_senha": "TempTest-2026-New-Strong!"},
+              json={"senha_atual": ADMIN_PASS, "nova_senha": os.environ["FOLHA_PONTO_SENHA_NOVA_TESTE"]},
               headers={"X-CSRFToken": _csrf(c)})
     assert r.status_code == 200, r.get_data(as_text=True)[:300]
     data = (r.get_json(silent=True) or {}).get("data", {})
@@ -326,7 +325,7 @@ def test_conta_senha_atual_incorreta_400():
     c = app.test_client()
     _login(c)
     r = c.put("/api/v1/conta/senha",
-              json={"senha_atual": "SenhaErrada1", "nova_senha": "TempTest-2026-New-Strong!"},
+              json={"senha_atual": "SenhaErrada1", "nova_senha": os.environ["FOLHA_PONTO_SENHA_NOVA_TESTE"]},
               headers={"X-CSRFToken": _csrf(c)})
     assert r.status_code == 400
 
@@ -350,10 +349,10 @@ def test_usuarios_post_sem_permissao_nega_acesso():
     c = app.test_client()
     from modelos.usuarios_model import add_usuario
 
-    add_usuario("gestor.criar", "SenhaForte1", "padrao")
+    add_usuario("gestor.criar", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
     csrf = _csrf(c)
-    c.post("/login", data={"username": "gestor.criar", "password": "SenhaForte1", "csrf_token": csrf})
-    assert c.post("/api/usuarios", headers={"X-CSRFToken": _csrf(c)}, json={"username": "x.y", "password": "SenhaForte1"}).status_code in (401, 403)
+    c.post("/login", data={"username": "gestor.criar", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "csrf_token": csrf})
+    assert c.post("/api/usuarios", headers={"X-CSRFToken": _csrf(c)}, json={"username": "x.y", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"]}).status_code in (401, 403)
 
 
 def test_usuarios_post_elevacao_admin_negada():
@@ -361,7 +360,7 @@ def test_usuarios_post_elevacao_admin_negada():
     c = app.test_client()
     _sessao_padrao_permissions_manage(c)
     r = c.post("/api/usuarios", headers={"X-CSRFToken": _csrf(c)},
-               json={"username": "eleito.admin", "password": "SenhaForte1", "role": "admin"})
+               json={"username": "eleito.admin", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "role": "admin"})
     assert r.status_code == 403
 
 
@@ -369,9 +368,9 @@ def test_usuarios_post_duplicado_400():
     app = _app()
     c = app.test_client()
     _login(c)
-    r1 = c.post("/api/usuarios", headers={"X-CSRFToken": _csrf(c)}, json={"username": "dup.user", "password": "SenhaForte1"})
+    r1 = c.post("/api/usuarios", headers={"X-CSRFToken": _csrf(c)}, json={"username": "dup.user", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"]})
     assert r1.status_code == 200
-    r2 = c.post("/api/usuarios", headers={"X-CSRFToken": _csrf(c)}, json={"username": "dup.user", "password": "SenhaForte1"})
+    r2 = c.post("/api/usuarios", headers={"X-CSRFToken": _csrf(c)}, json={"username": "dup.user", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"]})
     assert r2.status_code == 400
 
 
@@ -379,7 +378,7 @@ def test_usuarios_put_inexistente_404():
     app = _app()
     c = app.test_client()
     _login(c)
-    assert c.put("/api/usuarios", headers={"X-CSRFToken": _csrf(c)}, json={"id": 99999, "username": "x", "password": "SenhaForte1"}).status_code == 404
+    assert c.put("/api/usuarios", headers={"X-CSRFToken": _csrf(c)}, json={"id": 99999, "username": "x", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"]}).status_code == 404
 
 
 def test_usuarios_put_elevacao_admin_negada():
@@ -388,10 +387,10 @@ def test_usuarios_put_elevacao_admin_negada():
     _sessao_padrao_permissions_manage(c)
     from modelos.usuarios_model import add_usuario
 
-    add_usuario("alvo.padrao", "SenhaForte1", "padrao")
+    add_usuario("alvo.padrao", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
     uid = _id_de("alvo.padrao")
     r = c.put("/api/usuarios", headers={"X-CSRFToken": _csrf(c)},
-              json={"id": uid, "username": "alvo.padrao", "password": "SenhaForte1", "role": "admin"})
+              json={"id": uid, "username": "alvo.padrao", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "role": "admin"})
     assert r.status_code == 403
 
 
@@ -401,7 +400,7 @@ def test_usuarios_put_senha_fraca_400():
     _login(c)
     from modelos.usuarios_model import add_usuario
 
-    add_usuario("alvo.fraco", "SenhaForte1", "padrao")
+    add_usuario("alvo.fraco", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
     uid = _id_de("alvo.fraco")
     r = c.put("/api/usuarios", headers={"X-CSRFToken": _csrf(c)},
               json={"id": uid, "username": "alvo.fraco", "password": "123", "role": "padrao"})
@@ -415,13 +414,13 @@ def test_usuarios_put_integridade_invalida_409():
     from modelos.usuarios_model import add_usuario
     from nucleo.database import get_conn
 
-    add_usuario("alvo.integ", "SenhaForte1", "padrao")
+    add_usuario("alvo.integ", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
     uid = _id_de("alvo.integ")
     with get_conn() as conn:
         conn.execute("UPDATE usuarios SET password='invalid-hash' WHERE id=?", (uid,))
         conn.commit()
     r = c.put("/api/usuarios", headers={"X-CSRFToken": _csrf(c)},
-              json={"id": uid, "username": "alvo.integ", "password": "SenhaForte1", "role": "padrao"})
+              json={"id": uid, "username": "alvo.integ", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "role": "padrao"})
     assert r.status_code == 409
 
 
@@ -431,11 +430,11 @@ def test_usuarios_put_username_duplicado_400():
     _login(c)
     from modelos.usuarios_model import add_usuario
 
-    add_usuario("alvo.dup1", "SenhaForte1", "padrao")
-    add_usuario("alvo.dup2", "SenhaForte1", "padrao")
+    add_usuario("alvo.dup1", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
+    add_usuario("alvo.dup2", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
     uid = _id_de("alvo.dup2")
     r = c.put("/api/usuarios", headers={"X-CSRFToken": _csrf(c)},
-              json={"id": uid, "username": "alvo.dup1", "password": "SenhaForte1", "role": "padrao"})
+              json={"id": uid, "username": "alvo.dup1", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "role": "padrao"})
     assert r.status_code == 400
 
 
@@ -444,9 +443,9 @@ def test_usuarios_delete_sem_permissao_nega_acesso():
     c = app.test_client()
     from modelos.usuarios_model import add_usuario
 
-    add_usuario("gestor.del", "SenhaForte1", "padrao")
+    add_usuario("gestor.del", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
     csrf = _csrf(c)
-    c.post("/login", data={"username": "gestor.del", "password": "SenhaForte1", "csrf_token": csrf})
+    c.post("/login", data={"username": "gestor.del", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "csrf_token": csrf})
     assert c.delete("/api/usuarios", headers={"X-CSRFToken": _csrf(c)}, json={"id": 1}).status_code in (401, 403)
 
 
@@ -463,11 +462,11 @@ def test_permissoes_catalogo_sem_permissao_nega_acesso():
     c = app.test_client()
     from modelos.usuarios_model import add_usuario
 
-    add_usuario("gestor.cat1", "SenhaForte1", "padrao")
+    add_usuario("gestor.cat1", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
     from modelos.usuarios_model import grant_permission
     grant_permission("gestor.cat1", "ponto.view")
     csrf = _csrf(c)
-    c.post("/login", data={"username": "gestor.cat1", "password": "SenhaForte1", "csrf_token": csrf})
+    c.post("/login", data={"username": "gestor.cat1", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "csrf_token": csrf})
     assert c.get("/api/permissoes/catalogo").status_code in (401, 403)
     assert c.get("/api/perfis-permissao/catalogo").status_code in (401, 403)
 
@@ -489,7 +488,7 @@ def test_usuario_permissions_invalidas_400():
     _login(c)
     from modelos.usuarios_model import add_usuario
 
-    add_usuario("alvo.perms", "SenhaForte1", "padrao")
+    add_usuario("alvo.perms", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
     uid = _id_de("alvo.perms")
     r = c.put(f"/api/usuarios/{uid}/permissions", headers={"X-CSRFToken": _csrf(c)}, json={"permissions": ["permissao.inexistente"]})
     assert r.status_code == 400
@@ -501,7 +500,7 @@ def test_usuario_permissions_alvo_admin_negada():
     _sessao_padrao_permissions_manage(c)
     from modelos.usuarios_model import add_usuario
 
-    add_usuario("ops.admin", "OpsAdminStrong1", "admin")
+    add_usuario("ops.admin", os.environ["FOLHA_PONTO_SENHA_TESTE"], "admin")
     target = _id_de("ops.admin")
     assert target
     r = c.put(f"/api/usuarios/{target}/permissions", headers={"X-CSRFToken": _csrf(c)}, json={"permissions": []})
@@ -514,7 +513,7 @@ def test_usuario_permissions_nao_delegaveis_negada():
     _sessao_padrao_permissions_manage(c)
     from modelos.usuarios_model import add_usuario
 
-    add_usuario("alvo.delegate", "SenhaForte1", "padrao")
+    add_usuario("alvo.delegate", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
     uid = _id_de("alvo.delegate")
     r = c.put(f"/api/usuarios/{uid}/permissions", headers={"X-CSRFToken": _csrf(c)},
               json={"permissions": ["permissions.manage"]})
@@ -528,7 +527,7 @@ def test_usuario_permissions_integridade_invalida_409():
     from modelos.usuarios_model import add_usuario
     from nucleo.database import get_conn
 
-    add_usuario("alvo.perminteg", "SenhaForte1", "padrao")
+    add_usuario("alvo.perminteg", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
     uid = _id_de("alvo.perminteg")
     with get_conn() as conn:
         conn.execute("UPDATE usuarios SET password='invalid-hash' WHERE id=?", (uid,))
@@ -542,12 +541,12 @@ def test_usuario_permissions_self_updated_in_session():
     c = app.test_client()
     from modelos.usuarios_model import add_usuario
 
-    add_usuario("ops.admin", "OpsAdminStrong1", "admin")
+    add_usuario("ops.admin", os.environ["FOLHA_PONTO_SENHA_TESTE"], "admin")
     from modelos.usuarios_model import grant_permission
 
     grant_permission("ops.admin", "permissions.manage")
     csrf = _csrf(c)
-    c.post("/login", data={"username": "ops.admin", "password": "OpsAdminStrong1", "csrf_token": csrf})
+    c.post("/login", data={"username": "ops.admin", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "csrf_token": csrf})
     uid = _id_de("ops.admin")
     r = c.put(f"/api/usuarios/{uid}/permissions", headers={"X-CSRFToken": _csrf(c)},
               json={"permissions": ["ponto.view", "logs.view"]})
@@ -561,11 +560,11 @@ def test_usuario_profile_sem_permissao_nega_acesso():
     c = app.test_client()
     from modelos.usuarios_model import add_usuario
 
-    add_usuario("gestor.prof", "SenhaForte1", "padrao")
+    add_usuario("gestor.prof", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
     from modelos.usuarios_model import grant_permission
     grant_permission("gestor.prof", "ponto.view")
     csrf = _csrf(c)
-    c.post("/login", data={"username": "gestor.prof", "password": "SenhaForte1", "csrf_token": csrf})
+    c.post("/login", data={"username": "gestor.prof", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "csrf_token": csrf})
     assert c.put("/api/usuarios/1/permission-profile", headers={"X-CSRFToken": _csrf(c)},
                  json={"profile_key": "operador"}).status_code in (401, 403)
 
@@ -584,7 +583,7 @@ def test_usuario_profile_perfil_invalido_400():
     _login(c)
     from modelos.usuarios_model import add_usuario
 
-    add_usuario("alvo.profinv", "SenhaForte1", "padrao")
+    add_usuario("alvo.profinv", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
     uid = _id_de("alvo.profinv")
     r = c.put(f"/api/usuarios/{uid}/permission-profile", headers={"X-CSRFToken": _csrf(c)},
               json={"profile_key": "perfil-inexistente"})
@@ -597,7 +596,7 @@ def test_usuario_profile_alvo_admin_negada():
     _sessao_padrao_permissions_manage(c)
     from modelos.usuarios_model import add_usuario
 
-    add_usuario("ops.admin", "OpsAdminStrong1", "admin")
+    add_usuario("ops.admin", os.environ["FOLHA_PONTO_SENHA_TESTE"], "admin")
     target = _id_de("ops.admin")
     assert target
     r = c.put(f"/api/usuarios/{target}/permission-profile", headers={"X-CSRFToken": _csrf(c)},
@@ -611,7 +610,7 @@ def test_usuario_profile_nao_delegable_negada():
     _sessao_padrao_permissions_manage(c)
     from modelos.usuarios_model import add_usuario
 
-    add_usuario("alvo.profdeleg", "SenhaForte1", "padrao")
+    add_usuario("alvo.profdeleg", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
     uid = _id_de("alvo.profdeleg")
     r = c.put(f"/api/usuarios/{uid}/permission-profile", headers={"X-CSRFToken": _csrf(c)},
               json={"profile_key": "administrador_geral"})
@@ -625,7 +624,7 @@ def test_usuario_profile_integridade_invalida_409():
     from modelos.usuarios_model import add_usuario
     from nucleo.database import get_conn
 
-    add_usuario("alvo.profint", "SenhaForte1", "padrao")
+    add_usuario("alvo.profint", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
     uid = _id_de("alvo.profint")
     with get_conn() as conn:
         conn.execute("UPDATE usuarios SET password='invalid-hash' WHERE id=?", (uid,))
@@ -640,12 +639,12 @@ def test_usuario_profile_self_updated_in_session():
     c = app.test_client()
     from modelos.usuarios_model import add_usuario
 
-    add_usuario("ops.admin", "OpsAdminStrong1", "admin")
+    add_usuario("ops.admin", os.environ["FOLHA_PONTO_SENHA_TESTE"], "admin")
     from modelos.usuarios_model import grant_permission
 
     grant_permission("ops.admin", "permissions.manage")
     csrf = _csrf(c)
-    c.post("/login", data={"username": "ops.admin", "password": "OpsAdminStrong1", "csrf_token": csrf})
+    c.post("/login", data={"username": "ops.admin", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "csrf_token": csrf})
     uid = _id_de("ops.admin")
     r = c.put(f"/api/usuarios/{uid}/permission-profile", headers={"X-CSRFToken": _csrf(c)},
               json={"profile_key": "auditoria"})
@@ -761,7 +760,7 @@ def _app_portal():
     init_db()
     fid = add_funcionario("Portal Funcionario", "11144477735", "", "", "Analista", 50,
                           "2026-01-01", "Ativo", tipo_pagamento="mensal")
-    add_usuario("portal.func", "SenhaForte1", "padrao", fid)
+    add_usuario("portal.func", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", fid)
     with get_conn() as conn:
         conn.execute("UPDATE usuarios SET must_change_password=0 WHERE username='admin'")
         aid = int(conn.execute("SELECT id FROM usuarios WHERE username='admin'").fetchone()[0])
@@ -779,7 +778,7 @@ def _login_portal(c):
     m = re.search(r'csrf_token" value="([^"]+)"', r.get_data(as_text=True))
     csrf = m.group(1) if m else ""
     r = c.post("/login",
-               data={"username": "portal.func", "password": "SenhaForte1", "csrf_token": csrf})
+               data={"username": "portal.func", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "csrf_token": csrf})
     return r
 
 
@@ -806,11 +805,11 @@ def test_conta_sessoes_como_portal_employee_redireciona_login_real():
 def _criar_padrao_ponto_view(username):
     from modelos.usuarios_model import add_usuario, grant_permission
 
-    add_usuario(username, "SenhaForte1", "padrao")
+    add_usuario(username, os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
     grant_permission(username, "ponto.view")
 
 
-def _login_como(c, username, password="SenhaForte1"):
+def _login_como(c, username, password=os.environ["FOLHA_PONTO_SENHA_TESTE"]):
     csrf = _csrf(c)
     r = c.post("/login",
                data={"username": username, "password": password, "csrf_token": csrf})
@@ -823,7 +822,7 @@ def test_usuarios_post_sem_manage_403():
     _criar_padrao_ponto_view("gestor.post403")
     _login_como(c, "gestor.post403")
     r = c.post("/api/usuarios", headers={"X-CSRFToken": _csrf(c)},
-               json={"username": "x.y", "password": "SenhaForte1"})
+               json={"username": "x.y", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"]})
     assert r.status_code == 403
 
 
@@ -842,7 +841,7 @@ def test_usuarios_put_sem_manage_403():
     _criar_padrao_ponto_view("gestor.put403")
     _login_como(c, "gestor.put403")
     r = c.put("/api/usuarios", headers={"X-CSRFToken": _csrf(c)},
-              json={"id": _id_de("admin"), "username": "admin", "password": "SenhaForte1"})
+              json={"id": _id_de("admin"), "username": "admin", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"]})
     assert r.status_code == 403
 
 
@@ -902,5 +901,5 @@ def test_usuarios_post_sem_permissao_com_ponto_view_403():
     _criar_padrao_ponto_view("gestor.post403b")
     _login_como(c, "gestor.post403b")
     r = c.post("/api/usuarios", headers={"X-CSRFToken": _csrf(c)},
-               json={"username": "x.y", "password": "SenhaForte1"})
+               json={"username": "x.y", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"]})
     assert r.status_code == 403

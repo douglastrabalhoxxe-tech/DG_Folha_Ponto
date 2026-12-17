@@ -2,6 +2,7 @@
 
 import copy
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -41,5 +42,5 @@ def test_snapshot_contem_somente_chaves_de_config_e_nao_valores(app):
     atual = snapshot(app)
     assert atual["config_keys"] == sorted(atual["config_keys"])
     serializado = json.dumps(atual, ensure_ascii=False)
-    assert "TempTest-2026-A9!" not in serializado
+    assert os.environ["FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD"] not in serializado
     assert "test-audit-key-32-chars-minimum!!" not in serializado

@@ -5,7 +5,6 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 
 
 def _app():
@@ -29,7 +28,7 @@ def _login(c, user, pwd):
 def test_admin_acessa_painel():
     app = _app()
     c = app.test_client()
-    _login(c, "admin", "TempTest-2026-A9!")
+    _login(c, "admin", os.environ["FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD"])
     r = c.get("/")
     assert r.status_code in (200, 302)
 
@@ -37,7 +36,7 @@ def test_admin_acessa_painel():
 def test_admin_acessa_funcionarios():
     app = _app()
     c = app.test_client()
-    _login(c, "admin", "TempTest-2026-A9!")
+    _login(c, "admin", os.environ["FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD"])
     r = c.get("/funcionarios")
     assert r.status_code in (200, 302, 404)
 

@@ -12,7 +12,6 @@ import unittest.mock as mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
 
 
@@ -54,7 +53,7 @@ def test_falha_ao_criar_sessao_nao_gera_cookie_autenticado():
     ):
         r = c.post(
             "/login",
-            data={"username": "admin", "password": "TempTest-2026-A9!", "csrf_token": csrf},
+            data={"username": "admin", "password": os.environ["FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD"], "csrf_token": csrf},
         )
     assert r.status_code in (302, 400, 401, 403, 503), r.status_code
 
@@ -69,7 +68,7 @@ def test_login_normal_cria_sessao_persistida():
     csrf = _csrf(c)
     r = c.post(
         "/login",
-        data={"username": "admin", "password": "TempTest-2026-A9!", "csrf_token": csrf},
+        data={"username": "admin", "password": os.environ["FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD"], "csrf_token": csrf},
     )
     assert r.status_code in (200, 302), r.status_code
     with c.session_transaction() as sess:
@@ -83,7 +82,7 @@ def test_sessao_registrada_e_bloqueada_apos_revogacao():
     csrf = _csrf(c)
     c.post(
         "/login",
-        data={"username": "admin", "password": "TempTest-2026-A9!", "csrf_token": csrf},
+        data={"username": "admin", "password": os.environ["FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD"], "csrf_token": csrf},
     )
     with c.session_transaction() as sess:
         sid = sess.get("sid")
@@ -104,7 +103,7 @@ def test_cookie_sem_sid_e_recusado():
     csrf = _csrf(c)
     c.post(
         "/login",
-        data={"username": "admin", "password": "TempTest-2026-A9!", "csrf_token": csrf},
+        data={"username": "admin", "password": os.environ["FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD"], "csrf_token": csrf},
     )
     # remove o sid, simulando cookie legado ou forjado
     with c.session_transaction() as sess:
@@ -125,7 +124,7 @@ def test_api_sem_sid_responde_401():
     csrf = _csrf(c)
     c.post(
         "/login",
-        data={"username": "admin", "password": "TempTest-2026-A9!", "csrf_token": csrf},
+        data={"username": "admin", "password": os.environ["FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD"], "csrf_token": csrf},
     )
     with c.session_transaction() as sess:
         sess.pop("sid", None)
@@ -150,7 +149,7 @@ def test_login_do_portal_falha_sem_sessao_persistida():
     fid = add_funcionario(
         "Portal R02", "11144477735", "", "", "Analista", 50, "2026-01-01", "Ativo"
     )
-    add_usuario("portal.r02", "SenhaForte1", "padrao", fid)
+    add_usuario("portal.r02", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", fid)
     with get_conn() as conn:
         conn.execute("UPDATE usuarios SET must_change_password=0 WHERE username='admin'")
         uid = int(conn.execute("SELECT id FROM usuarios WHERE username='admin'").fetchone()[0])
@@ -167,7 +166,7 @@ def test_login_do_portal_falha_sem_sessao_persistida():
     ):
         r = c.post(
             "/login",
-            data={"username": "portal.r02", "password": "SenhaForte1", "csrf_token": csrf},
+            data={"username": "portal.r02", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "csrf_token": csrf},
         )
     assert r.status_code == 503, r.status_code
     with c.session_transaction() as sess:
@@ -189,7 +188,7 @@ def test_login_do_portal_cria_sessao_persistida():
     fid = add_funcionario(
         "Portal R02b", "22233344455", "", "", "Analista", 50, "2026-01-01", "Ativo"
     )
-    add_usuario("portal.r02b", "SenhaForte1", "padrao", fid)
+    add_usuario("portal.r02b", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", fid)
     with get_conn() as conn:
         conn.execute("UPDATE usuarios SET must_change_password=0 WHERE username='admin'")
         uid = int(conn.execute("SELECT id FROM usuarios WHERE username='admin'").fetchone()[0])
@@ -202,7 +201,7 @@ def test_login_do_portal_cria_sessao_persistida():
 
     r = c.post(
         "/login",
-        data={"username": "portal.r02b", "password": "SenhaForte1", "csrf_token": csrf},
+        data={"username": "portal.r02b", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "csrf_token": csrf},
     )
     assert r.status_code == 302, r.status_code
     with c.session_transaction() as sess:

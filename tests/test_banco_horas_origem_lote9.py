@@ -7,7 +7,6 @@ from datetime import date
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "synthetic-pytest-audit-key-32-characters")
 os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
 
@@ -253,7 +252,7 @@ def test_add_ajuste_fora_do_escopo():
 
     from modelos.usuarios_model import add_usuario, grant_permission
 
-    add_usuario("gestor.op", "SenhaForte1", "padrao")
+    add_usuario("gestor.op", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
     with get_conn() as conn:
         uid = int(conn.execute("SELECT id FROM usuarios WHERE username='gestor.op'").fetchone()[0])
         conn.execute("UPDATE usuarios SET profile_key='gestor_setor' WHERE id=?", (uid,))

@@ -10,7 +10,6 @@ from datetime import datetime
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
 
 PNG_FAKE = (
@@ -41,7 +40,7 @@ def _app(tipo_pagamento="mensal", com_vale=False):
         tipo_pagamento="hora",
     )
     upsert_registro(fid, "2026-01-05", "08:00", "17:00", "", "", "", "", "Trabalho")
-    add_usuario("portal.func", "SenhaForte1", "padrao", fid)
+    add_usuario("portal.func", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", fid)
     if com_vale:
         from modelos.vales_model import add_vale
         from nucleo.database import set_current_session
@@ -66,7 +65,7 @@ def _app(tipo_pagamento="mensal", com_vale=False):
     ), fid
 
 
-def _login_portal(c, username="portal.func", password="SenhaForte1"):
+def _login_portal(c, username="portal.func", password=os.environ["FOLHA_PONTO_SENHA_TESTE"]):
     page = c.get("/login").get_data(as_text=True)
     m = re.search(r'name="csrf_token" value="([^"]+)"', page)
     c.post(
@@ -112,7 +111,7 @@ def test_login_web_fluxos():
         "/login",
         data={
             "username": "portal.func",
-            "password": "SenhaForte1",
+            "password": os.environ["FOLHA_PONTO_SENHA_TESTE"],
             "csrf_token": csrf,
         },
     )
@@ -185,7 +184,7 @@ def test_portal_justificativas_pj_bloqueado():
             fid_pj = conn.execute(
                 "SELECT id FROM funcionarios WHERE tipo_pagamento='hora'"
             ).fetchone()[0]
-            add_usuario("pj.func", "SenhaForte1", "padrao", fid_pj)
+            add_usuario("pj.func", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", fid_pj)
             conn.execute(
                 "UPDATE usuarios SET must_change_password=0 WHERE username='pj.func'"
             )
@@ -251,7 +250,7 @@ def test_portal_login_web_e_erros_cobertura(monkeypatch):
         "/login",
         data={
             "username": "portal.func",
-            "password": "SenhaForte1",
+            "password": os.environ["FOLHA_PONTO_SENHA_TESTE"],
             "csrf_token": csrf,
         },
     )
@@ -278,7 +277,7 @@ def test_portal_login_web_e_erros_cobertura(monkeypatch):
         "/login",
         data={
             "username": "portal.func",
-            "password": "SenhaForte1",
+            "password": os.environ["FOLHA_PONTO_SENHA_TESTE"],
             "csrf_token": csrf,
         },
     )

@@ -5,6 +5,7 @@ nenhum teste cria aceite por administrador ou usa fotos/arquivos operacionais.
 """
 
 import copy
+import os
 import re
 import sqlite3
 from contextlib import closing
@@ -28,7 +29,7 @@ VALUES = {
     "pix": "pix.sintetico@example.invalid",
     "contato_emergencia": "Contato de teste 90000-0001",
 }
-PASSWORD = "SenhaForte-Teste-2026!"
+PASSWORD = os.environ["FOLHA_PONTO_SENHA_TESTE"]
 CLIENT_SEQUENCE = count(1)
 
 
@@ -389,7 +390,7 @@ def test_http_id_da_sessao_prevalece_sobre_mass_assignment_e_filtros(portal_db):
 
 def test_http_administrador_nao_cria_solicitacao_em_nome_do_funcionario(portal_db):
     app, fid, _other = portal_db
-    client, headers = login(app, "admin", "TempTest-2026-A9!")
+    client, headers = login(app, "admin", os.environ["FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD"])
     before = counts()
     for url in ("/api/v1/portal/central", "/api/v1/portal/solicitacoes-cadastrais"):
         assert client.get(url).status_code == 403

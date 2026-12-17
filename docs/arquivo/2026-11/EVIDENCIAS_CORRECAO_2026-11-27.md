@@ -12,7 +12,7 @@ Início após a auditoria (global v31, madrugada de 27/11).
 ## Causa raiz (provas, não hipóteses)
 
 1. **Usuário invasor `portal.func` (id=4)** criado em `dados/folha_ponto.db` às
-   **09:17:12 (local)** de 27/11, com **senha em texto puro** (`SenhaForte1`,
+   **09:17:12 (local)** de 27/11, com **senha em texto puro** (`<senha-de-teste>`,
    11 caracteres — conta legitima usa `scrypt:...`) e **assinatura de integridade
    feita com a chave do `config.ini`**, não com a chave real do `.env`.
    - `verify_user_integrity` com a chave real do serviço ⇒ `tampered`;

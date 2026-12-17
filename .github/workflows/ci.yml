@@ -109,7 +109,6 @@ jobs:
     timeout-minutes: 300
     env:
       FOLHA_PONTO_DISABLE_REDIS: "1"
-      FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD: "TempTest-2026-A9!"
       FOLHA_PONTO_AUDIT_KEY: "test-audit-key-32-chars-minimum!!"
       FOLHA_PONTO_ALLOW_PLAINTEXT_BACKUP: "1"
       FOLHA_PONTO_ALLOWED_PATH_ROOTS: "/tmp"
