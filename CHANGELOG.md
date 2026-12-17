@@ -1,3 +1,7 @@
+## 3.3.9 - 2026-12-17 (PR #182)
+
+- docs(agents): registra pastas locais e acessos de produção e teste
+
 ## 3.3.8 - 2026-12-16 (PR #181)
 
 - chore: remove pre-CI do Kaggle, unifica /login e fecha o portao de cobertura 100%
