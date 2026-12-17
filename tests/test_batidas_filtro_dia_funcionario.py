@@ -1,5 +1,6 @@
-import os
 """Filtros de batidas: dia exato, janela relativa e funcionário (dados sintéticos)."""
+
+import os
 
 import pytest
 

@@ -1,5 +1,6 @@
-import os
 """Escopo e atomicidade do ponto oficial com SQLite e integridade reais."""
+
+import os
 
 import pytest
 

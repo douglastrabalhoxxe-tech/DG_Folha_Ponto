@@ -1,4 +1,3 @@
-import os
 """Solicitações/comprovantes: persistência cifrada, transações e isolamento HTTP.
 
 O histórico de documentos é uma projeção sintética sem validade de assinatura;
@@ -6,6 +5,7 @@ nenhum teste cria aceite por administrador ou usa fotos/arquivos operacionais.
 """
 
 import copy
+import os
 import re
 import sqlite3
 from contextlib import closing

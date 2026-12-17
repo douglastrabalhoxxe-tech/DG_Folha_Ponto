@@ -1,6 +1,6 @@
-import os
 """Delegação de escopo por gestor real não pode ampliar a própria autoridade."""
 
+import os
 import re
 
 import pytest

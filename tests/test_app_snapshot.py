@@ -1,8 +1,8 @@
-import os
 """Caracterização estrutural de create_app e detector de inversão de hooks."""
 
 import copy
 import json
+import os
 from pathlib import Path
 
 import pytest

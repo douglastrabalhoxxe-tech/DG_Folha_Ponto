@@ -1,7 +1,7 @@
-import os
 """Estados de apresentação do portal; DB/sessão reais e contrato de assinatura controlado."""
 
 import copy
+import os
 import sqlite3
 from contextlib import closing
 from datetime import date, datetime
