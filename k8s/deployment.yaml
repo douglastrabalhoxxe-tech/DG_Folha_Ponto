@@ -7,7 +7,7 @@ metadata:
     app: folha-ponto
     app.kubernetes.io/name: folha-ponto
     app.kubernetes.io/part-of: folha-ponto
-    app.kubernetes.io/version: "3.3.13"
+    app.kubernetes.io/version: "3.3.14"
 spec:
   replicas: 1
   selector:
@@ -34,7 +34,7 @@ spec:
       serviceAccountName: folha-ponto
       initContainers:
       - name: seed-dados
-        image: folha-ponto:v3.3.13
+        image: folha-ponto:v3.3.14
         imagePullPolicy: IfNotPresent
         securityContext:
           allowPrivilegeEscalation: false
@@ -63,7 +63,7 @@ spec:
           readOnly: true
       containers:
       - name: folha-ponto
-        image: folha-ponto:v3.3.13
+        image: folha-ponto:v3.3.14
         imagePullPolicy: IfNotPresent
         securityContext:
           allowPrivilegeEscalation: false

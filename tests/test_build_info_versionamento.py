@@ -341,13 +341,24 @@ def test_worktree_state_clean_dirty_unknown_erro(monkeypatch, tmp_path):
 # ============================================================================
 # Health e login expõem version/commit/branch
 # ============================================================================
-def test_health_inclui_version_commit_branch():
+def test_health_anonimo_nao_expoe_commit_nem_branch():
     app = _app()
     resp = app.test_client().get("/api/v1/system/health")
     assert resp.status_code in {200, 503}
     data = resp.get_json()["data"]
     assert data["status"] in {"ok", "degraded"}
     assert isinstance(data["version"], str) and data["version"]
+    assert "commit" not in data
+    assert "branch" not in data
+
+
+def test_health_com_permissao_inclui_commit_e_branch(monkeypatch):
+    import rotas.system_rotas as system_rotas
+
+    monkeypatch.setattr(system_rotas, "has_permission", lambda permission: permission == "system.metrics")
+    app = _app()
+    resp = app.test_client().get("/api/v1/system/health")
+    data = resp.get_json()["data"]
     assert isinstance(data["commit"], str)
     assert isinstance(data["branch"], str)
 

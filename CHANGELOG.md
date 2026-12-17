@@ -1,3 +1,7 @@
+## 3.3.14 - 2026-12-17 (PR #187)
+
+- fix(seguranca): health publico nao expoe commit nem branch (PT-01)
+
 ## 3.3.13 - 2026-12-17 (PR #186)
 
 - chore(docker): imagem sem dados; semente vem do host
