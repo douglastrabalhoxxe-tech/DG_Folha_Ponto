@@ -18,6 +18,22 @@ config.*.ini
 !config.ini.example
 dados/vapid_keys.json
 dados/*.keys.json
+# SA-01: keyrings, tuneis, chaves de runtime e assinatura do APK nunca entram
+# na imagem; sao montados como Secret/volume no runtime.
+config/segredos/
+config/cloudflared/
+**/*.keys.json
+runtime/
+*.jks
+*.keystore
+**/keystore.properties
+**/*signing*.properties
+# Copias de dados fora de dados/ (backups manuais) nunca entram.
+dados.bak*/
+dados-*/
+dados_*/
+*.bak/
+backups/
 
 # Dados transitórios (WAL/shm) — o volume recria
 dados/*.db-wal

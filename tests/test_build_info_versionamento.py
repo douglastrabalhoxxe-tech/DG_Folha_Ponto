@@ -352,7 +352,10 @@ def test_health_inclui_version_commit_branch():
     assert isinstance(data["branch"], str)
 
 
-def test_login_mostra_versao_branch_commit(monkeypatch):
+def test_login_mostra_versao_e_detalhe_de_build_so_para_admin(monkeypatch):
+    """PT-01: anonimo ve so a versao; branch/commit ficam para admin autenticado."""
+    from flask import render_template, session
+
     import app as modulo
 
     app = _app()
@@ -361,6 +364,11 @@ def test_login_mostra_versao_branch_commit(monkeypatch):
     monkeypatch.setattr(modulo, "APP_COMMIT_SHORT", "abc1234")
     html = app.test_client().get("/login").get_data(as_text=True)
     assert "v9.9.9" in html
+    assert "teste-sintetico" not in html
+    assert "commit abc1234" not in html
+    with app.test_request_context("/login"):
+        session.update(logged_in=True, role="admin")
+        html = render_template("login.html", error=None)
     assert "teste-sintetico" in html
     assert "commit abc1234" in html
 

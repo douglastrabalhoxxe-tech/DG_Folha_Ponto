@@ -920,7 +920,7 @@ def test_portal_contexto_ok(monkeypatch):
 
     monkeypatch.setattr(
         "rotas.portal_ponto_rotas.criar_contexto_portal",
-        lambda payload: {"ok_contexto": True},
+        lambda payload, funcionario_id: {"ok_contexto": funcionario_id == fid},
     )
 
     app = _portal_app()
@@ -944,7 +944,7 @@ def test_portal_reconhecimento_ok(monkeypatch):
     )
     monkeypatch.setattr(
         "rotas.portal_ponto_rotas.resultado_reconhecimento_portal",
-        lambda result: {"status": "ok"},
+        lambda result, funcionario_id: {"status": "ok" if funcionario_id == fid else "outro"},
     )
 
     app = _portal_app()

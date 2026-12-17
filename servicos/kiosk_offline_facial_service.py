@@ -737,7 +737,9 @@ def provisionar_kiosk_offline(payload: Any) -> dict[str, Any]:
     }
 
 
-def provisionar_portal_offline(device: Any, payload: Any) -> dict[str, Any]:
+def provisionar_portal_offline(
+    device: Any, payload: Any, funcionario_id: int | None = None,
+) -> dict[str, Any]:
     """Provisiona a contingencia facial offline para o contexto do Portal.
 
     Espelha ``provisionar_kiosk_offline`` (mesmos controles criptograficos:
@@ -769,6 +771,17 @@ def provisionar_portal_offline(device: Any, payload: Any) -> dict[str, Any]:
             "Chave forte do navegador divergente. Saia e entre novamente no Portal."
         )
     references = _active_references()
+    if funcionario_id is not None:
+        # SA-03: o Portal (aparelho pessoal) recebe so a referencia do proprio
+        # funcionario; o snapshot persistido segue o mesmo recorte.
+        references = [
+            item for item in references
+            if item["funcionario_id_sistema"] == int(funcionario_id)
+        ]
+        if not references:
+            raise ValueError(
+                "Nenhuma biometria facial valida esta pronta para uso offline."
+            )
     references_hash = _references_hash(references)
     thresholds = _offline_thresholds()
     models = _model_manifest()

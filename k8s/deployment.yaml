@@ -22,15 +22,24 @@ spec:
         prometheus.io/port: "5000"
         prometheus.io/path: "/metrics"
     spec:
+      # SA-09: sem root, sem escalacao e com seccomp padrao. readOnlyRootFilesystem
+      # fica pendente: a app ainda grava em /app/logs e /tmp (validar no Kiri).
       securityContext:
+        runAsNonRoot: true
         runAsUser: 1000
         runAsGroup: 1000
         fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
       serviceAccountName: folha-ponto
       initContainers:
       - name: seed-dados
         image: folha-ponto:v3.3.11
         imagePullPolicy: IfNotPresent
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: ["ALL"]
         command: ["/bin/sh", "-c"]
         args:
           - |
@@ -48,6 +57,10 @@ spec:
       - name: folha-ponto
         image: folha-ponto:v3.3.11
         imagePullPolicy: IfNotPresent
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: ["ALL"]
         ports:
         - containerPort: 5000
           name: http

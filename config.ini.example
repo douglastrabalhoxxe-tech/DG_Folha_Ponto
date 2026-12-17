@@ -25,7 +25,7 @@ backup_hora = 12
 session_timeout_minutes = 10
 
 # Tempo da sessão do APK/PWA do funcionário (em dias). Admin continua usando o timeout curto acima.
-funcionario_app_session_days = 30
+funcionario_app_session_days = 7
 
 # Use true quando estiver publicando por Cloudflare Tunnel/HTTPS.
 cookie_secure = true

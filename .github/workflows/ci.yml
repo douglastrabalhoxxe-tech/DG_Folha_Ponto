@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       # Python 3.12 portatil baseline x86-64 (python-build-standalone).
       # O setup-python pode usar uma imagem Linux mais recente; este build
       # portatil mantem um baseline x86-64 e SHA-256 fixado no runner hospedado.
@@ -54,7 +54,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       # Python 3.12 portatil baseline x86-64 (python-build-standalone).
       # O setup-python pode usar uma imagem Linux mais recente; este build
       # portatil mantem um baseline x86-64 e SHA-256 fixado no runner hospedado.
@@ -90,9 +90,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Set up Node.js 22
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "22"
           cache: npm
@@ -116,11 +116,11 @@ jobs:
       FOLHA_PONTO_PORTAL_LOGIN_RATE: "100000 per minute"
       FOLHA_PONTO_API_LOGIN_RATE: "100000 per minute"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       # Alguns testes de JS avaliam os helpers com `node -e`; nas imagens
       # hosted o Node.js 22 é provisionado explicitamente abaixo.
       - name: Set up Node.js 22 (testes de JS chamam `node -e`)
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "22"
       # Python 3.12 portatil baseline x86-64 (python-build-standalone).
@@ -154,7 +154,7 @@ jobs:
       # Cache key inclui os commits fixados para invalidação automática em upgrade.
       - name: Cache facial models (ONNX)
         id: cache-facial-models
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: dados/modelos_face
           key: facial-models-${{ hashFiles('.github/workflows/ci.yml') }}-${{ runner.os }}
