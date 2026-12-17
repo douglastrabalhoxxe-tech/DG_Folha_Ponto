@@ -142,13 +142,6 @@ def test_falha_no_meio_faz_rollback_completo(banco):
     assert banco.execute("SELECT 1 FROM schema_migrations WHERE version=26").fetchone() is None
 
 
-def test_troca_de_hmac_no_mesmo_processo_tem_efeito_imediato(sem_hmac_dedicada, monkeypatch):
-    monkeypatch.setenv("FOLHA_PONTO_HMAC_KEY", "chave-hmac-sintetica-um-32-caracteres!")
-    primeira = fc._hmac_key_bytes()
-    monkeypatch.setenv("FOLHA_PONTO_HMAC_KEY", "chave-hmac-sintetica-dois-32-caracteres")
-    assert fc._hmac_key_bytes() != primeira
-
-
 def test_hmac_dedicada_invalida_levanta_erro(sem_hmac_dedicada, monkeypatch):
     monkeypatch.setenv("FOLHA_PONTO_HMAC_KEY", "curta")
     with pytest.raises(RuntimeError, match="FOLHA_PONTO_HMAC_KEY invalida"):

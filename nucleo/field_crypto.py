@@ -23,7 +23,7 @@ _BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _CONFIG_PATH = str(paths.config_file())
 _fernet_instance: Fernet | None = None
 _key_bytes_cache: bytes | None = None
-_hmac_key_cache: tuple[bytes, str, bytes] | None = None
+_hmac_key_cache: tuple[bytes, bytes] | None = None
 
 _FIELD_KEY_MIN_LENGTH = 32
 _PLACEHOLDER_FIELD_KEYS = frozenset({
@@ -107,11 +107,12 @@ def _hmac_key_bytes() -> bytes:
     """
     global _hmac_key_cache
     base = _key_bytes()
+    # Sem invalidação ao vivo de propósito: a mesma chave assina a integridade de
+    # usuários e de ponto; trocá-la no processo invalidaria essas assinaturas.
+    # Trocar FOLHA_PONTO_HMAC_KEY exige reinício.
+    if _hmac_key_cache is not None and _hmac_key_cache[0] == base:
+        return _hmac_key_cache[1]
     material = _dedicated_hmac_material()
-    # A chave dedicada entra na chave do cache: trocar FOLHA_PONTO_HMAC_KEY no
-    # mesmo processo tem efeito imediato, sem reiniciar.
-    if _hmac_key_cache is not None and _hmac_key_cache[0] == base and _hmac_key_cache[1] == material:
-        return _hmac_key_cache[2]
     if material:
         validated = _validated_field_material(material)
         if validated is None:
@@ -122,7 +123,7 @@ def _hmac_key_bytes() -> bytes:
         derived = hashlib.sha256(validated).digest()
     else:
         derived = base
-    _hmac_key_cache = (base, material, derived)
+    _hmac_key_cache = (base, derived)
     return derived
 
 
