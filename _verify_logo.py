@@ -1,6 +1,9 @@
 import os
 os.environ['FOLHA_PONTO_DISABLE_REDIS'] = '1'
-os.environ['FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD'] = os.environ["FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD"]
+_senha_admin = os.environ.get('FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD')
+if not _senha_admin:
+    raise SystemExit('Defina FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD antes de executar este script.')
+os.environ['FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD'] = _senha_admin
 os.environ['FOLHA_PONTO_AUDIT_KEY'] = 'test-audit-key-32-chars-minimum!!'
 from app import create_app
 app = create_app()

@@ -53,7 +53,7 @@ async function consultarCadastro(url, corpo, rotulo) {
             showToast((payload.error && payload.error.message) || ('Falha ao consultar ' + rotulo + '.'), 'warning', 7000);
             return null;
         }
-        return payload.data || {};
+        return payload.data || (showToast('Nenhum dado encontrado para ' + rotulo + '.', 'warning', 7000), null);
     } catch (e) {
         showToast('Falha de conexão ao consultar ' + rotulo + '. Preencha manualmente.', 'error', 7000);
         return null;
