@@ -52,8 +52,12 @@ def test_hmac_dedicada_mantem_comportamento(sem_hmac_dedicada, monkeypatch):
 
 @pytest.fixture
 def banco(sem_hmac_dedicada, tmp_path):
+    from nucleo import database
     from nucleo.database import get_conn, init_db, set_db_path_for_testing
 
+    # Restaura o banco ativo ao fim do teste: o rollback deixa uma linha inválida
+    # neste arquivo, e os testes seguintes (ex.: boot) não podem herdá-la.
+    anterior = database._active_db_path
     set_db_path_for_testing(str(tmp_path / "blind.db"))
     init_db()
     conn = get_conn()
@@ -80,6 +84,8 @@ def banco(sem_hmac_dedicada, tmp_path):
     conn.execute("DELETE FROM schema_migrations WHERE version=26")
     conn.commit()
     yield conn
+    if anterior:
+        set_db_path_for_testing(anterior)
     conn.close()
 
 
