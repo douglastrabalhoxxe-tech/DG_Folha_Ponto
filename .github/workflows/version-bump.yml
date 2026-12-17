@@ -12,6 +12,10 @@ on:
     types: [opened, synchronize, reopened]
     branches: [main, teste]
 
+concurrency:
+  group: version-bump-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
 permissions:
   contents: write
   pull-requests: write
@@ -29,7 +33,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: ${{ github.event.pull_request.head.repo.full_name }}
-          ref: ${{ github.event.pull_request.head.ref }}
+          ref: ${{ github.event.pull_request.head.sha }}
           path: pr
           fetch-depth: 0
           token: ${{ secrets.GITHUB_TOKEN }}
@@ -50,6 +54,10 @@ jobs:
           PR_TITLE: ${{ github.event.pull_request.title }}
         run: |
           set -euo pipefail
+          # Symlink na árvore da PR poderia redirecionar a escrita para fora do checkout.
+          for f in VERSION CHANGELOG.md README.md k8s k8s/deployment.yaml; do
+            if [ -L "pr/$f" ]; then echo "Symlink recusado: $f"; exit 1; fi
+          done
           python -I trusted/scripts/bump_version.py --root pr --part patch --pr "$PR_NUMBER" --title "$PR_TITLE"
           echo "Nova versão: $(cat pr/VERSION)"
       - name: Commit do bump no branch do PR (no-op se nada mudou)

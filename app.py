@@ -245,8 +245,7 @@ def _resolve_secret(
     # PT-02: mesma politica das chaves dedicadas (>=32 e sem placeholder).
     from nucleo.field_crypto import _validated_field_material
 
-    testing_env = os.getenv("FOLHA_PONTO_TESTING") == "1"
-    if not (testing or testing_env) and _validated_field_material(secret) is None:
+    if not testing and _validated_field_material(secret) is None:
         raise RuntimeError(
             "secret_key fraca: use pelo menos 32 caracteres aleatorios, "
             "sem valores de exemplo."
