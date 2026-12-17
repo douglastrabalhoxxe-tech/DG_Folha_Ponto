@@ -1,3 +1,7 @@
+## 3.3.13 - 2026-12-17 (PR #186)
+
+- chore(docker): imagem sem dados; semente vem do host
+
 ## 3.3.12 - 2026-12-17 (PR #185)
 
 - fix(seguranca): corrige achados da auditoria de 2026-12-17
