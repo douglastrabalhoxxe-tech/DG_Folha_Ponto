@@ -140,3 +140,28 @@ def test_falha_no_meio_faz_rollback_completo(banco):
         run_migrations(banco)
     assert _hashes(banco)[:2] == antes[:2]
     assert banco.execute("SELECT 1 FROM schema_migrations WHERE version=26").fetchone() is None
+
+
+def test_troca_de_hmac_no_mesmo_processo_tem_efeito_imediato(sem_hmac_dedicada, monkeypatch):
+    monkeypatch.setenv("FOLHA_PONTO_HMAC_KEY", "chave-hmac-sintetica-um-32-caracteres!")
+    primeira = fc._hmac_key_bytes()
+    monkeypatch.setenv("FOLHA_PONTO_HMAC_KEY", "chave-hmac-sintetica-dois-32-caracteres")
+    assert fc._hmac_key_bytes() != primeira
+
+
+def test_hmac_dedicada_invalida_levanta_erro(sem_hmac_dedicada, monkeypatch):
+    monkeypatch.setenv("FOLHA_PONTO_HMAC_KEY", "curta")
+    with pytest.raises(RuntimeError, match="FOLHA_PONTO_HMAC_KEY invalida"):
+        fc._hmac_key_bytes()
+
+
+def test_tabela_parcial_e_pulada_com_aviso(sem_hmac_dedicada, caplog):
+    import sqlite3
+
+    conn = sqlite3.connect(":memory:")
+    conn.row_factory = sqlite3.Row
+    # empresa sem a coluna telefone: presente, mas incompleta.
+    conn.execute("CREATE TABLE empresa (id INTEGER, cnpj TEXT, cnpj_hash TEXT, email TEXT, email_hash TEXT)")
+    with caplog.at_level("WARNING", logger=fc.logger.name):
+        fc.rehash_blind_indexes(conn)
+    assert any("empresa" in rec.getMessage() and "telefone" in rec.getMessage() for rec in caplog.records)

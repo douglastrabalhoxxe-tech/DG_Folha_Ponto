@@ -4,6 +4,7 @@ import contextlib
 import hashlib
 import hmac
 import json
+import logging
 import os
 import sqlite3
 from collections.abc import Mapping
@@ -14,13 +15,15 @@ from cryptography.fernet import Fernet, InvalidToken
 
 from nucleo import paths
 
+logger = logging.getLogger(__name__)
+
 ENC_PREFIX = "enc:v1:"
 
 _BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _CONFIG_PATH = str(paths.config_file())
 _fernet_instance: Fernet | None = None
 _key_bytes_cache: bytes | None = None
-_hmac_key_cache: tuple[bytes, bytes] | None = None
+_hmac_key_cache: tuple[bytes, str, bytes] | None = None
 
 _FIELD_KEY_MIN_LENGTH = 32
 _PLACEHOLDER_FIELD_KEYS = frozenset({
@@ -104,9 +107,11 @@ def _hmac_key_bytes() -> bytes:
     """
     global _hmac_key_cache
     base = _key_bytes()
-    if _hmac_key_cache is not None and _hmac_key_cache[0] == base:
-        return _hmac_key_cache[1]
     material = _dedicated_hmac_material()
+    # A chave dedicada entra na chave do cache: trocar FOLHA_PONTO_HMAC_KEY no
+    # mesmo processo tem efeito imediato, sem reiniciar.
+    if _hmac_key_cache is not None and _hmac_key_cache[0] == base and _hmac_key_cache[1] == material:
+        return _hmac_key_cache[2]
     if material:
         validated = _validated_field_material(material)
         if validated is None:
@@ -117,7 +122,7 @@ def _hmac_key_bytes() -> bytes:
         derived = hashlib.sha256(validated).digest()
     else:
         derived = base
-    _hmac_key_cache = (base, derived)
+    _hmac_key_cache = (base, material, derived)
     return derived
 
 
@@ -350,8 +355,10 @@ def migrate_sensitive_fields(conn: sqlite3.Connection) -> None:
 def rehash_blind_indexes(conn: sqlite3.Connection) -> None:
     """Recalcula todos os ``*_hash`` sem engolir erros: o chamador desfaz tudo.
 
-    Tabela/coluna ausente (esquema legado parcial) e pulada, pois nao ha indice
-    gravado nela; falha de decifragem propaga e aborta a migracao inteira.
+    Tabela ausente (esquema legado) e pulada, pois nao ha indice gravado nela.
+    Tabela presente com colunas faltando e pulada com aviso no log: seus outros
+    hashes continuam na chave antiga e precisam de reparo manual. Falha de
+    decifragem propaga e aborta a migracao inteira.
     """
     from nucleo.database import validate_sql_identifier
 
@@ -366,6 +373,11 @@ def rehash_blind_indexes(conn: sqlite3.Connection) -> None:
         present = {str(row[1]) for row in conn.execute(f"PRAGMA table_info({safe_table})")}
         if columns <= present:
             migrate(conn)
+        elif present & columns:
+            logger.warning(
+                "blind_index_v2: tabela %s com colunas ausentes %s; hashes nao recalculados",
+                table, sorted(columns - present),
+            )
 
 
 def _migrate_funcionarios(conn: sqlite3.Connection) -> None:

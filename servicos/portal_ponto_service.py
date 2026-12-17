@@ -139,8 +139,9 @@ def _device(browser_id: str, *, create: bool = False) -> dict[str, Any]:
             raise PermissionError("Contexto do Portal invalido. Abra novamente a tela de batida.")
         if legacy:
             conn.execute(
-                "UPDATE tablet_dispositivos SET chave_hash=?, credencial_forte_hash=? WHERE id=?",
-                (digest, digest, row["id"]),
+                "UPDATE tablet_dispositivos SET chave_hash=?, credencial_forte_hash=?, "
+                "credencial_forte_emitida_em=? WHERE id=?",
+                (digest, digest, datetime.now().isoformat(timespec="seconds"), row["id"]),
             )
         return {
             "id": int(row["id"]),
