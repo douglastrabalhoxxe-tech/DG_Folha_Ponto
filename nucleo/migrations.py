@@ -1103,6 +1103,14 @@ def _migration_025_security_alerts(conn: sqlite3.Connection) -> None:
     )
 
 
+def _migration_026_blind_index_hkdf_v2(conn: sqlite3.Connection) -> None:
+    # SA-11: recalcula os indices cegos com a subchave HKDF; uma falha de
+    # decifragem aborta o SAVEPOINT inteiro (sem meia migracao).
+    from nucleo.field_crypto import rehash_blind_indexes
+
+    rehash_blind_indexes(conn)
+
+
 MIGRATIONS = (
     Migration(1, "operational_core", _migration_001_operational_core),
     Migration(2, "audit_outbox_telemetry", _migration_002_audit_outbox_telemetry),
@@ -1193,6 +1201,7 @@ MIGRATIONS = (
     ),
     Migration(24, "numeric_guards", _migration_024_numeric_guards),
     Migration(25, "security_alerts", _migration_025_security_alerts),
+    Migration(26, "blind_index_hkdf_v2", _migration_026_blind_index_hkdf_v2),
 )
 
 

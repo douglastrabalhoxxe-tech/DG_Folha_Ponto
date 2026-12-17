@@ -121,6 +121,24 @@ def _hmac_key_bytes() -> bytes:
     return derived
 
 
+def _hkdf_sha256(ikm: bytes, info: bytes) -> bytes:
+    """HKDF-SHA256 (RFC 5869) com salt vazio e saida de 32 bytes."""
+    prk = hmac.new(b"\x00" * 32, ikm, hashlib.sha256).digest()
+    return hmac.new(prk, info + b"\x01", hashlib.sha256).digest()
+
+
+def _blind_index_key_bytes() -> bytes:
+    """SA-11: sem chave HMAC dedicada, o indice nao reusa a chave do Fernet.
+
+    ``keyed_hmac`` sem ``key`` continua com ``_hmac_key_bytes`` para nao
+    invalidar as assinaturas de integridade de ponto/usuarios ja gravadas.
+    """
+    key = _hmac_key_bytes()
+    if not hmac.compare_digest(key, _key_bytes()):
+        return key
+    return _hkdf_sha256(key, b"blind-index-v2")
+
+
 def is_encrypted(value: object) -> bool:
     return isinstance(value, str) and value.startswith(ENC_PREFIX)
 
@@ -201,7 +219,7 @@ def blind_index(value: object, kind: str = "text") -> str:
     normalized = normalize_for_hash(value, kind)
     if normalized == "":
         return ""
-    return keyed_hmac(normalized, kind)
+    return keyed_hmac(normalized, kind, key=_blind_index_key_bytes())
 
 
 def keyed_hmac(value: object, kind: str = "text", *, key: bytes | None = None) -> str:
@@ -326,6 +344,27 @@ def migrate_sensitive_fields(conn: sqlite3.Connection) -> None:
         _migrate_audit_logs,
     ):
         with contextlib.suppress(sqlite3.DatabaseError):
+            migrate(conn)
+
+
+def rehash_blind_indexes(conn: sqlite3.Connection) -> None:
+    """Recalcula todos os ``*_hash`` sem engolir erros: o chamador desfaz tudo.
+
+    Tabela/coluna ausente (esquema legado parcial) e pulada, pois nao ha indice
+    gravado nela; falha de decifragem propaga e aborta a migracao inteira.
+    """
+    from nucleo.database import validate_sql_identifier
+
+    for table, columns, migrate in (
+        ("funcionarios", {"nome", "cpf", "cnpj_terceirizado", "pix", "nome_hash",
+                          "cpf_hash", "cnpj_terceirizado_hash", "pix_hash"}, _migrate_funcionarios),
+        ("empresa", {"cnpj", "telefone", "email", "cnpj_hash", "telefone_hash",
+                     "email_hash"}, _migrate_empresa),
+        ("vales", {"valor", "descricao", "valor_hash", "descricao_hash"}, _migrate_vales),
+    ):
+        safe_table = validate_sql_identifier(table, kind="table")
+        present = {str(row[1]) for row in conn.execute(f"PRAGMA table_info({safe_table})")}
+        if columns <= present:
             migrate(conn)
 
 

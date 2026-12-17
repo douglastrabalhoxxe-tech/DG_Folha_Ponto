@@ -57,13 +57,28 @@ def _browser_uuid(value: Any) -> str:
     return browser_id
 
 
-def _credential(browser_id: str) -> str:
-    # Dominio independente da assinatura de sessao e do token publico.
+def _credential(browser_id: str, *, legacy: bool = False) -> str:
+    # SA-07: v2 usa subchave HKDF propria; v1 (SECRET_KEY direta) so e lida
+    # para migrar no primeiro uso os dispositivos ja cadastrados.
+    key = _secret() if legacy else HKDF(
+        algorithm=hashes.SHA256(), length=32, salt=None,
+        info=b"portal-web-credential-v2",
+    ).derive(_secret())
     return hmac.new(
-        _secret(),
+        key,
         ("portal-ponto-internal-device-v1:" + browser_id).encode("ascii"),
         hashlib.sha256,
     ).hexdigest()
+
+
+def _credential_digest(browser_id: str, *, legacy: bool = False) -> str:
+    return hashlib.sha256(_credential(browser_id, legacy=legacy).encode("ascii")).hexdigest()
+
+
+def _hashes_match(row: Any, digest: str) -> bool:
+    return hmac.compare_digest(str(row["chave_hash"] or ""), digest) and hmac.compare_digest(
+        str(row["credencial_forte_hash"] or ""), digest
+    )
 
 
 def _context_key() -> bytes:
@@ -88,7 +103,7 @@ def _legacy_serializer() -> URLSafeSerializer:
 
 def _device(browser_id: str, *, create: bool = False) -> dict[str, Any]:
     identifier = PORTAL_DEVICE_PREFIX + browser_id
-    digest = hashlib.sha256(_credential(browser_id).encode("ascii")).hexdigest()
+    digest = _credential_digest(browser_id)
     init_tablet_piloto_db()
     with get_tablet_conn() as conn:
         if create:
@@ -112,16 +127,21 @@ def _device(browser_id: str, *, create: bool = False) -> dict[str, Any]:
                  FROM tablet_dispositivos WHERE identificador_unico=?""",
             (identifier,),
         ).fetchone()
+        legacy = row is not None and _hashes_match(row, _credential_digest(browser_id, legacy=True))
         if (
             row is None
             or row["status"] != "ativo"
             or int(row["modo_kiosk"] or 0) != 0
             or row["gps_modo"] != "sempre"
             or row["codigo_pareamento"]
-            or not hmac.compare_digest(str(row["chave_hash"] or ""), digest)
-            or not hmac.compare_digest(str(row["credencial_forte_hash"] or ""), digest)
+            or not (legacy or _hashes_match(row, digest))
         ):
             raise PermissionError("Contexto do Portal invalido. Abra novamente a tela de batida.")
+        if legacy:
+            conn.execute(
+                "UPDATE tablet_dispositivos SET chave_hash=?, credencial_forte_hash=? WHERE id=?",
+                (digest, digest, row["id"]),
+            )
         return {
             "id": int(row["id"]),
             "nome": "Portal do Funcionario",

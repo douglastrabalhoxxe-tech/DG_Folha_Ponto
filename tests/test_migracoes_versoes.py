@@ -1,7 +1,7 @@
 """Migração 012 (N-03). Se a ausência for intencional, fixe a lista no teste."""
 # Se a ausência for intencional, fixe a lista no teste:
 # 012 permanece intencionalmente ausente; 24 é numeric_guards (Lote C2).
-VERSOES_ESPERADAS = [*range(1, 12), *range(13, 26)]
+VERSOES_ESPERADAS = [*range(1, 12), *range(13, 27)]
 
 
 def test_versoes_de_migracao_sao_as_esperadas():

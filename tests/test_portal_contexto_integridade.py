@@ -46,7 +46,9 @@ def test_segredo_e_dominio_criptografico(token_context):
         app.config["SECRET_KEY"] = secret
         assert portal._secret() == b"segredo"
         expected = hmac.new(b"segredo", ("portal-ponto-internal-device-v1:" + BROWSER).encode("ascii"), hashlib.sha256).hexdigest()
-        assert portal._credential(BROWSER) == expected
+        assert portal._credential(BROWSER, legacy=True) == expected
+        assert portal._credential(BROWSER) != expected
+        assert portal._credential(BROWSER) == portal._credential(BROWSER)
     for secret in (None, "", 123):
         app.config["SECRET_KEY"] = secret
         with pytest.raises(RuntimeError, match="Chave de sessao"):
@@ -168,3 +170,34 @@ def test_urls_de_foto_sao_canonicas_sem_mutar_resultado():
     assert result["funcionario"]["foto_url"] == "/caminho-interno/sintetico"
     assert portal.resultado_reconhecimento_portal({"funcionario": None}) == {"funcionario": None}
     assert portal._portal_photo_url({"funcionario_id_sistema": 8}) == {"funcionario_id_sistema": 8}
+
+
+def test_dispositivo_com_credencial_v1_migra_para_v2_sem_perder_contexto(portal_db):
+    from servicos.tablet_piloto_db import get_tablet_conn
+
+    _app, context = portal_db
+    proof = context["contexto_portal"]
+    browser_id = portal._browser_from_proof(proof)
+    identifier = context["dispositivo"]["identificador_unico"]
+    v1 = portal._credential_digest(browser_id, legacy=True)
+    v2 = portal._credential_digest(browser_id)
+    assert v1 != v2
+    with get_tablet_conn() as conn:
+        conn.execute(
+            "UPDATE tablet_dispositivos SET chave_hash=?, credencial_forte_hash=? WHERE identificador_unico=?",
+            (v1, v1, identifier),
+        )
+    assert portal.criar_contexto_portal({"contexto_portal": proof})["dispositivo"] == context["dispositivo"]
+    with get_tablet_conn() as conn:
+        row = conn.execute(
+            "SELECT chave_hash, credencial_forte_hash FROM tablet_dispositivos WHERE identificador_unico=?",
+            (identifier,),
+        ).fetchone()
+    assert tuple(row) == (v2, v2)
+    prepared = portal.preparar_payload_portal({"identificador_unico": identifier, "chave": proof})
+    assert prepared["chave"] == portal._credential(browser_id)
+    # Credencial v1 parcial (so um dos hashes) continua recusada e nao e migrada.
+    with get_tablet_conn() as conn:
+        conn.execute("UPDATE tablet_dispositivos SET chave_hash=? WHERE identificador_unico=?", (v1, identifier))
+    with pytest.raises(PermissionError, match="Contexto do Portal invalido"):
+        portal._device(browser_id)
