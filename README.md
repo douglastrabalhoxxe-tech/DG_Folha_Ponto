@@ -23,13 +23,10 @@ serviço da empresa Teste, confirme a porta **5002**, o diretório
 `FOLHA_PONTO_HOME` e o banco da empresa. A produção (`main`, porta **5001**)
 exige autorização explícita prévia para qualquer acesso ou intervenção.
 
-A suíte roda exclusivamente no Kaggle privado. Use a CLI autenticada ou o MCP
-oficial no VS Code. Confira as [regras de testes e limpeza](AGENTS.md) antes de
-enviar o código. Use bancos sintéticos e desative o acesso à internet no notebook.
-
-Para testes faciais, confira as somas SHA-256 dos modelos ONNX no [fluxo de CI](.github/workflows/ci.yml).
-Ao terminar, registre o resultado, exclua o notebook e os dados temporários do
-Kaggle e limpe a subpasta da tarefa em `D:\temp`.
+A CI roda no GitHub Actions ([fluxo de CI](.github/workflows/ci.yml)): Ruff,
+Security, JavaScript e pytest. Para rodar localmente, use dados sintéticos,
+`FOLHA_PONTO_DISABLE_REDIS=1` e bancos temporários. Confira as [regras de testes](AGENTS.md)
+antes de enviar o código. Os modelos faciais ONNX são verificados por SHA-256 no mesmo fluxo.
 
 ## Onde encontrar o código
 

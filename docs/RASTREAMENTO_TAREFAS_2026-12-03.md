@@ -2,6 +2,8 @@
 
 > **Propósito:** evitar refazer tarefas já concluídas. Atualizar sempre que algo for efetivamente terminado (commitado/documentado/testado).
 > **Regra:** se não tem commit + PR + evidência, não está concluído.
+>
+> **Decisão de 2026-12-16:** o Kaggle foi descontinuado. A CI roda no GitHub Actions (Ruff, Security, JavaScript e pytest). Os registros abaixo que citam Kaggle são históricos e não definem a execução atual.
 
 ## ✅ CONCLUÍDO (commitado + PR + evidência)
 
