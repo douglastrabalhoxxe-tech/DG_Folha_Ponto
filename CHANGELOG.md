@@ -1,3 +1,7 @@
+## 3.3.10 - 2026-12-17 (PR #183)
+
+- chore(branding): atualiza ícones PWA e manifest da produção
+
 ## 3.3.9 - 2026-12-17 (PR #182)
 
 - docs(agents): registra pastas locais e acessos de produção e teste
