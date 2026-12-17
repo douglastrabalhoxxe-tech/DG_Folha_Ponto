@@ -1,3 +1,7 @@
+## 3.3.11 - 2026-12-17 (PR #184)
+
+- chore(seguranca): remove senhas literais do repositorio publico
+
 ## 3.3.10 - 2026-12-17 (PR #183)
 
 - chore(branding): atualiza ícones PWA e manifest da produção
