@@ -1,3 +1,7 @@
+## 3.3.14 - 2026-12-17 (PR #188)
+
+- fix(seguranca): separa chave do blind index (SA-11) e credencial do Portal (SA-07)
+
 ## 3.3.13 - 2026-12-17 (PR #186)
 
 - chore(docker): imagem sem dados; semente vem do host
