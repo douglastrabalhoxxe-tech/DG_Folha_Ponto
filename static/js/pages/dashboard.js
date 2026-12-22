@@ -397,9 +397,29 @@ async function loadSystemHealth() {
     }
 }
 
+const ALERTA_PONTO_CIENTE_KEY = 'folhaPonto.alertaPontoCiente';
+let alertaPontoAssinatura = '';
+
+// Identifica o conjunto exato de turnos incompletos exibidos (sem nomes).
+function assinaturaAlertasPonto(alertas) {
+    return alertas
+        .map(item => `${item.funcionario_id}:${(item.dias || []).map(dia => `${dia.data}=${(dia.detalhes || []).join('|')}`).join(',')}`)
+        .sort()
+        .join(';');
+}
+
+function alertaPontoCienteSalvo() {
+    try {
+        return localStorage.getItem(ALERTA_PONTO_CIENTE_KEY) || '';
+    } catch (error) {
+        return '';
+    }
+}
+
 function renderAlertasPonto(alertas) {
     const wrap = document.getElementById('ponto-alertas-wrap');
-    if (!alertas.length) {
+    alertaPontoAssinatura = alertas.length ? assinaturaAlertasPonto(alertas) : '';
+    if (!alertas.length || alertaPontoAssinatura === alertaPontoCienteSalvo()) {
         wrap.classList.add('d-none');
         wrap.innerHTML = '';
         return;
@@ -423,7 +443,7 @@ function renderAlertasPonto(alertas) {
                             <div class="fs-4 fw-bold lh-sm">${resumo}</div>
                         </div>
                     </div>
-                    <div class="fw-semibold">Favor corrigir o ponto do funcionário. Este aviso só desaparece quando os turnos incompletos forem corrigidos.</div>
+                    <div class="fw-semibold">Favor corrigir o ponto do funcionário. Ao marcar Ciente, o aviso some neste aparelho até surgir um turno incompleto novo; ele some de vez quando os turnos forem corrigidos.</div>
                 </div>
                 <div class="d-flex gap-2 flex-shrink-0 flex-wrap">
                     <a class="btn btn-danger fw-bold" href="${escAttr(alertas[0].href || '/ponto')}">
@@ -452,9 +472,15 @@ function renderAlertasPonto(alertas) {
 }
 
 // Dispensar alerta de integridade de ponto (botão "Ciente")
+// Grava a assinatura dos turnos reconhecidos: o aviso só volta se o conjunto mudar.
 function dispensarAlertaPonto() {
     const wrap = document.getElementById('ponto-alertas-wrap');
     if (!wrap) return;
+    try {
+        localStorage.setItem(ALERTA_PONTO_CIENTE_KEY, alertaPontoAssinatura);
+    } catch (error) {
+        // Sem armazenamento local: o aviso fica oculto só até o próximo carregamento.
+    }
     wrap.classList.add('d-none');
     wrap.innerHTML = '';
 }
