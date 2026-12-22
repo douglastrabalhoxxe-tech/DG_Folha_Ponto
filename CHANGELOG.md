@@ -1,3 +1,7 @@
+## 3.3.16 - 2026-12-22 (PR #189)
+
+- fix(dashboard): botao Ciente do alerta de ponto passa a funcionar
+
 ## 3.3.15 - 2026-12-17 (PR #188)
 
 - fix(seguranca): separa chave do blind index (SA-11) e credencial do Portal (SA-07)
