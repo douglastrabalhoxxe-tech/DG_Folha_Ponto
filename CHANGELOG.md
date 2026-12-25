@@ -1,3 +1,7 @@
+## 3.3.18 - 2026-12-25 (PR #192)
+
+- fix(portal): corrige telas cortadas no celular
+
 ## 3.3.17 - 2026-12-25 (PR #190)
 
 - chore: registra a main na teste antes da promocao

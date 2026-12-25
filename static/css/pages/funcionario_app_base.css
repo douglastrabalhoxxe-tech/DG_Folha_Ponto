@@ -32,7 +32,7 @@ body {
     color: var(--text);
     border-bottom: 1px solid var(--border);
     display: grid;
-    grid-template-columns: minmax(0, 1.15fr) auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto auto;
     gap: 10px;
     align-items: center;
     padding: 12px 14px;
@@ -140,7 +140,7 @@ body {
     justify-content: flex-end;
     align-items: center;
     gap: 6px;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
 }
 
 .fa-clock-top > span {
@@ -189,7 +189,7 @@ body {
 }
 
 .fa-clock .date {
-    margin-top: 4px;
+    margin-top: 0;
     color: var(--text-secondary);
     font-size: 12px;
     white-space: nowrap;
@@ -647,7 +647,7 @@ body.fa-onboarding-open {
 @media (max-width: 420px) {
     .func-app { --fa-header-h: 104px; }
     .fa-header {
-        grid-template-columns: minmax(0, 1.15fr) auto minmax(0, 0.95fr);
+        grid-template-columns: minmax(0, 1fr) auto auto;
         gap: 8px;
         padding: 10px 12px;
     }

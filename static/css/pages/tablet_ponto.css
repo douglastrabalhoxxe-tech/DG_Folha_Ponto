@@ -1105,6 +1105,23 @@ body.kiosk-device .tablet-card {
     }
 }
 
+/* Confirmacao no Portal: o menu inferior tira altura que o quiosque tem. */
+.portal-ponto-terminal #view-success > * { flex-shrink: 0; }
+.portal-ponto-terminal #view-success .result-icon { width: 56px; height: 56px; margin-bottom: 6px; font-size: 30px; }
+.portal-ponto-terminal #view-success .result-title { font-size: 22px; }
+.portal-ponto-terminal #view-success .result-time { margin: 8px 0; padding: 8px 14px; }
+.portal-ponto-terminal #view-success .result-time .time { margin-top: 0; font-size: 26px; }
+.portal-ponto-terminal #view-success .registered-photo,
+.portal-ponto-terminal #view-success .registered-photo-fallback {
+    width: clamp(64px, 13dvh, 118px);
+    height: clamp(64px, 13dvh, 118px);
+    margin: 4px auto 6px;
+    font-size: 36px;
+}
+.portal-ponto-terminal #view-success .tablet-action-help { margin-top: 6px !important; }
+.portal-ponto-terminal #view-success .success-auto-return { margin-top: 6px; }
+.portal-ponto-terminal #view-success .result-actions { margin-top: 10px; }
+
 /* Barra de progresso do download do reconhecimento facial offline (Portal). */
 .tablet-offline-progress {
     width: 100%;
