@@ -1,3 +1,7 @@
+## 3.3.19 - 2026-12-25 (PR #194)
+
+- feat(ponto): adicional noturno, comprovante, AFD/AEJ e justificativas
+
 ## 3.3.18 - 2026-12-25 (PR #192)
 
 - fix(portal): corrige telas cortadas no celular
