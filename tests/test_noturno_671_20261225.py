@@ -488,3 +488,115 @@ def test_gestao_mostra_os_horarios_pedidos(app, pessoas):
     _liberar("admin")
     with app.test_request_context():
         assert app.jinja_env.filters["from_json"]('{"entrada1": "08:00"}') == {"entrada1": "08:00"}
+
+
+def test_periodo_sem_tabela_de_fechamento(monkeypatch):
+    import sqlite3
+
+    from servicos import fechamento_guiado_service
+
+    def sem_tabela(_mes, _ano):
+        raise sqlite3.OperationalError("no such table")
+
+    monkeypatch.setattr(fechamento_guiado_service, "periodo_esta_fechado", sem_tabela)
+    assert ponto.periodo_esta_fechado(1, 2026) is False
+
+
+def test_apagar_batida_feita_depois_da_meia_noite(pessoas):
+    clt, _pj = pessoas
+    tablet._aplicar_batida_facial_principal(clt, "2026-01-05T22:00:00")
+    tablet._aplicar_batida_facial_principal(clt, "2026-01-06T06:00:00")
+    # A mesma batida repetida cai num campo ja preenchido do dia anterior.
+    tablet._aplicar_batida_facial_principal(clt, "2026-01-06T06:01:00")
+    assert tablet._ponto_do_dia(clt, "2026-01-06") == {}
+    assert tablet._delete_registro_ponto_for_batida(
+        {"funcionario_id_sistema": clt, "data_hora_local": "2026-01-06T06:00:00"}
+    )
+    assert "06:00:00" not in tablet._ponto_do_dia(clt, "2026-01-05").values()
+
+
+def test_paginas_do_portal_recusam_pedidos_invalidos(app, pessoas):
+    clt, _pj = pessoas
+    add_usuario("clt.paginas", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", clt)
+    _liberar("clt.paginas")
+    _liberar("admin")
+    c = _cliente(app, "clt.paginas", os.environ["FOLHA_PONTO_SENHA_TESTE"])
+    assert c.get("/app/funcionario/justificativas?mes=13").status_code == 400
+
+    admin = _cliente(app, "admin", os.environ["FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD"])
+    for pagina in ("justificativas", "comprovantes"):
+        assert admin.get(f"/app/funcionario/{pagina}").status_code == 302
+
+    with get_conn() as conn:
+        conn.execute("PRAGMA foreign_keys=OFF")
+        conn.execute("DELETE FROM funcionarios WHERE id=?", (clt,))
+        conn.commit()
+    for pagina in ("justificativas", "comprovantes"):
+        assert c.get(f"/app/funcionario/{pagina}").status_code == 404
+
+
+def test_confirmar_aviso_e_arquivos_exigem_permissao(app, pessoas, monkeypatch):
+    clt, _pj = pessoas
+    _liberar("admin")
+    corpo = {"funcionario_id": clt, "data": "2026-01-05"}
+    admin = _cliente(app, "admin", os.environ["FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD"])
+    monkeypatch.setattr("rotas.ponto_rotas.can_access_employee", lambda _conn, _fid: False)
+    assert admin.post("/api/v1/ponto/avisos/confirmar", json=corpo).status_code == 403
+    monkeypatch.setattr("rotas.ponto_rotas.has_permission", lambda _permissao: False)
+    assert admin.post("/api/v1/ponto/avisos/confirmar", json=corpo).status_code == 403
+    with app.test_request_context("/ponto/arquivos-fiscais/afd"):
+        from flask import session
+
+        session["role"] = "padrao"
+        resposta = app.make_response(app.view_functions["ponto_arquivo_fiscal"].__wrapped__("afd"))
+    assert resposta.status_code in (302, 403)
+
+
+def test_pdf_do_ponto_mostra_horas_noturnas(app, pessoas):
+    clt, _pj = pessoas
+    _liberar("admin")
+    upsert_registro(clt, "2026-01-05", "22:00", "06:00", "", "", "", "")
+    admin = _cliente(app, "admin", os.environ["FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD"])
+    func = dict(get_funcionario(clt, force_all=True, system_access=True))
+    days = ponto.build_ponto_days(clt, 1, 2026, force_all=True)
+    totais = dict.fromkeys(
+        ("total", "extras_50", "extras_100", "faltas", "dias_trabalhados", "dias_falta"), 0
+    )
+    assert sum(d.get("noturno_min", 0) for d in days) > 0
+    with app.test_request_context():
+        assert ponto.exportar_ponto_pdf(func, days, totais, 1, 2026)
+    assert admin
+
+
+def test_gestor_lanca_e_aprova_pedido_de_ajuste(app, pessoas, monkeypatch):
+    from nucleo.database import set_current_session
+    from servicos.analytics_service import AnalyticsService
+
+    clt, _pj = pessoas
+    pedido = {
+        "funcionario_id": clt,
+        "tipo": "esquecimento",
+        "descricao": "Esqueci de bater",
+        "horarios": {"entrada1": "08:00"},
+    }
+
+    def recusar(_row, _usuario):
+        raise ValueError("dia sem vaga")
+
+    with app.test_request_context():
+        set_current_session("admin", "admin", None)
+        servico = AnalyticsService()
+        monkeypatch.setattr(justificativa_service, "aplicar_aprovacao", recusar)
+        erro = servico.criar_justificativa({**pedido, "data": "2026-01-05", "status": "aprovado"})
+        assert erro == {"erro": "dia sem vaga"}
+        with get_conn() as conn:
+            jid, status = conn.execute("SELECT id, status FROM justificativas_ponto").fetchone()
+        assert status == "pendente"
+        assert servico.atualizar_justificativa(jid, {"status": "aprovado"}) == erro
+
+        monkeypatch.setattr(justificativa_service, "aplicar_aprovacao", lambda _r, _u: None)
+        assert isinstance(
+            servico.criar_justificativa({**pedido, "data": "2026-01-06", "status": "aprovado"}), list
+        )
+        assert isinstance(servico.atualizar_justificativa(jid, {"status": "aprovado"}), list)
+        assert "erro" in servico.atualizar_justificativa(jid, {"status": "pendente"})

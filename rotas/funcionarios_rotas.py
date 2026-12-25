@@ -2855,10 +2855,8 @@ def init_funcionarios_routes(app: Flask) -> None:
         """Avisos do ponto, aceite de ajustes e pedidos do funcionario."""
         requested_fid = request.args.get("fid", type=int)
         fid, denied = _resolve_funcionario_app_fid(requested_fid)
-        if denied:
-            return denied
-        if not fid:
-            return redirect(url_for("login"))
+        if denied or not fid:
+            return denied or redirect(url_for("login"))
         hoje = date.today()
         mes = request.args.get("mes", default=hoje.month, type=int)
         ano = request.args.get("ano", default=hoje.year, type=int)
@@ -2975,10 +2973,8 @@ def init_funcionarios_routes(app: Flask) -> None:
         from servicos.rep_service import listar_comprovantes
 
         fid, denied = _resolve_funcionario_app_fid(_to_int(_session_value("funcionario_id") or 0) or None)
-        if denied:
-            return denied
-        if not fid:
-            return redirect(url_for("login"))
+        if denied or not fid:
+            return denied or redirect(url_for("login"))
         hoje = date.today()
         context = _build_funcionario_app_context(fid, hoje.month, hoje.year)
         if not context:
