@@ -227,11 +227,17 @@
                         {% if pagamento_ext_100 > 0 %}
                         <tr><td class="summary-text-positive-dark">+ Ext. 100% ({{ extras_100_fmt }}):</td><td class="summary-text-positive-dark text-end">{{ fmt_brl(pagamento_ext_100) }}</td></tr>
                         {% endif %}
+                        {% if adicional_noturno > 0 %}
+                        <tr><td class="summary-text-positive">+ Adicional noturno ({{ noturno_fmt }}):</td><td class="summary-text-positive text-end">{{ fmt_brl(adicional_noturno) }}</td></tr>
+                        {% endif %}
                         {% if desconto_faltas > 0 %}
                         <tr><td class="summary-text-negative">- Faltas ({{ faltas_fmt }}):</td><td class="summary-text-negative text-end">-{{ fmt_brl(desconto_faltas) }}</td></tr>
                         {% endif %}
                         <tr><td>Valor Bruto:</td><td class="report-text-end">{{ fmt_brl(valor_bruto) }}</td></tr>
                         {% else %}
+                        {% if adicional_noturno > 0 %}
+                        <tr><td class="summary-text-positive">Adicional noturno ({{ noturno_fmt }}):</td><td class="summary-text-positive text-end">{{ fmt_brl(adicional_noturno) }}</td></tr>
+                        {% endif %}
                         <tr><td>Valor Bruto:</td><td class="report-text-end">{{ fmt_brl(valor_bruto) }}</td></tr>
                         {% endif %}
                         {% if vales %}

@@ -1,0 +1,23 @@
+{% extends "funcionario_app_base.html" %}
+{% block app_title %}Comprovantes{% endblock %}
+
+{% block app_content %}
+<div class="fa-main">
+    <h1 class="h4">Comprovantes de ponto</h1>
+    <section class="fa-card">
+        <div class="fa-card-body">
+            {% for item in comprovantes %}
+            <div class="fa-mes-list-item mb-2 d-flex justify-content-between gap-2">
+                <div>
+                    <strong>{{ item.quando[8:10] }}/{{ item.quando[5:7] }}/{{ item.quando[0:4] }} {{ item.quando[11:16] }}</strong>
+                    <div class="small text-muted">{% if item.nsr %}NSR {{ item.nsr }}{% else %}Registro interno{% endif %}{% if item.offline %} · off-line{% endif %}</div>
+                </div>
+                <a class="btn btn-sm btn-outline-primary" href="{{ url_for('funcionario_app_comprovante_pdf', uuid_batida=item.uuid_batida) }}">PDF</a>
+            </div>
+            {% else %}
+            <p class="small text-muted mb-0">Nenhuma batida registrada.</p>
+            {% endfor %}
+        </div>
+    </section>
+</div>
+{% endblock %}

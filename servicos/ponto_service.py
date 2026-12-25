@@ -1,6 +1,8 @@
 import calendar
+import configparser
 import io
 import re
+import sqlite3
 from datetime import date
 from html import escape
 from typing import Any, cast
@@ -8,9 +10,36 @@ from typing import Any, cast
 from modelos.feriados_model import is_feriado
 from modelos.funcionarios_model import get_funcionario
 from modelos.ponto_model import get_registros_mes
-from nucleo.jornada import eh_mensalista
-from nucleo.utils import calc_day_total_min
+from nucleo import paths
+from nucleo.jornada import eh_mensalista, tem_cnpj_terceirizado
+from nucleo.noturno import noturnos_fictos, noturnos_no_fim, reducao_min, segmentos
+from nucleo.utils import calc_day_total_min, time_to_min
 from servicos.ponto_origem_service import listar_origens_periodo, resumo_origens
+
+CONFIG_PATH = paths.config_file()
+
+
+def periodo_esta_fechado(mes: int, ano: int) -> bool:
+    from servicos.fechamento_guiado_service import periodo_esta_fechado as fechado
+
+    try:
+        return fechado(mes, ano)
+    except sqlite3.OperationalError:  # tabela de fechamento ainda nao criada
+        return False
+
+
+def _desvios_por_marcacao(
+    marcacoes: list[str], carga_min: int
+) -> list[int] | None:
+    """Desvio de cada batida contra o horario esperado; None se nao se aplica."""
+    from servicos.ponto_import_service import expected_schedule_config
+
+    horario = expected_schedule_config()
+    previstos = [time_to_min(horario[k]) for k in ("entrada1", "saida1", "entrada2", "saida2")]
+    jornada = previstos[1] - previstos[0] + previstos[3] - previstos[2]
+    if len(marcacoes) != 4 or jornada != carga_min:
+        return None
+    return [abs(time_to_min(m) - p) for m, p in zip(marcacoes, previstos, strict=True)]
 
 
 def _row_to_dict(row: Any) -> dict[str, Any] | None:
@@ -35,10 +64,35 @@ def _is_holiday_status(value: Any):
     return _status_key(value).startswith("feriado")
 
 
-def aplicar_tolerancia(valor_min: int, num_marcacoes: int) -> tuple[int, int]:
-    """Retorna (valor_apos_tolerancia, abatimento), sem mudar a regra atual."""
-    tolerance_min = min(num_marcacoes * 5, 10)
-    if 0 < valor_min <= tolerance_min:
+def percentual_noturno() -> float:
+    """Adicional noturno em %, ajustavel por convencao; minimo legal de 20."""
+    cfg = configparser.ConfigParser()
+    cfg.read(CONFIG_PATH, encoding="utf-8")
+    try:
+        valor = float(cfg.get("jornada", "adicional_noturno_percentual", fallback="20"))
+    except (ValueError, configparser.Error):
+        valor = 20.0
+    return max(20.0, valor)
+
+
+def valor_adicional_noturno(minutos_ponderados: Any, valor_hora: float) -> float:
+    return (
+        float(minutos_ponderados or 0) / 60.0 * valor_hora * percentual_noturno() / 100.0
+    )
+
+
+def aplicar_tolerancia(
+    valor_min: int, marcacoes: list[str], carga_min: int
+) -> tuple[int, int]:
+    """CLT art. 58 par. 1: ate 5 min por marcacao e 10 min no dia.
+
+    Devolve (minutos que contam, minutos tolerados). Sem horario esperado
+    compativel com a carga nao ha como medir cada batida: tolera so 5 no dia.
+    """
+    desvios = _desvios_por_marcacao(marcacoes, carga_min)
+    sem_horario = desvios is None
+    dentro = valor_min <= 5 if sem_horario else max(desvios or [0]) <= 5 and sum(desvios or []) <= 10
+    if valor_min > 0 and dentro and valor_min <= 10:
         return 0, valor_min
     return valor_min, 0
 
@@ -90,10 +144,18 @@ def calcular_mensalista_dia(
     e3 = "" if falta_t3 else (e3_raw or "")
     s3 = "" if falta_t3 else (s3_raw or "")
 
-    t1 = calc_day_total_min(e1, s1, "", "", "", "")
-    t2 = calc_day_total_min("", "", e2, s2, "", "")
-    t3 = calc_day_total_min("", "", "", "", e3, s3)
-    total = t1 + t2 + t3
+    # Mes fechado mantem o calculo anterior: sem virada de dia nem noturno.
+    aberto = not periodo_esta_fechado(dt.month, dt.year)
+    t1 = calc_day_total_min(e1, s1, "", "", "", "", aberto)
+    t2 = calc_day_total_min("", "", e2, s2, "", "", aberto)
+    t3 = calc_day_total_min("", "", "", "", e3, s3, aberto)
+    trechos = (
+        segmentos([(e1, s1), (e2, s2), (e3, s3)])
+        if aberto and not tem_cnpj_terceirizado(func) and status_key != "falta"
+        else []
+    )
+    total = t1 + t2 + t3 + reducao_min(trechos)
+    total_trabalhado = total
 
     if status_key == "falta":
         total = 0
@@ -141,15 +203,38 @@ def calcular_mensalista_dia(
                         + max(0, carga_horaria_min - turno_falta_min - total)
                     )
 
-            num_marcacoes = sum(bool(v) for v in [e1, s1, e2, s2, e3, s3])
-            extras_50_min, tolerancia_extras_min = aplicar_tolerancia(
-                extras_50_min, num_marcacoes
-            )
-            faltas_min, tolerancia_faltas_min = aplicar_tolerancia(
-                faltas_min, num_marcacoes
-            )
+            marcacoes = [str(v) for v in [e1, s1, e2, s2, e3, s3] if v]
+            if aberto:
+                extras_50_min, tolerancia_extras_min = aplicar_tolerancia(
+                    extras_50_min, marcacoes, carga_horaria_min
+                )
+                faltas_min, tolerancia_faltas_min = aplicar_tolerancia(
+                    faltas_min, marcacoes, carga_horaria_min
+                )
+            else:  # regra antiga, so para nao alterar mes ja fechado
+                limite = min(len(marcacoes) * 5, 10)
+                if 0 < extras_50_min <= limite:
+                    extras_50_min, tolerancia_extras_min = 0, extras_50_min
+                if 0 < faltas_min <= limite:
+                    faltas_min, tolerancia_faltas_min = 0, faltas_min
+
+    # Status de abono troca o total pela carga: nao ha trabalho noturno.
+    if total != total_trabalhado:
+        trechos = []
+    noturno_min = noturnos_fictos(trechos)
+    # Minutos ponderados para o adicional: hora extra noturna em cascata
+    # (valor x 1,2 x 1,5 ou x 2,0), por isso o extra noturno pesa de novo.
+    ponderado = float(noturno_min)
+    if eh_mensalista(func):
+        if extras_100_min:
+            ponderado += noturnos_no_fim(trechos, extras_100_min)
+        else:
+            ponderado += noturnos_no_fim(trechos, extras_50_min) * 0.5
 
     return {
+        "reducao_noturna_min": noturno_min - sum(m for m, n in trechos if n),
+        "noturno_min": noturno_min,
+        "adicional_noturno_min": round(ponderado),
         "e1": e1,
         "s1": s1,
         "e2": e2,
@@ -230,7 +315,7 @@ def build_ponto_days(
         t1 = mensalista_calc["t1"]
         t2 = mensalista_calc["t2"]
         t3 = mensalista_calc["t3"]
-        total = t1 + t2 + t3
+        total = t1 + t2 + t3 + mensalista_calc["reducao_noturna_min"]
         t12 = t1 + t2
 
         # Dia de abono (férias, atestado etc.) em dia útil conta como carga normal
@@ -313,6 +398,9 @@ def build_ponto_days(
                 "extras_100_min": extras_100_min,
                 "faltas_min": faltas_min,
                 "tolerancia_aplicada_min": tolerancia_aplicada_min,
+                "noturno": fmt(mensalista_calc["noturno_min"]),
+                "noturno_min": mensalista_calc["noturno_min"],
+                "adicional_noturno_min": mensalista_calc["adicional_noturno_min"],
             }
         )
     return days
@@ -566,5 +654,14 @@ def exportar_ponto_pdf(func: Any, days: Any, totais: Any, mes: Any, ano: Any):
     )
 
     story.append(table)
+    noturno_total = sum(d.get("noturno_min", 0) for d in days)
+    if noturno_total:
+        story.append(
+            Paragraph(
+                f"Horas noturnas (hora reduzida de 52min30s): "
+                f"{noturno_total // 60:02d}:{noturno_total % 60:02d}",
+                obs_style,
+            )
+        )
     doc.build(story)
     return buffer.getvalue()

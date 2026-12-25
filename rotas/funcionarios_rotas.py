@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import calendar
 import contextlib
+import io
 import logging
 import os
 import sqlite3
@@ -17,6 +18,7 @@ from flask import (
     redirect,
     render_template,
     request,
+    send_file,
     session,
     url_for,
 )
@@ -531,6 +533,7 @@ def _ponto_totais_app(days: Sequence[PontoDay]) -> dict[str, str]:
         "extras_50": _fmt_minutes_app(sum(d["extras_50_min"] for d in days)),
         "extras_100": _fmt_minutes_app(sum(d["extras_100_min"] for d in days)),
         "faltas": _fmt_minutes_app(sum(d["faltas_min"] for d in days)),
+        "noturno": _fmt_minutes_app(sum(d.get("noturno_min", 0) for d in days)),
     }
 
 
@@ -2092,15 +2095,9 @@ def init_funcionarios_routes(app: Flask) -> None:
         fid = _to_int(raw_fid)
         func = get_funcionario(fid, force_all=True) or {}
         tipo = str(func.get("tipo_pagamento") or "hora").lower()
-        if (
-            tipo not in ("mensal", "mensalista", "clt")
-            or str(func.get("cnpj_terceirizado") or "").strip()
-        ):
-            return api_error(
-                "somente_clt",
-                "Justificativas com anexo são só para CLT mensalista. PJ/Horista não usa este fluxo.",
-                status=403,
-            )
+        is_clt = tipo in ("mensal", "mensalista", "clt") and not str(
+            func.get("cnpj_terceirizado") or ""
+        ).strip()
 
         svc = analytics_service
         hoje = date.today()
@@ -2109,7 +2106,7 @@ def init_funcionarios_routes(app: Flask) -> None:
             mes = request.args.get("mes", type=int) or hoje.month
             ano = request.args.get("ano", type=int) or hoje.year
             items = svc.listar_justificativas(mes, ano, {"funcionario_id": fid})
-            return api_ok({"justificativas": _json_safe(items), "somente_clt": True})
+            return api_ok({"justificativas": _json_safe(items), "somente_clt": is_clt})
 
         # POST multipart ou JSON
         if request.content_type and "multipart/form-data" in (
@@ -2132,6 +2129,23 @@ def init_funcionarios_routes(app: Flask) -> None:
             return api_error(
                 "descricao", "Descreva o motivo (mínimo 5 caracteres).", status=400
             )
+
+        from servicos.justificativa_service import TIPOS_AJUSTE
+
+        if tipo_j not in TIPOS_AJUSTE and not is_clt:
+            return api_error(
+                "somente_clt",
+                "Atestado e abono são só para CLT. Use o pedido de ajuste de horário.",
+                status=403,
+            )
+        evidencia: dict[str, Any] = {}
+        if tipo_j in TIPOS_AJUSTE:
+            from servicos.ajuste_aceite_service import coletar_evidencia
+
+            try:
+                evidencia = coletar_evidencia(fid, data_dia, payload)
+            except ValueError as exc:
+                return api_error("identificacao", str(exc), status=400)
 
         anexo_path = ""
         if arquivo and arquivo.filename:
@@ -2199,9 +2213,13 @@ def init_funcionarios_routes(app: Flask) -> None:
             except ValueError:
                 anexo_path = str(dest)
 
+        horarios = payload.get("horarios") or payload
         result = svc.criar_justificativa(
             {
                 "funcionario_id": fid,
+                "data_fim": str(payload.get("data_fim") or ""),
+                "horarios": horarios,
+                "evidencia": evidencia,
                 "data": data_dia,
                 "tipo": tipo_j,
                 "descricao": descricao,
@@ -2829,6 +2847,164 @@ def init_funcionarios_routes(app: Flask) -> None:
             active="portal_funcionario",
             app_active="mes",
             **context,
+        )
+
+    @app.route("/app/funcionario/justificativas")
+    @login_required
+    def funcionario_app_justificativas() -> ResponseReturnValue:
+        """Avisos do ponto, aceite de ajustes e pedidos do funcionario."""
+        requested_fid = request.args.get("fid", type=int)
+        fid, denied = _resolve_funcionario_app_fid(requested_fid)
+        if denied:
+            return denied
+        if not fid:
+            return redirect(url_for("login"))
+        hoje = date.today()
+        mes = request.args.get("mes", default=hoje.month, type=int)
+        ano = request.args.get("ano", default=hoje.year, type=int)
+        if not 1 <= mes <= 12 or not 2000 <= ano <= 2100:
+            return "Período inválido", 400
+        context = _build_funcionario_app_context(fid, mes, ano)
+        if not context:
+            return "Funcionário não encontrado", 404
+        func = _record(context.get("func"))
+        is_clt = str(func.get("tipo_pagamento") or "").lower() in (
+            "mensal",
+            "mensalista",
+            "clt",
+        ) and not str(func.get("cnpj_terceirizado") or "").strip()
+        return render_template(
+            "funcionario_app_justificativas.html",
+            active="portal_funcionario",
+            app_active="justificativas",
+            is_clt=is_clt,
+            **context,
+        )
+
+    @app.route("/api/v1/portal/ponto/avisos", methods=["GET", "POST"])
+    @login_required
+    def api_v1_portal_ponto_avisos() -> ResponseReturnValue:
+        """Avisos do ponto do funcionario autenticado; POST confirma um dia.
+        ---
+        tags: [Portal v1]
+        security: [{CookieSession: []}]
+        responses:
+          200: {description: Avisos pendentes ou confirmacao registrada}
+          403: {description: Somente o funcionario}
+        """
+        from nucleo.api_response import api_v1_error, api_v1_ok
+        from servicos.avisos_ponto_service import confirmar_aviso, listar_avisos
+
+        fid = _to_int(_session_value("funcionario_id") or 0)
+        if not fid:
+            return api_v1_error("apenas_funcionario", "Somente o funcionário.", status=403)
+        hoje = date.today()
+        try:
+            if request.method == "POST":
+                confirmar_aviso(
+                    fid,
+                    str(_json_object().get("data") or ""),
+                    _session_str("username", "portal"),
+                )
+                return api_v1_ok({}, message="Dia confirmado.")
+            return api_v1_ok(
+                {
+                    "avisos": listar_avisos(
+                        fid,
+                        request.args.get("mes", default=hoje.month, type=int),
+                        request.args.get("ano", default=hoje.year, type=int),
+                    )
+                }
+            )
+        except ValueError as exc:
+            return api_v1_error("aviso_invalido", str(exc), status=400)
+
+    @app.route("/api/v1/portal/ponto/aceites", methods=["GET"])
+    @login_required
+    def api_v1_portal_ponto_aceites() -> ResponseReturnValue:
+        """Ajustes de ponto do funcionario autenticado.
+        ---
+        tags: [Portal v1]
+        security: [{CookieSession: []}]
+        responses:
+          200: {description: Ajustes e respectivos aceites}
+          403: {description: Somente o funcionario}
+        """
+        from nucleo.api_response import api_v1_error, api_v1_ok
+        from servicos.ajuste_aceite_service import listar_aceites
+
+        fid = _to_int(_session_value("funcionario_id") or 0)
+        if not fid:
+            return api_v1_error("apenas_funcionario", "Somente o funcionário.", status=403)
+        return api_v1_ok({"aceites": listar_aceites(fid)})
+
+    @app.route("/api/v1/portal/ponto/aceites/<int:aceite_id>", methods=["POST"])
+    @login_required
+    def api_v1_portal_ponto_aceite(aceite_id: int) -> ResponseReturnValue:
+        """Aceita ou recusa um ajuste com reconhecimento facial e GPS.
+        ---
+        tags: [Portal v1]
+        security: [{CookieSession: []}]
+        responses:
+          200: {description: Resposta registrada}
+          400: {description: Rosto, GPS ou ajuste invalido}
+          403: {description: Somente o funcionario}
+        """
+        from nucleo.api_response import api_v1_error, api_v1_ok
+        from servicos.ajuste_aceite_service import responder_aceite
+
+        fid = _to_int(_session_value("funcionario_id") or 0)
+        if not fid:
+            return api_v1_error("apenas_funcionario", "Somente o funcionário.", status=403)
+        try:
+            resultado = responder_aceite(
+                fid,
+                aceite_id,
+                _json_object(),
+                usuario=_session_str("username", "portal"),
+                ip=request.remote_addr or "",
+            )
+        except ValueError as exc:
+            return api_v1_error("aceite_invalido", str(exc), status=400)
+        return api_v1_ok(resultado, message="Resposta registrada.")
+
+    @app.route("/app/funcionario/comprovantes")
+    @login_required
+    def funcionario_app_comprovantes() -> ResponseReturnValue:
+        """Comprovantes de cada batida do funcionario autenticado."""
+        from servicos.rep_service import listar_comprovantes
+
+        fid, denied = _resolve_funcionario_app_fid(_to_int(_session_value("funcionario_id") or 0) or None)
+        if denied:
+            return denied
+        if not fid:
+            return redirect(url_for("login"))
+        hoje = date.today()
+        context = _build_funcionario_app_context(fid, hoje.month, hoje.year)
+        if not context:
+            return "Funcionário não encontrado", 404
+        return render_template(
+            "funcionario_app_comprovantes.html",
+            active="portal_funcionario",
+            app_active="comprovantes",
+            comprovantes=listar_comprovantes(fid),
+            **context,
+        )
+
+    @app.route("/app/funcionario/comprovantes/<uuid_batida>.pdf")
+    @login_required
+    def funcionario_app_comprovante_pdf(uuid_batida: str) -> ResponseReturnValue:
+        from servicos.rep_service import gerar_comprovante_pdf
+
+        fid = _to_int(_session_value("funcionario_id") or 0)
+        pdf = gerar_comprovante_pdf(fid, uuid_batida) if fid else None
+        if pdf is None:
+            return "Comprovante não encontrado", 404
+        return send_file(
+            io.BytesIO(pdf),
+            mimetype="application/pdf",
+            as_attachment=True,
+            download_name="comprovante-ponto.pdf",
         )
 
     @app.route("/app/funcionario/preferencias")

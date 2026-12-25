@@ -21,6 +21,7 @@ from nucleo.validacao import (
     periodo_mes_ano,
 )
 from servicos import ponto_service
+from servicos.ajuste_aceite_service import abrir_aceite, horarios_de
 from servicos.jobs_service import jobs_service
 from servicos.ponto_import_service import (
     apply_import_items,
@@ -89,6 +90,7 @@ def _ponto_totais(days: Any):
         "t12": _fmt_minutes(sum(d["t1_min"] + d["t2_min"] for d in days)),
         "total": _fmt_minutes(sum(d["total_min"] for d in days)),
         "extras_50": _fmt_minutes(sum(d["extras_50_min"] for d in days)),
+        "noturno": _fmt_minutes(sum(d.get("noturno_min", 0) for d in days)),
         "extras_100": _fmt_minutes(sum(d["extras_100_min"] for d in days)),
         "faltas": _fmt_minutes(sum(d["faltas_min"] for d in days)),
     }
@@ -766,6 +768,17 @@ def init_ponto_routes(app: Any):
                         conn=conn,
                     )
 
+                if ajuste_manual or lancamento_manual_com_horario:
+                    abrir_aceite(
+                        conn,
+                        fid,
+                        data_registro,
+                        horarios_de(registro_antes),
+                        [str(v or "")[:5] for v in (e1, s1, e2, s2, e3, s3)],
+                        justificativa_alteracao,
+                        usuario,
+                    )
+
                 if ajuste_manual and not vai_excluir:
                     for alteracao in alteracoes_horario_status:
                         campo = str(alteracao.get("campo") or "")
@@ -923,6 +936,54 @@ def init_ponto_routes(app: Any):
             "ponto_pendencias.html",
             active="ponto_pendencias",
         )
+
+    @app.route("/api/ponto/avisos/confirmar", methods=["POST"])
+    @app.route("/api/v1/ponto/avisos/confirmar", methods=["POST"])
+    @login_required
+    def api_ponto_avisos_confirmar():
+        """Gestor confirma que as marcacoes de um dia com aviso estao corretas.
+        ---
+        tags: [Ponto]
+        security: [{CookieSession: []}]
+        responses:
+          200: {description: Dia confirmado}
+          400: {description: Dados invalidos}
+        """
+        if not _can_import_ponto():
+            return access_denied()
+        from servicos.avisos_ponto_service import confirmar_aviso
+
+        dados = request.get_json(silent=True) or {}
+        try:
+            fid = int(dados.get("funcionario_id") or 0)
+            if not can_access_employee(get_conn(), fid):
+                return access_denied()
+            confirmar_aviso(fid, str(dados.get("data") or ""), session.get("username", "admin"))
+        except (TypeError, ValueError) as exc:
+            return jsonify({"ok": False, "error": str(exc)}), 400
+        return jsonify({"ok": True})
+
+    @app.route("/ponto/arquivos-fiscais/<tipo>")
+    @login_required
+    def ponto_arquivo_fiscal(tipo: str):
+        """AFD e AEJ de um periodo; so o administrador (inclui todos os CLT)."""
+        if session.get("role") != "admin":
+            return access_denied()
+        from servicos.rep_service import gerar_aej, gerar_afd
+
+        gerar = {"afd": gerar_afd, "aej": gerar_aej}.get(tipo)
+        if gerar is None:
+            return jsonify({"error": "Arquivo desconhecido."}), 404
+        try:
+            nome, conteudo = gerar(request.args.get("inicio", ""), request.args.get("fim", ""))
+        except ValueError:
+            return jsonify({"error": "Informe as datas inicial e final."}), 400
+        resposta = make_response(conteudo)
+        resposta.headers["Content-Type"] = "text/plain; charset=iso-8859-1"
+        resposta.headers["Content-Disposition"] = f'attachment; filename="{nome}"'
+        log_acao(session.get("username", "admin"), "ARQUIVO_FISCAL_GERADO", "rep_registros",
+                 detalhes={"tipo": tipo, "arquivo": nome})
+        return resposta
 
     @app.route("/api/ponto/import-preview", methods=["POST"])
     @login_required

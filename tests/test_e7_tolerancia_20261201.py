@@ -11,26 +11,27 @@ from servicos import ponto_service as ponto
 @pytest.mark.parametrize(
     "valor,marcacoes,esperado",
     [
-        (8, 4, (0, 8)),
-        (11, 4, (11, 0)),
         (3, 2, (0, 3)),
         (0, 4, (0, 0)),
         (5, 1, (0, 5)),
         (6, 1, (6, 0)),
+        (9, 4, (9, 0)),
     ],
 )
 def test_aplicar_tolerancia_informa_o_abatimento(valor, marcacoes, esperado):
-    assert ponto.aplicar_tolerancia(valor, marcacoes) == esperado
+    """Sem horario esperado compativel, so 5 min no dia (CLT art. 58 par. 1)."""
+    horarios = ["08:00", "12:00", "13:00", "16:00"][:marcacoes]
+    assert ponto.aplicar_tolerancia(valor, horarios, 480) == esperado
 
 
 def test_calculo_preserva_totais_e_expoe_o_abatimento(monkeypatch):
     monkeypatch.setattr(ponto, "is_feriado", lambda _day: False)
     extra = ponto.calcular_mensalista_dia(
-        {"carga_horaria": 8}, "2026-01-05", "08:00", "16:08", "", "", "", ""
+        {"carga_horaria": 8}, "2026-01-05", "08:00", "16:05", "", "", "", ""
     )
     assert extra["extras_50_min"] == 0
     assert extra["faltas_min"] == 0
-    assert extra["tolerancia_aplicada_min"] == {"extras": 8, "faltas": 0}
+    assert extra["tolerancia_aplicada_min"] == {"extras": 5, "faltas": 0}
 
     acima = ponto.calcular_mensalista_dia(
         {"carga_horaria": 8}, "2026-01-05", "08:00", "16:11", "", "", "", ""
@@ -46,7 +47,7 @@ def test_calculo_preserva_totais_e_expoe_o_abatimento(monkeypatch):
 
 
 def test_build_days_propaga_tolerancia_e_zera_nos_demais_dias(monkeypatch):
-    registros = {"2026-01-05": {"entrada1": "08:00", "saida1": "16:08"}}
+    registros = {"2026-01-05": {"entrada1": "08:00", "saida1": "16:05"}}
     monkeypatch.setattr(ponto, "get_registros_mes", lambda *_a, **_kw: registros)
     monkeypatch.setattr(
         ponto,
@@ -58,7 +59,7 @@ def test_build_days_propaga_tolerancia_e_zera_nos_demais_dias(monkeypatch):
 
     days = ponto.build_ponto_days(1, 1, 2026)
     assert days[4]["extras_50_min"] == 0
-    assert days[4]["tolerancia_aplicada_min"] == {"extras": 8, "faltas": 0}
+    assert days[4]["tolerancia_aplicada_min"] == {"extras": 5, "faltas": 0}
     assert all(
         day["tolerancia_aplicada_min"] == {"extras": 0, "faltas": 0}
         for index, day in enumerate(days)

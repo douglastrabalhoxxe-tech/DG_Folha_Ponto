@@ -29,6 +29,7 @@ from nucleo import paths
 from nucleo import ponto_integrity as _ponto_integrity
 from nucleo.database import get_conn, get_current_db_path, get_current_user
 from nucleo.jornada import eh_mensalista
+from nucleo.noturno import slot_jornada_anterior
 from nucleo.structured_logger import redact_log_details
 from nucleo.tablet_data_crypto import (
     decrypt_tablet_json,
@@ -2567,18 +2568,14 @@ def _delete_registro_ponto_for_batida(
     parsed = _parse_iso(str(batida.get("data_hora_local") or ""))
     if not parsed:
         return False
-    iso_date = parsed.date().isoformat()
     mark = parsed.strftime("%H:%M:%S")
-
-    with get_conn() as conn:
-        raw = conn.execute(
-            "SELECT * FROM registros_ponto WHERE funcionario_id=? AND data=?",
-            (funcionario_id, iso_date),
-        ).fetchone()
-    if not raw:
-        return False
-
-    existing = decrypt_ponto_row(raw) if raw else None
+    iso_date = parsed.date().isoformat()
+    existing = _ponto_do_dia(funcionario_id, iso_date)
+    if not any(str(existing.get(s) or "")[:5] == mark[:5] for s in SLOTS_PONTO):
+        anterior = (parsed.date() - timedelta(days=1)).isoformat()
+        registro = _ponto_do_dia(funcionario_id, anterior)
+        if any(str(registro.get(s) or "") == mark for s in SLOTS_PONTO):
+            iso_date, existing = anterior, registro
     if not existing:
         return False
 
@@ -2731,6 +2728,42 @@ def _merge_observacao_facial(
     return " | ".join(parts)
 
 
+def _ponto_do_dia(funcionario_id: int, iso_date: str) -> Record:
+    with get_conn() as conn:
+        raw = conn.execute(
+            "SELECT * FROM registros_ponto WHERE funcionario_id=? AND data=?",
+            (funcionario_id, iso_date),
+        ).fetchone()
+    return (decrypt_ponto_row(raw) if raw else None) or {}
+
+
+def _destino_batida(funcionario_id: int, parsed: datetime) -> tuple[str, int | None]:
+    """Dia em que a jornada comecou e, se for o anterior, o slot da batida."""
+    iso_date = parsed.date().isoformat()
+    hoje = _ponto_do_dia(funcionario_id, iso_date)
+    if any(str(hoje.get(slot) or "").strip() for slot in SLOTS_PONTO):
+        return iso_date, None
+    anterior = (parsed.date() - timedelta(days=1)).isoformat()
+    registro = _ponto_do_dia(funcionario_id, anterior)
+    slot = slot_jornada_anterior(
+        [str(registro.get(campo) or "") for campo in SLOTS_PONTO],
+        parsed.hour * 60 + parsed.minute,
+    )
+    return (anterior, slot) if slot is not None else (iso_date, None)
+
+
+def _proximo_slot(slots: list[str], mark: str) -> int | None:
+    """Batida posterior a tudo o que ha no dia vai para o campo seguinte."""
+    usados = [i for i, valor in enumerate(slots) if valor]
+    if not usados:
+        return 0
+    ultimo = _time_to_seconds(slots[usados[-1]])
+    atual = _time_to_seconds(mark)
+    if usados[-1] >= 5 or ultimo is None or atual is None or atual <= ultimo:
+        return None
+    return usados[-1] + 1
+
+
 def _aplicar_batida_facial_principal(
     funcionario_id: int | str | None,
     data_hora_local: object,
@@ -2740,14 +2773,9 @@ def _aplicar_batida_facial_principal(
     parsed = _parse_iso(data_hora_local)
     if not parsed:
         raise ValueError("Data/hora facial invalida para o ponto principal.")
-    iso_date = parsed.date().isoformat()
+    iso_date, slot_anterior = _destino_batida(int(str(funcionario_id)), parsed)
     mark = parsed.strftime("%H:%M:%S")
-    with get_conn() as conn:
-        raw = conn.execute(
-            "SELECT * FROM registros_ponto WHERE funcionario_id=? AND data=?",
-            (int(str(funcionario_id)), iso_date),
-        ).fetchone()
-    existing = decrypt_ponto_row(raw) if raw else None
+    existing = _ponto_do_dia(int(str(funcionario_id)), iso_date) or None
     current_slots = [
         str((existing or {}).get(slot) or "").strip() for slot in SLOTS_PONTO
     ]
@@ -2758,9 +2786,18 @@ def _aplicar_batida_facial_principal(
         and abs(mark_seconds - existing_seconds) <= 3 * 60
         for existing_seconds in (_time_to_seconds(value) for value in current_slots)
     )
-    tipo_sugerido = str(batida.get("tipo_sugerido") or "").strip().upper()
+    tipo_sugerido = str((batida or {}).get("tipo_sugerido") or "").strip().upper()
     tipo = "E" if tipo_sugerido.startswith(("E", "I", "IN", "ENTRADA")) else ("S" if tipo_sugerido.startswith(("S", "O", "OUT", "SAIDA")) else "")
-    merged_slots = _merge_import_slots(existing, [mark], [tipo] if tipo else None)
+    destino = slot_anterior
+    if destino is not None and current_slots[destino]:
+        destino = None
+    elif destino is None and not near_existing:
+        destino = _proximo_slot(current_slots, mark)
+    if destino is None:
+        merged_slots = _merge_import_slots(existing, [mark], [tipo] if tipo else None)
+    else:
+        merged_slots = [*current_slots]
+        merged_slots[destino] = mark
     if merged_slots == current_slots and not near_existing:
         raise ValueError(
             "O registro principal ja possui todas as marcacoes do dia; a batida facial ficou no historico para revisao."
@@ -4381,12 +4418,8 @@ def listar_divergencias_mapeamento(limit: int | str | None=100) -> list[Record]:
         parsed = _parse_iso(item.get("data_hora_local"))
         official = None
         if parsed and item.get("funcionario_id_sistema"):
-            with get_conn() as conn:
-                raw = conn.execute(
-                    "SELECT * FROM registros_ponto WHERE funcionario_id=? AND data=?",
-                    (int(str(item["funcionario_id_sistema"])), parsed.date().isoformat()),
-                ).fetchone()
-            official = decrypt_ponto_row(raw) if raw else {}
+            fid = int(str(item["funcionario_id_sistema"]))
+            official = _ponto_do_dia(fid, _destino_batida(fid, parsed)[0])
         item["campos_oficiais"] = {
             campo: str((official or {}).get(campo) or "") for campo in SLOTS_PONTO
         }
@@ -4461,7 +4494,7 @@ def resolver_divergencia_mapeamento(batida_id: int | str | None, campo: object, 
     if not parsed:
         raise ValueError("A batida possui data/hora inválida.")
     funcionario_id = int(str(batida["funcionario_id_sistema"]))
-    iso_date = parsed.date().isoformat()
+    iso_date = _destino_batida(funcionario_id, parsed)[0]
     mark = parsed.strftime("%H:%M:%S")
     with get_conn() as conn:
         raw = conn.execute(

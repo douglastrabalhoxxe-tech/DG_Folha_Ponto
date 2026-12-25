@@ -1,0 +1,85 @@
+{% extends "funcionario_app_base.html" %}
+{% block app_title %}Justificativas{% endblock %}
+
+{% block app_content %}
+<div class="fa-main">
+    <h1 class="h4">Justificativas e ajustes</h1>
+
+    <section class="fa-card">
+        <div class="fa-card-header">Identificação para responder ou pedir ajuste</div>
+        <div class="fa-card-body">
+            <p class="small text-muted">Foto do rosto e localização ficam gravadas junto com a data e a hora.</p>
+            <video id="aj-video" class="w-100 rounded" autoplay playsinline muted hidden></video>
+            <img id="aj-foto" class="w-100 rounded" alt="Foto capturada" hidden>
+            <div class="d-grid gap-2">
+                <button type="button" class="btn btn-outline-secondary btn-sm" id="aj-camera">Abrir câmera</button>
+                <button type="button" class="btn btn-primary btn-sm" id="aj-capturar" hidden>Tirar foto</button>
+            </div>
+            <div class="small mt-2" id="aj-identificacao" role="status" aria-live="polite">Sem foto.</div>
+        </div>
+    </section>
+
+    <section class="fa-card">
+        <div class="fa-card-header">Ajustes esperando o seu aceite</div>
+        <div class="fa-card-body" id="aj-aceites"><p class="small text-muted mb-0">Carregando…</p></div>
+    </section>
+
+    <section class="fa-card">
+        <div class="fa-card-header">Avisos do seu ponto</div>
+        <div class="fa-card-body" id="aj-avisos"><p class="small text-muted mb-0">Carregando…</p></div>
+    </section>
+
+    <section class="fa-card">
+        <div class="fa-card-header">Novo pedido</div>
+        <form class="fa-card-body" id="aj-form">
+            <label class="form-label small mb-0" for="aj-tipo">Tipo</label>
+            <select class="form-select form-select-sm mb-2" id="aj-tipo" name="tipo">
+                <option value="esquecimento">Esqueci de bater o ponto</option>
+                <option value="ajuste_saude">Ajuste de horário por saúde</option>
+                {% if is_clt %}
+                <option value="atestado">Atestado médico</option>
+                <option value="falta_justificada">Falta justificada</option>
+                <option value="abono">Abono</option>
+                <option value="outro">Outro</option>
+                {% endif %}
+            </select>
+            <label class="form-label small mb-0" for="aj-data">Data</label>
+            <input type="date" class="form-control form-control-sm mb-2" id="aj-data" name="data" required>
+            {% if is_clt %}
+            <label class="form-label small mb-0" for="aj-data-fim">Até (atestado de vários dias, opcional)</label>
+            <input type="date" class="form-control form-control-sm mb-2" id="aj-data-fim" name="data_fim">
+            {% endif %}
+            <fieldset class="mb-2">
+                <legend class="form-label small mb-1">Horários corretos (só para ajuste)</legend>
+                <div class="row g-1">
+                    {% for campo, rotulo in [('entrada1', 'Entrada 1'), ('saida1', 'Saída 1'), ('entrada2', 'Entrada 2'), ('saida2', 'Saída 2'), ('entrada3', 'Entrada 3'), ('saida3', 'Saída 3')] %}
+                    <div class="col-6">
+                        <label class="form-label small mb-0" for="aj-{{ campo }}">{{ rotulo }}</label>
+                        <input type="time" class="form-control form-control-sm" id="aj-{{ campo }}" name="{{ campo }}">
+                    </div>
+                    {% endfor %}
+                </div>
+            </fieldset>
+            <label class="form-label small mb-0" for="aj-desc">Motivo</label>
+            <textarea class="form-control form-control-sm mb-2" id="aj-desc" name="descricao" rows="2" minlength="5" required></textarea>
+            {% if is_clt %}
+            <label class="form-label small mb-0" for="aj-anexo">Anexo (PDF ou foto do atestado)</label>
+            <input type="file" class="form-control form-control-sm mb-2" id="aj-anexo" name="anexo" accept=".pdf,.png,.jpg,.jpeg,.webp">
+            {% endif %}
+            <button type="submit" class="btn btn-primary btn-sm w-100">Enviar para o gestor</button>
+            <div class="small mt-2" id="aj-msg" role="status" aria-live="polite"></div>
+        </form>
+    </section>
+
+    <section class="fa-card">
+        <div class="fa-card-header">Meus pedidos do mês</div>
+        <div class="fa-card-body" id="aj-lista"><p class="small text-muted mb-0">Carregando…</p></div>
+    </section>
+</div>
+<div hidden id="aj-contexto" data-mes="{{ mes }}" data-ano="{{ ano }}"></div>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script src="{{ url_for('static', filename='js/pages/funcionario_app_justificativas.js') }}?v={{ static_asset_version('js/pages/funcionario_app_justificativas.js') }}"></script>
+{% endblock %}

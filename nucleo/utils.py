@@ -24,12 +24,19 @@ def min_to_decimal(total_min: int | float) -> float:
     return total_min / 60.0
 
 
-def calc_turn_min(entrada: object, saida: object) -> int:
+# Acima disso, saida antes da entrada e tratada como erro de digitacao.
+MAX_TURNO_VIRADA_MIN = 14 * 60
+
+
+def calc_turn_min(entrada: object, saida: object, vira_dia: bool = True) -> int:
     if not entrada or not saida:
         return 0
     em = time_to_min(entrada)
     sm = time_to_min(saida)
-    return max(0, sm - em)
+    if sm >= em:
+        return sm - em
+    duracao = sm + 1440 - em
+    return duracao if vira_dia and duracao <= MAX_TURNO_VIRADA_MIN else 0
 
 
 def calc_day_total_min(
@@ -39,10 +46,11 @@ def calc_day_total_min(
     s2: object,
     e3: object,
     s3: object,
+    vira_dia: bool = True,
 ) -> int:
-    return (calc_turn_min(e1, s1)
-            + calc_turn_min(e2, s2)
-            + calc_turn_min(e3, s3))
+    return (calc_turn_min(e1, s1, vira_dia)
+            + calc_turn_min(e2, s2, vira_dia)
+            + calc_turn_min(e3, s3, vira_dia))
 
 
 def fmt_brl(v: object) -> str:

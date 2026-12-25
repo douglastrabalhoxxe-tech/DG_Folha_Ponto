@@ -66,6 +66,12 @@
             <a class="btn btn-outline-secondary w-100" href="{{ url_for('meu_ponto_mobile', fid=func.id) }}">
                 <i class="bi bi-calendar2-check me-1"></i> Consultar meu ponto
             </a>
+            <a class="btn btn-outline-secondary w-100" href="{{ url_for('funcionario_app_justificativas', fid=func.id) }}">
+                <i class="bi bi-file-earmark-medical me-1"></i> Justificativas e ajustes de ponto
+            </a>
+            <a class="btn btn-outline-secondary w-100" href="{{ url_for('funcionario_app_comprovantes') }}">
+                <i class="bi bi-receipt me-1"></i> Comprovantes de ponto
+            </a>
             <a class="btn btn-outline-secondary w-100" href="{{ url_for('funcionario_app_perfil', fid=func.id) }}">
                 <i class="bi bi-person-badge me-1"></i> Ver meus dados
             </a>

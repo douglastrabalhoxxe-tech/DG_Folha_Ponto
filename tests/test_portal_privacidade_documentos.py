@@ -238,7 +238,9 @@ def test_acoes_canonicas_delegam_validacao_e_persistencia_sem_enviar_push(portal
 
     app, fid, _other = portal_db
     client, headers = login(app)
-    assert client.get("/api/v1/portal/justificativas").status_code == 403  # contrato horista
+    # PJ/horista pede ajuste de horario; atestado segue so para CLT (POST)
+    leitura = client.get("/api/v1/portal/justificativas")
+    assert leitura.status_code == 200 and leitura.get_json()["data"]["somente_clt"] is False
     invalid = client.post("/api/v1/portal/solicitacoes-cadastrais", json={"campo": "role", "valor": "admin"}, headers=headers)
     assert invalid.status_code == 400 and invalid.get_json()["error"]["code"] == "solicitacao_invalida"
     assert client.post("/api/v1/portal/vales/ciencia", json={}, headers=headers).status_code == 400
