@@ -10,7 +10,6 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
 os.environ.setdefault("FOLHA_PONTO_ALLOW_PLAINTEXT_BACKUP", "1")
 
@@ -30,7 +29,7 @@ def _ambiente():
         "Portal Mega", "11144477735", "", "", "Analista", 50, "2026-01-01", "Ativo",
         tipo_pagamento="mensal",
     )
-    add_usuario("portal.mega", "SenhaForte1", "padrao", fid)
+    add_usuario("portal.mega", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", fid)
     upsert_registro(fid, "2026-01-05", "08:00", "17:00", "", "", "", "", "Trabalho")
     with get_conn() as conn:
         conn.execute("UPDATE usuarios SET must_change_password=0 WHERE username='admin'")
@@ -55,7 +54,7 @@ def _login_admin(c):
         "/login",
         data={
             "username": "admin",
-            "password": "TempTest-2026-A9!",
+            "password": os.environ["FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD"],
             "csrf_token": token,
         },
     )
@@ -68,7 +67,7 @@ def _login_portal(c):
         "/login",
         data={
             "username": "portal.mega",
-            "password": "SenhaForte1",
+            "password": os.environ["FOLHA_PONTO_SENHA_TESTE"],
             "csrf_token": token,
         },
     )
@@ -108,7 +107,7 @@ _PAGINA = {
     "valor": 10,
     "quantidade": 1,
     "email": "teste@example.com",
-    "senha": "SenhaForte1",
+    "senha": os.environ["FOLHA_PONTO_SENHA_TESTE"],
     "username": "novo.mega",
     "permissao": "ponto.view",
     "perfil": "padrao",

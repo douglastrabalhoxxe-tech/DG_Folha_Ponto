@@ -10,7 +10,6 @@ from datetime import datetime
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
 os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
 
@@ -32,7 +31,7 @@ def _seed():
         "Bruno Mensal", "52998224725", "", "", "Tecnico", 40, "2024-01-01", "Ativo",
         tipo_pagamento="mensal", salario_mensal=3000, carga_horaria_mensal=220,
     )
-    add_usuario("ponto.empregado", "SenhaForte1", "padrao", fid)
+    add_usuario("ponto.empregado", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", fid)
     upsert_registro(fid, "2026-01-05", "08:00:00", "17:00:00", "", "", "", "", "Trabalho")
     with get_conn() as conn:
         conn.execute("UPDATE usuarios SET must_change_password=0")
@@ -58,19 +57,19 @@ def _login_admin(c):
     token = _csrf(c)
     r = c.post(
         "/login",
-        data={"username": "admin", "password": "TempTest-2026-A9!", "csrf_token": token},
+        data={"username": "admin", "password": os.environ["FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD"], "csrf_token": token},
     )
     assert r.status_code in (200, 302)
     return _csrf(c, "/funcionarios")
 
 
 def _login_employee(c):
-    token = _csrf(c, "/login")
+    token = _csrf(c)
     r = c.post(
         "/login",
         data={
             "username": "ponto.empregado",
-            "password": "SenhaForte1",
+            "password": os.environ["FOLHA_PONTO_SENHA_TESTE"],
             "csrf_token": token,
         },
     )

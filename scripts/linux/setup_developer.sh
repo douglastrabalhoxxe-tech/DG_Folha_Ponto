@@ -58,7 +58,7 @@ echo "==> Validando boot sintético (schema + migrações)"
 import os
 os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
 os.environ.setdefault("FOLHA_PONTO_ALLOW_MEMORY_RATELIMIT", "1")
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
+os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", os.urandom(16).hex())
 
 from nucleo.database import set_db_path_for_testing, init_db
 import tempfile

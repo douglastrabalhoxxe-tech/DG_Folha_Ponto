@@ -13,7 +13,7 @@ from modelos.auditoria_model import verify_audit_chain
 from modelos.funcionarios_model import get_funcionarios
 from nucleo import build_info
 from nucleo.api_response import api_v1_ok
-from nucleo.auth import access_denied, permission_required
+from nucleo.auth import access_denied, has_permission, permission_required
 from nucleo.database import get_conn
 from nucleo.migrations import migration_status
 from nucleo.structured_logger import get_logs_count
@@ -135,15 +135,15 @@ def init_system_routes(app: Any):
     def system_health_alias():
         snapshot = cast(dict[str, Any], build_system_health_snapshot())
         base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        return api_v1_ok(
-            {
-                "status": snapshot["status"],
-                "version": build_info.read_app_version(base_dir),
-                "commit": build_info.read_git_commit_short(base_dir),
-                "branch": build_info.read_git_branch(base_dir),
-            },
-            status=200 if snapshot["status"] == "ok" else 503,
-        )
+        payload: dict[str, Any] = {
+            "status": snapshot["status"],
+            "version": build_info.read_app_version(base_dir),
+        }
+        # PT-01: commit e branch so para quem tem system.metrics (nao anonimo).
+        if has_permission("system.metrics"):
+            payload["commit"] = build_info.read_git_commit_short(base_dir)
+            payload["branch"] = build_info.read_git_branch(base_dir)
+        return api_v1_ok(payload, status=200 if snapshot["status"] == "ok" else 503)
 
     @app.route("/sistema/saude", methods=["GET"])
     @permission_required("system.metrics")

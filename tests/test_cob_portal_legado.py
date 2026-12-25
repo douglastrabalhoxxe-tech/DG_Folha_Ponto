@@ -8,7 +8,6 @@ import tempfile
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
 
 import contextlib
@@ -31,7 +30,7 @@ def _ambiente():
         "Portal", "11144477735", "", "", "Analista", 50, "2026-01-01", "Ativo",
         tipo_pagamento="mensal",
     )
-    add_usuario("portal.cob", "SenhaForte1", "padrao", fid)
+    add_usuario("portal.cob", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", fid)
     upsert_registro(fid, "2026-01-05", "08:00", "17:00", "", "", "", "", "Trabalho")
     with get_conn() as conn:
         conn.execute("UPDATE usuarios SET must_change_password=0 WHERE username='admin'")
@@ -47,19 +46,19 @@ def test_portal_push_e_contestacao():
     from app import create_app
 
     app = create_app({"TESTING": True})
-    with app.test_request_context("/api/portal/x", method="POST", json={}):
-        sessao_admin(app, username="portal.cob", role="padrao", fid=1)
-
     c = app.test_client()
     page = c.get("/login").get_data(as_text=True)
     m = re.search(r'name="csrf_token" value="([^"]+)"', page)
-    c.post(
+    assert m
+    r_login = c.post(
         "/login",
-        data={"username": "portal.cob", "password": "SenhaForte1", "csrf_token": m.group(1) if m else ""},
+        data={"username": "portal.cob", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "csrf_token": m.group(1) if m else ""},
     )
+    assert r_login.status_code == 302
     body = c.get("/app/funcionario").get_data(as_text=True)
     csrf = re.search(r'name="csrf_token" value="([^"]+)"', body)
-    csrf = csrf.group(1) if csrf else ""
+    assert csrf
+    csrf = csrf.group(1)
     h = {"X-CSRFToken": csrf}
 
     r = c.post(

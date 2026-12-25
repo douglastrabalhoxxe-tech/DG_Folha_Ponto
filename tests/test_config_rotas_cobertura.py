@@ -8,7 +8,6 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "synthetic-pytest-audit-key-32-characters")
 os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
 os.environ.setdefault("FOLHA_PONTO_ALLOW_PLAINTEXT_BACKUP", "1")
@@ -55,7 +54,7 @@ def _csrf_fresco(c, paginas):
     return ""
 
 
-def _login_web(c, username, password="SenhaForte1"):
+def _login_web(c, username, password=os.environ["FOLHA_PONTO_SENHA_TESTE"]):
     page = c.get("/login").get_data(as_text=True)
     m = re.search(r'name="csrf_token" value="([^"]+)"', page)
     c.post("/login", data={"username": username, "password": password, "csrf_token": m.group(1)})
@@ -82,7 +81,7 @@ def _admin_web():
         sign_user(conn, uid)
         conn.commit()
     c = app.test_client()
-    _login_web(c, "admin", "TempTest-2026-A9!")
+    _login_web(c, "admin", os.environ["FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD"])
     token = _csrf_fresco(c, ("/configuracoes",))
     return app, _CsrfClient(c, token)
 
@@ -92,7 +91,7 @@ def _padrao_web():
 
     app = _app()
     with app.app_context():
-        add_usuario("cfg.user", "SenhaForte1", "padrao")
+        add_usuario("cfg.user", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
         grant_permission("cfg.user", "ponto.view")
     c = app.test_client()
     _login_web(c, "cfg.user")

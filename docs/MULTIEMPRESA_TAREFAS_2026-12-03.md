@@ -127,7 +127,7 @@ O “piloto” é um tenant designado por configuração
 
 | ID | Tarefa | Entregável | Aceite | Status |
 |---|---|---|---|---|
-| C-01 | Commitar o mapeamento da fase 1 | `AUDITORIA/2026-12-03/01_MAPEAMENTO.md` na branch `audit/2026-12-03-auditoria-100` | Commit `6caf9a0`, push e PR #115 | `[x]` |
+| C-01 | Commitar o mapeamento da fase 1 | `961bc2a:AUDITORIA/2026-12-03/01_MAPEAMENTO.md` na branch `audit/2026-12-03-auditoria-100` | Commit `6caf9a0`, push e PR #115 | `[x]` |
 | C-02 | Fase 2 — Python | Achados de backend (Flask, serviços, tipagem, recursos) com evidência | Relatório da fase com arquivo→linha→cenário | `[ ]` |
 | C-03 | Fase 3 — SQLite/dados | Schema, índices, transações, WAL, backup e integridade | Relatório da fase | `[ ]` |
 | C-04 | Fase 4 — Segurança | AuthN/AuthZ, CSRF, sessões, multi-tenant, segredos, uploads, XSS/SQLi/path traversal | Relatório da fase | `[ ]` |
@@ -190,7 +190,7 @@ Premissas a medir antes de declarar suporte:
 ## 7. Rastreabilidade
 
 - Entrega da Etapa 0: `docs/MULTIEMPRESA_ETAPA0_2026-12-03.md` (PR #114).
-- Auditoria fase 1: `AUDITORIA/2026-12-03/01_MAPEAMENTO.md` (PR #115, commit `6caf9a0`).
+- Auditoria fase 1: `961bc2a:AUDITORIA/2026-12-03/01_MAPEAMENTO.md` (PR #115, commit `6caf9a0`).
 - Baseline de performance: execução de 28/11 (3120 testes, 13 falhas, 3439,4 s)
   e execução de 2026-12-03 em andamento (`%TEMP%\perf_suite_20261203`).
 - Ajustes de segurança já entregues: commit `0db0f40` (PR #113).

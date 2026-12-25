@@ -8,7 +8,6 @@ from datetime import datetime
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "synthetic-pytest-audit-key-32-characters")
 os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
 os.environ.setdefault("FOLHA_PONTO_ALLOW_PLAINTEXT_BACKUP", "1")
@@ -46,31 +45,45 @@ def _admin_web():
     c = app.test_client()
     page = c.get("/login").get_data(as_text=True)
     m = re.search(r'name="csrf_token" value="([^"]+)"', page)
-    c.post("/login", data={"username": "admin", "password": "TempTest-2026-A9!", "csrf_token": m.group(1)})
+    c.post("/login", data={"username": "admin", "password": os.environ["FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD"], "csrf_token": m.group(1)})
     page = c.get("/vales").get_data(as_text=True)
     m = re.search(r'name="csrf_token" value="([^"]+)"', page)
     return app, c, {"X-CSRFToken": m.group(1)} if m else {}
 
 
 def _portal_web(app, fid):
+    from modelos.sessoes_model import create_session
     from modelos.usuarios_model import add_usuario, grant_permission
     from nucleo.database import get_conn
     from nucleo.security_integrity import sign_user
 
     with app.app_context():
-        add_usuario("vales.portal", "SenhaForte1", "padrao", fid)
+        add_usuario("vales.portal", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", fid)
         with get_conn() as conn:
             uid = int(conn.execute("SELECT id FROM usuarios WHERE username='vales.portal'").fetchone()[0])
             sign_user(conn, uid)
             conn.commit()
         grant_permission("vales.portal", "portal.ponto.register")
+        sid = create_session(
+            "vales.portal",
+            funcionario_id=fid,
+            ip="127.0.0.1",
+            user_agent="teste-vales",
+            channel="web",
+        )
     c = app.test_client()
-    page = c.get("/login").get_data(as_text=True)
-    m = re.search(r'name="csrf_token" value="([^"]+)"', page)
-    c.post(
-        "/login",
-        data={"username": "vales.portal", "password": "SenhaForte1", "csrf_token": m.group(1)},
-    )
+    with c.session_transaction() as portal_session:
+        portal_session.update(
+            {
+                "logged_in": True,
+                "username": "vales.portal",
+                "role": "padrao",
+                "permissions": ["portal.ponto.register"],
+                "funcionario_id": fid,
+                "last_activity": datetime.now().isoformat(),
+                "sid": sid,
+            }
+        )
     return c
 
 
@@ -78,12 +91,12 @@ def _padrao_web(app):
     from modelos.usuarios_model import add_usuario, grant_permission
 
     with app.app_context():
-        add_usuario("vales.padrao", "SenhaForte1", "padrao")
+        add_usuario("vales.padrao", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
         grant_permission("vales.padrao", "ponto.view")
     c = app.test_client()
     page = c.get("/login").get_data(as_text=True)
     m = re.search(r'name="csrf_token" value="([^"]+)"', page)
-    c.post("/login", data={"username": "vales.padrao", "password": "SenhaForte1", "csrf_token": m.group(1)})
+    c.post("/login", data={"username": "vales.padrao", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "csrf_token": m.group(1)})
     token = None
     for url in ("/conta/seguranca", "/dashboard", "/trabalho"):
         page = c.get(url).get_data(as_text=True)
@@ -100,7 +113,7 @@ def _admin_csrf(app):
     _sign_admin()
     page = c.get("/login").get_data(as_text=True)
     m = re.search(r'name="csrf_token" value="([^"]+)"', page)
-    c.post("/login", data={"username": "admin", "password": "TempTest-2026-A9!", "csrf_token": m.group(1)})
+    c.post("/login", data={"username": "admin", "password": os.environ["FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD"], "csrf_token": m.group(1)})
     page = c.get("/vales").get_data(as_text=True)
     m = re.search(r'name="csrf_token" value="([^"]+)"', page)
     return c, {"X-CSRFToken": m.group(1)} if m else {}
@@ -336,18 +349,10 @@ def test_v1_list_self_sem_permissao():
 def test_vales_page_portal_employee_direto():
     from flask import session
 
-    from modelos.sessoes_model import create_session
-
     app, c, h = _admin_web()
-    _portal_web(app, 1)
-    with app.app_context():
-        sid = create_session(
-            "vales.portal",
-            funcionario_id=1,
-            ip="127.0.0.1",
-            user_agent="teste-vales",
-            channel="web",
-        )
+    portal = _portal_web(app, 1)
+    with portal.session_transaction() as portal_session:
+        sid = portal_session["sid"]
     with app.test_request_context("/vales"):
         session.clear()
         session.update(

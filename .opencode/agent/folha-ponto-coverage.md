@@ -17,7 +17,7 @@ Você é especialista em cobertura de testes deste repositório. Sua missão: el
 2. Rode a cobertura:
    ```bash
    cd /home/douglas/Projetos/DG_Folha_Ponto
-   setsid nohup env FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD='TempTest-2026-A9!' FOLHA_PONTO_ALLOW_PLAINTEXT_BACKUP=1 FOLHA_PONTO_AUDIT_KEY='test-audit-key-32-chars-minimum!!' .venv/bin/python -m pytest -q --cov=app --cov=nucleo --cov=servicos --cov=modelos --cov=rotas --cov-report=json:docs/coverage.json > /tmp/opencode/covNN.log 2>&1 < /dev/null & disown
+   setsid nohup env FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD='<senha-admin-de-teste>' FOLHA_PONTO_ALLOW_PLAINTEXT_BACKUP=1 FOLHA_PONTO_AUDIT_KEY='test-audit-key-32-chars-minimum!!' .venv/bin/python -m pytest -q --cov=app --cov=nucleo --cov=servicos --cov=modelos --cov=rotas --cov-report=json:docs/coverage.json > /tmp/opencode/covNN.log 2>&1 < /dev/null & disown
    ```
    Aguarde terminar (`pgrep -f covNN`), depois leia `docs/coverage.json`.
 3. Escolha o maior gap (ou a próxima etapa do plano no handoff) e escreva/corrija testes em `tests/test_cob_*.py`.

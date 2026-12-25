@@ -32,6 +32,11 @@ config.*.ini
 
 # ---- Bancos, backups, WAL (dados pessoais!) ----
 dados/
+# SA-05: copias/backups de dados fora de dados/ (ex.: dados.bak-AAAAMMDD/).
+dados*/
+dados.bak*/
+*.bak/
+backups/
 **/*.db
 **/*.db-wal
 **/*.db-shm

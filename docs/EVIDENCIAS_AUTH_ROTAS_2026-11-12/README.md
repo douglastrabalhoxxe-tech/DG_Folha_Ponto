@@ -70,7 +70,7 @@ nenhum teste escrito.
 RUN=/tmp/opencode/audit-auth-cob-XXX
 env TMPDIR=$RUN/tmp COVERAGE_FILE=$RUN/tmp/coverage.data XDG_CACHE_HOME=$RUN/cache \
   PYTHONPYCACHEPREFIX=$RUN/pycache FOLHA_PONTO_DISABLE_REDIS=1 \
-  FOLHA_PONTO_ALLOW_PLAINTEXT_BACKUP=1 FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD='TempTest-2026-A9!' \
+  FOLHA_PONTO_ALLOW_PLAINTEXT_BACKUP=1 FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD='<senha-admin-de-teste>' \
   FOLHA_PONTO_AUDIT_KEY='synthetic-pytest-audit-key-32-characters' PYTEST_ADDOPTS='' \
   .venv/bin/python -m pytest tests/test_auth_rotas_cobertura.py -q \
   --basetemp=$BASE -o cache_dir=$RUN/pytest-cache --cov=rotas.auth_rotas --cov-branch \

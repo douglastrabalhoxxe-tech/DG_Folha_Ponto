@@ -31,12 +31,14 @@ from nucleo.database import (
     validate_managed_path,
 )
 from nucleo.utils import rows_to_list
+from rotas.auth_rotas import get_limiter
 from scripts.full_backup_package import create as full_backup_create
 from scripts.full_backup_package import discard_pending_restore as full_backup_discard_pending
 from scripts.full_backup_package import pending_restore_info as full_backup_pending_info
 from scripts.full_backup_package import stage_restore as full_backup_stage_restore
 from servicos.analytics_service import AnalyticsService
 from servicos.backup_service import list_backups, register_external_backup, restore_db
+from servicos.busca_cadastral_service import BuscaCadastralError, buscar_cep, buscar_cnpj
 from servicos.jobs_service import jobs_service
 from servicos.ponto_import_service import (
     expected_schedule_config,
@@ -293,9 +295,15 @@ def _store_restore_file(source: Any, allowed_suffixes: tuple[str, ...]) -> Path:
         raw = str(source or "").strip().strip('"')
         if not raw:
             raise ValueError("Informe o caminho do backup no servidor.")
-        origin = Path(raw).expanduser()
+        # SA-04/SA-08: so caminhos dentro das raizes aprovadas
+        # (FOLHA_PONTO_ALLOWED_PATH_ROOTS/tenant) e sem ecoar o caminho.
+        try:
+            origin = Path(validate_managed_path(raw, kind="backup"))
+        except ValueError as exc:
+            logger.warning("Caminho de backup recusado: %s", exc)
+            raise ValueError("Caminho fora das pastas permitidas para backup.") from exc
         if not origin.is_file():
-            raise ValueError(f"Arquivo nao encontrado no servidor: {origin}")
+            raise ValueError("Arquivo nao encontrado no servidor.")
         name = secure_filename(origin.name)
         if not name.lower().endswith(allowed_suffixes):
             raise ValueError(
@@ -685,6 +693,44 @@ def init_config_routes(app: Any):
             {"ano": ano, "importados": importados, "total": len(dados)},
             message=f"{importados} feriado(s) importado(s).",
         )
+
+    busca_limite = get_limiter().limit(os.getenv("FOLHA_PONTO_BUSCA_CADASTRAL_RATE", "20 per minute"))
+
+    def _busca_cadastral(buscar: Any, campo: str):
+        if not _can_manage_config():
+            return access_denied()
+        if not app.config.get("ENABLE_ONLINE_FEATURES", True):
+            return api_v1_error(
+                "online_desativado",
+                "Busca online desativada (modo local/offline). Preencha os dados manualmente.",
+                status=503,
+            )
+        payload = cast(dict[str, Any], request.get_json(silent=True) or {})
+        try:
+            return api_v1_ok(buscar(payload.get(campo)))
+        except BuscaCadastralError as exc:
+            return api_v1_error(exc.code, exc.message, status=exc.status)
+        except Exception as exc:
+            # Erro inesperado (rede, parsing, tipo): nunca vaza o detalhe ao usuário.
+            logger.warning("Falha inesperada na busca cadastral: %s", type(exc).__name__)
+            return api_v1_error(
+                "servico_indisponivel",
+                "Não foi possível concluir a busca agora. Tente novamente ou preencha manualmente.",
+                status=502,
+            )
+
+    # POST com JSON: o CNPJ/CEP não fica na URL nem nos logs de acesso.
+    @app.route("/api/v1/configuracao/busca-cnpj", methods=["POST"])
+    @login_required
+    @busca_limite
+    def api_v1_busca_cnpj():
+        return _busca_cadastral(buscar_cnpj, "cnpj")
+
+    @app.route("/api/v1/configuracao/busca-cep", methods=["POST"])
+    @login_required
+    @busca_limite
+    def api_v1_busca_cep():
+        return _busca_cadastral(buscar_cep, "cep")
 
     @app.route("/api/backup", methods=["POST"])
     @app.route("/api/v1/configuracao/backups", methods=["POST"])
@@ -1170,14 +1216,18 @@ def init_config_routes(app: Any):
                     "message": "Restauração preparada. Reinicie o serviço para aplicar.",
                 }
             )
-        except FileExistsError as e:
+        except FileExistsError:
+            logger.warning("Restauracao completa recusada: destino ja existe.", exc_info=True)
+            message = "Ja existe uma restauracao preparada. Cancele-a antes de preparar outra."
             if request.path.startswith("/api/v1/"):
-                return api_v1_error("destination_exists", str(e), status=400)
-            return jsonify({"error": str(e)}), 400
-        except Exception as e:
+                return api_v1_error("destination_exists", message, status=400)
+            return jsonify({"error": message}), 400
+        except Exception:
             logger.exception("Erro ao restaurar full backup")
             if request.path.startswith("/api/v1/"):
-                return api_v1_error("full_backup_restore_error", str(e), status=500)
+                return api_v1_error(
+                    "full_backup_restore_error", "Erro ao restaurar full backup.", status=500,
+                )
             return jsonify({"error": "Erro ao restaurar full backup."}), 500
 
     @app.route("/api/full_backup/download/<path:filename>", methods=["GET"])
@@ -1224,7 +1274,7 @@ def init_config_routes(app: Any):
                     artifact.unlink()
             return api_v1_error(
                 "backup_upload_rejected",
-                f"Backup invalido ou incompativel: {exc}",
+                "Backup invalido ou incompativel. Consulte o log do servidor.",
                 status=400,
             )
         return api_v1_ok(
@@ -1255,10 +1305,11 @@ def init_config_routes(app: Any):
                 if handle.read(8) != b"FPFULL1\0":
                     raise ValueError("Arquivo nao e' um pacote de full backup.")
         except Exception as exc:
+            logger.warning("Pacote de full backup reprovado: %s", exc)
             stored.unlink(missing_ok=True)
             return api_v1_error(
                 "full_backup_upload_rejected",
-                f"Pacote invalido: {exc}",
+                "Pacote invalido: arquivo nao e' um pacote de full backup.",
                 status=400,
             )
         return api_v1_ok(
@@ -1303,11 +1354,11 @@ def init_config_routes(app: Any):
             return access_denied()
         try:
             discarded = full_backup_discard_pending(BASE_DIR)
-        except OSError as exc:
+        except OSError:
             logger.exception("Falha ao cancelar restauracao pendente")
             return api_v1_error(
                 "full_backup_cancel_failed",
-                f"Nao foi possivel cancelar a restauracao: {exc}",
+                "Nao foi possivel cancelar a restauracao. Consulte o log do servidor.",
                 status=500,
             )
         return api_v1_ok(
@@ -1339,11 +1390,11 @@ def init_config_routes(app: Any):
             (runtime_dir / "restart_requested").write_text(
                 datetime.now().isoformat(), encoding="utf-8"
             )
-        except OSError as exc:
+        except OSError:
             logger.exception("Falha ao registrar pedido de reinicio")
             return api_v1_error(
                 "reinicio_falhou",
-                f"Nao foi possivel registrar o pedido de reinicio: {exc}",
+                "Nao foi possivel registrar o pedido de reinicio. Consulte o log do servidor.",
                 status=500,
             )
         return api_v1_ok(

@@ -5,18 +5,10 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
+from tests._usuarios_vales_db import criar_app_com_banco as _db
+
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "synthetic-pytest-audit-key-32-characters")
 os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
-
-
-def _db(tmp_path):
-    from app import create_app
-    from nucleo.database import init_db, set_db_path_for_testing
-
-    set_db_path_for_testing(str(tmp_path / "t.db"))
-    init_db()
-    return create_app({"TESTING": True, "ENABLE_RETIRED_API_INTERNAL_ROUTES": True})
 
 
 def test_normalize_role_invalido():
@@ -51,7 +43,7 @@ def test_assert_user_integrity_statuses(tmp_path):
 
     app = _db(tmp_path)
     with app.app_context():
-        um.add_usuario("integridade.t", "SenhaForte1", "padrao")
+        um.add_usuario("integridade.t", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
     conn = sqlite3.connect(str(tmp_path / "t.db"))
     conn.row_factory = sqlite3.Row
     row_ok = conn.execute("SELECT * FROM usuarios WHERE username='integridade.t'").fetchone()
@@ -130,19 +122,19 @@ def test_add_usuario_e_login_fluxo(tmp_path):
     from modelos import usuarios_model as um
 
     with app.app_context():
-        fid = um.add_usuario("fluxo.t", "SenhaForte1", "padrao")
+        fid = um.add_usuario("fluxo.t", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
         assert fid
         # login com role invalido na criacao
         try:
-            um.add_usuario("fluxo.t2", "SenhaForte1", "superuser")
+            um.add_usuario("fluxo.t2", os.environ["FOLHA_PONTO_SENHA_TESTE"], "superuser")
             raise AssertionError()
         except ValueError:
             pass
         # login ok
-        result = um.verificar_login("fluxo.t", "SenhaForte1", origin="unit")
+        result = um.verificar_login("fluxo.t", os.environ["FOLHA_PONTO_SENHA_TESTE"], origin="unit")
         assert result is not False
         # usuario inexistente (tempo constante)
-        assert um.verificar_login("inexistente.xyz", "SenhaForte1", origin="unit") is False
+        assert um.verificar_login("inexistente.xyz", os.environ["FOLHA_PONTO_SENHA_TESTE"], origin="unit") is False
         # senha incorreta
         assert um.verificar_login("fluxo.t", "errada", origin="unit") is False
 
@@ -152,7 +144,7 @@ def test_change_own_password_wrong_current(tmp_path):
     from modelos import usuarios_model as um
 
     with app.app_context():
-        um.add_usuario("senha.t", "SenhaForte1", "padrao")
+        um.add_usuario("senha.t", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
         # senha atual incorreta
         try:
             um.change_own_password("senha.t", "000", "NovaSenha9")
@@ -161,12 +153,12 @@ def test_change_own_password_wrong_current(tmp_path):
             pass
         # mesma senha
         try:
-            um.change_own_password("senha.t", "SenhaForte1", "SenhaForte1")
+            um.change_own_password("senha.t", os.environ["FOLHA_PONTO_SENHA_TESTE"], os.environ["FOLHA_PONTO_SENHA_TESTE"])
             raise AssertionError()
         except ValueError:
             pass
         # fluxo ok
-        um.change_own_password("senha.t", "SenhaForte1", "NovaSenha9")
+        um.change_own_password("senha.t", os.environ["FOLHA_PONTO_SENHA_TESTE"], "NovaSenha9")
 
 
 def test_user_has_permission_assinatura(tmp_path):
@@ -175,7 +167,7 @@ def test_user_has_permission_assinatura(tmp_path):
     from modelos import usuarios_model as um
 
     with app.app_context():
-        um.add_usuario("perm.t", "SenhaForte1", "padrao")
+        um.add_usuario("perm.t", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
         um.grant_permission("perm.t", "ponto.view")
         assert um.user_has_permission("perm.t", "ponto.view") is True
         um.revoke_permission("perm.t", "ponto.view")
@@ -216,7 +208,7 @@ def test_grant_permission_duplo_assina_existente(tmp_path):
     from modelos import usuarios_model as um
 
     with app.app_context():
-        um.add_usuario("duplo.t", "SenhaForte1", "padrao")
+        um.add_usuario("duplo.t", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
         um.grant_permission("duplo.t", "ponto.view")
         # segunda vez: INSERT OR IGNORE não insere; valida readback existente
         um.grant_permission("duplo.t", "ponto.view")
@@ -240,7 +232,7 @@ def test_replace_access_policy_gestor_setor_exige_setor(tmp_path):
     from modelos import usuarios_model as um
 
     with app.app_context():
-        fid = um.add_usuario("gestor.t", "SenhaForte1", "padrao")
+        fid = um.add_usuario("gestor.t", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
         try:
             um.replace_access_policy(
                 fid, ["ponto.view"], profile_key="gestor_setor", actor="tester",
@@ -279,7 +271,7 @@ def test_add_usuario_sem_lastrowid_raise_runtime(monkeypatch, tmp_path):
 
     monkeypatch.setattr(um, "get_conn", lambda: _FakeConn())
     try:
-        um.add_usuario("sem.id", "SenhaForte1", "padrao")
+        um.add_usuario("sem.id", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
         raise AssertionError()
     except RuntimeError:
         pass
@@ -291,7 +283,7 @@ def test_verificar_login_demo_expirado(monkeypatch, tmp_path):
     app = _db(tmp_path)
     monkeypatch.setattr(um, "is_demo_mode_enabled", lambda: True)
     with app.app_context():
-        um.add_usuario("demo_admin", "SenhaForte1", "padrao")
+        um.add_usuario("demo_admin", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
         from nucleo.database import get_conn
 
         with get_conn() as conn:
@@ -303,7 +295,7 @@ def test_verificar_login_demo_expirado(monkeypatch, tmp_path):
                 ("2000-01-01T00:00:00",),
             )
             conn.commit()
-        assert um.verificar_login("demo_admin", "SenhaForte1", origin="unit") is False
+        assert um.verificar_login("demo_admin", os.environ["FOLHA_PONTO_SENHA_TESTE"], origin="unit") is False
 
 
 def test_verificar_login_bloqueado_sem_origin(tmp_path):
@@ -311,7 +303,7 @@ def test_verificar_login_bloqueado_sem_origin(tmp_path):
     import modelos.usuarios_model as um
 
     with app.app_context():
-        um.add_usuario("lock.t", "SenhaForte1", "padrao")
+        um.add_usuario("lock.t", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
         from nucleo.database import get_conn
 
         with get_conn() as conn:
@@ -325,7 +317,7 @@ def test_verificar_login_bloqueado_sem_origin(tmp_path):
             sign_user(conn, uid)
             conn.commit()
         try:
-            um.verificar_login("lock.t", "SenhaForte1")
+            um.verificar_login("lock.t", os.environ["FOLHA_PONTO_SENHA_TESTE"])
             raise AssertionError()
         except um.LoginBlockedError:
             pass
@@ -349,7 +341,7 @@ def test_replace_permissions_insert_ignore_lastrowid_falsy(monkeypatch, tmp_path
     import modelos.usuarios_model as um
 
     with app.app_context():
-        um.add_usuario("ignore.t", "SenhaForte1", "padrao")
+        um.add_usuario("ignore.t", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
 
     real_get_conn = um.get_conn
 

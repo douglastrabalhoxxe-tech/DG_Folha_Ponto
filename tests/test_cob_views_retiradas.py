@@ -13,7 +13,6 @@ from datetime import datetime
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
 os.environ.setdefault("FOLHA_PONTO_ALLOW_PLAINTEXT_BACKUP", "1")
 
@@ -68,7 +67,7 @@ def _payload():
         "tipo": "atestado",
         "valor": 10,
         "email": "teste@example.com",
-        "senha": "SenhaForte1",
+        "senha": os.environ["FOLHA_PONTO_SENHA_TESTE"],
         "username": "novo",
         "permissao": "ponto.view",
         "permissoes": ["ponto.view"],

@@ -10,20 +10,20 @@
       "sha256": "5edd81843f30ce5fe54f92d1a6433e97de6e36b3ed32b408140f8bf055c3da47"
     },
     "static/css/utilities.css": {
-      "bytes": 3557,
-      "sha256": "ce55e35def0c7b895c9a1250b70e23a040717a08ec8fb2b1ff2425ca64b87efc"
+      "bytes": 3458,
+      "sha256": "9d3c00ac534594e9bd8c5d00cfdac90f88a69e2c9a64f43fb8f096885ad1866e"
     },
     "static/js/kiosk_offline_face.js": {
       "bytes": 41517,
       "sha256": "d4bbeb6572916385810585f0379a0d13cb8d249fa362e9aac35c3713ea892c73"
     },
     "static/js/pages/tablet_ponto__context1_v26.js": {
-      "bytes": 182345,
-      "sha256": "90987285dabf9839de1bf9c9cb7891997296ffb2eb34952178f5b067df298f0d"
+      "bytes": 182652,
+      "sha256": "24d856081fd698c5d0d4e1b52a53b82768c9d7fce664f85a80254a0609e30f04"
     },
     "static/js/pages/tablet_ponto_bootstrap.js": {
-      "bytes": 43,
-      "sha256": "325f7292f1693b961aee1dfba987c6b5414a8b0375f588704c80d54753a39eb1"
+      "bytes": 42,
+      "sha256": "5ae3250fbc5a94812f674c5f0b487179d23cdb79c8bf58d088a0767960dee2ee"
     },
     "static/kiosk-models/sface.onnx": {
       "bytes": 38696353,
@@ -42,12 +42,12 @@
       "sha256": "1e3e109c946360b1ed12e8b8d96e69a9aba0ad229898516f6bac6da222ad75af"
     },
     "static/tablet_manifest.webmanifest": {
-      "bytes": 880,
-      "sha256": "cd06351c5b5df613e023bab1b5dde43c50fb00d8d81353c5106b675a1be8adc4"
+      "bytes": 846,
+      "sha256": "6948df4959f5529eb95fa1effc83fcbd4171d00ec2acebabd803a548274d5987"
     },
     "static/vendor/bootstrap-icons/bootstrap-icons.min.css": {
-      "bytes": 85879,
-      "sha256": "240e7d6be7423788aea5668535d25299358817bfb2164a2555435050c31c1314"
+      "bytes": 85875,
+      "sha256": "f643d6fe7e679f9de3e16311600c5ef5cd6b098f7a3a8828fcc29255d2b33e62"
     },
     "static/vendor/bootstrap-icons/fonts/bootstrap-icons.woff": {
       "bytes": 176032,
@@ -58,28 +58,28 @@
       "sha256": "476adf42b40325098fcfa8b36ab3e769186bb4f6ce6a249753e2e1a9c22bf99e"
     },
     "static/vendor/bootstrap/bootstrap.min.css": {
-      "bytes": 232953,
-      "sha256": "a4c123551432f10a965b8a9f706d3a8f9ed36e1564620f520de64cdf5bfe6dc9"
+      "bytes": 232948,
+      "sha256": "3017df4a76db5f01c2b99b603d88b03106df13bcfe18e67b7c13c2341d3a67df"
     },
     "static/vendor/inter/inter-latin.woff2": {
       "bytes": 23812,
       "sha256": "4bfb027b313b0487d4e2f1c3d2781d4011f8155b46744ad5799077dc103e8f0b"
     },
     "static/vendor/inter/inter.css": {
-      "bytes": 401,
-      "sha256": "f4061be273d0c4ffa8fe20e1e504fe110ca47957eeb96906f860967a7dc30b32"
+      "bytes": 392,
+      "sha256": "e19afbe57fcaabe2873bc548780168dc090381fc251fcc7e0440d78b331873b5"
     },
     "static/vendor/onnxruntime-web/ort-wasm-simd-threaded.mjs": {
-      "bytes": 24239,
-      "sha256": "2a96ec96baba994fd4dd82d1563dd850f6b0bcd232c61cdc4e7bb6112c65ea1b"
+      "bytes": 24180,
+      "sha256": "0a1e718d99c41b22c21f2520ff4f9e883a6b5533856e398d21816ee8eb8185d3"
     },
     "static/vendor/onnxruntime-web/ort-wasm-simd-threaded.wasm": {
       "bytes": 13479978,
       "sha256": "d1ab1b94b16a65b29d710d0b587b29e7bed336827577623913479b8afe8113e6"
     },
     "static/vendor/onnxruntime-web/ort.wasm.min.js": {
-      "bytes": 50147,
-      "sha256": "1c63b34dcf6e88508375f3163429aa3d17d5d16af0360c5357e04fa176d7c0ff"
+      "bytes": 50139,
+      "sha256": "ea3a767b15df7dbe3d695ec9c182ca0f15b2ce7750156c6b70276e11c28997f0"
     }
   },
   "offline_shell": true

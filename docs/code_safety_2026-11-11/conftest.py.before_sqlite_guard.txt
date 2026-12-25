@@ -20,7 +20,7 @@ for _name, _value in {
     "FOLHA_PONTO_FIELD_KEY": "synthetic-pytest-field-key-2026",
     "FOLHA_PONTO_SECRET": "synthetic-pytest-session-secret-2026",
     "FOLHA_PONTO_AUDIT_KEY": "synthetic-pytest-audit-key-32-characters",
-    "FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD": "TempTest-2026-A9!",
+    "FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD": "<senha-admin-de-teste>",
     "FOLHA_PONTO_DISABLE_REDIS": "1",
     "FOLHA_PONTO_DOCUMENTACAO_DIR": str(_root / "documentacao"),
     "FOLHA_PONTO_TABLET_DATA_KEY_FILE": str(_root / "tablet.keys.json"),

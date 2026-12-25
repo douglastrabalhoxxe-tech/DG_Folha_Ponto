@@ -13,7 +13,6 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "synthetic-pytest-audit-key-32-characters")
 os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
 
@@ -342,18 +341,32 @@ def test_worktree_state_clean_dirty_unknown_erro(monkeypatch, tmp_path):
 # ============================================================================
 # Health e login expõem version/commit/branch
 # ============================================================================
-def test_health_inclui_version_commit_branch():
+def test_health_anonimo_nao_expoe_commit_nem_branch():
     app = _app()
     resp = app.test_client().get("/api/v1/system/health")
     assert resp.status_code in {200, 503}
     data = resp.get_json()["data"]
     assert data["status"] in {"ok", "degraded"}
     assert isinstance(data["version"], str) and data["version"]
+    assert "commit" not in data
+    assert "branch" not in data
+
+
+def test_health_com_permissao_inclui_commit_e_branch(monkeypatch):
+    import rotas.system_rotas as system_rotas
+
+    monkeypatch.setattr(system_rotas, "has_permission", lambda permission: permission == "system.metrics")
+    app = _app()
+    resp = app.test_client().get("/api/v1/system/health")
+    data = resp.get_json()["data"]
     assert isinstance(data["commit"], str)
     assert isinstance(data["branch"], str)
 
 
-def test_login_mostra_versao_branch_commit(monkeypatch):
+def test_login_mostra_versao_e_detalhe_de_build_so_para_admin(monkeypatch):
+    """PT-01: anonimo ve so a versao; branch/commit ficam para admin autenticado."""
+    from flask import render_template, session
+
     import app as modulo
 
     app = _app()
@@ -362,6 +375,11 @@ def test_login_mostra_versao_branch_commit(monkeypatch):
     monkeypatch.setattr(modulo, "APP_COMMIT_SHORT", "abc1234")
     html = app.test_client().get("/login").get_data(as_text=True)
     assert "v9.9.9" in html
+    assert "teste-sintetico" not in html
+    assert "commit abc1234" not in html
+    with app.test_request_context("/login"):
+        session.update(logged_in=True, role="admin")
+        html = render_template("login.html", error=None)
     assert "teste-sintetico" in html
     assert "commit abc1234" in html
 

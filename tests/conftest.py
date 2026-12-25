@@ -9,6 +9,7 @@ e variáveis de ambiente isoladas para evitar conflitos de execução paralela.
 import importlib
 import json
 import os
+import secrets
 import sys
 import tempfile
 from pathlib import Path
@@ -165,6 +166,13 @@ _root = Path(_sandbox.name)
 _android_catalog = _prepare_android_catalog(_root)
 _sqlite_boundary = SQLiteTestBoundary(_root, Path(__file__).resolve().parents[1], os.getenv("COVERAGE_FILE"))
 sys.addaudithook(_sqlite_boundary.audit)
+# Senhas de teste nunca ficam no repositorio publico: geradas a cada execucao.
+# Usadas por todos os testes via os.environ (ver tests/README ou AGENTS.md).
+_SENHA_ADMIN_TESTE = "Adm-" + secrets.token_urlsafe(18) + "9!"
+_SENHA_USUARIO_TESTE = "Usr-" + secrets.token_urlsafe(18) + "9!"
+_SENHA_NOVA_TESTE = "Nov-" + secrets.token_urlsafe(18) + "9!"
+_SENHA_DEMO_TESTE = "Dem-" + secrets.token_urlsafe(18) + "9!"
+
 for _name, _value in {
     "FOLHA_PONTO_TESTING": "1",
     "FOLHA_PONTO_DB": str(_root / "bootstrap.db"),
@@ -188,7 +196,10 @@ for _name, _value in {
     "FOLHA_PONTO_PAIRING_KEY": "synthetic-pytest-pairing-key-2026-valid-32chars",
     "FOLHA_PONTO_SECRET": "synthetic-pytest-session-secret-2026",
     "FOLHA_PONTO_AUDIT_KEY": "synthetic-pytest-audit-key-32-characters",
-    "FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD": "TempTest-2026-A9!",
+    "FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD": _SENHA_ADMIN_TESTE,
+    "FOLHA_PONTO_SENHA_TESTE": _SENHA_USUARIO_TESTE,
+    "FOLHA_PONTO_SENHA_NOVA_TESTE": _SENHA_NOVA_TESTE,
+    "FOLHA_PONTO_SENHA_DEMO_TESTE": _SENHA_DEMO_TESTE,
     "FOLHA_PONTO_DISABLE_REDIS": "1",
     # Suite faz muitos logins no mesmo IP; o limite de producao nao faz parte
     # destes contratos (o arquivo de tenant ja faz o mesmo ajuste local).
@@ -248,6 +259,10 @@ def sqlite_test_directory():
 def caminhos_sinteticos(tmp_path, monkeypatch):
     """Isola os destinos com constantes históricas, sem substituir operações."""
     _sqlite_boundary.approve_directory(tmp_path)
+    import nucleo.limite_pareamento as limite_pareamento
+
+    monkeypatch.setenv("FOLHA_PONTO_DISABLE_SHARED_RATE_LIMIT", "1")
+    limite_pareamento.reset_state_for_testing()
     import app
     import modelos.funcionarios_model as funcionarios
     import nucleo.database as database
@@ -288,6 +303,8 @@ def caminhos_sinteticos(tmp_path, monkeypatch):
     monkeypatch.setenv("FOLHA_PONTO_HOME", str(tmp_path))
     monkeypatch.setenv("FOLHA_PONTO_BACKUP_DIR", str(tmp_path / "backup"))
     monkeypatch.setenv("FOLHA_PONTO_BRANDING_DIR", str(tmp_path / "branding"))
+    yield
+    limite_pareamento.reset_state_for_testing()
 
 
 @pytest.fixture(scope="function")

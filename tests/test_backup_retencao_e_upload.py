@@ -98,7 +98,7 @@ def admin_client(base_sintetica):
         "/login",
         data={
             "username": "admin",
-            "password": os.environ.get("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!"),
+            "password": os.environ.get("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", os.environ["FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD"]),
             "csrf_token": token,
         },
         headers={"Referer": "https://localhost/login"},
@@ -607,10 +607,22 @@ def test_restore_validacoes_e_falhas(admin_client, base_sintetica, monkeypatch):
     assert client.post("/api/full_backup/restore", json=pacote, headers=headers).status_code == 500
 
 
-def test_upload_full_via_json_server_path(admin_client, base_sintetica, tmp_path):
+def test_upload_full_via_json_server_path(admin_client, base_sintetica, tmp_path, monkeypatch):
     _, client, headers = admin_client
     pacote = tmp_path / "manual.tar.gz.aesgcm"
     pacote.write_bytes(b"FPFULL1\0" + b"1" * 32)
+    # SA-04: fora das raizes aprovadas o caminho e recusado sem ser ecoado.
+    monkeypatch.setenv("FOLHA_PONTO_ALLOWED_PATH_ROOTS", str(base_sintetica))
+    resposta = client.post(
+        "/api/v1/configuracao/full-backup/upload",
+        json={"server_path": str(pacote)},
+        headers=headers,
+    )
+    assert resposta.status_code == 400
+    erro = resposta.get_json()["error"]
+    assert erro["code"] == "full_backup_upload_invalid"
+    assert str(tmp_path) not in erro["message"]
+    monkeypatch.setenv("FOLHA_PONTO_ALLOWED_PATH_ROOTS", str(tmp_path))
     resposta = client.post(
         "/api/v1/configuracao/full-backup/upload",
         json={"server_path": str(pacote)},

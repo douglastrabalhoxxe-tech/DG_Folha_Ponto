@@ -15,7 +15,6 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
 os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
 
@@ -58,6 +57,55 @@ def _add_funcionario(**kwargs):
     )
     base.update(kwargs)
     return add_funcionario(**base)
+
+
+def _portal_client(app, username, funcionario_id):
+    from datetime import datetime
+
+    from modelos.sessoes_model import create_session
+    from nucleo.database import get_conn
+    from nucleo.security_integrity import sign_user
+
+    with get_conn() as conn:
+        user = conn.execute(
+            "SELECT id FROM usuarios WHERE username=?", (username,)
+        ).fetchone()
+        assert user is not None, f"usuario portal sintetico nao encontrado: {username}"
+        uid = int(user["id"])
+        conn.execute(
+            "UPDATE usuarios SET must_change_password=0 WHERE id=?", (uid,)
+        )
+        sign_user(conn, uid)
+        conn.commit()
+
+    with app.app_context():
+        sid = create_session(
+            username,
+            funcionario_id=funcionario_id,
+            ip="127.0.0.1",
+            user_agent="teste-lote14",
+            channel="web",
+        )
+    client = app.test_client()
+    with client.session_transaction() as portal_session:
+        portal_session.update(
+            {
+                "logged_in": True,
+                "username": username,
+                "role": "padrao",
+                "funcionario_id": funcionario_id,
+                "last_activity": datetime.now().isoformat(),
+                "sid": sid,
+            }
+        )
+    return client
+
+
+@pytest.fixture(autouse=True)
+def _isolar_arquivos_de_documentacao(tmp_path, monkeypatch):
+    monkeypatch.setenv(
+        "FOLHA_PONTO_DOCUMENTACAO_DIR", str(tmp_path / "documentacao")
+    )
 
 
 # ------------------------- ciencia_stats_service -------------------------
@@ -224,7 +272,7 @@ def test_get_horas_por_dia_portal_employee():
     from nucleo.database import set_current_session
     from nucleo.security_integrity import sign_user
 
-    add_usuario("portal.rp", "SenhaForte1", "padrao", fid)
+    add_usuario("portal.rp", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", fid)
     with get_conn() as conn:
         uid = int(conn.execute("SELECT id FROM usuarios WHERE username='portal.rp'").fetchone()[0])
         sign_user(conn, uid)
@@ -495,7 +543,7 @@ def test_alerts_com_request_context_setor():
     from nucleo.database import set_current_session
     from nucleo.security_integrity import sign_user
 
-    add_usuario("gestor.setor", "SenhaForte1", "padrao", None)
+    add_usuario("gestor.setor", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", None)
     with get_conn() as conn:
         uid = int(
             conn.execute(
@@ -583,7 +631,7 @@ def test_alerts_resolver_sem_escopo():
             ).fetchone()[0]
         )
 
-    add_usuario("gestor.fora", "SenhaForte1", "padrao", None)
+    add_usuario("gestor.fora", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", None)
     with get_conn() as conn:
         uid = int(
             conn.execute(
@@ -1438,11 +1486,9 @@ def test_monitoring_healthcheck_externo_stu(monkeypatch):
 
 
 def test_monitoring_segredos_aviso_curto(monkeypatch, tmp_path):
-    from pathlib import Path
-
     import servicos.monitoring_service as mon
 
-    monkeypatch.setattr(mon, "CONFIG_PATH", Path("/tmp/opencode/nao-existe-test.ini"))
+    monkeypatch.setattr(mon, "CONFIG_PATH", tmp_path / "nao-existe-test.ini")
     monkeypatch.setenv("FOLHA_PONTO_SECRET", "short")
     monkeypatch.setenv("FOLHA_PONTO_FIELD_KEY", "campo-explicito-longo-sintetico-123")
     monkeypatch.setenv("FOLHA_PONTO_BACKUP_KEY", "backup-longo-sintetico-123")
@@ -2209,7 +2255,7 @@ def _login_admin(app):
     token = m.group(1) if m else ""
     c.post(
         "/login",
-        data={"username": "admin", "password": "TempTest-2026-A9!", "csrf_token": token},
+        data={"username": "admin", "password": os.environ["FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD"], "csrf_token": token},
     )
     # token fresco da pagina apos o login (o token pre-login expira ao autenticar)
     page2 = c.get("/configuracoes").get_data(as_text=True)
@@ -2335,7 +2381,7 @@ def test_funcionario_perfil_com_outro_funcionario_resumo():
     from nucleo.database import get_conn
     from nucleo.security_integrity import sign_user
 
-    add_usuario("perfil.portal", "SenhaForte1", "padrao", fid_a)
+    add_usuario("perfil.portal", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", fid_a)
     with get_conn() as conn:
         uid = int(
             conn.execute(
@@ -2348,17 +2394,7 @@ def test_funcionario_perfil_com_outro_funcionario_resumo():
     from app import create_app
 
     app = create_app({"TESTING": True})
-    c = app.test_client()
-    page = c.get("/login")
-
-    import re
-
-    m = re.search(r'name="csrf_token" value="([^"]+)"', page.get_data(as_text=True))
-    c.post(
-        "/login",
-        data={"username": "perfil.portal", "password": "SenhaForte1",
-              "csrf_token": m.group(1) if m else ""},
-    )
+    c = _portal_client(app, "perfil.portal", fid_a)
 
     r = c.get("/app/funcionario/perfil")
     assert r.status_code == 200
@@ -2780,7 +2816,7 @@ def test_analytics_gestor_sem_escopo_no_departamento():
     from nucleo.database import get_conn
     from nucleo.security_integrity import sign_user
 
-    add_usuario("gestor.com", "SenhaForte1", "padrao", None)
+    add_usuario("gestor.com", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", None)
     with get_conn() as conn:
         uid = int(
             conn.execute(
@@ -2807,7 +2843,7 @@ def test_analytics_gestor_sem_escopo_no_departamento():
     m = re.search(r'name="csrf_token" value="([^"]+)"', page.get_data(as_text=True))
     c.post(
         "/login",
-        data={"username": "gestor.com", "password": "SenhaForte1",
+        data={"username": "gestor.com", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"],
               "csrf_token": m.group(1) if m else ""},
     )
     # requisicao com departamento fora do escopo: 403
@@ -2827,7 +2863,7 @@ def test_analytics_gestor_vinculado_portal_isolado():
     from nucleo.database import get_conn
     from nucleo.security_integrity import sign_user
 
-    add_usuario("gestor.vinculado", "SenhaForte1", "padrao", fid)
+    add_usuario("gestor.vinculado", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", fid)
     with get_conn() as conn:
         uid = int(
             conn.execute(
@@ -2848,7 +2884,7 @@ def test_analytics_gestor_vinculado_portal_isolado():
     m = re.search(r'name="csrf_token" value="([^"]+)"', page.get_data(as_text=True))
     c.post(
         "/login",
-        data={"username": "gestor.vinculado", "password": "SenhaForte1",
+        data={"username": "gestor.vinculado", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"],
               "csrf_token": m.group(1) if m else ""},
     )
     r = c.get("/api/v1/analytics/kpis")
@@ -2865,7 +2901,7 @@ def test_analytics_gestor_funcionario_scope():
     from nucleo.database import get_conn
     from nucleo.security_integrity import sign_user
 
-    add_usuario("gestor.funcscope", "SenhaForte1", "padrao", None)
+    add_usuario("gestor.funcscope", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", None)
     with get_conn() as conn:
         uid = int(
             conn.execute(
@@ -2892,7 +2928,7 @@ def test_analytics_gestor_funcionario_scope():
     m = re.search(r'name="csrf_token" value="([^"]+)"', page.get_data(as_text=True))
     c.post(
         "/login",
-        data={"username": "gestor.funcscope", "password": "SenhaForte1",
+        data={"username": "gestor.funcscope", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"],
               "csrf_token": m.group(1) if m else ""},
     )
     r = c.get("/api/v1/analytics/kpis")
@@ -2907,7 +2943,7 @@ def test_analytics_gestor_sem_escopo():
     from nucleo.database import get_conn
     from nucleo.security_integrity import sign_user
 
-    add_usuario("gestor.vazio", "SenhaForte1", "padrao", None)
+    add_usuario("gestor.vazio", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", None)
     with get_conn() as conn:
         uid = int(
             conn.execute(
@@ -2928,7 +2964,7 @@ def test_analytics_gestor_sem_escopo():
     m = re.search(r'name="csrf_token" value="([^"]+)"', page.get_data(as_text=True))
     c.post(
         "/login",
-        data={"username": "gestor.vazio", "password": "SenhaForte1",
+        data={"username": "gestor.vazio", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"],
               "csrf_token": m.group(1) if m else ""},
     )
     r = c.get("/api/v1/analytics/kpis")
@@ -3006,7 +3042,7 @@ def test_anexo_justificativa_escopo_errado():
     from nucleo.database import get_conn
     from nucleo.security_integrity import sign_user
 
-    add_usuario("gestor.com2", "SenhaForte1", "padrao", None)
+    add_usuario("gestor.com2", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", None)
     with get_conn() as conn:
         uid = int(
             conn.execute(
@@ -3033,7 +3069,7 @@ def test_anexo_justificativa_escopo_errado():
     m = re.search(r'name="csrf_token" value="([^"]+)"', page.get_data(as_text=True))
     c.post(
         "/login",
-        data={"username": "gestor.com2", "password": "SenhaForte1",
+        data={"username": "gestor.com2", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"],
               "csrf_token": m.group(1) if m else ""},
     )
     page2 = c.get("/conta/seguranca").get_data(as_text=True)
@@ -3178,7 +3214,7 @@ def test_anexo_justificativa_funcionario_inexistente():
     assert r.status_code == 400
 
 
-def test_download_anexo_arquivo_sumido():
+def test_download_anexo_arquivo_sumido(tmp_path):
     d, db = _db()
     fid = _add_funcionario(
         nome="Ana Download Legado", departamento="Operacao",
@@ -3222,27 +3258,16 @@ def test_download_anexo_arquivo_sumido():
         ).fetchone()[0]
     assert anexo
 
-    import os
     from pathlib import Path
 
-    docs_root = Path(os.environ.get("FOLHA_PONTO_DOCUMENTACAO_DIR", "."))
-    candidatos = [
-        anexo,
-        str(docs_root / anexo),
-        str(Path(os.path.dirname(__file__)).resolve().parent / anexo),
-    ]
-    removido = False
-    for cand in candidatos:
-        if os.path.exists(cand):
-            os.remove(cand)
-            removido = True
-            break
-    if not removido:
-        matches = list(docs_root.rglob("estorno*.pdf"))
-        if matches:
-            os.remove(str(matches[0]))
-            removido = True
-    assert removido, "arquivo de anexo nao encontrado para delete"
+    docs_root = tmp_path / "documentacao"
+    candidato = Path(anexo)
+    if not candidato.is_absolute():
+        candidato = docs_root / candidato
+    candidato = candidato.resolve()
+    assert candidato.is_relative_to(docs_root.resolve())
+    assert candidato.is_file(), "arquivo sintetico de anexo nao encontrado"
+    candidato.unlink()
 
     r = c.get(f"/api/v1/analytics/justifications/{jid}/attachment")
     assert r.status_code == 404
@@ -3338,7 +3363,7 @@ def test_attachment_outro_setor():
     from nucleo.database import get_conn as _gc
     from nucleo.security_integrity import sign_user
 
-    add_usuario("gestor.com3", "SenhaForte1", "padrao", None)
+    add_usuario("gestor.com3", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", None)
     with _gc() as conn:
         uid = int(
             conn.execute(
@@ -3365,7 +3390,7 @@ def test_attachment_outro_setor():
     m = re.search(r'name="csrf_token" value="([^"]+)"', page.get_data(as_text=True))
     c.post(
         "/login",
-        data={"username": "gestor.com3", "password": "SenhaForte1",
+        data={"username": "gestor.com3", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"],
               "csrf_token": m.group(1) if m else ""},
     )
 
@@ -3497,7 +3522,7 @@ def test_dashboard_portal_redirect(monkeypatch):
     from nucleo.database import get_conn, set_current_session
     from nucleo.security_integrity import sign_user
 
-    add_usuario("dash.portal", "SenhaForte1", "padrao", fid)
+    add_usuario("dash.portal", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", fid)
     with get_conn() as conn:
         uid = int(
             conn.execute(
@@ -3511,17 +3536,7 @@ def test_dashboard_portal_redirect(monkeypatch):
     from app import create_app
 
     app = create_app({"TESTING": True, "ENABLE_RETIRED_API_INTERNAL_ROUTES": True})
-    c = app.test_client()
-    page = c.get("/login")
-
-    import re
-
-    m = re.search(r'name="csrf_token" value="([^"]+)"', page.get_data(as_text=True))
-    c.post(
-        "/login",
-        data={"username": "dash.portal", "password": "SenhaForte1",
-              "csrf_token": m.group(1) if m else ""},
-    )
+    c = _portal_client(app, "dash.portal", fid)
 
     r = c.get("/dashboard")
     assert r.status_code in (302, 303)
@@ -3551,7 +3566,7 @@ def test_dashboard_padrao_sem_permissao():
     from nucleo.database import get_conn
     from nucleo.security_integrity import sign_user
 
-    add_usuario("dash.padrao", "SenhaForte1", "padrao", fid)
+    add_usuario("dash.padrao", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", fid)
     with get_conn() as conn:
         uid = int(
             conn.execute(
@@ -3571,7 +3586,7 @@ def test_dashboard_padrao_sem_permissao():
     m = re.search(r'name="csrf_token" value="([^"]+)"', page.get_data(as_text=True))
     c.post(
         "/login",
-        data={"username": "dash.padrao", "password": "SenhaForte1",
+        data={"username": "dash.padrao", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"],
               "csrf_token": m.group(1) if m else ""},
     )
 
@@ -4082,7 +4097,7 @@ def test_api_v1_usuario_com_funcionario_valido():
         "/api/v1/usuarios",
         json={
             "username": "vinc.v1user",
-            "password": "SenhaForte1!@#",
+            "password": os.environ["FOLHA_PONTO_SENHA_TESTE"] + "!@#",
             "funcionario_id": fid,
             "role": "padrao",
         },

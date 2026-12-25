@@ -13,7 +13,6 @@ import pytest
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "synthetic-pytest-audit-key-32-characters")
 os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
 os.environ.setdefault("FOLHA_PONTO_ALLOW_PLAINTEXT_BACKUP", "1")
@@ -82,17 +81,26 @@ def _seed_tablet_batida(svc, dev_id, fid, uuid_b, ts="2026-01-05T08:00:00", **ov
 
 
 # ---------------------------------------------------------------------------
-# parear_dispositivo — código errado atinge failure path (2366-2367)
+# parear_dispositivo — dados obrigatórios inválidos e código incorreto
 # ---------------------------------------------------------------------------
-def test_parear_dispositivo_codigo_invalido_lanca_valueerror():
+def test_parear_dispositivo_codigo_invalido_lanca_permissionerror():
     _base_db()
     import servicos.tablet_piloto_service as svc
 
-    # código não confere: o pré-carregamento devolve falsy → o _required...
-    # levanta ValueError antes do branch de falha de pareamento (2366-2367 é
-    # código morto — _required_dispositivo_row_dict sempre lança primeiro).
-    _seed_tablet_device(svc, chave="chave-lote18-neg2", identificador="dev-lote18-neg2")
     with pytest.raises(ValueError):
+        svc.parear_dispositivo({})
+
+    _seed_tablet_device(svc, chave="chave-lote18-neg2", identificador="dev-lote18-neg2")
+    with svc.get_tablet_conn(None) as tconn:
+        tconn.execute(
+            """UPDATE tablet_dispositivos
+               SET pareamento_expira_em=datetime('now', '+1 day')
+               WHERE identificador_unico=?""",
+            ("dev-lote18-neg2",),
+        )
+        tconn.commit()
+
+    with pytest.raises(PermissionError, match="Codigo de pareamento invalido"):
         svc.parear_dispositivo(
             {"identificador_unico": "dev-lote18-neg2", "codigo": "outro"},
         )

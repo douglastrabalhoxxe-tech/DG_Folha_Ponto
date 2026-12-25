@@ -19,7 +19,6 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
 os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
 
@@ -154,7 +153,7 @@ def test_registrar_sucesso_sem_redis(monkeypatch):
 # ------------------------- security_headers -------------------------
 
 
-def _aplicado(monkeypatch, monkeypatch_setenv, path, headers=None, env=None):
+def _aplicado(monkeypatch, path, headers=None, env=None):
     from app import create_app
 
     if env:
@@ -164,28 +163,27 @@ def _aplicado(monkeypatch, monkeypatch_setenv, path, headers=None, env=None):
 
     from nucleo.security_headers import apply_security_headers
 
-    with app.test_request_context(path, headers=headers), app.test_request_context(path, headers=headers):
+    with app.test_request_context(path, base_url="http://localhost/", headers=headers):
         from flask import Response as _Resp
 
         resp = _Resp("<x>")
         return apply_security_headers(resp)
 
 
-def test_request_is_secure_com_trust_proxy_https():
+def test_request_is_secure_com_trust_proxy_https(monkeypatch):
     d, db = _db()
     from app import create_app
 
-    os.environ["FOLHA_PONTO_TRUST_PROXY"] = "true"
-    try:
-        app = create_app({"TESTING": True})
-        with app.test_request_context(
-            "/health", headers={"X-Forwarded-Proto": "https"}
-        ):
-            from nucleo.security_headers import request_is_secure
+    monkeypatch.setenv("FOLHA_PONTO_TRUST_PROXY", "true")
+    app = create_app({"TESTING": True})
+    with app.test_request_context(
+        "/health",
+        base_url="http://localhost/",
+        headers={"X-Forwarded-Proto": "https"},
+    ):
+        from nucleo.security_headers import request_is_secure
 
-            assert request_is_secure() is True
-    finally:
-        os.environ.pop("FOLHA_PONTO_TRUST_PROXY", None)
+        assert request_is_secure() is True
 
 
 def test_apply_security_headers_wasm_e_mjs():
@@ -222,7 +220,9 @@ def test_apply_security_headers_hsts_e_csp_desabilitado(monkeypatch):
     from nucleo.security_headers import apply_security_headers
 
     with app.test_request_context(
-        "/health", headers={"X-Forwarded-Proto": "https"}
+        "/health",
+        base_url="http://localhost/",
+        headers={"X-Forwarded-Proto": "https"},
     ):
         resp = apply_security_headers(_Resp("x"))
         assert "Strict-Transport-Security" in resp.headers
@@ -238,7 +238,9 @@ def test_request_is_secure_cf_visitor_invalido_retorna_falso(monkeypatch):
     app = create_app({"TESTING": True})
 
     with app.test_request_context(
-        "/health", headers={"CF-Visitor": "lixo{"}
+        "/health",
+        base_url="http://localhost/",
+        headers={"CF-Visitor": "lixo{"},
     ):
         from nucleo.security_headers import request_is_secure
 
@@ -283,7 +285,7 @@ def test_replace_user_scopes_usuario_inexistente_e_tipo_invalido():
     _add_funcionario(cpf="11144477735", nome="Ana Scope User")
     from modelos.usuarios_model import add_usuario
 
-    add_usuario("rust.scope", "SenhaForte1", "padrao")
+    add_usuario("rust.scope", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
     with get_conn() as conn:
         with pytest.raises(ValueError, match="objeto"):
             replace_user_scopes(conn, "rust.scope", ["notadict"])
@@ -298,7 +300,7 @@ def test_replace_user_scopes_dedup_e_global():
     from modelos.usuarios_model import add_usuario
     from nucleo.database import get_conn
 
-    add_usuario("rust.dedup", "SenhaForte1", "padrao")
+    add_usuario("rust.dedup", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
     from nucleo.access_scope import replace_user_scopes
 
     _add_funcionario(cpf="11144477735", nome="Ana Dedup OP", departamento="Operacao")
@@ -332,7 +334,7 @@ def test_resolve_employee_scope_gestor_sem_escopo():
     from modelos.usuarios_model import add_usuario
     from nucleo.database import get_conn, set_current_session
 
-    add_usuario("gestor.noscope", "SenhaForte1", "padrao")
+    add_usuario("gestor.noscope", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
     with get_conn() as conn:
         uid = int(conn.execute("SELECT id FROM usuarios WHERE username='gestor.noscope'").fetchone()[0])
         conn.execute("UPDATE usuarios SET profile_key='gestor_setor' WHERE id=?", (uid,))
@@ -434,8 +436,8 @@ def test_get_logs_recent_com_filtros():
     d, db = _db()
     from modelos.usuarios_model import add_usuario
 
-    add_usuario("alice-f1", "SenhaForte1", "padrao")
-    add_usuario("bob-f2", "SenhaForte1", "padrao")
+    add_usuario("alice-f1", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
+    add_usuario("bob-f2", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
 
     from nucleo.structured_logger import get_logs_count, get_logs_recent, structured_logger
 
@@ -946,26 +948,24 @@ def test_register_security_headers(tmp_path):
     assert funcs
 
 
-def test_request_is_secure_cf_visitor_invalido():
+def test_request_is_secure_cf_visitor_invalido(monkeypatch):
     d, db = _db()
-    import os as _os
 
     from app import create_app
 
-    _os.environ["FOLHA_PONTO_TRUST_PROXY"] = "true"
-    try:
-        app = create_app({"TESTING": True})
-        with app.test_request_context(
-            "/health", headers={"X-Forwarded-Proto": "http", "CF-Visitor": "lixo{"}
-        ):
-            from flask import g
+    monkeypatch.setenv("FOLHA_PONTO_TRUST_PROXY", "true")
+    app = create_app({"TESTING": True})
+    with app.test_request_context(
+        "/health",
+        base_url="http://localhost/",
+        headers={"X-Forwarded-Proto": "http", "CF-Visitor": "lixo{"},
+    ):
+        from flask import g
 
-            g.proxy_origin_trusted = True
-            from nucleo.security_headers import request_is_secure
+        g.proxy_origin_trusted = True
+        from nucleo.security_headers import request_is_secure
 
-            assert request_is_secure() is False
-    finally:
-        _os.environ.pop("FOLHA_PONTO_TRUST_PROXY", None)
+        assert request_is_secure() is False
 
 
 def test_security_monitor_execute_falha_retorna_vazio(monkeypatch):

@@ -8,7 +8,6 @@ from datetime import date
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "synthetic-pytest-audit-key-32-characters")
 os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
 os.environ.setdefault("FOLHA_PONTO_ALLOW_PLAINTEXT_BACKUP", "1")
@@ -46,9 +45,9 @@ def _admin_web():
         sign_user(conn, uid)
         conn.commit()
     c = app.test_client()
-    page = c.get("/login").get_data(as_text=True)
-    m = re.search(r'name="csrf_token" value="([^"]+)"', page)
-    c.post("/login", data={"username": "admin", "password": "TempTest-2026-A9!", "csrf_token": m.group(1)})
+    from _cob_helpers import sessao_persistida_cliente
+
+    sessao_persistida_cliente(c, "admin")
     page = c.get("/relatorios").get_data(as_text=True)
     m = re.search(r'name="csrf_token" value="([^"]+)"', page)
     headers = {"X-CSRFToken": m.group(1)} if m else {}
@@ -61,19 +60,16 @@ def _portal_web(app, fid):
     from nucleo.security_integrity import sign_user
 
     with app.app_context():
-        add_usuario("rel.portal", "SenhaForte1", "padrao", fid)
+        add_usuario("rel.portal", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", fid)
         with get_conn() as conn:
             uid = int(conn.execute("SELECT id FROM usuarios WHERE username='rel.portal'").fetchone()[0])
             sign_user(conn, uid)
             conn.commit()
         grant_permission("rel.portal", "portal.ponto.register")
     c = app.test_client()
-    page = c.get("/login").get_data(as_text=True)
-    m = re.search(r'name="csrf_token" value="([^"]+)"', page)
-    c.post(
-        "/login",
-        data={"username": "rel.portal", "password": "SenhaForte1", "csrf_token": m.group(1)},
-    )
+    from _cob_helpers import sessao_persistida_cliente
+
+    sessao_persistida_cliente(c, "rel.portal", fid)
     page = c.get("/app/funcionario").get_data(as_text=True)
     m = re.search(r'name="csrf_token" value="([^"]+)"', page)
     token = m.group(1) if m else ""
@@ -115,16 +111,16 @@ def _padrao_analytics_web():
     app = _novo_app()
     fid = _funcionario(app)
     with app.app_context():
-        add_usuario("rel.user", "SenhaForte1", "padrao")
+        add_usuario("rel.user", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
         with get_conn() as conn:
             uid = int(conn.execute("SELECT id FROM usuarios WHERE username='rel.user'").fetchone()[0])
             sign_user(conn, uid)
             conn.commit()
         grant_permission("rel.user", "analytics.view")
     c = app.test_client()
-    page = c.get("/login").get_data(as_text=True)
-    m = re.search(r'name="csrf_token" value="([^"]+)"', page)
-    c.post("/login", data={"username": "rel.user", "password": "SenhaForte1", "csrf_token": m.group(1)})
+    from _cob_helpers import sessao_persistida_cliente
+
+    sessao_persistida_cliente(c, "rel.user")
     page = c.get("/conta/seguranca").get_data(as_text=True)
     m = re.search(r'name="csrf_token" value="([^"]+)"', page)
     headers = {"X-CSRFToken": m.group(1)} if m else {}

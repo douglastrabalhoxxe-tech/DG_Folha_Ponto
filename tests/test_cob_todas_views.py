@@ -15,7 +15,6 @@ from contextlib import suppress
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
 os.environ.setdefault("FOLHA_PONTO_ALLOW_PLAINTEXT_BACKUP", "1")
 
@@ -60,7 +59,7 @@ _PAYLOAD = {
     "data_inicio": "2026-01-01",
     "cliente_id": 1,
     "email": "teste@example.com",
-    "senha": "SenhaForte1",
+    "senha": os.environ["FOLHA_PONTO_SENHA_TESTE"],
     "username": "novo",
     "permissao": "ponto.view",
     "permissoes": ["ponto.view"],
@@ -153,7 +152,7 @@ def _ambiente():
         "Ana", "11144477735", "", "", "Analista", 50, "2026-01-01", "Ativo",
         tipo_pagamento="mensal",
     )
-    add_usuario("portal.cob", "SenhaForte1", "padrao", fid)
+    add_usuario("portal.cob", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", fid)
     upsert_registro(fid, "2026-01-05", "08:00", "17:00", "", "", "", "", "Trabalho")
     with get_conn() as conn:
         conn.execute("UPDATE usuarios SET must_change_password=0 WHERE username='admin'")

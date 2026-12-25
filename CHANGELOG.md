@@ -1,3 +1,66 @@
+## 3.3.17 - 2026-12-25 (PR #190)
+
+- chore: registra a main na teste antes da promocao
+
+## 3.3.16 - 2026-12-22 (PR #189)
+
+- fix(dashboard): botao Ciente do alerta de ponto passa a funcionar
+
+## 3.3.15 - 2026-12-17 (PR #188)
+
+- fix(seguranca): separa chave do blind index (SA-11) e credencial do Portal (SA-07)
+
+## 3.3.14 - 2026-12-17 (PR #187)
+
+- fix(seguranca): health publico nao expoe commit nem branch (PT-01)
+
+## 3.3.13 - 2026-12-17 (PR #186)
+
+- chore(docker): imagem sem dados; semente vem do host
+
+## 3.3.12 - 2026-12-17 (PR #185)
+
+- fix(seguranca): corrige achados da auditoria de 2026-12-17
+
+## 3.3.11 - 2026-12-17 (PR #184)
+
+- chore(seguranca): remove senhas literais do repositorio publico
+
+## 3.3.10 - 2026-12-17 (PR #183)
+
+- chore(branding): atualiza ícones PWA e manifest da produção
+
+## 3.3.9 - 2026-12-17 (PR #182)
+
+- docs(agents): registra pastas locais e acessos de produção e teste
+
+## 3.3.8 - 2026-12-16 (PR #181)
+
+- chore: remove pre-CI do Kaggle, unifica /login e fecha o portao de cobertura 100%
+- chore(ci): suporte sintetica em runners Ubuntu hospedados pelo GitHub, sem Kaggle.
+- feat(login): rota `/login` unica; `/app/funcionario/login` removida e redirects do portal apontam para `/login`; golden `tests/_app_snapshot.json` atualizado (3 chaves Flask 3.1).
+- test(cobertura): 47 testes sinteticos novos (`tests/test_cobertura_ci_portal_20261216.py` e `tests/test_cobertura_ci_seguranca_20261216.py`) fecham 98 linhas e 41 branches do portao em 15 arquivos.
+- fix(app.py): elimina ramo inalcancavel do Origin/Referer check (precedencia de Origin preservada, um unico parse), sem mudanca de comportamento.
+- test(tablet): migracao F-04 `pareamento_expira_em` exercitada sobre banco legado fiel.
+
+## 3.3.7 - 2026-12-15 (PR #180)
+
+- Formaliza gestão do GitHub pelo Codex
+
+## 3.3.6 - 2026-12-15 (PR #178)
+
+- Consolidação de testes e execução privada no Kaggle
+
+## 3.3.5 - 2026-12-14 (PR #175)
+
+- Organiza documentação e arquiva 38 históricos de novembro (2239cad, 46bb340).
+- Retira resultados antigos e a cópia duplicada do guia de desempenho (70c82e7, 907cc4e).
+
+## 3.3.4 - 2026-12-14 (PR #174)
+
+- Verificação de disponibilidade e prontidão da empresa Teste na porta 5002 (a6e7001, 04703d7).
+- Política de segurança e uso de horários UTC explícitos nos testes de expiração de sessão e bloqueio (b9f1bb2).
+
 ## 3.3.3 - 2026-12-13 (PR #169)
 
 - feat: reconhecimento facial online no Portal/PWA e kiosk offline
@@ -1524,3 +1587,5 @@ A instalação e a homologação em aparelho real ainda não foram executadas.
 
 - versão operacional anterior à consolidação completa da API v1 e da separação
   dos módulos JavaScript/CSS.
+
+- PR #178 consolida testes de usuários, vales e empresas e remove sete casos redundantes com cobertura equivalente no recorte.

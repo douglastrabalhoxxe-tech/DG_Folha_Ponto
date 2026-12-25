@@ -12,7 +12,6 @@ import contextlib
 
 from _cob_helpers import sessao_admin
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
 os.environ.setdefault("FOLHA_PONTO_ALLOW_PLAINTEXT_BACKUP", "1")
 
@@ -52,7 +51,7 @@ def _login(c):
     token = _csrf(c)
     c.post(
         "/login",
-        data={"username": "admin", "password": "TempTest-2026-A9!", "csrf_token": token},
+        data={"username": "admin", "password": os.environ["FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD"], "csrf_token": token},
     )
     return _csrf(c)
 

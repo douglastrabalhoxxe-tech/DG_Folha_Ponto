@@ -8,7 +8,6 @@ from datetime import date, datetime
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
 os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
 
@@ -63,7 +62,7 @@ def _seed(*, assinatura=1, banco_horas=1, liberar=True):
         "Ativo",
         tipo_pagamento="hora",
     )
-    add_usuario("portal.completo", "SenhaForte1", "padrao", fid)
+    add_usuario("portal.completo", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", fid)
     dia = hoje.replace(day=min(5, hoje.day)).isoformat()
     upsert_registro(fid, dia, "08:00:00", "17:00:00", "", "", "", "", "Trabalho")
     set_current_session("admin", "admin", None)
@@ -95,7 +94,7 @@ def _app():
     )
 
 
-def _csrf(c, paths=("/login", "/login")):
+def _csrf(c, paths=("/login",)):
     for path in paths:
         page = c.get(path).get_data(as_text=True)
         m = re.search(r'name="csrf_token" value="([^"]+)"', page)
@@ -105,12 +104,12 @@ def _csrf(c, paths=("/login", "/login")):
 
 
 def _login_employee(c):
-    token = _csrf(c, ("/login", "/login"))
+    token = _csrf(c, ("/login",))
     r = c.post(
         "/login",
         data={
             "username": "portal.completo",
-            "password": "SenhaForte1",
+            "password": os.environ["FOLHA_PONTO_SENHA_TESTE"],
             "csrf_token": token,
         },
     )
@@ -124,7 +123,7 @@ def _login_admin(c):
         "/login",
         data={
             "username": "admin",
-            "password": "TempTest-2026-A9!",
+            "password": os.environ["FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD"],
             "csrf_token": token,
         },
     )
@@ -267,7 +266,7 @@ def test_admin_crud_completo_com_logins_fotos_e_avisos():
         "status": "Ativo",
         "tipo_pagamento": "hora",
         "login_username": "criado.api",
-        "login_password": "SenhaForte1",
+        "login_password": os.environ["FOLHA_PONTO_SENHA_TESTE"],
         "login_role": "padrao",
     }
     r = c.post("/api/funcionarios", json=novo, headers=h)
@@ -289,7 +288,7 @@ def test_admin_crud_completo_com_logins_fotos_e_avisos():
         json={
             "nome": "Privilegiado",
             "login_username": "priv.api",
-            "login_password": "SenhaForte1",
+            "login_password": os.environ["FOLHA_PONTO_SENHA_TESTE"],
             "login_role": "admin",
         },
         headers=h,
@@ -308,7 +307,7 @@ def test_admin_crud_completo_com_logins_fotos_e_avisos():
             "cpf": "39053344705",
             "edit_login_id": login_id,
             "edit_login_username": "criado.api.edit",
-            "edit_login_password": "SenhaForte1",
+            "edit_login_password": os.environ["FOLHA_PONTO_SENHA_TESTE"],
             "foto_data_url": PNG_DATA_URL,
         }
     )
@@ -636,7 +635,7 @@ def test_admin_put_post_erros_login_foto_e_avisos(monkeypatch):
         json={
             **base_login,
             "login_username": "login.edit",
-            "login_password": "SenhaForte1",
+            "login_password": os.environ["FOLHA_PONTO_SENHA_TESTE"],
         },
         headers=h,
     )
@@ -650,7 +649,7 @@ def test_admin_put_post_erros_login_foto_e_avisos(monkeypatch):
             **base,
             "nome": "Com Login Duplicado",
             "login_username": "duplicado.post",
-            "login_password": "SenhaForte1",
+            "login_password": os.environ["FOLHA_PONTO_SENHA_TESTE"],
         },
         headers=h,
     )
@@ -662,7 +661,7 @@ def test_admin_put_post_erros_login_foto_e_avisos(monkeypatch):
             **base,
             "nome": "Login Duplicado",
             "login_username": "duplicado.post",
-            "login_password": "SenhaForte1",
+            "login_password": os.environ["FOLHA_PONTO_SENHA_TESTE"],
         },
         headers=h,
     )
@@ -738,7 +737,7 @@ def test_admin_put_post_erros_login_foto_e_avisos(monkeypatch):
             "id": fid_login,
             "edit_login_id": 999999,
             "edit_login_username": "usuario.inexistente",
-            "edit_login_password": "SenhaForte1",
+            "edit_login_password": os.environ["FOLHA_PONTO_SENHA_TESTE"],
         },
         headers=h,
     )
@@ -752,7 +751,7 @@ def test_admin_put_post_erros_login_foto_e_avisos(monkeypatch):
             **base,
             "id": fid,
             "login_username": "duplicado.post",
-            "login_password": "SenhaForte1",
+            "login_password": os.environ["FOLHA_PONTO_SENHA_TESTE"],
         },
         headers=h,
     )

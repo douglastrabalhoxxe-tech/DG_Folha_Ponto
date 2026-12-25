@@ -10,8 +10,10 @@
  "before_request": {
   "None": [
    "app._register_upload_guard.<locals>._allow_large_restore_uploads",
+   "app._register_boot_security_check.<locals>._boot_security_check",
    "flask_wtf.csrf.CSRFProtect.init_app.<locals>.csrf_protect",
    "app._register_request_hooks.<locals>.sync_db_session",
+   "app._register_request_hooks.<locals>._verify_origin_for_state_changing",
    "app._register_request_hooks.<locals>._proteger_documentacao",
    "flask_limiter._extension.Limiter._check_request_limit",
    "nucleo.auth.register_access_guards.<locals>._portal_employee_guard"
@@ -22,6 +24,7 @@
  ],
  "config_keys": [
   "APPLICATION_ROOT",
+  "APP_BRANCH",
   "APP_COMMIT_SHORT",
   "APP_PROCESS_ID",
   "APP_STARTED_AT",
@@ -105,6 +108,7 @@
   "/.well-known/assetlinks.json [GET] -> android_assetlinks",
   "/__test__/raise-error [GET] -> _test_error_route",
   "/aceites-eletronicos [GET] -> aceites_eletronicos_page",
+  "/admin/security/alerts [GET] -> security_alerts",
   "/admin/tenants [GET,POST] -> admin_tenants",
   "/analytics/estrategico [GET] -> analytics_estrategico",
   "/analytics/executivo [GET] -> analytics_executivo",
@@ -118,6 +122,7 @@
   "/analytics/resumo-sistema [GET] -> analytics_resumo_sistema",
   "/analytics/rh [GET] -> analytics_rh",
   "/api/docs [GET] -> flasgger.apidocs",
+  "/api/v1/admin/security/alerts [GET] -> api_security_alerts",
   "/api/v1/analytics/alert-decisions [GET] -> api_v1_analytics_alert_decisions",
   "/api/v1/analytics/alert-decisions/<path:alert_key> [PUT] -> api_v1_analytics_alert_decision_put",
   "/api/v1/analytics/alerts [GET] -> api_v1_analytics_alerts",
@@ -180,6 +185,8 @@
   "/api/v1/configuracao/backups [POST] -> api_backup",
   "/api/v1/configuracao/backups/<path:filename>/download [GET] -> api_backup_download",
   "/api/v1/configuracao/backups/<path:filename>/restore [POST] -> api_v1_backup_restore",
+  "/api/v1/configuracao/busca-cep [POST] -> api_v1_busca_cep",
+  "/api/v1/configuracao/busca-cnpj [POST] -> api_v1_busca_cnpj",
   "/api/v1/configuracao/caminhos [PATCH] -> api_config_paths_post",
   "/api/v1/configuracao/empresa [GET,POST,PUT] -> api_empresa",
   "/api/v1/configuracao/feriados [POST] -> api_v1_feriados_post",

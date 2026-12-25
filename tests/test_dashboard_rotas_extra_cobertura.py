@@ -7,7 +7,6 @@ from datetime import datetime
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "synthetic-pytest-audit-key-32-characters")
 os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
 os.environ.setdefault("FOLHA_PONTO_ALLOW_PLAINTEXT_BACKUP", "1")
@@ -37,7 +36,7 @@ def _login_admin(c):
     m = re.search(r'name="csrf_token" value="([^"]+)"', page)
     c.post(
         "/login",
-        data={"username": "admin", "password": "TempTest-2026-A9!", "csrf_token": m.group(1)},
+        data={"username": "admin", "password": os.environ["FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD"], "csrf_token": m.group(1)},
     )
     page = c.get("/dashboard").get_data(as_text=True)
     m = re.search(r'name="csrf_token" value="([^"]+)"', page)
@@ -46,14 +45,21 @@ def _login_admin(c):
     return ""
 
 
-def _login_portal(c, username="extra.user", password="SenhaForte1"):
-    page = c.get("/login").get_data(as_text=True)
+def _login_portal(c, username="extra.user", password=os.environ["FOLHA_PONTO_SENHA_TESTE"]):
+    response = c.get("/login")
+    assert response.status_code == 200
+    page = response.get_data(as_text=True)
     m = re.search(r'name="csrf_token" value="([^"]+)"', page)
-    c.post(
+    assert m
+    response = c.post(
         "/login",
         data={"username": username, "password": password, "csrf_token": m.group(1)},
     )
-    return m.group(1)
+    assert response.status_code == 302, response.get_data(as_text=True)[:500]
+    with c.session_transaction() as portal_session:
+        assert portal_session.get("logged_in") is True
+        assert portal_session.get("username") == username
+        assert portal_session.get("sid")
 
 
 def _user_padrao_perfil(app, fid_usuario):
@@ -62,7 +68,7 @@ def _user_padrao_perfil(app, fid_usuario):
     from nucleo.security_integrity import sign_user
 
     with app.app_context():
-        add_usuario("padrao.teste", "SenhaForte1", "padrao", fid_usuario)
+        add_usuario("padrao.teste", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", fid_usuario)
         with get_conn() as conn:
             uid = conn.execute(
                 "SELECT id FROM usuarios WHERE username='padrao.teste'"
@@ -83,7 +89,7 @@ def _criar_portal(app):
     with app.app_context():
         fid = add_funcionario("Portal Extra", "39053344705", "", "", "Operador", 50,
                               "2026-01-01", "Ativo", tipo_pagamento="hora")
-        add_usuario("extra.user", "SenhaForte1", "padrao", fid)
+        add_usuario("extra.user", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", fid)
         with __import__("nucleo.database", fromlist=["get_conn"]).get_conn() as conn:
             from nucleo.security_integrity import sign_user
 
@@ -103,7 +109,7 @@ def _criar_funcionario_portal(app, fid, nome="Portal Extra"):
     with app.app_context():
         add_funcionario(nome, str(10000000000 + fid), "", "", "Operador", 50,
                         "2026-01-01", "Ativo", tipo_pagamento="hora")
-        add_usuario("extra.user", "SenhaForte1", "padrao", fid)
+        add_usuario("extra.user", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", fid)
         with get_conn() as conn:
             uid = conn.execute(
                 "SELECT id FROM usuarios WHERE username='extra.user'"
@@ -220,7 +226,7 @@ def test_api_dashboard_clima_mes_sem_permissao(tmp_path):
                               "2026-01-01", "Ativo", tipo_pagamento="hora")
         from modelos.usuarios_model import add_usuario
 
-        add_usuario("sem.permissao", "SenhaForte1", "padrao", fid)
+        add_usuario("sem.permissao", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", fid)
         with __import__("nucleo.database", fromlist=["get_conn"]).get_conn() as conn:
             from nucleo.security_integrity import sign_user
 
@@ -229,7 +235,7 @@ def test_api_dashboard_clima_mes_sem_permissao(tmp_path):
             conn.commit()
     c.post(
         "/login",
-        data={"username": "sem.permissao", "password": "SenhaForte1", "csrf_token": m.group(1)},
+        data={"username": "sem.permissao", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "csrf_token": m.group(1)},
     )
     r = c.get("/api/dashboard/clima-mes")
     assert r.status_code in (200, 403)

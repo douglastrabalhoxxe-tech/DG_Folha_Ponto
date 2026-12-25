@@ -7,7 +7,6 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
 
 
@@ -33,7 +32,7 @@ def _login(c):
     m = re.search(r'name="csrf_token" value="([^"]+)"', page)
     c.post(
         "/login",
-        data={"username": "admin", "password": "TempTest-2026-A9!", "csrf_token": m.group(1) if m else ""},
+        data={"username": "admin", "password": os.environ["FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD"], "csrf_token": m.group(1) if m else ""},
     )
     for path in ("/funcionarios", "/configuracoes"):
         body = c.get(path).get_data(as_text=True)
@@ -54,7 +53,7 @@ def test_crud_usuarios_v1():
 
     rp = c.post(
         "/api/v1/usuarios",
-        json={"username": "novo.usuario", "password": "SenhaForte1", "role": "padrao"},
+        json={"username": "novo.usuario", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "role": "padrao"},
         headers=h,
     )
     assert rp.status_code in (201, 400, 403), rp.get_data(as_text=True)[:200]
@@ -67,7 +66,7 @@ def test_crud_usuarios_v1():
         assert rq.status_code in (200, 403)
         ru = c.put(
             f"/api/v1/usuarios/{uid}",
-            json={"username": "novo.usuario", "password": "SenhaForte2", "role": "padrao"},
+            json={"username": "novo.usuario", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "role": "padrao"},
             headers=h,
         )
         assert ru.status_code in (200, 400, 403)
@@ -77,7 +76,7 @@ def test_crud_usuarios_v1():
     # duplicado
     rdup = c.post(
         "/api/v1/usuarios",
-        json={"username": "novo.usuario", "password": "SenhaForte1", "role": "padrao"},
+        json={"username": "novo.usuario", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "role": "padrao"},
         headers=h,
     )
     assert rdup.status_code in (201, 400, 403, 409)

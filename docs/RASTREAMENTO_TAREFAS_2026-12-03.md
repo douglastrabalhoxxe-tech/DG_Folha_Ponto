@@ -2,6 +2,8 @@
 
 > **Propósito:** evitar refazer tarefas já concluídas. Atualizar sempre que algo for efetivamente terminado (commitado/documentado/testado).
 > **Regra:** se não tem commit + PR + evidência, não está concluído.
+>
+> **Decisão de 2026-12-16:** o Kaggle foi descontinuado. A CI roda no GitHub Actions (Ruff, Security, JavaScript e pytest). Os registros abaixo que citam Kaggle são históricos e não definem a execução atual.
 
 ## ✅ CONCLUÍDO (commitado + PR + evidência)
 
@@ -96,3 +98,71 @@ Backups SHA-256 dos arquivos alterados em `.opencode/safety/versionamento-login-
 | ID | Tarefa | Status | Commit/PR | Evidência | Data |
 |---|---|---|---|---|---|
 | GAP2-CI | Fechar 51 linhas / 42 branches do run 47706462429 (23 arquivos) | ✅ Concluído | commit `a058aa1`, PR #125 mergeada em `main` (`155e177c`) | CI run 47856592005: **3644 passed**, portão `linhas 28648/28648 (faltam 0); branches 8234/8234 (faltam 0)`; local: `tests/test_gap2_20261206.py` 34/34 + recorte `--cov` conferindo todos os gaps cobertos + combinado 57 passed; issues #123/#124 fechadas; produção local em `main@155e177c`, serviço reiniciado, `/health` 200 e `/vales` 302→`/login` | 07/12 |
+
+
+## 2026-12-14 — PR #174 para teste (a6e7001)
+
+- python -B scripts/contrato_5002/local.py verificou HTTP 200, JSON e cinco cabeçalhos em /health e /live na 5002. A instância local tinha mudanças fora do PR.
+- python scripts/contrato_5002/contract.py passou em 14/14 casos locais e no Kaggle privado (dg-contract-5002-20261214, v1, result.json). Ruff passou. O Kaggle testou somente o verificador. Sem acesso ao banco ou à produção.
+
+## Revisão defensiva da empresa Teste — PR #174, commit 04703d7
+
+Em 14/12/2026, python -B scripts/contrato_5002/local.py consultou somente 127.0.0.1 na porta 5002, sem proxy ou redirecionamento. O serviço ativo usa uma cópia com alterações locais. O resultado descreve essa execução.
+
+| Rotas | HTTP | JSON | Cabeçalhos por rota |
+|---|---|---|---|
+| /health, /live, /api/v1/system/live | 200 | {"status":"ok"} | 6/6 |
+| /ready, /api/v1/system/ready | 200 | {"status":"ready"} | 6/6 |
+
+O contrato verifica tipo de conteúdo, política de referência, enquadramento, isolamento de origem (COOP e CORP), permissões e bloqueio de detecção automática de MIME. A prontidão usa SELECT 1 e o inventário de migrações com cache (servicos/monitoring_service.py, função build_database_readiness_snapshot). Isso não comprova a integridade dos registros.
+
+O comando python scripts/contrato_5002/contract.py passou em 20/20 casos sintéticos, localmente e no [Kaggle privado v2](https://www.kaggle.com/code/douglasgonzaga/dg-contract-5002-20261214). O Kaggle recebeu somente o verificador sintético e seus metadados. Ruff passou nos dois scripts.
+
+Por leitura, tests/test_r06_logout_csrf.py verifica o estado da sessão após logout e tests/test_field_crypto_security_properties.py verifica cifragem e rejeição de conteúdo adulterado. Esses testes não foram executados neste lote. A revisão não equivale à auditoria completa da Cloudflare.
+
+### Regressão defensiva e versão 3.3.4
+
+O commit b9f1bb2 ajusta instantes dos testes para UTC explícito. O formato sem fuso era interpretado como horário de São Paulo mesmo quando a máquina usava UTC. Isso afetava as expectativas de expiração de sessão e de bloqueio. Nenhuma regra de autenticação foi modificada.
+
+- A primeira tentativa parou após 115 aprovações por falta de escrita na cópia de teste. Com a cópia em memória, 546 testes passaram e dois falharam por horário. Após o ajuste, os 548 passaram em 294,07 s, inclusive os testes de logout e de criptografia citados acima.
+- Recorte de 43 arquivos test_*.py em tests cujo nome corresponde a auth|csrf|permiss|security|crypto|rbac|sess|csp|tenant|isol|privac|cookie. Pytest 9.2.0, dois workers, Linux, Python 3.12, sem rede, bancos temporários. Esse recorte não mede a cobertura global.
+- O Codex Security 0.13.0 reconheceu SECURITY.md na raiz, nucleo, rotas e tests. Validação de política e diagnóstico MCP, sem varredura de vulnerabilidades.
+- Commit 7ef8268 do PR #174 aplica o patch de versão pelo script oficial local. O GitHub bloqueou o início do job hospedado. Ruff passou nos arquivos Python alterados.
+
+## Organização do projeto — PR #175
+
+- 70c82e7 e 907cc4e retiraram resultados antigos e uma cópia duplicada. A decisão posterior de preservar históricos em 2239cad levou 38 textos de novembro para docs/arquivo/2026-11. O saldo final de 108 arquivos removidos soma 12.707.057 bytes, recuperáveis na revisão 961bc2a.
+- e08f190 e 46bb340 simplificaram AGENTS.md e README.md, atualizaram referências e registraram as regras de versão e Kaggle.
+
+- PR #178 (15/12): Kaggle privado v6 confirmou 157 casos na referência e 150 após retirar sete redundâncias, com conjuntos idênticos de linhas e ramos executados no recorte. Os 54 testes com preparação compartilhada passaram. Python 3.13 no recorte, sem validação global.
+
+### Revisão do pacote pré-CI V3 do Copilot
+
+O ZIP local aceita 80% de cobertura, configura acesso à internet e não remove os recursos remotos. A revisão da branch do PR #177 eleva o portão para 100% de linhas e ramos e valida o resultado por commit, nonce e hash. Ainda pressupõe a visibilidade do dataset existente, usa downloads durante a execução e deixa notebook e dataset no Kaggle. O pacote permanece fora de teste até validar preparação offline, privacidade e limpeza automática. O recorte validado no PR #178 foi executado em recursos privados separados, removidos após a coleta do resultado.
+
+- PR #180 (e71d78d): gestão do GitHub pelo Codex e aprovação específica para main.
+
+## PR #181 - pre-CI do Kaggle removido, login unico e portao de cobertura 100%
+
+Escopo: branch `feat/kaggle-preci-v3-root-20261214`, base `teste`.
+
+- `4a47660`: remove a integracao pre-CI do Kaggle e unifica o login em `/login`
+  (`/app/funcionario/login` deixa de existir; golden `tests/_app_snapshot.json`
+  com as 3 chaves novas do Flask 3.1; manifest/SW do funcionario ajustados).
+- `4c8929e`: 47 testes sinteticos novos em `tests/test_cobertura_ci_portal_20261216.py`
+  (9) e `tests/test_cobertura_ci_seguranca_20261216.py` (38). Faltavam 98 linhas e
+  41 branches no portao, em 15 arquivos.
+- `a58cee6`: fecha o ramo inalcancavel do Origin/Referer check em `app.py`
+  (precedencia de Origin preservada, um unico parse) e corrige o teste da migracao
+  F-04 de `servicos/tablet_piloto_db.py`, que monta agora um banco legado fiel.
+- Rodadas CI desta branch: 49788123484 pytest verde e portao em
+  29155/29157 linhas e 8401/8404 branches; 49847885623 repetiu o resultado.
+  O residual era o ramo morto do origin check e a migracao F-04.
+- Merge de `teste` (3.3.7) resolvido por merge commit, sem rebase nem force push:
+  AGENTS.md, README.md, VERSION, k8s/deployment.yaml e CHANGELOG.md ficam com o
+  conteudo da base; conflitos de teste resolvidos sem afrouxar assercoes.
+- Versao 3.3.8 gerada pelo script oficial (`scripts/bump_version.py --part patch
+  --pr 181`) na branch sincronizada.
+- Validacao: recortes locais pontuais (171 testes de app/auth/csr/csp + os 47 novos,
+  todos aprovados) e Ruff/compileall limpos nos arquivos alterados. A suíte global
+  nao roda mais em CPU local (regra do AGENTS); a validacao integral fica no CI.

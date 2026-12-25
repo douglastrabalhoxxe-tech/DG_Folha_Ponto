@@ -7,7 +7,6 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
 
 
@@ -26,7 +25,7 @@ def _ambiente():
         "Portal Func", "11144477735", "", "", "Analista", 50, "2026-01-01", "Ativo",
         tipo_pagamento="mensal",
     )
-    add_usuario("portal.func", "SenhaForte1", "padrao", fid)
+    add_usuario("portal.func", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", fid)
     upsert_registro(fid, "2026-01-05", "08:00", "17:00", "", "", "", "", "Trabalho")
     with get_conn() as conn:
         conn.execute("UPDATE usuarios SET must_change_password=0 WHERE username='admin'")
@@ -51,7 +50,7 @@ def _login_admin(c):
         "/login",
         data={
             "username": "admin",
-            "password": "TempTest-2026-A9!",
+            "password": os.environ["FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD"],
             "csrf_token": token,
         },
     )
@@ -60,14 +59,15 @@ def _login_admin(c):
 
 def _login_portal(c):
     token = _csrf(c, ("/login",))
-    c.post(
+    response = c.post(
         "/login",
         data={
             "username": "portal.func",
-            "password": "SenhaForte1",
+            "password": os.environ["FOLHA_PONTO_SENHA_TESTE"],
             "csrf_token": token,
         },
     )
+    assert response.status_code in (200, 302)
     return _csrf(c, ("/app/funcionario",))
 
 

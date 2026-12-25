@@ -7,7 +7,6 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
 os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
 
@@ -54,7 +53,7 @@ def _login(c):
         "/login",
         data={
             "username": "admin",
-            "password": "TempTest-2026-A9!",
+            "password": os.environ["FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD"],
             "csrf_token": match.group(1),
         },
     )
@@ -72,13 +71,13 @@ def test_validate_payloads_invalidos():
     h = _login(c)
 
     usuarios_payload = [
-        {"username": "", "password": "SenhaForte1", "role": "padrao"},
-        {"username": "espaco invalido", "password": "SenhaForte1", "role": "padrao"},
-        {"username": "x" * 81, "password": "SenhaForte1", "role": "padrao"},
-        {"username": "user.role", "password": "SenhaForte1", "role": "gerente"},
-        {"username": "user.func", "password": "SenhaForte1", "role": "padrao", "funcionario_id": 999999},
-        {"username": "user.func", "password": "SenhaForte1", "role": "padrao", "funcionario_id": "abc"},
-        {"username": "user.func", "password": "SenhaForte1", "role": "padrao", "extra": "x"},
+        {"username": "", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "role": "padrao"},
+        {"username": "espaco invalido", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "role": "padrao"},
+        {"username": "x" * 81, "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "role": "padrao"},
+        {"username": "user.role", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "role": "gerente"},
+        {"username": "user.func", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "role": "padrao", "funcionario_id": 999999},
+        {"username": "user.func", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "role": "padrao", "funcionario_id": "abc"},
+        {"username": "user.func", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "role": "padrao", "extra": "x"},
         {"username": "user.func", "role": "padrao"},
     ]
     for payload in usuarios_payload:
@@ -98,14 +97,14 @@ def test_validate_payloads_invalidos():
 def test_scopes_nao_admin_e_self_access():
     app, fid = _app()
     c = app.test_client()
-    h = _login(c)
+    _login(c)
 
     # Usuário com escopo de setor não pode criar escopo global ou acessar fora do setor.
     from modelos.usuarios_model import add_usuario
     from nucleo.access_scope import replace_user_scopes
     from nucleo.database import get_conn
 
-    add_usuario("gestor.operacao", "SenhaForte1", "padrao", None)
+    add_usuario("gestor.operacao", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", fid)
     with get_conn() as conn:
         replace_user_scopes(conn, "gestor.operacao", [{"tipo": "setor", "valor": "Operacao"}])
         conn.commit()
@@ -114,21 +113,28 @@ def test_scopes_nao_admin_e_self_access():
     page = c2.get("/login").get_data(as_text=True)
     match = re.search(r'name="csrf_token" value="([^"]+)"', page)
     assert match
-    c2.post(
+    r_login = c2.post(
         "/login",
         data={
             "username": "gestor.operacao",
-            "password": "SenhaForte1",
+            "password": os.environ["FOLHA_PONTO_SENHA_TESTE"],
             "csrf_token": match.group(1),
         },
     )
+    assert r_login.status_code == 302
+    page = c2.get("/app/funcionario").get_data(as_text=True)
+    match = re.search(r'name="csrf_token" value="([^"]+)"', page)
+    assert match
+    h2 = {"X-CSRFToken": match.group(1)}
     r = c2.post(
         "/api/v1/usuarios",
-        json={"username": "fora.escopo", "password": "SenhaForte1", "role": "padrao", "access_scopes": [{"tipo": "global", "valor": "*"}]},
-        headers=h,
+        json={"username": "fora.escopo", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "role": "padrao", "access_scopes": [{"tipo": "global", "valor": "*"}]},
+        headers=h2,
     )
     # Rota may ignore access_scopes or reject it; both are safe expected results.
     assert r.status_code in (201, 400, 403)
 
-    r = c2.get("/api/v1/funcionarios", headers=h)
-    assert r.status_code in (401, 403)
+    r = c2.get("/api/v1/funcionarios", headers=h2)
+    assert r.status_code == 200
+    funcionarios = r.get_json()["data"]
+    assert [item["id"] for item in funcionarios] == [fid]

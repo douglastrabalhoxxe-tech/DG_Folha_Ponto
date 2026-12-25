@@ -1,5 +1,6 @@
 """Delegação de escopo por gestor real não pode ampliar a própria autoridade."""
 
+import os
 import re
 
 import pytest
@@ -18,8 +19,8 @@ def scope_case(client_admin):
     set_current_session("admin", "admin", None)
     a = add_funcionario("Pessoa Operacao", "11144477735", "", "", "Cargo", 20, "2025-01-01", "Ativo", departamento="Operacao")
     b = add_funcionario("Pessoa Projetos", "52998224725", "", "", "Cargo", 20, "2025-01-01", "Ativo", departamento="Projetos")
-    manager = add_usuario("scope.manager", "SenhaForte1", "padrao", None)
-    target = add_usuario("scope.target", "SenhaForte1", "padrao", None)
+    manager = add_usuario("scope.manager", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", None)
+    target = add_usuario("scope.target", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", None)
     for permission in ("permissions.manage", "funcionarios.manage", "ponto.view"):
         grant_permission("scope.manager", permission)
     with get_conn() as conn:
@@ -34,7 +35,7 @@ def manager_client(app):
     client = app.test_client()
     page = client.get("/login").get_data(as_text=True)
     csrf = re.search(r'name="csrf_token" value="([^"]+)"', page).group(1)
-    login = client.post("/login", data={"username": "scope.manager", "password": "SenhaForte1", "csrf_token": csrf})
+    login = client.post("/login", data={"username": "scope.manager", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "csrf_token": csrf})
     assert login.status_code == 302
     page = client.get("/usuarios").get_data(as_text=True)
     token = re.search(r'name="csrf_token" value="([^"]+)"', page)
@@ -94,7 +95,7 @@ def test_funcionario_bearer_le_somente_seu_cadastro_e_nao_altera(scope_case):
 
     app, _target, a, b = scope_case
     set_current_session("admin", "admin", None)
-    uid = add_usuario("self.employee", "SenhaForte1", "padrao", a)
+    uid = add_usuario("self.employee", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", a)
     with get_conn() as conn:
         conn.execute("UPDATE usuarios SET must_change_password=0 WHERE id=?", (uid,))
         sign_user(conn, uid)

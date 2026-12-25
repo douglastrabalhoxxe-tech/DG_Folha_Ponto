@@ -8,7 +8,6 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "synthetic-pytest-audit-key-32-characters")
 os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
 # O arquivo faz varios logins no mesmo IP dentro de um minuto; o limite padrao
@@ -38,11 +37,11 @@ def _login_admin(c):
     with c.application.app_context():
         from modelos import usuarios_model as um
 
-        um.add_usuario("qa.admin", "SenhaForte1", "admin")
+        um.add_usuario("qa.admin", os.environ["FOLHA_PONTO_SENHA_TESTE"], "admin")
     page = c.get("/login").get_data(as_text=True)
     c.post(
         "/login",
-        data={"username": "qa.admin", "password": "SenhaForte1", "csrf_token": _csrf(page)},
+        data={"username": "qa.admin", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "csrf_token": _csrf(page)},
     )
 
 
@@ -216,32 +215,34 @@ def test_save_logo_ok_e_erros(tmp_path, monkeypatch):
         rotas._save_logo("tenant-x", _UploadGrande())
 
 
-def test_admin_tenants_get_200():
+def _tenant_app():
     from app import create_app
-    from nucleo.database import init_db, set_db_path_for_testing
 
-    d = tempfile.mkdtemp()
-    set_db_path_for_testing(os.path.join(d, "t.db"))
-    init_db()
-    app = create_app({"TESTING": True})
-    c = app.test_client()
-    _login_admin(c)
+    directory, _ = _db()
+    return create_app({"TESTING": True}), directory
+
+
+def _admin_client(app):
+    client = app.test_client()
+    _login_admin(client)
+    return client
+
+
+def _tenant_form_token(client):
+    return _csrf(client.get("/admin/tenants").get_data(as_text=True))
+
+
+def test_admin_tenants_get_200():
+    app, _ = _tenant_app()
+    c = _admin_client(app)
     r = c.get("/admin/tenants")
     assert r.status_code == 200
 
 
 def test_admin_tenants_post_ok():
-    from app import create_app
-    from nucleo.database import init_db, set_db_path_for_testing
-
-    d = tempfile.mkdtemp()
-    set_db_path_for_testing(os.path.join(d, "t.db"))
-    init_db()
-    app = create_app({"TESTING": True})
-    c = app.test_client()
-    _login_admin(c)
-    page = c.get("/admin/tenants").get_data(as_text=True)
-    token = _csrf(page)
+    app, _ = _tenant_app()
+    c = _admin_client(app)
+    token = _tenant_form_token(c)
     r = c.post(
         "/admin/tenants",
         data={
@@ -253,7 +254,7 @@ def test_admin_tenants_post_ok():
             "port": "8092",
             "emitir_https": "1",
             "usar_redis": "1",
-            "admin_password": "SenhaForte1",
+            "admin_password": os.environ["FOLHA_PONTO_SENHA_TESTE"],
             "created_by": "admin",
         },
         follow_redirects=False,
@@ -266,24 +267,16 @@ def test_admin_tenants_post_ok():
 
 
 def test_admin_tenants_post_sem_dominio():
-    from app import create_app
-    from nucleo.database import init_db, set_db_path_for_testing
-
-    d = tempfile.mkdtemp()
-    set_db_path_for_testing(os.path.join(d, "t.db"))
-    init_db()
-    app = create_app({"TESTING": True})
-    c = app.test_client()
-    _login_admin(c)
-    page = c.get("/admin/tenants").get_data(as_text=True)
-    token = _csrf(page)
+    app, _ = _tenant_app()
+    c = _admin_client(app)
+    token = _tenant_form_token(c)
     r = c.post(
         "/admin/tenants",
         data={
             "csrf_token": token,
             "empresa_nome": "Empresa Sem Dominio",
             "domain": "",
-            "admin_password": "SenhaForte1",
+            "admin_password": os.environ["FOLHA_PONTO_SENHA_TESTE"],
         },
         follow_redirects=False,
     )
@@ -294,17 +287,9 @@ def test_admin_tenants_post_sem_dominio():
 
 
 def test_admin_tenants_post_senha_com_quebra_linha():
-    from app import create_app
-    from nucleo.database import init_db, set_db_path_for_testing
-
-    d = tempfile.mkdtemp()
-    set_db_path_for_testing(os.path.join(d, "t.db"))
-    init_db()
-    app = create_app({"TESTING": True})
-    c = app.test_client()
-    _login_admin(c)
-    page = c.get("/admin/tenants").get_data(as_text=True)
-    token = _csrf(page)
+    app, _ = _tenant_app()
+    c = _admin_client(app)
+    token = _tenant_form_token(c)
     r = c.post(
         "/admin/tenants",
         data={
@@ -322,17 +307,9 @@ def test_admin_tenants_post_senha_com_quebra_linha():
 
 
 def test_admin_tenants_post_senha_fraca():
-    from app import create_app
-    from nucleo.database import init_db, set_db_path_for_testing
-
-    d = tempfile.mkdtemp()
-    set_db_path_for_testing(os.path.join(d, "t.db"))
-    init_db()
-    app = create_app({"TESTING": True})
-    c = app.test_client()
-    _login_admin(c)
-    page = c.get("/admin/tenants").get_data(as_text=True)
-    token = _csrf(page)
+    app, _ = _tenant_app()
+    c = _admin_client(app)
+    token = _tenant_form_token(c)
     r = c.post(
         "/admin/tenants",
         data={
@@ -350,28 +327,19 @@ def test_admin_tenants_post_senha_fraca():
 
 
 def test_admin_tenants_post_tenant_duplicado():
-    from app import create_app
-    from nucleo.database import init_db, set_db_path_for_testing
-
-    d = tempfile.mkdtemp()
-    set_db_path_for_testing(os.path.join(d, "t.db"))
-    init_db()
-    app = create_app({"TESTING": True})
-    c = app.test_client()
-    _login_admin(c)
-    page = c.get("/admin/tenants").get_data(as_text=True)
-    token = _csrf(page)
+    app, _ = _tenant_app()
+    c = _admin_client(app)
+    token = _tenant_form_token(c)
     base = {
         "csrf_token": token,
         "empresa_nome": "Empresa Dup",
         "tenant": "empresa-dup",
         "domain": "dup.example.com",
         "port": "8093",
-        "admin_password": "SenhaForte1",
+        "admin_password": os.environ["FOLHA_PONTO_SENHA_TESTE"],
     }
     c.post("/admin/tenants", data=base, follow_redirects=False)
-    page = c.get("/admin/tenants").get_data(as_text=True)
-    token = _csrf(page)
+    token = _tenant_form_token(c)
     base["csrf_token"] = token
     base["domain"] = "dup2.example.com"
     base["port"] = "8094"
@@ -383,24 +351,18 @@ def test_admin_tenants_post_tenant_duplicado():
 
 
 def test_admin_tenants_viewer_403():
-    from app import create_app
-    from nucleo.database import init_db, set_db_path_for_testing
-
-    d = tempfile.mkdtemp()
-    set_db_path_for_testing(os.path.join(d, "t.db"))
-    init_db()
-    app = create_app({"TESTING": True})
+    app, _ = _tenant_app()
     with app.app_context():
         from modelos import usuarios_model as um
 
-        um.add_usuario("viewer", "SenhaForte1", "padrao")
+        um.add_usuario("viewer", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
         um.grant_permission("viewer", "portal.view")
 
     c = app.test_client()
     page = c.get("/login").get_data(as_text=True)
     c.post(
         "/login",
-        data={"username": "viewer", "password": "SenhaForte1", "csrf_token": _csrf(page)},
+        data={"username": "viewer", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "csrf_token": _csrf(page)},
     )
     r = c.get("/admin/tenants")
     assert r.status_code == 403
@@ -430,13 +392,7 @@ def test_find_free_port_pulando_ocupadas(monkeypatch):
 def test_admin_tenants_flash_integrity_error():
     import sqlite3
 
-    from app import create_app
-    from nucleo.database import init_db, set_db_path_for_testing
-
-    d = tempfile.mkdtemp()
-    set_db_path_for_testing(os.path.join(d, "t.db"))
-    init_db()
-    app = create_app({"TESTING": True})
+    app, _ = _tenant_app()
 
     import rotas.tenant_provisioning_rotas as rotas
 
@@ -446,8 +402,7 @@ def test_admin_tenants_flash_integrity_error():
     original = rotas.create_request
     rotas.create_request = _boom
     try:
-        c = app.test_client()
-        _login_admin(c)
+        c = _admin_client(app)
         page = c.get("/admin/tenants").get_data(as_text=True)
         m = re.search(r'name="csrf_token" value="([^"]+)"', page)
         r = c.post(
@@ -457,7 +412,7 @@ def test_admin_tenants_flash_integrity_error():
                 "empresa_nome": "Empresa Integrity",
                 "domain": "integrity.example.com",
                 "port": "8096",
-                "admin_password": "SenhaForte1",
+                "admin_password": os.environ["FOLHA_PONTO_SENHA_TESTE"],
             },
             follow_redirects=False,
         )
@@ -467,23 +422,15 @@ def test_admin_tenants_flash_integrity_error():
 
 
 def test_admin_tenants_post_com_logo_ok():
-    from app import create_app
-    from nucleo.database import init_db, set_db_path_for_testing
-
-    d = tempfile.mkdtemp()
-    set_db_path_for_testing(os.path.join(d, "t.db"))
-    init_db()
-    app = create_app({"TESTING": True})
+    app, d = _tenant_app()
     from pathlib import Path
 
     import rotas.tenant_provisioning_rotas as rotas
 
     rotas.UPLOAD_ROOT = Path(d) / "uploads"
 
-    c = app.test_client()
-    _login_admin(c)
-    page = c.get("/admin/tenants").get_data(as_text=True)
-    token = _csrf(page)
+    c = _admin_client(app)
+    token = _tenant_form_token(c)
 
     logo = io.BytesIO(b"\x89PNG\r\n\x1a\n" + b"0" * 100)
     logo.name = "logo.png"
@@ -494,7 +441,7 @@ def test_admin_tenants_post_com_logo_ok():
             "empresa_nome": "Empresa Logo",
             "domain": "logo.example.com",
             "port": "8095",
-            "admin_password": "SenhaForte1",
+            "admin_password": os.environ["FOLHA_PONTO_SENHA_TESTE"],
             "logo": (logo, "logo.png"),
         },
         content_type="multipart/form-data",

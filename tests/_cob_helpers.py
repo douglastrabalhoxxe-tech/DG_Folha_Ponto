@@ -79,6 +79,36 @@ def sid_real_strict(*args, **kwargs) -> str:
     return sid
 
 
+def sessao_persistida_cliente(client, username: str, funcionario_id=None) -> str:
+    """Instala no cliente de teste um cookie ligado a uma sessao server-side."""
+    from modelos.sessoes_model import create_session, is_session_active
+    from nucleo.time_utils import utc_now_iso
+
+    sid = create_session(
+        username,
+        funcionario_id=funcionario_id,
+        ip="127.0.0.1",
+        user_agent="teste-cookie-sintetico",
+        channel="web",
+    )
+    assert sid, f"Não foi possível criar sessão sintética para {username}"
+    assert is_session_active(sid), f"A sessão sintética de {username} não foi persistida"
+    with client.session_transaction() as flask_session:
+        flask_session.clear()
+        flask_session.update(
+            {
+                "logged_in": True,
+                "username": username,
+                "sid": sid,
+                "last_activity": utc_now_iso(),
+                "auth_channel": "web",
+            }
+        )
+        if funcionario_id is not None:
+            flask_session["funcionario_id"] = funcionario_id
+    return sid
+
+
 def sessao_admin(
     app,
     *,

@@ -5,9 +5,6 @@ detalhe (exc_type/where/stack/contexto), sanitiza chaves proibidas e rotaciona.
 """
 import json
 import os
-import tempfile
-
-import pytest
 
 
 def _boom():
@@ -33,7 +30,8 @@ def test_log_exception_grava_jsonl_detalhado(tmp_path, monkeypatch):
         el.log_exception(exc, {"path": "/api/x", "method": "POST"})
     path = os.path.join(d, "erros.jsonl")
     assert os.path.exists(path)
-    lines = [ln for ln in open(path, encoding="utf-8").read().splitlines() if ln.strip()]
+    with open(path, encoding="utf-8") as handle:
+        lines = [ln for ln in handle.read().splitlines() if ln.strip()]
     assert len(lines) == 1
     rec = json.loads(lines[0])
     assert rec["exc_type"] == "ValueError"
@@ -56,7 +54,8 @@ def test_log_exception_sanitiza_segredos(tmp_path, monkeypatch):
             "chave": "k", "foto_data_url": "data:image/png;base64,ZZZ",
             "chave_publica_jwk": {"x": "1"}, "extra": {"nested": "ok"},
         })
-    content = open(os.path.join(d, "erros.jsonl"), encoding="utf-8").read()
+    with open(os.path.join(d, "erros.jsonl"), encoding="utf-8") as handle:
+        content = handle.read()
     for secret in ("segredo123", "abc", "data:image/png", '"x": "1"'):
         assert secret not in content
     assert "/api/login" in content

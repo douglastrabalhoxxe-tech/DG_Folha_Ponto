@@ -242,6 +242,15 @@ def _resolve_secret(
             "Crie a chave [server] secret_key=<valor seguro> antes de iniciar."
         )
 
+    # PT-02: mesma politica das chaves dedicadas (>=32 e sem placeholder).
+    from nucleo.field_crypto import _validated_field_material
+
+    if not testing and _validated_field_material(secret) is None:
+        raise RuntimeError(
+            "secret_key fraca: use pelo menos 32 caracteres aleatorios, "
+            "sem valores de exemplo."
+        )
+
     return secret
 
 
@@ -363,7 +372,7 @@ def _apply_base_config(app: Flask, cfg: _cp.ConfigParser, config_overrides: Conf
     funcionario_app_timeout_days = int(
         os.getenv(
             "FOLHA_PONTO_FUNCIONARIO_APP_SESSION_DAYS",
-            cfg.get("server", "funcionario_app_session_days", fallback="30"),
+            cfg.get("server", "funcionario_app_session_days", fallback="7"),
         )
     )
     funcionario_app_timeout_minutes = max(1, funcionario_app_timeout_days) * 24 * 60
@@ -557,14 +566,23 @@ def _register_asset_version_processor(app: Flask) -> None:
         def static_asset_version(filename: object) -> str:
             return _static_asset_version(filename, static_root, version_cache)
 
+        # PT-01: commit, branch, estado do worktree e inicio so para admin
+        # autenticado; o rodape anonimo mostra apenas a versao publicada.
+        detalhe_build = bool(
+            has_request_context()
+            and session.get("logged_in")
+            and str(session.get("role") or "").strip().lower() == "admin"
+        )
         return {
             "asset_version": static_asset_version("style.css"),
             "static_asset_version": static_asset_version,
             "app_version": APP_VERSION,
-            "app_commit_short": APP_COMMIT_SHORT,
-            "app_branch": APP_BRANCH,
-            "app_worktree_state": APP_WORKTREE_STATE,
-            "app_started_at": _STARTED_AT.isoformat(timespec="seconds"),
+            "app_commit_short": APP_COMMIT_SHORT if detalhe_build else "",
+            "app_branch": APP_BRANCH if detalhe_build else "",
+            "app_worktree_state": APP_WORKTREE_STATE if detalhe_build else "",
+            "app_started_at": (
+                _STARTED_AT.isoformat(timespec="seconds") if detalhe_build else ""
+            ),
         }
 
     app.context_processor(inject_asset_version)
@@ -745,19 +763,14 @@ def _register_request_hooks(app: Flask, testing: bool) -> None:
         if not origin and not referer:
             return  # Clientes sem Origin/Referer (APK, ferramentas CLI) -> CSRF normal
         target_host = request.host
-        ok = False
-        if origin:
-            try:
-                from urllib.parse import urlparse
-                ok = urlparse(origin).netloc == target_host
-            except Exception:
-                ok = False
-        elif referer:
-            try:
-                from urllib.parse import urlparse
-                ok = urlparse(referer).netloc == target_host
-            except Exception:
-                ok = False
+        # Chegando aqui ao menos um dos dois existe (linha 745); Origin tem
+        # precedencia sobre Referer. Um unico parse tambem evita um ramo de
+        # decisao que nunca poderia ser alcancado com os dois ausentes.
+        try:
+            from urllib.parse import urlparse
+            ok = urlparse(origin or referer).netloc == target_host
+        except Exception:
+            ok = False
         mode = app.config.get("ORIGIN_CHECK_MODE", "log")
         if not ok:
             if mode == "enforce":

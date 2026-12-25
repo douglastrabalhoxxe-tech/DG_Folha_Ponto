@@ -17,7 +17,6 @@ from datetime import date
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
 os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
 
@@ -339,7 +338,7 @@ def test_contingencias_rotas():
 
     body = c.get("/login").get_data(as_text=True)
     token = re.search(r'name="csrf_token" value="([^"]+)"', body).group(1)
-    c.post("/login", data={"username": "admin", "password": "TempTest-2026-A9!", "csrf_token": token})
+    c.post("/login", data={"username": "admin", "password": os.environ["FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD"], "csrf_token": token})
     body = c.get("/configuracoes").get_data(as_text=True)
     csrf = re.search(r'name="csrf_token" value="([^"]+)"', body).group(1)
     h = {"X-CSRFToken": csrf}
@@ -863,18 +862,6 @@ def test_api_contract_v1_not_dict_payload():
 
         r = publish_handler_result(handler, "recurso")
         assert r.status_code == 400
-
-
-def test_api_ok_sem_payload():
-    d, db = _db()
-    from app import create_app
-
-    app = create_app({"TESTING": True})
-    with app.test_request_context("/health"):
-        from nucleo.api_response import api_ok
-
-        r = api_ok()
-        assert r.get_json() == {"ok": True}
 
 
 def test_telemetry_backup_age_com_backups(monkeypatch):

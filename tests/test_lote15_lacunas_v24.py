@@ -16,7 +16,6 @@ from datetime import date, datetime, timedelta
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "synthetic-pytest-audit-key-32-characters")
 os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
 os.environ.setdefault("FOLHA_PONTO_ALLOW_PLAINTEXT_BACKUP", "1")
@@ -57,7 +56,7 @@ def _base_db(*, extra=None):
     return app
 
 
-def _novo_user(app, username, role="padrao", fid=None, senha="SenhaForte1"):
+def _novo_user(app, username, role="padrao", fid=None, senha=os.environ["FOLHA_PONTO_SENHA_TESTE"]):
     from modelos.usuarios_model import add_usuario
     from nucleo.security_integrity import sign_user
 
@@ -637,14 +636,6 @@ def test_analytics_salvar_anexo_justificativa_limite_12mb(monkeypatch):
             raise AssertionError("deveria ter levantado ValueError")
         except ValueError as exc:
             assert "12 MB" in str(exc)
-
-
-def test_analytics_salvar_anexo_justificativa_funcionario_fora_escopo():
-    """Linha 107: funcionario is None (inalcançável por HTTP, documentado)."""
-    # Este ramo é protegido pelo _funcionario_clt_para_documento que já
-    # retorna erro antes; inalcançável com dados válidos.
-    # Documentado apenas; não forçar via mock da regra de negócio.
-    pass
 
 
 def test_analytics_salvar_anexo_justificativa_colisao_nome_unico(monkeypatch):

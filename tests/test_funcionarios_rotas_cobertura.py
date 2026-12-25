@@ -8,7 +8,6 @@ from datetime import date as _date
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "synthetic-pytest-audit-key-32-characters")
 os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
 
@@ -54,7 +53,7 @@ def _csrf_fresco(c, paginas):
     return ""
 
 
-def _login_web(c, username, password="SenhaForte1"):
+def _login_web(c, username, password=os.environ["FOLHA_PONTO_SENHA_TESTE"]):
     page = c.get("/login").get_data(as_text=True)
     m = re.search(r'name="csrf_token" value="([^"]+)"', page)
     c.post("/login", data={"username": username, "password": password, "csrf_token": m.group(1)})
@@ -89,7 +88,7 @@ def _admin_web():
         sign_user(conn, uid)
         conn.commit()
     c = app.test_client()
-    _login_web(c, "admin", "TempTest-2026-A9!")
+    _login_web(c, "admin", os.environ["FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD"])
     token = _csrf_fresco(c, ("/dashboard", "/funcionarios"))
     return app, fid, _CsrfClient(c, token)
 
@@ -99,7 +98,7 @@ def _padrao_web():
     from modelos.usuarios_model import add_usuario, grant_permission
 
     with app.app_context():
-        add_usuario("func.user", "SenhaForte1", "padrao")
+        add_usuario("func.user", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
         grant_permission("func.user", "ponto.view")
     c = app.test_client()
     _login_web(c, "func.user")
@@ -113,19 +112,14 @@ def _portal_web(app, fid):
     from nucleo.security_integrity import sign_user
 
     with app.app_context():
-        add_usuario("func.portal", "SenhaForte1", "padrao", fid)
+        add_usuario("func.portal", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", fid)
         with get_conn() as conn:
             uid = int(conn.execute("SELECT id FROM usuarios WHERE username='func.portal'").fetchone()[0])
             sign_user(conn, uid)
             conn.commit()
         grant_permission("func.portal", "portal.ponto.register")
     c = app.test_client()
-    page = c.get("/login").get_data(as_text=True)
-    m = re.search(r'name="csrf_token" value="([^"]+)"', page)
-    c.post(
-        "/login",
-        data={"username": "func.portal", "password": "SenhaForte1", "csrf_token": m.group(1)},
-    )
+    _login_web(c, "func.portal")
     token = _csrf_fresco(c, ("/app/funcionario",))
     return _CsrfClient(c, token)
 
@@ -224,7 +218,7 @@ def test_portal_espelho_valor_oculto_com_permissao():
     from nucleo.security_integrity import sign_user
 
     with app.app_context():
-        add_usuario("func.portal", "SenhaForte1", "padrao", fid)
+        add_usuario("func.portal", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", fid)
         with get_conn() as conn:
             uid = int(conn.execute("SELECT id FROM usuarios WHERE username='func.portal'").fetchone()[0])
             sign_user(conn, uid)
@@ -233,14 +227,7 @@ def test_portal_espelho_valor_oculto_com_permissao():
         grant_permission("func.portal", "portal.ponto.register")
 
     c = app.test_client()
-    page = c.get("/login").get_data(as_text=True)
-    import re as _re
-
-    m = _re.search(r'name="csrf_token" value="([^"]+)"', page)
-    c.post(
-        "/login",
-        data={"username": "func.portal", "password": "SenhaForte1", "csrf_token": m.group(1)},
-    )
+    _login_web(c, "func.portal")
     today = __import__("datetime").date.today()
     r = c.get(f"/api/portal/espelho?mes={today.month}&ano={today.year}")
     assert r.status_code == 200
@@ -331,6 +318,14 @@ def test_portal_login_limit_sem_limiter():
         def _view():
             return "ok"
 
+        assert funcionarios_rotas._portal_login_limit(_view) is _view
+
+        class _FakeLimiter:
+            def limit(self, rate):
+                assert rate
+                return lambda func: func
+
+        funcionarios_rotas.get_limiter = lambda: _FakeLimiter()
         assert funcionarios_rotas._portal_login_limit(_view) is _view
     finally:
         funcionarios_rotas.get_limiter = original
@@ -436,7 +431,7 @@ def _gestor_web():
     from nucleo.security_integrity import sign_user
 
     with app.app_context():
-        add_usuario("func.gestor", "SenhaForte1", "padrao")
+        add_usuario("func.gestor", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
         with get_conn() as conn:
             uid = int(conn.execute("SELECT id FROM usuarios WHERE username='func.gestor'").fetchone()[0])
             sign_user(conn, uid)
@@ -466,19 +461,14 @@ def _portal_clt_web():
             "2026-01-01", "Ativo", tipo_pagamento="mensal", salario_mensal=5000.0,
             assinatura_digital_ativa=1,
         )
-        add_usuario("func.clt", "SenhaForte1", "padrao", fid)
+        add_usuario("func.clt", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", fid)
         with get_conn() as conn:
             uid = int(conn.execute("SELECT id FROM usuarios WHERE username='func.clt'").fetchone()[0])
             sign_user(conn, uid)
             conn.commit()
         grant_permission("func.clt", "portal.ponto.register")
     c = app.test_client()
-    page = c.get("/login").get_data(as_text=True)
-    m = re.search(r'name="csrf_token" value="([^"]+)"', page)
-    c.post(
-        "/login",
-        data={"username": "func.clt", "password": "SenhaForte1", "csrf_token": m.group(1)},
-    )
+    _login_web(c, "func.clt")
     token = _csrf_fresco(c, ("/app/funcionario",))
     return app, fid, _CsrfClient(c, token)
 
@@ -492,7 +482,7 @@ def test_app_pages_padrao_sem_funcionario_redirecionam():
     from modelos.usuarios_model import add_usuario, grant_permission
 
     with app.app_context():
-        add_usuario("func.nofid", "SenhaForte1", "padrao")
+        add_usuario("func.nofid", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
         grant_permission("func.nofid", "ponto.view")
     c = app.test_client()
     _login_web(c, "func.nofid")
@@ -814,7 +804,7 @@ def test_api_funcionarios_post_login_role_admin_deny():
         json={
             "nome": "Novo Admin",
             "login_username": "novo.admin",
-            "login_password": "SenhaForte1",
+            "login_password": os.environ["FOLHA_PONTO_SENHA_TESTE"],
             "login_role": "admin",
         },
     )
@@ -826,7 +816,7 @@ def test_api_funcionarios_put_edit_login_role_admin_deny():
     from modelos.usuarios_model import add_usuario
 
     with app.app_context():
-        add_usuario("func.target", "SenhaForte1", "padrao")
+        add_usuario("func.target", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
         from nucleo.database import get_conn
 
         with get_conn() as conn:
@@ -852,7 +842,7 @@ def test_api_funcionarios_put_login_role_admin_deny():
             "id": fid,
             "nome": "Ana Gestora",
             "login_username": "outro.admin",
-            "login_password": "SenhaForte1",
+            "login_password": os.environ["FOLHA_PONTO_SENHA_TESTE"],
             "login_role": "admin",
         },
     )
@@ -1028,7 +1018,7 @@ def test_api_portal_onboarding_nao_autenticado_401():
     from modelos.usuarios_model import add_usuario, grant_permission
 
     with app.app_context():
-        add_usuario("func.nofid2", "SenhaForte1", "padrao")
+        add_usuario("func.nofid2", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
         grant_permission("func.nofid2", "ponto.view")
     c = app.test_client()
     _login_web(c, "func.nofid2")

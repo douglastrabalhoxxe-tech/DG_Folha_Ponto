@@ -250,7 +250,8 @@ PERMISSION_PROFILES = [
         "permissions": [
             "system.metrics",
             "jobs.manage",
-            "config.manage",
+            # SA-04: config.manage (restaurar banco/backups) nao e padrao do
+            # perfil; o admin concede individualmente quando necessario.
             "tablet.manage",
         ],
     },

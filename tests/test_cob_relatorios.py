@@ -7,7 +7,6 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
 
 
@@ -34,8 +33,8 @@ def _ambiente():
     return db, fid
 
 
-def _csrf(c):
-    for path in ("/funcionarios", "/configuracoes", "/login"):
+def _csrf(c, paths=("/relatorios", "/dashboard", "/app/funcionario")):
+    for path in paths:
         body = c.get(path).get_data(as_text=True)
         m = re.search(r'name="csrf_token" value="([^"]+)"', body)
         if m:
@@ -44,11 +43,9 @@ def _csrf(c):
 
 
 def _login(c):
-    token = _csrf(c)
-    c.post(
-        "/login",
-        data={"username": "admin", "password": "TempTest-2026-A9!", "csrf_token": token},
-    )
+    from _cob_helpers import sessao_persistida_cliente
+
+    sessao_persistida_cliente(c, "admin")
     return _csrf(c)
 
 
@@ -250,7 +247,7 @@ def test_relatorios_portal_periodo_invalido_e_relatorio_self():
 
     db, fid = _ambiente()
     with get_conn() as conn:
-        add_usuario("portal.relatorio", "SenhaForte1", "padrao", fid)
+        add_usuario("portal.relatorio", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", fid)
         conn.execute(
             "UPDATE usuarios SET must_change_password=0 WHERE username='portal.relatorio'"
         )
@@ -262,15 +259,9 @@ def test_relatorios_portal_periodo_invalido_e_relatorio_self():
 
     app = create_app({"TESTING": True})
     c = app.test_client()
-    tok = _csrf(c)
-    c.post(
-        "/login",
-        data={
-            "username": "portal.relatorio",
-            "password": "SenhaForte1",
-            "csrf_token": tok,
-        },
-    )
+    from _cob_helpers import sessao_persistida_cliente
+
+    sessao_persistida_cliente(c, "portal.relatorio", fid)
     page = c.get("/relatorios", follow_redirects=True).get_data(as_text=True)
     assert "Ana Rel" in page
     assert c.get("/api/relatorio/aceites-eletronicos?mes=13&ano=2026").status_code == 403
@@ -291,7 +282,7 @@ def test_relatorio_challenge_foto_erros_e_jornada():
     from nucleo.security_integrity import sign_user
 
     with get_conn() as conn:
-        add_usuario("portal.relatorio2", "SenhaForte1", "padrao", fid)
+        add_usuario("portal.relatorio2", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", fid)
         conn.execute(
             "UPDATE usuarios SET must_change_password=0 WHERE username='portal.relatorio2'"
         )
@@ -303,19 +294,10 @@ def test_relatorio_challenge_foto_erros_e_jornada():
 
     app = create_app({"TESTING": True})
     c = app.test_client()
-    page = c.get("/login").get_data(as_text=True)
-    m = re.search(r'name="csrf_token" value="([^"]+)"', page)
-    assert m
-    c.post(
-        "/login",
-        data={
-            "username": "portal.relatorio2",
-            "password": "SenhaForte1",
-            "csrf_token": m.group(1),
-        },
-    )
-    home = c.get("/app/funcionario").get_data(as_text=True)
-    m = re.search(r'name="csrf_token" value="([^"]+)"', home)
+    from _cob_helpers import sessao_persistida_cliente
+
+    sessao_persistida_cliente(c, "portal.relatorio2", fid)
+    c.get("/app/funcionario")
 
     # Sem aceite liberado: 403/404, nunca 500.
     r = c.get(f"/api/relatorio/assinatura/{fid}/1/2026/challenge")

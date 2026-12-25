@@ -22,7 +22,6 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
 os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
 os.environ.setdefault("FOLHA_PONTO_CENTRAL_START_DATE", "2020-01-01")
@@ -71,7 +70,7 @@ def _add_funcionario(**kwargs):
 def _portal_usuario(username, fid, grant=True):
     from modelos.usuarios_model import add_usuario, grant_permission
 
-    add_usuario(username, "SenhaForte1", "padrao", fid)
+    add_usuario(username, os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", fid)
     if grant:
         grant_permission(username, "portal.ponto.register")
 
@@ -85,24 +84,36 @@ def _login_admin(c):
     ).group(1)
     r = c.post(
         "/login",
-        data={"username": "admin", "password": "TempTest-2026-A9!", "csrf_token": token},
+        data={"username": "admin", "password": os.environ["FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD"], "csrf_token": token},
     )
     assert r.status_code in (200, 302)
 
 
 def _login_portal(c, username="portal.lt10"):
+    from datetime import datetime
+
+    from modelos.sessoes_model import create_session
+    from modelos.usuarios_model import get_usuario_by_username
+
+    user = get_usuario_by_username(username)
+    assert user, f"usuario portal sintetico nao encontrado: {username}"
+    fid = user.get("funcionario_id")
+    sid = create_session(username, funcionario_id=fid, channel="web")
+    with c.session_transaction() as sess:
+        sess["logged_in"] = True
+        sess["username"] = username
+        sess["funcionario_id"] = fid
+        sess["sid"] = sid
+        sess["last_activity"] = datetime.now().isoformat()
+
+    r = c.get("/app/funcionario")
+    assert r.status_code == 200, r.status_code
     import re
 
-    page = c.get("/login").get_data(as_text=True)
-    m = re.search(r'name="csrf_token" value="([^"]+)"', page)
-    token = m.group(1) if m else ""
-    r = c.post(
-        "/login",
-        data={"username": username, "password": "SenhaForte1", "csrf_token": token},
+    m2 = re.search(
+        r'name="csrf_token" value="([^"]+)"',
+        r.get_data(as_text=True),
     )
-    assert r.status_code in (200, 302)
-    page = c.get("/app/funcionario").get_data(as_text=True)
-    m2 = re.search(r'name="csrf_token" value="([^"]+)"', page)
     return m2.group(1) if m2 else ""
 
 
@@ -258,7 +269,7 @@ def _usuario_com_manage(username="sdk.manager", cpf="11144477735"):
     _add_funcionario(nome=f"Func {username}", cpf=cpf)
     from modelos.usuarios_model import add_usuario, grant_permission
 
-    add_usuario(username, "SenhaForte1", "padrao")
+    add_usuario(username, os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
     with get_conn() as conn:
         uid = int(conn.execute("SELECT id FROM usuarios WHERE username=?", (username,)).fetchone()[0])
         conn.execute("UPDATE usuarios SET profile_key='auditoria' WHERE id=?", (uid,))
@@ -292,7 +303,7 @@ def test_permission_profile_outro_usuario_e_proprio():
     ).group(1)
     c.post(
         "/login",
-        data={"username": manager, "password": "SenhaForte1", "csrf_token": token},
+        data={"username": manager, "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "csrf_token": token},
     )
 
     from nucleo.database import get_conn
@@ -332,7 +343,7 @@ def _usuario_setor(username, setor):
     from modelos.usuarios_model import add_usuario, grant_permission
     from nucleo.database import get_conn
 
-    add_usuario(username, "SenhaForte1", "padrao")
+    add_usuario(username, os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
     with get_conn() as conn:
         uid = int(conn.execute("SELECT id FROM usuarios WHERE username=?", (username,)).fetchone()[0])
         conn.execute("UPDATE usuarios SET profile_key='gestor_setor' WHERE id=?", (uid,))
@@ -366,7 +377,7 @@ def test_trabalho_home_sem_perfil_negado():
     from modelos.usuarios_model import add_usuario
     from nucleo.database import get_conn
 
-    add_usuario("sem.perfil", "SenhaForte1", "padrao")
+    add_usuario("sem.perfil", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
     from modelos.usuarios_model import grant_permission as _gp
 
     _gp("sem.perfil", "ponto.view")
@@ -389,7 +400,7 @@ def test_trabalho_home_sem_perfil_negado():
     ).group(1)
     c.post(
         "/login",
-        data={"username": "sem.perfil", "password": "SenhaForte1", "csrf_token": token},
+        data={"username": "sem.perfil", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "csrf_token": token},
     )
     r = c.get("/trabalho")
     assert r.status_code == 403
@@ -411,7 +422,7 @@ def test_trabalho_api_status_todas():
     ).group(1)
     c.post(
         "/login",
-        data={"username": "gestor.lt10", "password": "SenhaForte1", "csrf_token": token},
+        data={"username": "gestor.lt10", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "csrf_token": token},
     )
     r = c.get("/api/v1/trabalho?status=todas")
     assert r.status_code == 200
@@ -445,7 +456,7 @@ def test_trabalho_patch_item_sucesso_e_fora_de_escopo():
     ).group(1)
     c.post(
         "/login",
-        data={"username": "gestor.pat", "password": "SenhaForte1", "csrf_token": token},
+        data={"username": "gestor.pat", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "csrf_token": token},
     )
 
     with get_conn() as conn:
@@ -483,7 +494,7 @@ def test_trabalho_patch_sem_perfil():
     from modelos.usuarios_model import add_usuario
     from nucleo.database import get_conn
 
-    add_usuario("sem.perfil2", "SenhaForte1", "padrao")
+    add_usuario("sem.perfil2", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
     from modelos.usuarios_model import grant_permission as _gp2
 
     _gp2("sem.perfil2", "ponto.view")
@@ -506,7 +517,7 @@ def test_trabalho_patch_sem_perfil():
     ).group(1)
     c.post(
         "/login",
-        data={"username": "sem.perfil2", "password": "SenhaForte1", "csrf_token": token},
+        data={"username": "sem.perfil2", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "csrf_token": token},
     )
     csrf = _csrf_admin(c)
     r = c.patch("/api/v1/trabalho/1", json={"status": "em_andamento"}, headers={"X-CSRFToken": csrf})
@@ -547,7 +558,7 @@ def test_trabalho_solicitacoes_get_e_patch():
     ).group(1)
     c.post(
         "/login",
-        data={"username": "gestor.lt10x", "password": "SenhaForte1", "csrf_token": token},
+        data={"username": "gestor.lt10x", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "csrf_token": token},
     )
     r = c.get(f"/api/v1/trabalho/solicitacoes-cadastrais/{rid}")
     assert r.status_code == 200
@@ -580,7 +591,7 @@ def test_trabalho_solicitacoes_fora_de_escopo():
     ).group(1)
     c.post(
         "/login",
-        data={"username": "gestor.lt10y", "password": "SenhaForte1", "csrf_token": token},
+        data={"username": "gestor.lt10y", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "csrf_token": token},
     )
     csrf = _csrf_admin(c)
     r = c.patch(
@@ -754,7 +765,7 @@ def test_auditoria_sem_permissao():
     from modelos.usuarios_model import add_usuario
     from nucleo.database import get_conn
 
-    add_usuario("sem.logs", "SenhaForte1", "padrao")
+    add_usuario("sem.logs", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
     from modelos.usuarios_model import grant_permission as _gp3
 
     _gp3("sem.logs", "ponto.view")
@@ -776,7 +787,7 @@ def test_auditoria_sem_permissao():
     ).group(1)
     c.post(
         "/login",
-        data={"username": "sem.logs", "password": "SenhaForte1", "csrf_token": token},
+        data={"username": "sem.logs", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "csrf_token": token},
     )
     r = c.get("/auditoria")
     assert r.status_code == 403
@@ -909,7 +920,7 @@ def test_portal_contexto_ok(monkeypatch):
 
     monkeypatch.setattr(
         "rotas.portal_ponto_rotas.criar_contexto_portal",
-        lambda payload: {"ok_contexto": True},
+        lambda payload, funcionario_id: {"ok_contexto": funcionario_id == fid},
     )
 
     app = _portal_app()
@@ -933,7 +944,7 @@ def test_portal_reconhecimento_ok(monkeypatch):
     )
     monkeypatch.setattr(
         "rotas.portal_ponto_rotas.resultado_reconhecimento_portal",
-        lambda result: {"status": "ok"},
+        lambda result, funcionario_id: {"status": "ok" if funcionario_id == fid else "outro"},
     )
 
     app = _portal_app()
@@ -1337,7 +1348,7 @@ def test_trabalho_home_render_gestor():
     ).group(1)
     c.post(
         "/login",
-        data={"username": "gestor.rend", "password": "SenhaForte1", "csrf_token": token},
+        data={"username": "gestor.rend", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "csrf_token": token},
     )
     r = c.get("/trabalho")
     assert r.status_code == 200
@@ -1367,7 +1378,7 @@ def test_trabalho_api_filtro_aberta():
     ).group(1)
     c.post(
         "/login",
-        data={"username": "gestor.abr", "password": "SenhaForte1", "csrf_token": token},
+        data={"username": "gestor.abr", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "csrf_token": token},
     )
     r = c.get("/api/v1/trabalho?status=aberta")
     assert r.status_code == 200
@@ -1386,7 +1397,7 @@ def test_trabalho_api_get_sem_perfil():
     from modelos.usuarios_model import add_usuario
     from nucleo.database import get_conn
 
-    add_usuario("sem.perfil3", "SenhaForte1", "padrao")
+    add_usuario("sem.perfil3", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
     from modelos.usuarios_model import grant_permission
 
     grant_permission("sem.perfil3", "ponto.view")
@@ -1409,7 +1420,7 @@ def test_trabalho_api_get_sem_perfil():
     ).group(1)
     c.post(
         "/login",
-        data={"username": "sem.perfil3", "password": "SenhaForte1", "csrf_token": token},
+        data={"username": "sem.perfil3", "password": os.environ["FOLHA_PONTO_SENHA_TESTE"], "csrf_token": token},
     )
     r = c.get("/api/v1/trabalho")
     assert r.status_code == 403

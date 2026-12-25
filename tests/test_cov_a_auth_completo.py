@@ -4,11 +4,10 @@ import logging
 import os
 import sys
 import tempfile
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
 os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
 
@@ -114,7 +113,7 @@ def _db():
     fid = add_funcionario(
         "Emp Auth", "11144477735", "", "", "Analista", 50, "2026-01-01", "Ativo"
     )
-    add_usuario("emp", "SenhaForte1", "padrao", fid)
+    add_usuario("emp", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", fid)
     return fid
 
 
@@ -163,7 +162,15 @@ def _sid_real_emp(
         "sid": sid,
     }
     if not omit_last_activity:
-        extra["last_activity"] = last_activity or datetime.now().isoformat()
+        if last_activity is None:
+            from nucleo.time_utils import utc_now_iso
+            extra["last_activity"] = utc_now_iso()
+        else:
+            extra["last_activity"] = (
+                last_activity.isoformat()
+                if isinstance(last_activity, datetime)
+                else str(last_activity)
+            )
     if must_change_password is not None:
         extra["must_change_password"] = must_change_password
     with client.session_transaction() as sess:
@@ -502,7 +509,7 @@ def test_login_required_branches(monkeypatch, caplog):
     _sid_real_emp(
         c,
         fid=fid,
-        last_activity=(datetime.now() - timedelta(minutes=60)).isoformat(),
+        last_activity=datetime.now(UTC) - timedelta(minutes=60),
     )
     app.config["SESSION_TIMEOUT_MINUTES"] = 10
     assert c.get("/api/portal/guard").status_code == 401
@@ -526,7 +533,7 @@ def test_login_required_branches(monkeypatch, caplog):
     _sid_real_emp(
         c,
         fid=fid,
-        last_activity=(datetime.now() - timedelta(minutes=5)).isoformat(),
+        last_activity=datetime.now(UTC) - timedelta(minutes=5),
     )
     assert c.get("/app/funcionario/guard").status_code == 302
     app.config.pop("FUNCIONARIO_APP_SESSION_TIMEOUT_MINUTES")
@@ -562,13 +569,13 @@ def test_admin_required_e_permission_required(monkeypatch):
     assert c.get("/admin").status_code == 302
     assert c.get("/api/perm").status_code == 403
 
-    add_usuario("root2", "SenhaForte1", "admin")
+    add_usuario("root2", os.environ["FOLHA_PONTO_SENHA_TESTE"], "admin")
     _sid_real_emp(c, username="root2", role="admin", fid=None)
     assert c.get("/api/admin").status_code == 200
     monkeypatch.setattr(A, "has_permission", lambda _p: True)
     assert c.get("/api/perm").status_code == 200
 
-    add_usuario("op", "SenhaForte1", "padrao")
+    add_usuario("op", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
     _sid_real_emp(c, username="op", role="padrao", fid=None)
     assert c.get("/admin").status_code == 403
 
@@ -773,7 +780,7 @@ def test_login_required_reidrata_role_e_perfil_do_banco():
     app = _app()
     from modelos.usuarios_model import add_usuario
 
-    add_usuario("gestor", "SenhaForte1", "admin")
+    add_usuario("gestor", os.environ["FOLHA_PONTO_SENHA_TESTE"], "admin")
     _db_set_usuario("gestor", profile_key="perfil-novo")
     c = app.test_client()
     app.before_request_funcs.clear()
@@ -807,7 +814,7 @@ def test_login_required_permissao_removida_do_banco():
         grant_permission,
     )
 
-    add_usuario("semfunc", "SenhaForte1", "padrao")
+    add_usuario("semfunc", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
     grant_permission("semfunc", "x.permission")
     assert "x.permission" in get_user_permissions("semfunc")
     c = app.test_client()

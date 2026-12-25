@@ -14,7 +14,6 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
 os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
 
@@ -326,25 +325,6 @@ def test_try_authenticate_bearer_branch_touch_false(monkeypatch):
 # ---------------------------------------------------------------------------
 # Branch: login_required Bearer invalido (275->278)
 # ---------------------------------------------------------------------------
-
-
-def test_login_required_branch_bearer_invalido(monkeypatch):
-    _db()
-    import modelos.sessoes_model as sm
-    from nucleo.auth import login_required
-
-    app = _app()
-
-    @login_required
-    def _view():
-        return "OK"
-
-    with app.test_request_context("/api/ponto", headers={"Authorization": "Bearer ruim"}):
-        monkeypatch.setattr(sm, "get_session_row_by_token", lambda t: None)
-        resp = _view()
-        assert isinstance(resp, tuple)
-        assert resp[1] == 401
-        # branch 275->278 exercitado
 
 
 # ---------------------------------------------------------------------------

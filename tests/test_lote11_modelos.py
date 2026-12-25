@@ -21,7 +21,6 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
 os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
 
@@ -69,7 +68,7 @@ def _usuario_setor(username, setor):
     from modelos.usuarios_model import add_usuario, grant_permission
     from nucleo.database import get_conn
 
-    add_usuario(username, "SenhaForte1", "padrao")
+    add_usuario(username, os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao")
     with get_conn() as conn:
         uid = int(conn.execute("SELECT id FROM usuarios WHERE username=?", (username,)).fetchone()[0])
         conn.execute("UPDATE usuarios SET profile_key='gestor_setor' WHERE id=?", (uid,))
@@ -619,7 +618,7 @@ def test_onboarding_usuario_inexistente_e_nao_vinculado():
     from modelos.usuarios_model import add_usuario
     from nucleo.database import get_conn
 
-    add_usuario("portal.Onb", "SenhaForte1", "padrao", fid)
+    add_usuario("portal.Onb", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", fid)
     with get_conn() as conn:
         uid = int(conn.execute("SELECT id FROM usuarios WHERE username='portal.Onb'").fetchone()[0])
         conn.execute("UPDATE usuarios SET funcionario_id=? WHERE id=?", (None, uid))
@@ -638,7 +637,7 @@ def test_onboarding_fid_nao_inteiro():
     from nucleo.database import get_conn
 
     fid = _add_funcionario(nome="Ana Onb Tx")
-    add_usuario("portal.Octx", "SenhaForte1", "padrao", fid)
+    add_usuario("portal.Octx", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", fid)
     with get_conn() as conn:
         uid = int(conn.execute("SELECT id FROM usuarios WHERE username='portal.Octx'").fetchone()[0])
         conn.execute("UPDATE usuarios SET funcionario_id='texto' WHERE id=?", (uid,))
@@ -661,7 +660,7 @@ def test_salvar_onboarding_falha_na_leitura(monkeypatch):
     from modelos.usuarios_model import add_usuario
     from nucleo.database import get_conn
 
-    add_usuario("portal.Osafe", "SenhaForte1", "padrao", fid)
+    add_usuario("portal.Osafe", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", fid)
     with get_conn() as conn:
         uid = int(conn.execute("SELECT id FROM usuarios WHERE username='portal.Osafe'").fetchone()[0])
         conn.commit()

@@ -8,7 +8,6 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "synthetic-pytest-audit-key-32-characters")
 os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
 os.environ.setdefault("FOLHA_PONTO_ALLOW_PLAINTEXT_BACKUP", "1")
@@ -43,7 +42,7 @@ def _login(c):
     m = re.search(r'name="csrf_token" value="([^"]+)"', page)
     c.post(
         "/login",
-        data={"username": "admin", "password": "TempTest-2026-A9!", "csrf_token": m.group(1)},
+        data={"username": "admin", "password": os.environ["FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD"], "csrf_token": m.group(1)},
     )
     return m.group(1) if m else ""
 
@@ -71,7 +70,7 @@ def _criar_sem_analytics(app):
 
     with app.app_context():
         fid = add_funcionario("Sem Acesso", "39053344706", "", "", "Op", 50, "2026-01-01", "Ativo")
-        add_usuario("sem.analytics", "SenhaForte1", "padrao", fid)
+        add_usuario("sem.analytics", os.environ["FOLHA_PONTO_SENHA_TESTE"], "padrao", fid)
         with get_conn() as conn:
             uid = conn.execute("SELECT id FROM usuarios WHERE username='sem.analytics'").fetchone()[0]
             conn.execute("UPDATE usuarios SET must_change_password=0 WHERE id=?", (uid,))
@@ -79,7 +78,7 @@ def _criar_sem_analytics(app):
             conn.commit()
 
 
-def _login_sem_analytics(c, username="sem.analytics", password="SenhaForte1"):
+def _login_sem_analytics(c, username="sem.analytics", password=os.environ["FOLHA_PONTO_SENHA_TESTE"]):
     page = c.get("/login").get_data(as_text=True)
     m = re.search(r'name="csrf_token" value="([^"]+)"', page)
     c.post(

@@ -5,18 +5,10 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
+from tests._usuarios_vales_db import criar_app_com_banco as _db
+
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "synthetic-pytest-audit-key-32-characters")
 os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
-
-
-def _db(tmp_path):
-    from app import create_app
-    from nucleo.database import init_db, set_db_path_for_testing
-
-    set_db_path_for_testing(str(tmp_path / "t.db"))
-    init_db()
-    return create_app({"TESTING": True, "ENABLE_RETIRED_API_INTERNAL_ROUTES": True})
 
 
 def _funcionario(app, nome="Teste Vale"):

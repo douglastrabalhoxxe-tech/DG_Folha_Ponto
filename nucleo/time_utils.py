@@ -85,6 +85,8 @@ def parse_last_seen(value: object) -> datetime | None:
     if value in (None, ""):
         return None
     moment = value if isinstance(value, datetime) else parse_stored_datetime(value)
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=SAO_PAULO)
     return moment.astimezone(UTC)
 
 

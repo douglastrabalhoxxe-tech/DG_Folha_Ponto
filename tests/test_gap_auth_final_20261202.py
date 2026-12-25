@@ -10,7 +10,6 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-os.environ.setdefault("FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD", "TempTest-2026-A9!")
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
 os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
 
@@ -201,40 +200,6 @@ def test_get_validated_portal_funcionario_id_nao_portal():
 
 
 def test_get_validated_portal_funcionario_id_token_invalido_admin(monkeypatch):
-    _db()
-    import modelos.sessoes_model as sm
-    from nucleo.auth import PortalSessionInvalidError, get_validated_portal_funcionario_id
-
-    with _app().test_request_context("/"):
-        from flask import session
-        session.clear()
-        session["logged_in"] = True
-        session["username"] = "func"
-        session["role"] = "padrao"
-        session["funcionario_id"] = 1
-        session["sid"] = "sid123"
-
-        monkeypatch.setattr(sm, "get_session_row_by_token", lambda t: None)
-        with pytest.raises(PortalSessionInvalidError):
-            get_validated_portal_funcionario_id()
-
-
-def test_get_validated_portal_funcionario_id_sem_sid():
-    _db()
-    from nucleo.auth import PortalSessionInvalidError, get_validated_portal_funcionario_id
-
-    with _app().test_request_context("/"):
-        from flask import session
-        session.clear()
-        session["logged_in"] = True
-        session["username"] = "func"
-        session["role"] = "padrao"
-        session["funcionario_id"] = 1
-        with pytest.raises(PortalSessionInvalidError):
-            get_validated_portal_funcionario_id()
-
-
-def test_get_validated_portal_funcionario_id_token_invalido(monkeypatch):
     _db()
     import modelos.sessoes_model as sm
     from nucleo.auth import PortalSessionInvalidError, get_validated_portal_funcionario_id

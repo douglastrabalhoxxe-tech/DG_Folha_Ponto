@@ -3,10 +3,11 @@
 # exclusivamente sintéticos; sem recursos externos.
 name: CI
 on:
+  workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, teste]
   pull_request:
-    branches: [main]
+    branches: [main, teste]
 
 permissions:
   contents: read
@@ -18,18 +19,13 @@ concurrency:
 jobs:
   lint:
     name: Ruff
-    # Forma de array obrigatoria: com string unica ("ubuntu-24.04") o job nao
-    # casa com o label custom do runner self-hosted e falha em 2s sem runner
-    # (runner_id=0). Testado em 2026-12-05: [self-hosted, Linux, X64,
-    # ubuntu-24.04] despacha para o runner self-hosted; self-hosted tambem.
-    runs-on: [self-hosted, Linux, X64, ubuntu-24.04]
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       # Python 3.12 portatil baseline x86-64 (python-build-standalone).
-      # O setup-python baixa um build linux-26.04 que exige AVX2; a CPU do
-      # runner self-hosted (WSL) so tem SSE4.2 e falha com
-      # "CPU ISA level is lower than required". Build e SHA-256 fixados.
+      # O setup-python pode usar uma imagem Linux mais recente; este build
+      # portatil mantem um baseline x86-64 e SHA-256 fixado no runner hospedado.
       - name: Provision Python 3.12 (portable baseline)
         shell: bash
         run: |
@@ -55,18 +51,13 @@ jobs:
 
   security:
     name: Security (pip-audit + bandit)
-    # Forma de array obrigatoria: com string unica ("ubuntu-24.04") o job nao
-    # casa com o label custom do runner self-hosted e falha em 2s sem runner
-    # (runner_id=0). Testado em 2026-12-05: [self-hosted, Linux, X64,
-    # ubuntu-24.04] despacha para o runner self-hosted; self-hosted tambem.
-    runs-on: [self-hosted, Linux, X64, ubuntu-24.04]
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       # Python 3.12 portatil baseline x86-64 (python-build-standalone).
-      # O setup-python baixa um build linux-26.04 que exige AVX2; a CPU do
-      # runner self-hosted (WSL) so tem SSE4.2 e falha com
-      # "CPU ISA level is lower than required". Build e SHA-256 fixados.
+      # O setup-python pode usar uma imagem Linux mais recente; este build
+      # portatil mantem um baseline x86-64 e SHA-256 fixado no runner hospedado.
       - name: Provision Python 3.12 (portable baseline)
         shell: bash
         run: |
@@ -86,8 +77,12 @@ jobs:
         run: python -m pip install --no-cache-dir "pip-audit==2.10.1" "bandit==1.9.4"
       # Falha em QUALQUER vulnerabilidade conhecida nas dependências de runtime.
       # `--progress-spinner off` evita ruído em log de CI não interativo.
+      # EXCEÇÃO aprovada pelo dono (2026-12-22): CVE-2026-137940 no Pillow 12.x e
+      # 13.0.0, sem versão corrigida publicada. Pillow é usado em branding e
+      # scripts de logo. REVISAR até 2027-01-31 ou quando houver correção, e
+      # remover este --ignore-vuln.
       - name: pip-audit (requirements.txt - qualquer vulnerabilidade reprova)
-        run: python -m pip_audit -r requirements.txt --progress-spinner off
+        run: python -m pip_audit -r requirements.txt --progress-spinner off --ignore-vuln CVE-2026-137940
       # `-lll` = apenas severidade ALTA. B608 (SQL por string) é MEDIUM no
       # Bandit 1.9.4: permanece visível no relatório, mas não reprova o CI,
       # evitando `# nosec` em massa. Config de exclusões em bandit.yml.
@@ -96,16 +91,12 @@ jobs:
 
   javascript:
     name: JavaScript (ESLint)
-    # Forma de array obrigatoria: com string unica ("ubuntu-24.04") o job nao
-    # casa com o label custom do runner self-hosted e falha em 2s sem runner
-    # (runner_id=0). Testado em 2026-12-05: [self-hosted, Linux, X64,
-    # ubuntu-24.04] despacha para o runner self-hosted; self-hosted tambem.
-    runs-on: [self-hosted, Linux, X64, ubuntu-24.04]
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Set up Node.js 22
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "22"
           cache: npm
@@ -118,15 +109,10 @@ jobs:
 
   test:
     name: pytest (suíte sintética)
-    # Forma de array obrigatoria: com string unica ("ubuntu-24.04") o job nao
-    # casa com o label custom do runner self-hosted e falha em 2s sem runner
-    # (runner_id=0). Testado em 2026-12-05: [self-hosted, Linux, X64,
-    # ubuntu-24.04] despacha para o runner self-hosted; self-hosted tambem.
-    runs-on: [self-hosted, Linux, X64, ubuntu-24.04]
+    runs-on: ubuntu-latest
     timeout-minutes: 300
     env:
       FOLHA_PONTO_DISABLE_REDIS: "1"
-      FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD: "TempTest-2026-A9!"
       FOLHA_PONTO_AUDIT_KEY: "test-audit-key-32-chars-minimum!!"
       FOLHA_PONTO_ALLOW_PLAINTEXT_BACKUP: "1"
       FOLHA_PONTO_ALLOWED_PATH_ROOTS: "/tmp"
@@ -134,17 +120,16 @@ jobs:
       FOLHA_PONTO_PORTAL_LOGIN_RATE: "100000 per minute"
       FOLHA_PONTO_API_LOGIN_RATE: "100000 per minute"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       # Alguns testes de JS avaliam os helpers com `node -e`; nas imagens
-      # hosted o node ja vem instalado, no runner self-hosted (WSL) nao.
+      # hosted o Node.js 22 é provisionado explicitamente abaixo.
       - name: Set up Node.js 22 (testes de JS chamam `node -e`)
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "22"
       # Python 3.12 portatil baseline x86-64 (python-build-standalone).
-      # O setup-python baixa um build linux-26.04 que exige AVX2; a CPU do
-      # runner self-hosted (WSL) so tem SSE4.2 e falha com
-      # "CPU ISA level is lower than required". Build e SHA-256 fixados.
+      # O setup-python pode usar uma imagem Linux mais recente; este build
+      # portatil mantem um baseline x86-64 e SHA-256 fixado no runner hospedado.
       - name: Provision Python 3.12 (portable baseline)
         shell: bash
         run: |
@@ -173,7 +158,7 @@ jobs:
       # Cache key inclui os commits fixados para invalidação automática em upgrade.
       - name: Cache facial models (ONNX)
         id: cache-facial-models
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: dados/modelos_face
           key: facial-models-${{ hashFiles('.github/workflows/ci.yml') }}-${{ runner.os }}
@@ -203,8 +188,8 @@ jobs:
         run: |
           set -euo pipefail
           D=/tmp/ci-cov
-          # O runner self-hosted reaproveita /tmp/ci-cov entre execucoes. Sem
-          # limpar, o "coverage combine" do portao somaria datafiles de runs
+          # O runner hospedado pode reaproveitar /tmp/ci-cov entre execucoes.
+          # Sem limpar, o "coverage combine" do portao somaria datafiles de runs
           # antigos (medidos contra outra revisao) e poderia mascarar lacunas.
           rm -rf "$D"
           mkdir -p "$D"

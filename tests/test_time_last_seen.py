@@ -5,11 +5,11 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from nucleo.time_utils import parse_last_seen, seconds_since
+from nucleo.time_utils import SAO_PAULO, parse_last_seen, seconds_since
 
 
 def test_naive_local_aware_utc_e_string_dao_o_mesmo_resultado():
-    naive = datetime.now() - timedelta(seconds=30)                    # contrato atual de sessoes_model._now_naive
+    naive = datetime.now(SAO_PAULO) - timedelta(seconds=30)
     aware = datetime.now(UTC) - timedelta(seconds=30)
     off = datetime.now(UTC) - timedelta(seconds=30)
     for valor in (naive, aware, off, naive.isoformat(), aware.isoformat()):
@@ -34,7 +34,7 @@ def test_retorno_none_para_valor_vazio_e_none():
 
 
 def test_last_seen_naive_e_aware_dao_o_mesmo_resultado():
-    naive = datetime.now() - timedelta(seconds=30)
+    naive = datetime.now(SAO_PAULO) - timedelta(seconds=30)
     aware = datetime.now(UTC) - timedelta(seconds=30)
     assert 29 <= seconds_since(naive) <= 32
     assert 29 <= seconds_since(aware) <= 32
