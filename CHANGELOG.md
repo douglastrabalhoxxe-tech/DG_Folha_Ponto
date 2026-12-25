@@ -1,3 +1,7 @@
+## 3.3.17 - 2026-12-25 (PR #190)
+
+- chore: registra a main na teste antes da promocao
+
 ## 3.3.16 - 2026-12-22 (PR #189)
 
 - fix(dashboard): botao Ciente do alerta de ponto passa a funcionar
