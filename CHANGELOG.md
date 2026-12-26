@@ -1,6 +1,7 @@
 ## 3.3.20 - 2026-12-26 (PR #195)
 
 - feat(rh): férias, cerca de localização, atrasos, documentos e EPI
+- Férias, cerca de localização (só avisa), relatório de atrasos, pedido de documentos e controle de EPI.
 
 ## 3.3.19 - 2026-12-25 (PR #194)
 

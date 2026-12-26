@@ -195,3 +195,11 @@ Não coberto:
 - A importação de relógio não foi alterada para batidas depois da meia-noite.
 - O SQL de custo de hora extra dos analytics não inclui o adicional noturno.
 - A permissão existente `portal/ponto self adjust` edita o ponto sem aprovação: não conceder.
+
+## 2026-12-25 — Módulos de RH (PR #195)
+
+PR #194 (commits 57accd7 e c92bcd5) integrado à `teste`.
+
+PR #195: férias (CLT), cerca de localização (só avisa), atrasos e saídas antecipadas, pedido de documentos, equipamentos e EPI. Migração 31.
+
+Não coberto: férias coletivas e antecipadas; cancelamento de pedido de documento; ciência de EPI com câmera e GPS reais; layout do PDF. O saldo de férias depende da data de admissão e do histórico lançado pelo RH.
