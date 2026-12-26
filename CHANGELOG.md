@@ -1,3 +1,7 @@
+## 3.3.23 - 2026-12-26 (PR #198)
+
+- feat(dashboard): pedidos dos funcionários na tela inicial
+
 ## 3.3.22 - 2026-12-26 (PR #197)
 
 - fix(aceite): aviso claro quando falta a chave das fotos
