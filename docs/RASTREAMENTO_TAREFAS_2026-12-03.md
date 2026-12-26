@@ -211,3 +211,7 @@ Não coberto: férias coletivas e antecipadas; cancelamento de pedido de documen
 ## 2026-12-26 — Chave das fotos ausente (PR #197)
 
 Pedido de ajuste dava erro 500 na Empresa Teste por falta do keyring das fotos; chave criada no tenant teste com autorização. A resposta agora é um aviso claro. Conferir o keyring da produção antes de promover.
+
+## 2026-12-26 — Pedidos na tela inicial
+
+Quadro no topo da tela do admin com os pedidos pendentes (Aprovar/Recusar) e atalhos para férias e documentos. Testado no navegador com dados sintéticos.
