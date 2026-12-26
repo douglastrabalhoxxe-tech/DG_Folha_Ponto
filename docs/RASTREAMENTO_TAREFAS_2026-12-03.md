@@ -203,3 +203,7 @@ PR #194 (commits 57accd7 e c92bcd5) integrado à `teste`.
 PR #195: férias (CLT), cerca de localização (só avisa), atrasos e saídas antecipadas, pedido de documentos, equipamentos e EPI. Migração 31.
 
 Não coberto: férias coletivas e antecipadas; cancelamento de pedido de documento; ciência de EPI com câmera e GPS reais; layout do PDF. O saldo de férias depende da data de admissão e do histórico lançado pelo RH.
+
+## 2026-12-25 — Ir direto ao dia incompleto (PR #196)
+
+"Corrigir agora" abre o dia no celular; dias com turno incompleto ficam em vermelho. Testado no navegador com dados sintéticos.
