@@ -114,10 +114,10 @@ def test_clt_recebe_hora_reduzida_e_pj_nao(sem_feriado):
     assert (pj["total"], pj["noturno_min"], pj["adicional_noturno_min"]) == (480, 0, 0)
 
 
-def test_horista_recebe_sem_cascata_de_extra(sem_feriado):
+def test_horista_nao_recebe_adicional_noturno(sem_feriado):
     horista = {"carga_horaria": 8, "tipo_pagamento": "hora"}
     dia = ponto.calcular_mensalista_dia(horista, "2026-01-05", "22:00", "06:00", "", "", "", "")
-    assert dia["adicional_noturno_min"] == 549
+    assert (dia["total"], dia["noturno_min"], dia["adicional_noturno_min"]) == (480, 0, 0)
 
 
 def test_domingo_e_feriado(monkeypatch, sem_feriado):
