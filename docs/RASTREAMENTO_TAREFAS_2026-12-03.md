@@ -207,3 +207,7 @@ Não coberto: férias coletivas e antecipadas; cancelamento de pedido de documen
 ## 2026-12-25 — Ir direto ao dia incompleto (PR #196)
 
 "Corrigir agora" abre o dia no celular; dias com turno incompleto ficam em vermelho. Testado no navegador com dados sintéticos.
+
+## 2026-12-26 — Chave das fotos ausente (PR #197)
+
+Pedido de ajuste dava erro 500 na Empresa Teste por falta do keyring das fotos; chave criada no tenant teste com autorização. A resposta agora é um aviso claro. Conferir o keyring da produção antes de promover.
