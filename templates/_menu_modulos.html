@@ -24,10 +24,27 @@
         <span class="app-section-nav-hint">Lançamentos, saldos e histórico</span>
     </a>
     {% endif %}
+    {% if has_permission('funcionarios.manage') %}
+    <a class="app-section-nav-button {% if modulo_atual == 'ferias' %}active{% endif %}" href="{{ url_for('rh_ferias') }}" {% if modulo_atual == 'ferias' %}aria-current="page"{% endif %}>
+        <i class="bi bi-sun-fill" aria-hidden="true"></i>
+        <span class="app-section-nav-label">Férias</span>
+        <span class="app-section-nav-hint">Saldos, pedidos e calendário</span>
+    </a>
+    <a class="app-section-nav-button {% if modulo_atual == 'documentos' %}active{% endif %}" href="{{ url_for('rh_documentos') }}" {% if modulo_atual == 'documentos' %}aria-current="page"{% endif %}>
+        <i class="bi bi-folder-check" aria-hidden="true"></i>
+        <span class="app-section-nav-label">Documentos</span>
+        <span class="app-section-nav-hint">Pedidos ao funcionário e conferência</span>
+    </a>
+    <a class="app-section-nav-button {% if modulo_atual == 'equipamentos' %}active{% endif %}" href="{{ url_for('rh_equipamentos') }}" {% if modulo_atual == 'equipamentos' %}aria-current="page"{% endif %}>
+        <i class="bi bi-tools" aria-hidden="true"></i>
+        <span class="app-section-nav-label">Equipamentos e EPI</span>
+        <span class="app-section-nav-hint">Entregas, devoluções e fichas</span>
+    </a>
+    {% endif %}
 </nav>
 
 {% elif menu_grupo == 'jornada' %}
-<nav class="app-section-nav app-section-nav--4" aria-label="Áreas da Jornada">
+<nav class="app-section-nav" aria-label="Áreas da Jornada">
     {% if acesso_funcionario or has_permission('ponto.view') %}
     <a class="app-section-nav-button {% if modulo_atual == 'ponto' %}active{% endif %}" href="{{ url_for('ponto') }}" {% if modulo_atual == 'ponto' %}aria-current="page"{% endif %}>
         <i class="bi bi-calendar2-check-fill" aria-hidden="true"></i>
@@ -45,6 +62,16 @@
         <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
         <span class="app-section-nav-label">Pendências</span>
         <span class="app-section-nav-hint">Inconsistências que exigem revisão</span>
+    </a>
+    <a class="app-section-nav-button {% if modulo_atual == 'atrasos' %}active{% endif %}" href="{{ url_for('rh_atrasos') }}" {% if modulo_atual == 'atrasos' %}aria-current="page"{% endif %}>
+        <i class="bi bi-alarm-fill" aria-hidden="true"></i>
+        <span class="app-section-nav-label">Atrasos</span>
+        <span class="app-section-nav-hint">Entradas tarde e saídas antes da hora</span>
+    </a>
+    <a class="app-section-nav-button {% if modulo_atual == 'locais' %}active{% endif %}" href="{{ url_for('rh_locais') }}" {% if modulo_atual == 'locais' %}aria-current="page"{% endif %}>
+        <i class="bi bi-geo-alt-fill" aria-hidden="true"></i>
+        <span class="app-section-nav-label">Locais permitidos</span>
+        <span class="app-section-nav-hint">Batidas fora da área cadastrada</span>
     </a>
     {% endif %}
     {% if has_permission('contingencia.manage') %}

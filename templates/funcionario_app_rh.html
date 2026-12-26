@@ -1,0 +1,91 @@
+{% extends "funcionario_app_base.html" %}
+{% import '_rh_macros.html' as rh with context %}
+{% block app_title %}Meu RH{% endblock %}
+{% block app_head_extra %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/aceite_camera.css') }}?v={{ static_asset_version('css/pages/aceite_camera.css') }}">
+{% endblock %}
+
+{% block app_content %}
+<div class="fa-main">
+    <h1 class="h4">Meu RH</h1>
+
+    <section class="fa-card">
+        <div class="fa-card-header">Documentos pedidos pelo RH</div>
+        <div class="fa-card-body">
+            {% for d in documentos %}
+            <div class="border-bottom pb-2 mb-2">
+                <strong>{{ d.titulo }}</strong> {{ rh.situacao(d.status) }}
+                {% if d.descricao %}<div class="small">{{ d.descricao }}</div>{% endif %}
+                <div class="small">Prazo: {{ rh.br(d.prazo) }}</div>
+                {% if d.motivo %}<div class="small text-danger">{{ d.motivo }}</div>{% endif %}
+                {% if d.arquivo %}<a class="btn btn-sm btn-outline-primary mt-1" href="{{ url_for('funcionario_app_documento', documento_id=d.id) }}" download>Baixar o que enviei</a>{% endif %}
+                {% if d.status in ('pendente', 'recusado') %}
+                <form method="post" enctype="multipart/form-data" action="{{ url_for('api_v1_portal_rh_documento', documento_id=d.id) }}" data-rh="arquivo" class="mt-2">
+                    <input type="file" class="form-control form-control-sm mb-2" name="arquivo" aria-label="Arquivo de {{ d.titulo }}" accept=".pdf,.png,.jpg,.jpeg,.webp" required>
+                    <button type="submit" class="btn btn-sm btn-primary w-100">Enviar</button>
+                </form>
+                {% endif %}
+            </div>
+            {% else %}
+            <p class="small mb-0">Nenhum documento pedido.</p>
+            {% endfor %}
+        </div>
+    </section>
+
+    <section class="fa-card">
+        <div class="fa-card-header">Equipamentos que recebi</div>
+        <div class="fa-card-body">
+            {% for e in entregas %}
+            <div class="border-bottom pb-2 mb-2">
+                <strong>{{ e.quantidade }} × {{ e.nome }}</strong> {{ rh.situacao(e.status) }}
+                <div class="small">Entrega em {{ rh.br(e.data) }}{% if e.ca_numero %} · CA {{ e.ca_numero }}{% endif %}</div>
+                {% if e.ciencia_em %}
+                <div class="small">Recebimento confirmado.</div>
+                {% elif e.status == 'entregue' %}
+                <form method="post" action="{{ url_for('api_v1_portal_rh_ciencia', entrega_id=e.id) }}" data-rh="prova" class="mt-2">
+                    <button type="submit" class="btn btn-sm btn-primary w-100"><i class="bi bi-camera-fill me-1" aria-hidden="true"></i>Confirmar com foto e localização</button>
+                </form>
+                {% endif %}
+            </div>
+            {% else %}
+            <p class="small mb-0">Nenhum equipamento entregue.</p>
+            {% endfor %}
+        </div>
+    </section>
+
+    {% if is_clt %}
+    <section class="fa-card">
+        <div class="fa-card-header">Minhas férias</div>
+        <div class="fa-card-body">
+            {% for p in periodos|reverse %}
+            <div class="border-bottom pb-2 mb-2">
+                <strong>{{ p.saldo }} dias</strong> do período {{ rh.br(p.inicio) }} a {{ rh.br(p.fim) }}
+                <div class="small">Direito: {{ p.direito }} dias · Faltas: {{ p.faltas }} · Tirar até {{ rh.br(p.limite) }}</div>
+            </div>
+            {% else %}
+            <p class="small mb-0">O RH ainda não cadastrou a sua data de admissão.</p>
+            {% endfor %}
+            {% for f in ferias %}
+            <div class="small mb-1">{{ rh.br(f.inicio) }} a {{ rh.br(f.fim) }} · {{ f.dias }} dias{% if f.abono %} + {{ f.abono }} de abono{% endif %} {{ rh.situacao(f.status) }}{% if f.motivo %} {{ f.motivo }}{% endif %}</div>
+            {% endfor %}
+        </div>
+    </section>
+
+    {% if periodos %}
+    <section class="fa-card">
+        <div class="fa-card-header">Pedir férias</div>
+        <form class="fa-card-body" method="post" action="{{ url_for('api_v1_portal_rh_ferias') }}" data-rh="json">
+            {{ rh.campos_ferias(periodos) }}
+            <p class="small">Peça com 30 dias de antecedência. Você pode dividir em até 3 períodos: um de 14 dias ou mais e os outros de 5 ou mais.</p>
+            <button type="submit" class="btn btn-primary w-100">Enviar para o RH</button>
+        </form>
+    </section>
+    {% endif %}
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block app_scripts %}
+<script src="{{ url_for('static', filename='js/aceite-camera-capture.js') }}?v={{ asset_version }}"></script>
+{{ rh.script() }}
+{% endblock %}

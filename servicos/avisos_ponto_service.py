@@ -13,6 +13,7 @@ from modelos.funcionarios_model import get_funcionario
 from nucleo.database import get_conn
 from nucleo.time_utils import utc_now_iso
 from nucleo.utils import calc_turn_min, time_to_min
+from servicos.cerca_service import aviso_da_batida, avisos_por_registro
 
 logger = logging.getLogger(__name__)
 CAMPOS = ("entrada1", "saida1", "entrada2", "saida2", "entrada3", "saida3")
@@ -91,6 +92,7 @@ def listar_avisos(funcionario_id: int, mes: int, ano: int) -> list[dict[str, Any
             "SELECT * FROM registros_ponto WHERE funcionario_id=? AND mes=? AND ano=? ORDER BY data",
             (funcionario_id, mes, ano),
         ).fetchall()
+    fora = avisos_por_registro(funcionario_id, mes, ano)
     hoje = date.today().isoformat()
     saida: list[dict[str, Any]] = []
     for linha in linhas:
@@ -99,6 +101,7 @@ def listar_avisos(funcionario_id: int, mes: int, ano: int) -> list[dict[str, Any
         if data > hoje or confirmados.get(data) == _marcacoes(registro):
             continue
         avisos = avisos_do_dia(func, registro, previsto, em_andamento=data == hoje)
+        avisos += fora.get(registro["id"], [])
         if avisos:
             saida.append(
                 {
@@ -129,6 +132,9 @@ def anexar_avisos(batida: dict[str, Any]) -> dict[str, Any]:
         ).fetchone()
     if comprovante:
         batida = {**batida, "nsr": comprovante["nsr"], "hash_marcacao": comprovante["hash"]}
+    fora = aviso_da_batida(batida)
+    if fora:
+        batida = {**batida, "avisos": fora}
     registro_id = batida.get("registro_ponto_id")
     if not registro_id:
         return batida
@@ -145,7 +151,7 @@ def anexar_avisos(batida: dict[str, Any]) -> dict[str, Any]:
         expected_schedule_config()["entrada1"],
         em_andamento=True,
     )
-    return {**batida, "avisos": avisos}
+    return {**batida, "avisos": avisos + fora}
 
 
 def confirmar_aviso(funcionario_id: int, data: str, usuario: str) -> None:

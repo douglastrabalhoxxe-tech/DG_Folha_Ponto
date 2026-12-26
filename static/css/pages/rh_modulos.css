@@ -1,0 +1,22 @@
+.rh-calendario {
+    min-width: 640px;
+}
+
+.rh-calendario td {
+    width: 14.28%;
+    max-width: 0; /* nome comprido nao alarga a coluna */
+    height: 72px;
+    vertical-align: top;
+}
+
+.rh-calendario .badge {
+    display: block;
+    margin-top: 3px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: left;
+}
+
+.rh-funcionarios {
+    min-height: 180px;
+}

@@ -1,0 +1,101 @@
+{% extends "layout.html" %}
+{% import '_rh_macros.html' as rh with context %}
+{% block page_title %}Equipamentos e EPI{% endblock %}
+{% block page_heading %}Equipamentos e EPI{% endblock %}
+
+{% macro item(e) %}
+<form method="post" action="{{ url_for('api_v1_rh_equipamentos') }}" data-rh="json" class="row g-2 mb-3">
+    {% if e.id %}<input type="hidden" name="id" value="{{ e.id }}">{% endif %}
+    <div class="col-12"><input type="text" class="form-control form-control-sm" name="nome" aria-label="Nome do equipamento" placeholder="Nome" minlength="2" maxlength="120" value="{{ e.nome or '' }}" required></div>
+    <div class="col-6"><input type="text" class="form-control form-control-sm" name="ca_numero" aria-label="Número do CA" placeholder="Nº do CA (EPI)" maxlength="20" value="{{ e.ca_numero or '' }}"></div>
+    <div class="col-6"><input type="date" class="form-control form-control-sm" name="ca_validade" aria-label="Validade do CA" value="{{ e.ca_validade or '' }}"></div>
+    <div class="col-6">
+        <select class="form-select form-select-sm" name="ativo" aria-label="Situação do equipamento">
+            <option value="1">Em uso</option>
+            <option value="0"{% if e.id and not e.ativo %} selected{% endif %}>Inativo</option>
+        </select>
+    </div>
+    <div class="col-6"><button type="submit" class="btn btn-sm w-100 btn-{{ 'outline-primary' if e.id else 'success' }}">{{ 'Salvar' if e.id else 'Cadastrar' }}</button></div>
+</form>
+{% endmacro %}
+
+{% block content_inner %}
+{% set menu_grupo = 'pessoas' %}
+{% set menu_ativo = 'equipamentos' %}
+{% include '_menu_modulos.html' %}
+
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card shadow-sm mb-3">
+            <div class="card-header fw-semibold">Registrar entrega</div>
+            <form class="card-body" method="post" action="{{ url_for('api_v1_rh_entregas') }}" data-rh="json">
+                <label class="form-label small mb-0" for="ent-funcionario">Funcionário</label>
+                <select class="form-select mb-2" id="ent-funcionario" name="funcionario_id" required><option value="">Selecione</option>{{ rh.opcoes(funcionarios) }}</select>
+                <label class="form-label small mb-0" for="ent-item">Equipamento</label>
+                <select class="form-select mb-2" id="ent-item" name="equipamento_id" required><option value="">Selecione</option>{{ rh.opcoes(equipamentos|selectattr('ativo')) }}</select>
+                <div class="row g-2 mb-2">
+                    <div class="col-5">
+                        <label class="form-label small mb-0" for="ent-qtd">Quantidade</label>
+                        <input type="number" class="form-control" id="ent-qtd" name="quantidade" min="1" max="1000" value="1" required>
+                    </div>
+                    <div class="col-7">
+                        <label class="form-label small mb-0" for="ent-data">Data</label>
+                        <input type="date" class="form-control" id="ent-data" name="data" max="{{ hoje }}" value="{{ hoje }}" required>
+                    </div>
+                </div>
+                <label class="form-label small mb-0" for="ent-motivo">Motivo</label>
+                <input type="text" class="form-control mb-3" id="ent-motivo" name="motivo" minlength="3" maxlength="200" placeholder="Admissão, troca por desgaste…" required>
+                <button type="submit" class="btn btn-success w-100">Registrar entrega</button>
+            </form>
+        </div>
+        <div class="card shadow-sm">
+            <div class="card-header fw-semibold">Catálogo</div>
+            <div class="card-body">
+                {{ item({}) }}
+                {% for e in equipamentos %}{{ item(e) }}{% endfor %}
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-header fw-semibold">Entregas</div>
+            <div class="card-body p-2">
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead><tr><th>Funcionário</th><th>Item</th><th>Entrega</th><th>Situação</th><th>Ações</th></tr></thead>
+                        <tbody>
+                            {% for e in entregas %}
+                            <tr>
+                                <td>{{ e.funcionario }}</td>
+                                <td>{{ e.quantidade }} × {{ e.nome }}{% if e.ca_numero %}<div class="small">CA {{ e.ca_numero }}</div>{% endif %}</td>
+                                <td>{{ rh.br(e.data) }}<div class="small">{{ e.motivo }}</div></td>
+                                <td>
+                                    {{ rh.situacao(e.status) }}
+                                    <div class="small">{% if e.ciencia_em %}Recebimento confirmado{% else %}Sem confirmação{% endif %}</div>
+                                    {% if e.baixa_data %}<div class="small">{{ rh.br(e.baixa_data) }}: {{ e.baixa_condicao }}</div>{% endif %}
+                                </td>
+                                <td>
+                                    <a class="btn btn-sm btn-outline-primary mb-1" href="{{ url_for('rh_equipamentos_ficha', funcionario_id=e.funcionario_id) }}">Ficha em PDF</a>
+                                    {% if e.status == 'entregue' %}
+                                    <form method="post" action="{{ url_for('api_v1_rh_entrega_baixar', entrega_id=e.id, acao='devolver') }}" data-rh="json" class="d-flex flex-wrap gap-1 mb-1">
+                                        <input type="date" class="form-control form-control-sm" name="data" aria-label="Data da devolução ou troca" min="{{ e.data }}" max="{{ hoje }}" value="{{ hoje }}" required>
+                                        <input type="text" class="form-control form-control-sm" name="motivo" aria-label="Estado do item" placeholder="Estado: bom, gasto, trocado…" minlength="3" maxlength="300" required>
+                                        <button type="submit" class="btn btn-sm btn-primary text-nowrap flex-shrink-0">Devolver</button>
+                                    </form>
+                                    {{ rh.acao(url_for('api_v1_rh_entrega_baixar', entrega_id=e.id, acao='cancelar'), 'Cancelar', 'outline-danger', motivo='Motivo do cancelamento') }}
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="5" class="text-center">Nenhuma entrega registrada.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block page_scripts %}{{ rh.script() }}{% endblock %}

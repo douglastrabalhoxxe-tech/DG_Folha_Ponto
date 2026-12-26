@@ -1,0 +1,99 @@
+{% extends "layout.html" %}
+{% import '_rh_macros.html' as rh with context %}
+{% block page_title %}Férias{% endblock %}
+{% block page_heading %}Férias{% endblock %}
+{% block head_extra %}{{ rh.estilo() }}{% endblock %}
+
+{% block content_inner %}
+{% set menu_grupo = 'pessoas' %}
+{% set menu_ativo = 'ferias' %}
+{% include '_menu_modulos.html' %}
+
+{% if prazos %}
+<div class="alert alert-warning">
+    <strong>Prazos de férias</strong>
+    {% for p in prazos %}<div class="small"><a href="{{ url_for('rh_ferias', fid=p.funcionario_id) }}">{{ p.nome }}</a>: {{ p.saldo }} dias do período {{ rh.br(p.inicio) }} a {{ rh.br(p.fim) }}. {{ p.alerta }}</div>{% endfor %}
+    <div class="small mt-1">Se já foram tiradas, registre como histórico.</div>
+</div>
+{% endif %}
+
+{{ rh.filtro(mes, ano, funcionarios, escolhido.id if escolhido else none) }}
+
+{% if escolhido %}
+<div class="card shadow-sm mb-3">
+    <div class="card-header fw-semibold">{{ escolhido.nome }}</div>
+    <div class="card-body">
+        {% if periodos %}
+        {{ rh.periodos_tabela(periodos) }}
+        <form method="post" action="{{ url_for('api_v1_rh_ferias') }}" data-rh="json">
+            <input type="hidden" name="funcionario_id" value="{{ escolhido.id }}">
+            {{ rh.campos_ferias(periodos) }}
+            <div class="mb-2">
+                <label class="form-label small mb-0" for="rh-historico">Tipo</label>
+                <select class="form-select" id="rh-historico" name="historico">
+                    <option value="0">Pedido novo (precisa de aprovação)</option>
+                    <option value="1">Férias já tiradas (histórico, não muda o ponto)</option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn-success">Registrar</button>
+        </form>
+        {% else %}
+        <p class="mb-0">Cadastre a data de admissão deste funcionário para calcular o saldo.</p>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
+<div class="card shadow-sm mb-3">
+    <div class="card-header fw-semibold">Pedidos e férias registradas</div>
+    <div class="card-body p-2">
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead><tr><th>Funcionário</th><th>Datas</th><th>Dias</th><th>Situação</th><th>Ações</th></tr></thead>
+                <tbody>
+                    {% for f in itens %}
+                    <tr>
+                        <td>{{ f.nome }}</td>
+                        <td>{{ rh.br(f.inicio) }} a {{ rh.br(f.fim) }}{% for aviso in f.avisos %}<div class="small text-danger">{{ aviso }}</div>{% endfor %}</td>
+                        <td>{{ f.dias }}{% if f.abono %} + {{ f.abono }} de abono{% endif %}</td>
+                        <td>{{ rh.situacao(f.status) }}{% if f.historico %} <span class="small">histórico</span>{% endif %}{% if f.motivo %}<div class="small">{{ f.motivo }}</div>{% endif %}</td>
+                        <td>
+                            {% if f.status == 'pendente' %}
+                            {{ rh.acao(url_for('api_v1_rh_ferias_decidir', ferias_id=f.id, acao='aprovar'), 'Aprovar', 'success', confirma='Aprovar e marcar os dias como Férias no ponto?') }}
+                            {{ rh.acao(url_for('api_v1_rh_ferias_decidir', ferias_id=f.id, acao='recusar'), 'Recusar', 'outline-danger', motivo='Motivo da recusa') }}
+                            {% elif f.status == 'aprovado' %}
+                            {{ rh.acao(url_for('api_v1_rh_ferias_decidir', ferias_id=f.id, acao='cancelar'), 'Cancelar', 'outline-danger', motivo='Motivo do cancelamento') }}
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="5" class="text-center">Nenhum pedido de férias.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header fw-semibold">Quem está de férias em {{ '%02d'|format(mes) }}/{{ ano }}</div>
+    <div class="card-body p-2">
+        <div class="table-responsive">
+            <table class="table table-bordered no-mobile-cards rh-calendario mb-0">
+                <thead><tr>{% for dia in ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'] %}<th>{{ dia }}</th>{% endfor %}</tr></thead>
+                <tbody>
+                    {% for semana in semanas %}
+                    <tr>
+                        {% for d in semana %}
+                        <td>{% if d.do_mes %}{{ d.dia }}{% for nome in d.nomes %}<span class="badge text-bg-primary" title="{{ nome }}">{{ nome }}</span>{% endfor %}{% endif %}</td>
+                        {% endfor %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block page_scripts %}{{ rh.script() }}{% endblock %}
