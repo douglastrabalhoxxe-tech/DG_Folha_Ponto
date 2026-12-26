@@ -11,7 +11,7 @@ from modelos.feriados_model import is_feriado
 from modelos.funcionarios_model import get_funcionario
 from modelos.ponto_model import get_registros_mes
 from nucleo import paths
-from nucleo.jornada import eh_mensalista, tem_cnpj_terceirizado
+from nucleo.jornada import aplica_horario_fixo, eh_mensalista
 from nucleo.noturno import noturnos_fictos, noturnos_no_fim, reducao_min, segmentos
 from nucleo.utils import calc_day_total_min, time_to_min
 from servicos.ponto_origem_service import listar_origens_periodo, resumo_origens
@@ -151,7 +151,8 @@ def calcular_mensalista_dia(
     t3 = calc_day_total_min("", "", "", "", e3, s3, aberto)
     trechos = (
         segmentos([(e1, s1), (e2, s2), (e3, s3)])
-        if aberto and not tem_cnpj_terceirizado(func) and status_key != "falta"
+        # So CLT mensalista: PJ e horista nao recebem adicional nem hora reduzida.
+        if aberto and aplica_horario_fixo(func) and status_key != "falta"
         else []
     )
     total = t1 + t2 + t3 + reducao_min(trechos)

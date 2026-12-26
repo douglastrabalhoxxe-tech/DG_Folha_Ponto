@@ -207,3 +207,15 @@ Não coberto: férias coletivas e antecipadas; cancelamento de pedido de documen
 ## 2026-12-25 — Ir direto ao dia incompleto (PR #196)
 
 "Corrigir agora" abre o dia no celular; dias com turno incompleto ficam em vermelho. Testado no navegador com dados sintéticos.
+
+## 2026-12-26 — Chave das fotos ausente (PR #197)
+
+Pedido de ajuste dava erro 500 na Empresa Teste por falta do keyring das fotos; chave criada no tenant teste com autorização. A resposta agora é um aviso claro. Conferir o keyring da produção antes de promover.
+
+## 2026-12-26 — Pedidos na tela inicial
+
+Quadro no topo da tela do admin com os pedidos pendentes (Aprovar/Recusar) e atalhos para férias e documentos. Testado no navegador com dados sintéticos.
+
+## 2026-12-26 — Adicional noturno só para CLT mensalista (PR #198)
+
+Por decisão do usuário, PJ e horista não recebem adicional nem hora reduzida. Um horista CLT, se houver, exigirá identificação no cadastro (a lei manda pagar).

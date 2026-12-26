@@ -276,6 +276,7 @@ async function load() {
     document.getElementById('card-ativos').textContent = d.totais.ativos;
     renderExecutiveSummary(d);
 
+    renderPedidosPendentes(d.pedidos_pendentes);
     renderAlertasPonto(d.alertas_ponto_incompleto || []);
     renderAlertasBatidasExternas(d.alertas_batidas_externas || []);
 
@@ -624,4 +625,65 @@ function renderCalendario(horasDia, mes, ano) {
 
     html += '</div>';
     document.getElementById('calendario-grid').innerHTML = html;
+}
+
+const PEDIDO_TIPOS = {
+    esquecimento: 'Esqueceu de bater', ajuste_saude: 'Ajuste por saúde', atestado: 'Atestado médico',
+    falta_justificada: 'Falta justificada', abono: 'Abono', outro: 'Outro',
+};
+const PEDIDO_CAMPOS = {
+    entrada1: 'Entrada 1', saida1: 'Saída 1', entrada2: 'Entrada 2',
+    saida2: 'Saída 2', entrada3: 'Entrada 3', saida3: 'Saída 3',
+};
+
+function renderPedidosPendentes(pedidos) {
+    const wrap = document.getElementById('pedidos-wrap');
+    const lista = pedidos?.justificativas || [];
+    const outros = [
+        [pedidos?.ferias || 0, 'pedido(s) de férias', '/rh/ferias'],
+        [pedidos?.documentos || 0, 'documento(s) para conferir', '/rh/documentos'],
+    ].filter(([total]) => total);
+    const total = lista.length + outros.reduce((soma, [quantos]) => soma + quantos, 0);
+    wrap.classList.toggle('d-none', !total);
+    if (!total) { wrap.innerHTML = ''; return; }
+
+    const itens = lista.map(p => {
+        const horarios = Object.entries(PEDIDO_CAMPOS)
+            .filter(([campo]) => p.horarios?.[campo])
+            .map(([campo, rotulo]) => `${rotulo} ${p.horarios[campo]}`).join(' · ');
+        const anexo = p.tem_anexo
+            ? `<a href="/api/v1/analytics/justifications/${Number(p.id)}/attachment" target="_blank" rel="noopener">Ver anexo</a>`
+            : '';
+        return `<div class="border-top py-2">
+            <div class="fw-bold">${escHtml(p.nome)} · ${escHtml(String(p.data || '').split('-').reverse().join('/'))}</div>
+            <div class="small">${escHtml(PEDIDO_TIPOS[p.tipo] || p.tipo)}: ${escHtml(p.descricao || '')}</div>
+            ${horarios ? `<div class="small fw-semibold">${escHtml(horarios)}</div>` : ''}
+            <div class="small">${anexo}</div>
+            <div class="d-flex gap-2 mt-2">
+                <button type="button" class="btn btn-success btn-sm" data-app-event="click" data-app-action="decidirPedido" data-app-args='[${Number(p.id)},"aprovado"]'>Aprovar</button>
+                <button type="button" class="btn btn-outline-danger btn-sm" data-app-event="click" data-app-action="decidirPedido" data-app-args='[${Number(p.id)},"recusado"]'>Recusar</button>
+            </div>
+        </div>`;
+    }).join('');
+
+    wrap.innerHTML = `<div class="card border-warning border-2 shadow-sm">
+        <div class="card-body">
+            <h2 class="h5 mb-2"><i class="bi bi-hourglass-split me-1"></i>${total} pedido(s) esperando você</h2>
+            ${itens}
+            ${outros.map(([quantos, rotulo, href]) => `<div class="border-top py-2"><a class="btn btn-outline-secondary btn-sm" href="${href}">${quantos} ${rotulo}</a></div>`).join('')}
+        </div>
+    </div>`;
+}
+
+async function decidirPedido(id, status) {
+    const acao = status === 'aprovado' ? 'aprovar' : 'recusar';
+    if (!await showConfirm(`Deseja ${acao} este pedido?`, 'Pedido do funcionário')) return;
+    const response = await fetch(`/api/v1/analytics/justifications/${id}`, {
+        method: 'PATCH',
+        headers: {'Content-Type': 'application/json', 'X-CSRFToken': window.csrfToken},
+        body: JSON.stringify({status}),
+    });
+    const data = await response.json().catch(() => ({}));
+    showToast(response.ok ? 'Pedido respondido.' : (data.error?.message || 'Não foi possível responder.'), response.ok ? 'success' : 'error');
+    if (response.ok) load();
 }
