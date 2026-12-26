@@ -1,3 +1,28 @@
+## 3.3.24 - 2026-12-26 (PR #200)
+
+- chore: traz o histórico da main para a teste
+
+## 3.3.23 - 2026-12-26 (PR #198)
+
+- feat(dashboard): pedidos dos funcionários na tela inicial
+
+## 3.3.22 - 2026-12-26 (PR #197)
+
+- fix(aceite): aviso claro quando falta a chave das fotos
+
+## 3.3.21 - 2026-12-26 (PR #196)
+
+- fix(ponto): abre direto no dia incompleto e destaca em vermelho
+
+## 3.3.20 - 2026-12-26 (PR #195)
+
+- feat(rh): férias, cerca de localização, atrasos, documentos e EPI
+- Férias, cerca de localização (só avisa), relatório de atrasos, pedido de documentos e controle de EPI.
+
+## 3.3.19 - 2026-12-25 (PR #194)
+
+- feat(ponto): adicional noturno, comprovante, AFD/AEJ e justificativas
+
 ## 3.3.18 - 2026-12-25 (PR #192)
 
 - fix(portal): corrige telas cortadas no celular

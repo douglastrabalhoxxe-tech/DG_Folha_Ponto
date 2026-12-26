@@ -368,7 +368,10 @@
                                     <td>{{ item.funcionario_nome }}</td>
                                     <td>{{ item.tipo }}</td>
                                     <td><span class="badge bg-secondary">{{ item.status }}</span></td>
-                                    <td>{{ item.descricao or '-' }}</td>
+                                    <td>{{ item.descricao or '-' }}
+                                        {% if item.data_fim and item.data_fim != item.data %}<div class="small text-muted">até {{ item.data_fim }}</div>{% endif %}
+                                        {% if item.horarios %}<div class="small text-muted">Horários pedidos: {% for campo, hora in (item.horarios | from_json).items() %}{{ campo }} {{ hora }}{% if not loop.last %} · {% endif %}{% endfor %}</div>{% endif %}
+                                    </td>
                                     <td>
                                         {% if item.anexo_path %}
                                         <a class="btn btn-outline-secondary btn-sm" href="/api/v1/analytics/justifications/{{ item.id }}/attachment">

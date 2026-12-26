@@ -26,6 +26,7 @@ async function carregarPendencias() {
     document.getElementById('kpi-sem-justificativa').textContent = summary.sem_justificativa || 0;
 
     const itens = payload.pendencias || [];
+    renderAvisos(payload.avisos || []);
     if (!itens.length) {
         tbody.innerHTML = '<tr><td colspan="6" class="pendencias-empty">Nenhum turno incompleto encontrado neste período.</td></tr>';
         return;
@@ -48,6 +49,35 @@ async function carregarPendencias() {
             </td>
         </tr>`;
     }).join('');
+}
+
+function renderAvisos(avisos) {
+    const caixa = document.getElementById('lista-avisos');
+    if (!avisos.length) {
+        caixa.innerHTML = '<p class="text-muted mb-0">Nenhum aviso de jornada neste período.</p>';
+        return;
+    }
+    caixa.innerHTML = avisos.map((item, i) => `<div class="alert alert-warning d-flex flex-wrap justify-content-between gap-2">
+        <div>
+            <strong>${escHtml(formatDateBr(item.data))} · ${escHtml(item.funcionario_nome)}</strong>
+            <div><code>${escHtml(item.marcacoes.filter(Boolean).join(' · '))}</code></div>
+            ${item.avisos.map(texto => `<div class="small">${escHtml(texto)}</div>`).join('')}
+        </div>
+        <div>
+            <button type="button" class="btn btn-sm btn-outline-success" data-confirmar="${i}">Está correto</button>
+            <a class="btn btn-sm btn-primary" href="${escHtml(item.href)}">Ajustar</a>
+        </div>
+    </div>`).join('');
+    caixa.querySelectorAll('[data-confirmar]').forEach(botao => botao.addEventListener('click', async () => {
+        const item = avisos[Number(botao.dataset.confirmar)];
+        const resposta = await fetch('/api/v1/ponto/avisos/confirmar', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': window.csrfToken || '' },
+            body: JSON.stringify({ funcionario_id: item.funcionario_id, data: item.data })
+        });
+        if (resposta.ok) carregarPendencias();
+        else window.showToast('Não foi possível confirmar o dia.', 'error');
+    }));
 }
 
 (function() {

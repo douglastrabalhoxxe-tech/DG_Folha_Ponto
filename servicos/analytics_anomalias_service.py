@@ -120,7 +120,7 @@ def _localizacoes_tablet(
             rows = conn.execute(
                     f"""
                 SELECT b.funcionario_id_sistema AS funcionario_id,
-                       b.uuid_batida, b.id AS batida_id,
+                       b.uuid_batida, b.id AS batida_id, b.registro_ponto_id,
                        b.data_hora_local AS data_hora,
                        b.latitude, b.longitude, b.precisao_metros,
                        b.dispositivo_id, b.obra_local,

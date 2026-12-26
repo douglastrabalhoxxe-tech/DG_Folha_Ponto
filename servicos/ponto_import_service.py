@@ -227,7 +227,28 @@ def build_ponto_pendencias(mes: Any, ano: Any) -> dict[str, Any]:
             "sem_justificativa": sem_justificativa,
         },
         "pendencias": pendencias,
+        "avisos": _avisos_do_periodo(ativos, nomes, mes, ano),
     }
+
+
+def _avisos_do_periodo(
+    ativos: set[int], nomes: dict[int, Any], mes: Any, ano: Any
+) -> list[dict[str, Any]]:
+    """Jornada fora do esperado; batida faltando ja esta nas pendencias."""
+    from servicos.avisos_ponto_service import listar_avisos
+
+    saida: list[dict[str, Any]] = []
+    for fid in sorted(ativos):
+        for aviso in listar_avisos(fid, int(mes), int(ano)):
+            textos = [t for t in aviso["avisos"] if not t.startswith("Falta a")]
+            if textos:
+                saida.append({
+                    **aviso,
+                    "avisos": textos,
+                    "funcionario_nome": nomes.get(fid, {}).get("nome", ""),
+                    "href": f"/ponto?fid={fid}&mes={mes}&ano={ano}&data={aviso['data']}",
+                })
+    return sorted(saida, key=lambda item: (item["data"], item["funcionario_nome"]))
 
 
 def apply_import_items(items: Any, usuario: Any = "import") -> dict[str, Any]:

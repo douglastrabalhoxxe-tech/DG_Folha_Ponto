@@ -30,6 +30,7 @@ from nucleo.auth import (
 from nucleo.database import get_conn, get_current_func_id, get_current_role
 from nucleo.field_crypto import decrypt_text
 from servicos.dashboard_service import get_horas_por_dia, get_resumo_mes
+from servicos.justificativa_service import pedidos_pendentes
 from servicos.monitoring_service import build_operational_readiness_snapshot
 from servicos.tablet_piloto_db import get_tablet_conn, init_tablet_piloto_db
 from servicos.tablet_piloto_service import listar_batidas
@@ -557,6 +558,7 @@ def init_dashboard_routes(app: Any):
                     for r in horas_dia
                 ],
                 "alertas_ponto_incompleto": alertas_ponto,
+                "pedidos_pendentes": pedidos_pendentes(),
                 "alertas_batidas_externas": alertas_mobile,
                 "executivo": executivo,
                 "totais": {

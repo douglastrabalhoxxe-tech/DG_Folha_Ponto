@@ -240,6 +240,8 @@ def init_relatorios_routes(app: Any):
         ext_50 = sum(d["extras_50_min"] for d in days)
         ext_100 = sum(d["extras_100_min"] for d in days)
         falt = sum(d["faltas_min"] for d in days)
+        noturno = sum(d.get("noturno_min", 0) for d in days)
+        adicional_min = sum(d.get("adicional_noturno_min", 0) for d in days)
 
         if (func.get("tipo_pagamento") or "hora") == "mensal":
             v_hora = float(func.get("salario_mensal") or 0) / float(
@@ -251,7 +253,10 @@ def init_relatorios_routes(app: Any):
             vb = float(func.get("salario_mensal") or 0) + p50 + p100 - df
         else:
             p50, p100, df = 0, 0, 0
-            vb = (t_min / 60.0) * float(func.get("valor_hora") or 0)
+            v_hora = float(func.get("valor_hora") or 0)
+            vb = (t_min / 60.0) * v_hora
+        adicional = ponto_service.valor_adicional_noturno(adicional_min, v_hora)
+        vb += adicional
 
         return {
             "func": func,
@@ -264,6 +269,8 @@ def init_relatorios_routes(app: Any):
             "extras_50_min": ext_50,
             "extras_100_min": ext_100,
             "faltas_min": falt,
+            "noturno_min": noturno,
+            "adicional_noturno": adicional,
             "pagamento_ext_50": p50,
             "pagamento_ext_100": p100,
             "desconto_faltas": df,
@@ -397,6 +404,8 @@ def init_relatorios_routes(app: Any):
             extras_50_fmt=fmt_hms(dados["extras_50_min"]),
             extras_100_fmt=fmt_hms(dados["extras_100_min"]),
             faltas_fmt=fmt_hms(dados["faltas_min"]),
+            noturno_fmt=fmt_hms(dados["noturno_min"]),
+            adicional_noturno=dados["adicional_noturno"],
             salario_base=float(dados["func"].get("salario_mensal") or 0),
             pagamento_ext_50=dados["pagamento_ext_50"],
             pagamento_ext_100=dados["pagamento_ext_100"],

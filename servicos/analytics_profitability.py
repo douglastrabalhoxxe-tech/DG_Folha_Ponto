@@ -12,6 +12,7 @@ from typing import Any, cast
 
 from nucleo.database import get_db
 from nucleo.field_crypto import decrypt_decimal, decrypt_text
+from servicos.ponto_service import valor_adicional_noturno
 
 REVENUE_MODELS = {"mensal", "hora"}
 
@@ -414,6 +415,7 @@ def _itens_custo(
                SUM(COALESCE(rp.total_horas, 0)) AS horas,
                SUM(COALESCE(rp.horas_extras, 0)) AS extras_50,
                SUM(COALESCE(rp.horas_extras_100, 0)) AS extras_100,
+               SUM(COALESCE(rp.adicional_noturno_min, 0)) AS noturno_min,
                SUM(CASE WHEN f.tipo_pagamento='mensal'
                          AND rp.id IS NOT NULL
                          AND COALESCE(rp.total_horas, 0) <= 0
@@ -465,6 +467,10 @@ def _itens_custo(
         else:
             base_cost = hours * decrypt_decimal(row["valor_hora"])
             category = "PJ/Horista" if is_pj else "Horista"
+        base_cost += valor_adicional_noturno(
+            row["noturno_min"],
+            hourly_cost if monthly else decrypt_decimal(row["valor_hora"]),
+        )
         advance = round(vales.get(row["id"], 0), 2)
         # Vale e adiantamento de pagamento, nao custo adicional. Ele permanece
         # visivel para conciliacao, sem duplicar o custo da remuneracao.

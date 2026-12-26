@@ -1,0 +1,66 @@
+{% extends "layout.html" %}
+{% import '_rh_macros.html' as rh with context %}
+{% block page_title %}Locais permitidos{% endblock %}
+{% block page_heading %}Locais permitidos{% endblock %}
+
+{% macro local(l) %}
+<form method="post" action="{{ url_for('api_v1_rh_locais') }}" data-rh="json" class="row g-2 mb-3">
+    {% if l.id %}<input type="hidden" name="id" value="{{ l.id }}">{% endif %}
+    <div class="col-12"><input type="text" class="form-control form-control-sm" name="nome" aria-label="Nome do local" placeholder="Nome (obra, sede…)" minlength="2" maxlength="80" value="{{ l.nome or '' }}" required></div>
+    <div class="col-6"><input type="text" inputmode="text" class="form-control form-control-sm" name="latitude" aria-label="Latitude" placeholder="Latitude" value="{{ l.latitude if l.id else '' }}" required></div>
+    <div class="col-6"><input type="text" inputmode="text" class="form-control form-control-sm" name="longitude" aria-label="Longitude" placeholder="Longitude" value="{{ l.longitude if l.id else '' }}" required></div>
+    <div class="col-4"><input type="number" class="form-control form-control-sm" name="raio_metros" aria-label="Raio em metros" placeholder="Raio (m)" min="10" max="100000" value="{{ l.raio_metros or 200 }}" required></div>
+    <div class="col-4">
+        <select class="form-select form-select-sm" name="ativo" aria-label="Situação do local">
+            <option value="1">Ativo</option>
+            <option value="0"{% if l.id and not l.ativo %} selected{% endif %}>Inativo</option>
+        </select>
+    </div>
+    <div class="col-4"><button type="submit" class="btn btn-sm w-100 btn-{{ 'outline-primary' if l.id else 'success' }}">{{ 'Salvar' if l.id else 'Cadastrar' }}</button></div>
+</form>
+{% endmacro %}
+
+{% block content_inner %}
+{% set menu_grupo = 'jornada' %}
+{% set menu_ativo = 'locais' %}
+{% include '_menu_modulos.html' %}
+
+<div class="alert alert-info small">A batida nunca é bloqueada. Fora dos locais ativos, o funcionário e o gestor recebem um aviso. Sem local ativo, a conferência fica desligada.</div>
+
+<div class="row g-3">
+    {% if has_permission('config.manage') %}
+    <div class="col-lg-4">
+        <div class="card shadow-sm">
+            <div class="card-header fw-semibold">Locais</div>
+            <div class="card-body">
+                <p class="small">Copie a latitude e a longitude do mapa (no Google Maps, clique com o botão direito no local).</p>
+                {{ local({}) }}
+                {% for l in locais %}{{ local(l) }}{% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    <div class="col-lg-8">
+        {{ rh.filtro(mes, ano) }}
+        <div class="card shadow-sm">
+            <div class="card-header fw-semibold">Batidas fora dos locais</div>
+            <div class="card-body p-2">
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead><tr><th>Funcionário</th><th>Data e hora</th><th>Local mais próximo</th><th>Distância</th><th>Precisão do GPS</th></tr></thead>
+                        <tbody>
+                            {% for b in batidas %}
+                            <tr><td>{{ b.nome }}</td><td>{{ rh.br(b.quando) }} {{ b.quando[11:16] }}</td><td>{{ b.local }}</td><td>{{ b.metros }} m</td><td>{{ b.precisao }} m</td></tr>
+                            {% else %}
+                            <tr><td colspan="5" class="text-center">Nenhuma batida fora dos locais neste mês.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block page_scripts %}{{ rh.script() }}{% endblock %}

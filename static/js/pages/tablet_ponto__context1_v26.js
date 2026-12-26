@@ -3265,6 +3265,8 @@ async function registerPunch(funcionario, reconhecimento = {}) {
             modo: offlineFacial ? 'offline-sincronizado' : 'online',
             uuid_batida: payload.uuid_batida,
             recibo_aplicado: true,
+            avisos: data.batida?.avisos || [],
+            nsr: data.batida?.nsr || null,
             mensagem: offlineFacial
                 ? 'Batida offline sincronizada e aplicada automaticamente no ponto oficial.'
                 : reconhecimento.status === 'aprovado'
@@ -4099,7 +4101,11 @@ function showSuccess(funcionario, result = {}) {
         photo.removeAttribute('src');
         fallback.hidden = false;
     }
-    document.getElementById('success-message').textContent = result.mensagem || 'Batida registrada.';
+    const avisos = result.avisos || [];
+    const comprovante = result.nsr ? ` Comprovante NSR ${result.nsr} (PDF no portal).` : '';
+    document.getElementById('success-message').textContent = (avisos.length
+        ? `Batida registrada. Atenção: ${avisos.join(' ')} Confira em Ajustes no portal.`
+        : result.mensagem || 'Batida registrada.') + comprovante;
     void recordRecentPunch(funcionario, result, localIsoDateTime(now)).catch(() => null);
     clearLastPunchLocation();
     document.getElementById('view-success').dataset.uuidBatida = String(result.uuid_batida || '');

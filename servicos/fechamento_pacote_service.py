@@ -89,6 +89,7 @@ def _calcular_financeiro_funcionario(
     extras_100_min = sum(day["extras_100_min"] for day in days)
     faltas_min = sum(day["faltas_min"] for day in days)
 
+    adicional_min = sum(day.get("adicional_noturno_min", 0) for day in days)
     if (func.get("tipo_pagamento") or "hora") == "mensal":
         valor_hora = float(func.get("salario_mensal") or 0) / float(
             func.get("carga_horaria_mensal") or 220.0
@@ -102,11 +103,15 @@ def _calcular_financeiro_funcionario(
             + pagamento_ext_100
             - desconto_faltas
         )
+        adicional = ponto_service.valor_adicional_noturno(adicional_min, valor_hora)
+        valor_bruto += adicional
     else:
         pagamento_ext_50 = 0.0
         pagamento_ext_100 = 0.0
         desconto_faltas = 0.0
-        valor_bruto = (total_min / 60.0) * float(func.get("valor_hora") or 0)
+        valor_hora = float(func.get("valor_hora") or 0)
+        adicional = ponto_service.valor_adicional_noturno(adicional_min, valor_hora)
+        valor_bruto = (total_min / 60.0) * valor_hora + adicional
 
     return {
         "funcionario": func,
@@ -123,6 +128,8 @@ def _calcular_financeiro_funcionario(
         "pagamento_ext_50": round(pagamento_ext_50, 2),
         "pagamento_ext_100": round(pagamento_ext_100, 2),
         "desconto_faltas": round(desconto_faltas, 2),
+        "noturno_min": sum(day.get("noturno_min", 0) for day in days),
+        "adicional_noturno": round(adicional, 2),
         "valor_bruto": round(valor_bruto, 2),
         "valor_final": round(valor_bruto - total_vales + total_ajustes, 2),
     }

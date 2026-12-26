@@ -238,6 +238,15 @@ async function loadPonto() {
     focusTargetDate();
 }
 
+// Dia passado com turno só com entrada ou só com saída (mesma regra do aviso da tela inicial).
+function turnoIncompleto(dateStr, marcas) {
+    const hoje = new Date().toLocaleDateString('sv-SE');
+    if (dateStr >= hoje) return false;
+    const fs = faltaTurnoState[dateStr] || {};
+    return [1, 2, 3].some(n => !fs[`t${n}`]
+        && Boolean(normalizeTimeDisplay(marcas[`e${n}`])) !== Boolean(normalizeTimeDisplay(marcas[`s${n}`])));
+}
+
 // ── render ────────────────────────────────────────────────────────────────────
 function renderTable(days, totais, tipo_pagamento) {
     const table = document.getElementById('tabela-ponto');
@@ -260,7 +269,9 @@ function renderTable(days, totais, tipo_pagamento) {
         const wkClass = d.is_weekend ? ' wknd' : '';
         const fs = faltaTurnoState[d.data] || { t1: false, t2: false, t3: false };
 
-        html += `<tr class="pt-row${wkClass}" id="row-${d.data}" data-date="${d.data}">`;
+        const erroClass = turnoIncompleto(d.data, d) ? ' pt-row-incompleto' : '';
+
+        html += `<tr class="pt-row${wkClass}${erroClass}" id="row-${d.data}" data-date="${d.data}">`;
 
         // Day cell
         html += `<td class="td-day">
@@ -364,13 +375,13 @@ function renderMobilePontoList(days) {
         const t2 = fs.t2 ? 'Falta' : `${formatTimeShort(d.e2)}-${formatTimeShort(d.s2)}`;
         const times = `1º ${t1} · 2º ${t2}`;
         return `
-            <button type="button" class="ponto-day-card${d.is_weekend ? ' wknd' : ''}" data-date="${escAttr(d.data)}">
+            <button type="button" class="ponto-day-card${d.is_weekend ? ' wknd' : ''}${turnoIncompleto(d.data, d) ? ' incompleto' : ''}" data-date="${escAttr(d.data)}">
                 <div>
                     <span class="dn">${String(d.dia).padStart(2,'0')}</span>
                     <span class="ds">${escHtml(d.dia_sem || '')}</span>
                 </div>
                 <div class="meta">
-                    <div class="status">${escHtml(d.status_dia || 'Trabalho')}</div>
+                    <div class="status">${escHtml(d.status_dia || 'Trabalho')}${turnoIncompleto(d.data, d) ? ' · turno incompleto' : ''}</div>
                     <div class="times">${escHtml(times)}</div>
                 </div>
                 <div class="total">${escHtml(d.total || '00:00')}</div>
@@ -521,6 +532,13 @@ function focusTargetDate() {
     if (!targetDate) return;
     const row = document.getElementById(`row-${targetDate}`);
     if (!row) return;
+    // No celular a tabela fica escondida: abre direto o dia.
+    if (!row.offsetParent) {
+        window.pontoTargetDate = '';
+        openMobilePontoDay(targetDate);
+        document.getElementById('ponto-mobile-detail')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+    }
     row.classList.add('pt-row-target');
     row.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
     setTimeout(() => row.classList.remove('pt-row-target'), 9000);
@@ -743,6 +761,8 @@ function recalcRow(rowId) {
     const e3 = ft.t3 ? '' : getVal(rowId,'e3'), s3 = ft.t3 ? '' : getVal(rowId,'s3');
     const t1 = calcTurn(e1,s1), t2 = calcTurn(e2,s2), t3 = calcTurn(e3,s3);
     const tot = t1+t2+t3;
+    document.getElementById('row-' + rowId)?.classList.toggle(
+        'pt-row-incompleto', turnoIncompleto(rowId, {e1, s1, e2, s2, e3, s3}));
     if (!ft.t1) setTot('t1-'+rowId, t1, 'v-t1');
     if (!ft.t2) setTot('t2-'+rowId, t2, 'v-t2');
     if (!ft.t3) setTot('t3-'+rowId, t3, 'v-t3');

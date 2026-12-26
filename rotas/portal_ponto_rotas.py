@@ -15,6 +15,7 @@ from nucleo.auth import (
     has_current_permission,
     is_portal_employee,
 )
+from servicos.avisos_ponto_service import anexar_avisos
 from servicos.kiosk_offline_facial_service import (
     obter_modelo_portal_offline,
     provisionar_portal_offline,
@@ -63,7 +64,7 @@ def _receipt(batida: dict[str, Any]) -> dict[str, Any]:
         "uuid_batida", "funcionario_id_sistema", "data_hora_local",
         "data_hora_servidor", "status_revisao", "origem", "horario_suspeito",
         "status_aplicacao", "registro_ponto_id", "campo_ponto",
-        "mapeamento_observacao", "erro_aplicacao",
+        "mapeamento_observacao", "erro_aplicacao", "avisos", "nsr", "hash_marcacao",
     )}
 
 
@@ -231,7 +232,7 @@ def init_portal_ponto_routes(app: Any) -> None:
             # A corrida pela mesma UUID volta ao resolvedor idempotente, que
             # tambem confere conteudo imutavel e exige o recibo oficial.
             batida = registrar_batida(payload, origem_confiavel="portal")
-        return _json({"ok": True, "batida": _receipt(batida)})
+        return _json({"ok": True, "batida": _receipt(anexar_avisos(batida))})
 
     @app.route("/api/v1/portal/ponto/batidas/lote", methods=["POST"])
     @_portal_authorized

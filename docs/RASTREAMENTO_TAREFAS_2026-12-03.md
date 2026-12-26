@@ -166,3 +166,56 @@ Escopo: branch `feat/kaggle-preci-v3-root-20261214`, base `teste`.
 - Validacao: recortes locais pontuais (171 testes de app/auth/csr/csp + os 47 novos,
   todos aprovados) e Ruff/compileall limpos nos arquivos alterados. A suíte global
   nao roda mais em CPU local (regra do AGENTS); a validacao integral fica no CI.
+
+## 2026-12-25 - Adicional noturno, comprovante, AFD/AEJ e justificativas (branch `feat/noturno-afd-comprovante`)
+
+Entregue:
+
+- Adicional noturno CLT (22h-5h, hora de 52min30s, prorrogação após as 5h, mínimo de 20%,
+  extra noturna em cascata) e turno que vira o dia. PJ não recebe. Meses fechados não mudam.
+- Tolerância de 5 min por marcação e 10 no dia (CLT art. 58, par. 1).
+- Batidas preenchem os campos em ordem; depois da meia-noite ficam no dia em que a jornada começou.
+- Avisos de jornada (terminal, portal, pendências do gestor) e aceite do ajuste com rosto e GPS.
+- Justificativas no portal (atestado para CLT; ajuste de horário para CLT e PJ).
+- Comprovante por batida, AFD (004) e AEJ (002) somente para CLT.
+
+Configuração opcional no `config.ini`: `[jornada] adicional_noturno_percentual` e
+`[rep] inpi, desenvolvedor_documento, desenvolvedor_nome, desenvolvedor_email, responsavel_cpf`.
+
+Pendente, depende de fora do código:
+
+- Certificado ICP-Brasil (assinatura `.p7s` do AFD/AEJ e PAdES do comprovante).
+- Registro do programa no INPI e Atestado Técnico e Termo de Responsabilidade (art. 89).
+- Sincronismo do relógio com a Hora Legal Brasileira.
+- Conferir AFD e AEJ em um validador antes de entregar à fiscalização.
+- Revisão jurídica do uso de biometria e localização (LGPD).
+
+Não coberto:
+
+- A importação de relógio não foi alterada para batidas depois da meia-noite.
+- O SQL de custo de hora extra dos analytics não inclui o adicional noturno.
+- A permissão existente `portal/ponto self adjust` edita o ponto sem aprovação: não conceder.
+
+## 2026-12-25 — Módulos de RH (PR #195)
+
+PR #194 (commits 57accd7 e c92bcd5) integrado à `teste`.
+
+PR #195: férias (CLT), cerca de localização (só avisa), atrasos e saídas antecipadas, pedido de documentos, equipamentos e EPI. Migração 31.
+
+Não coberto: férias coletivas e antecipadas; cancelamento de pedido de documento; ciência de EPI com câmera e GPS reais; layout do PDF. O saldo de férias depende da data de admissão e do histórico lançado pelo RH.
+
+## 2026-12-25 — Ir direto ao dia incompleto (PR #196)
+
+"Corrigir agora" abre o dia no celular; dias com turno incompleto ficam em vermelho. Testado no navegador com dados sintéticos.
+
+## 2026-12-26 — Chave das fotos ausente (PR #197)
+
+Pedido de ajuste dava erro 500 na Empresa Teste por falta do keyring das fotos; chave criada no tenant teste com autorização. A resposta agora é um aviso claro. Conferir o keyring da produção antes de promover.
+
+## 2026-12-26 — Pedidos na tela inicial
+
+Quadro no topo da tela do admin com os pedidos pendentes (Aprovar/Recusar) e atalhos para férias e documentos. Testado no navegador com dados sintéticos.
+
+## 2026-12-26 — Adicional noturno só para CLT mensalista (PR #198)
+
+Por decisão do usuário, PJ e horista não recebem adicional nem hora reduzida. Um horista CLT, se houver, exigirá identificação no cadastro (a lei manda pagar).

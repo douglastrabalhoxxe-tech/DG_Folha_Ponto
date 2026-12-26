@@ -1,0 +1,59 @@
+{% extends "layout.html" %}
+{% import '_rh_macros.html' as rh with context %}
+{% block page_title %}Atrasos e saídas antecipadas{% endblock %}
+{% block page_heading %}Atrasos e saídas antecipadas{% endblock %}
+
+{% block content_inner %}
+{% set menu_grupo = 'jornada' %}
+{% set menu_ativo = 'atrasos' %}
+{% include '_menu_modulos.html' %}
+
+{{ rh.filtro(mes, ano, funcionarios, fid) }}
+<p class="small">Compara a primeira entrada e a última saída com a escala do funcionário ou, sem escala, com a jornada configurada. Só CLT; dias dentro da tolerância não aparecem.</p>
+{% if conferir %}
+<div class="alert alert-warning small">Confira com cuidado, porque a carga horária é diferente da jornada configurada e não há escala cadastrada: {{ conferir|join(', ') }}.</div>
+{% endif %}
+
+<div class="card shadow-sm mb-3">
+    <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
+        <span>Totais do mês</span>
+        <a class="btn btn-sm btn-outline-primary" href="{{ url_for('rh_atrasos_csv', mes=mes, ano=ano, fid=fid) }}">Baixar CSV</a>
+    </div>
+    <div class="card-body p-2">
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead><tr><th>Funcionário</th><th>Dias</th><th>Atraso</th><th>Saída antecipada</th></tr></thead>
+                <tbody>
+                    {% for t in totais %}
+                    <tr><td>{{ t.funcionario }}</td><td>{{ t.dias }}</td><td>{{ t.atraso_min }} min</td><td>{{ t.saida_antecipada_min }} min</td></tr>
+                    {% else %}
+                    <tr><td colspan="4" class="text-center">Nenhum atraso ou saída antecipada.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+{% if itens %}
+<div class="card shadow-sm">
+    <div class="card-header fw-semibold">Dias</div>
+    <div class="card-body p-2">
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead><tr><th>Funcionário</th><th>Data</th><th>Entrada (prevista)</th><th>Saída (prevista)</th><th>Atraso</th><th>Saída antecipada</th></tr></thead>
+                <tbody>
+                    {% for i in itens %}
+                    <tr>
+                        <td>{{ i.funcionario }}</td><td>{{ rh.br(i.data) }}</td>
+                        <td>{{ i.entrada }} ({{ i.entrada_prevista }})</td><td>{{ i.saida }} ({{ i.saida_prevista }})</td>
+                        <td>{{ i.atraso_min }} min</td><td>{{ i.saida_antecipada_min }} min</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

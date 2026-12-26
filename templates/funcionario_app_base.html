@@ -76,6 +76,9 @@
         <a href="{{ url_for('funcionario_app_mes', fid=func.id, mes=mes, ano=ano) }}" class="{% if app_active == 'mes' %}active{% endif %}" title="Espelho, status e avisos">
             <i class="bi bi-journal-check"></i><span>Mês</span>
         </a>
+        <a href="{{ url_for('funcionario_app_justificativas', fid=func.id) }}" class="{% if app_active == 'justificativas' %}active{% endif %}" title="Justificativas e ajustes de ponto">
+            <i class="bi bi-file-earmark-medical"></i><span>Ajustes</span>
+        </a>
         <a href="{{ url_for('funcionario_app_perfil', fid=func.id) }}" class="{% if app_active == 'perfil' %}active{% endif %}">
             <i class="bi bi-person-badge"></i><span>Perfil</span>
         </a>

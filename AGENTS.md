@@ -28,6 +28,12 @@ Crie branches de trabalho a partir de teste e dirija os PRs a teste. Integre alt
 4. A cada pedido com alterações, revise o diff, adicione apenas os arquivos da tarefa, faça commit e push e abra ou atualize o PR. Registre o commit e o PR em `CHANGELOG.md` e no registro de tarefas. Publique também esses registros antes de iniciar a suíte global ou reescrever o histórico.
 5. Informe o que foi inspecionado, alterado e efetivamente testado, com evidências e limitações. Mantenha relatórios, resultados e pendências fora deste arquivo.
 
+## Graphify
+
+- Use sempre o Graphify (repositório `douglastrabalhoxxe-tech/DG_Folha_Ponto`) para entender o código antes de alterar: onde está cada símbolo, quem o chama, impacto da mudança e testes ligados. A busca direta nos arquivos complementa.
+- Mantenha o índice atualizado. Ele reindexa sozinho a cada envio à branch padrão (`main`): depois de um merge, confira em `list_repositories` se está pronto e, se estiver parado ou com falha, use `index_repository`.
+- Compare o `commitSha` das respostas com o `HEAD` local. O índice é da `main`, então o que só existe em `teste` ou na branch de trabalho deve ser lido nos arquivos. Informe o usuário quando o índice estiver desatualizado.
+
 ## Versão e publicação
 
 Cada alteração integrada à main deve entregar uma nova versão. O fluxo .github/workflows/version-bump.yml incrementa o patch uma vez por PR para main ou teste. Antes do merge, compare com a base atualizada e confira o check bump, VERSION, CHANGELOG.md, README.md e k8s/deployment.yaml. Reserve o formato de título de versão com número de PR no changelog ao script. Se o Actions estiver indisponível, use python scripts/bump_version.py --part patch --pr N --title "Título do PR" na branch sincronizada e publique o resultado. Não replique uma versão já integrada.

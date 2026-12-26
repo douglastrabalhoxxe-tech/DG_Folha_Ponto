@@ -1000,6 +1000,180 @@ def _migration_021_composite_indexes(conn: sqlite3.Connection) -> None:
                 # Log mas nao falha a migracao se o indice ja existe ou a tabela/coluna nao existe
                 logger.warning("Indice nao criado (%s): %s", sql, e)
 
+def _migration_027_adicional_noturno(conn: sqlite3.Connection) -> None:
+    # shortcut: dias ja salvos ficam em zero nas somas SQL ate serem regravados.
+    for coluna in ("noturno_min", "adicional_noturno_min"):
+        _add_column(conn, "registros_ponto", coluna, "INTEGER NOT NULL DEFAULT 0")
+
+
+def _migration_028_justificativa_ajuste(conn: sqlite3.Connection) -> None:
+    for coluna in ("data_fim", "horarios"):
+        _add_column(conn, "justificativas_ponto", coluna, "TEXT NOT NULL DEFAULT ''")
+
+
+def _migration_029_avisos_aceite(conn: sqlite3.Connection) -> None:
+    for coluna in ("latitude", "longitude", "foto_path", "foto_hash", "facial"):
+        _add_column(conn, "justificativas_ponto", coluna, "TEXT NOT NULL DEFAULT ''")
+    _execute_script(
+        conn,
+        """
+        CREATE TABLE IF NOT EXISTS ponto_avisos_confirmados (
+            funcionario_id INTEGER NOT NULL,
+            data TEXT NOT NULL,
+            marcacoes TEXT NOT NULL,
+            confirmado_por TEXT NOT NULL,
+            confirmado_em TEXT NOT NULL,
+            PRIMARY KEY (funcionario_id, data)
+        );
+        CREATE TABLE IF NOT EXISTS ponto_ajuste_aceites (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            funcionario_id INTEGER NOT NULL,
+            data TEXT NOT NULL,
+            antes TEXT NOT NULL,
+            depois TEXT NOT NULL,
+            motivo TEXT NOT NULL DEFAULT '',
+            ajustado_por TEXT NOT NULL,
+            ajustado_em TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'pendente',
+            respondido_em TEXT NOT NULL DEFAULT '',
+            resposta TEXT NOT NULL DEFAULT '',
+            latitude TEXT NOT NULL DEFAULT '',
+            longitude TEXT NOT NULL DEFAULT '',
+            precisao TEXT NOT NULL DEFAULT '',
+            foto_path TEXT NOT NULL DEFAULT '',
+            foto_hash TEXT NOT NULL DEFAULT '',
+            ip TEXT NOT NULL DEFAULT '',
+            facial TEXT NOT NULL DEFAULT '',
+            comprovante_hash TEXT NOT NULL DEFAULT ''
+        );
+        CREATE INDEX IF NOT EXISTS idx_ajuste_aceites_func
+            ON ponto_ajuste_aceites(funcionario_id, status);
+        """,
+    )
+
+
+def _migration_030_rep_registros(conn: sqlite3.Connection) -> None:
+    """Registro do REP-P (NSR), somente inclusao."""
+    _execute_script(
+        conn,
+        """
+        CREATE TABLE IF NOT EXISTS rep_registros (
+            nsr INTEGER PRIMARY KEY,
+            tipo TEXT NOT NULL,
+            funcionario_id INTEGER NOT NULL DEFAULT 0,
+            uuid_batida TEXT UNIQUE,
+            marcado_em TEXT NOT NULL,
+            chave TEXT NOT NULL DEFAULT '',
+            hash TEXT NOT NULL DEFAULT '',
+            linha TEXT NOT NULL
+        );
+        """,
+    )
+    for operacao, verbo in (("UPDATE", "alterado"), ("DELETE", "apagado")):
+        conn.execute(
+            f"CREATE TRIGGER IF NOT EXISTS rep_registros_sem_{operacao.lower()} "
+            f"BEFORE {operacao} ON rep_registros "
+            f"BEGIN SELECT RAISE(ABORT, 'registro do REP nao pode ser {verbo}'); END"
+        )
+
+
+def _migration_031_rh_modulos(conn: sqlite3.Connection) -> None:
+    """Ferias, locais permitidos, documentos pedidos e entregas de EPI."""
+    _execute_script(
+        conn,
+        """
+        CREATE TABLE IF NOT EXISTS ferias (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            funcionario_id INTEGER NOT NULL,
+            periodo TEXT NOT NULL,
+            inicio TEXT NOT NULL,
+            fim TEXT NOT NULL,
+            dias INTEGER NOT NULL,
+            abono INTEGER NOT NULL DEFAULT 0,
+            historico INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'pendente'
+                CHECK (status IN ('pendente', 'aprovado', 'recusado', 'cancelado')),
+            dias_marcados TEXT NOT NULL DEFAULT '[]',
+            solicitado_por TEXT NOT NULL,
+            solicitado_em TEXT NOT NULL,
+            decidido_por TEXT NOT NULL DEFAULT '',
+            decidido_em TEXT NOT NULL DEFAULT '',
+            motivo TEXT NOT NULL DEFAULT ''
+        );
+        CREATE INDEX IF NOT EXISTS idx_ferias_func ON ferias(funcionario_id, status);
+        CREATE TABLE IF NOT EXISTS locais_permitidos (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            nome TEXT NOT NULL,
+            latitude REAL NOT NULL,
+            longitude REAL NOT NULL,
+            raio_metros INTEGER NOT NULL,
+            ativo INTEGER NOT NULL DEFAULT 1
+        );
+        CREATE TABLE IF NOT EXISTS documentos_solicitados (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            funcionario_id INTEGER NOT NULL,
+            titulo TEXT NOT NULL,
+            descricao TEXT NOT NULL DEFAULT '',
+            prazo TEXT NOT NULL DEFAULT '',
+            status TEXT NOT NULL DEFAULT 'pendente'
+                CHECK (status IN ('pendente', 'enviado', 'aprovado', 'recusado')),
+            arquivo TEXT NOT NULL DEFAULT '',
+            arquivo_hash TEXT NOT NULL DEFAULT '',
+            enviado_em TEXT NOT NULL DEFAULT '',
+            solicitado_por TEXT NOT NULL,
+            solicitado_em TEXT NOT NULL,
+            decidido_por TEXT NOT NULL DEFAULT '',
+            decidido_em TEXT NOT NULL DEFAULT '',
+            motivo TEXT NOT NULL DEFAULT ''
+        );
+        CREATE INDEX IF NOT EXISTS idx_documentos_func
+            ON documentos_solicitados(funcionario_id, status);
+        CREATE TABLE IF NOT EXISTS equipamentos (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            nome TEXT NOT NULL,
+            ca_numero TEXT NOT NULL DEFAULT '',
+            ca_validade TEXT NOT NULL DEFAULT '',
+            ativo INTEGER NOT NULL DEFAULT 1
+        );
+        CREATE TABLE IF NOT EXISTS equipamento_entregas (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            funcionario_id INTEGER NOT NULL,
+            equipamento_id INTEGER NOT NULL,
+            nome TEXT NOT NULL,
+            ca_numero TEXT NOT NULL DEFAULT '',
+            ca_validade TEXT NOT NULL DEFAULT '',
+            quantidade INTEGER NOT NULL,
+            data TEXT NOT NULL,
+            motivo TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'entregue'
+                CHECK (status IN ('entregue', 'devolvido', 'cancelado')),
+            entregue_por TEXT NOT NULL,
+            registrado_em TEXT NOT NULL,
+            baixa_data TEXT NOT NULL DEFAULT '',
+            baixa_condicao TEXT NOT NULL DEFAULT '',
+            baixa_por TEXT NOT NULL DEFAULT '',
+            baixa_em TEXT NOT NULL DEFAULT '',
+            ciencia_em TEXT NOT NULL DEFAULT '',
+            latitude REAL,
+            longitude REAL,
+            precisao REAL,
+            foto_path TEXT NOT NULL DEFAULT '',
+            foto_hash TEXT NOT NULL DEFAULT '',
+            facial TEXT NOT NULL DEFAULT '',
+            ip TEXT NOT NULL DEFAULT '',
+            comprovante_hash TEXT NOT NULL DEFAULT ''
+        );
+        CREATE INDEX IF NOT EXISTS idx_entregas_func ON equipamento_entregas(funcionario_id);
+        """,
+    )
+    # NR-6 6.5.1: o fornecimento fica registrado; correcao e por baixa ou cancelamento.
+    conn.execute(
+        "CREATE TRIGGER IF NOT EXISTS equipamento_entregas_sem_delete "
+        "BEFORE DELETE ON equipamento_entregas "
+        "BEGIN SELECT RAISE(ABORT, 'entrega de equipamento nao pode ser apagada'); END"
+    )
+
+
 def _migration_022_jornada_5x2(conn: sqlite3.Connection) -> None:
     """EC 141/2026 (escala 5x2): regime individual de jornada por funcionario.
 
@@ -1202,6 +1376,11 @@ MIGRATIONS = (
     Migration(24, "numeric_guards", _migration_024_numeric_guards),
     Migration(25, "security_alerts", _migration_025_security_alerts),
     Migration(26, "blind_index_hkdf_v2", _migration_026_blind_index_hkdf_v2),
+    Migration(27, "adicional_noturno", _migration_027_adicional_noturno),
+    Migration(28, "justificativa_ajuste", _migration_028_justificativa_ajuste),
+    Migration(29, "avisos_e_aceite_ajuste", _migration_029_avisos_aceite),
+    Migration(30, "rep_registros", _migration_030_rep_registros),
+    Migration(31, "rh_modulos", _migration_031_rh_modulos),
 )
 
 

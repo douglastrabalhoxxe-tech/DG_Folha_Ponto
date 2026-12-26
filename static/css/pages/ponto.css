@@ -121,6 +121,8 @@
     box-shadow: var(--shadow-sm);
 }
 .ponto-day-card.wknd { background: var(--bg-weekend); }
+.ponto-day-card.incompleto { background: #fde2e2; border-color: #dc3545; }
+[data-theme="dark"] .ponto-day-card.incompleto { background: #4c1d1d; }
 .ponto-day-card:active { transform: scale(0.99); }
 .ponto-day-card .dn { font-size: 20px; font-weight: 800; line-height: 1; display: block; }
 .ponto-day-card .ds { font-size: 11px; color: var(--text-secondary); text-transform: uppercase; }
@@ -299,6 +301,14 @@ table.pt tbody tr.pt-row-target td {
 [data-theme="dark"] table.pt tbody tr.pt-row-target,
 [data-theme="dark"] table.pt tbody tr.pt-row-target td {
     background: #4a3514 !important;
+}
+table.pt tbody tr.pt-row-incompleto,
+table.pt tbody tr.pt-row-incompleto td {
+    background: #fde2e2 !important;
+}
+[data-theme="dark"] table.pt tbody tr.pt-row-incompleto,
+[data-theme="dark"] table.pt tbody tr.pt-row-incompleto td {
+    background: #4c1d1d !important;
 }
 
 /* Day cell */

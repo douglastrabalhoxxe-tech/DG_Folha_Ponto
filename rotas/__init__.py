@@ -17,6 +17,7 @@ from .logs_rotas import init_logs_routes
 from .ponto_rotas import init_ponto_routes
 from .portal_ponto_rotas import init_portal_ponto_routes
 from .relatorios_rotas import init_relatorios_routes
+from .rh_rotas import init_rh_routes
 from .system_rotas import init_system_routes
 from .tablet_rotas import init_tablet_routes
 from .tenant_provisioning_rotas import init_tenant_provisioning_routes
@@ -41,6 +42,7 @@ def init_app_routes(app: Flask) -> None:
     init_analytics_routes(app)
     init_system_routes(app)
     init_trabalho_routes(app)
+    init_rh_routes(app)
     from nucleo.application_handlers import freeze_application_handlers
 
     freeze_application_handlers(app)

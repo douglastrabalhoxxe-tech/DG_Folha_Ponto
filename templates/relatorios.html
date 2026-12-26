@@ -72,7 +72,21 @@
     </div>
 
     <!-- Painel de Visualização do Relatório -->
-    <div class="col-xl-9">
+    {% if session.get('role') == 'admin' %}
+        <form class="col-12" method="get" action="{{ url_for('ponto_arquivo_fiscal', tipo='afd') }}">
+            <div class="card shadow-sm mb-3">
+                <div class="card-header fw-bold py-2">Arquivos da fiscalização (Portaria 671)</div>
+                <div class="card-body d-flex flex-wrap gap-2 align-items-end">
+                    <label class="form-label small mb-0">De <input type="date" name="inicio" class="form-control form-control-sm" required></label>
+                    <label class="form-label small mb-0">Até <input type="date" name="fim" class="form-control form-control-sm" required></label>
+                    <button type="submit" class="btn btn-sm btn-outline-secondary">Baixar AFD</button>
+                    <button type="submit" class="btn btn-sm btn-outline-secondary" formaction="{{ url_for('ponto_arquivo_fiscal', tipo='aej') }}">Baixar AEJ</button>
+                    <span class="small text-muted">Sem assinatura digital ICP-Brasil.</span>
+                </div>
+            </div>
+        </form>
+        {% endif %}
+        <div class="col-xl-9">
         <div class="card shadow-sm h-100">
             <div class="card-body p-0 report-preview-card">
                 <div id="report-empty-state" class="w-100 p-3 d-flex align-items-center justify-content-center">
