@@ -245,6 +245,13 @@
     {% endif %}
     {% if has_permission('funcionarios.manage') %}
     <span data-global-page data-titulo="Funcionários" data-subtitulo="Cadastro e dados do funcionário" data-href="/funcionarios" data-icone="bi-people"></span>
+    <span data-global-page data-titulo="Férias" data-subtitulo="Saldos, pedidos e calendário" data-href="/rh/ferias" data-icone="bi-sun"></span>
+    <span data-global-page data-titulo="Documentos pedidos" data-subtitulo="Pedir e conferir documentos do funcionário" data-href="/rh/documentos" data-icone="bi-folder-check"></span>
+    <span data-global-page data-titulo="Equipamentos e EPI" data-subtitulo="Entregas, devoluções e ficha" data-href="/rh/equipamentos" data-icone="bi-tools"></span>
+    {% endif %}
+    {% if has_permission('ponto.import') %}
+    <span data-global-page data-titulo="Atrasos e saídas antecipadas" data-subtitulo="Relatório do mês com CSV" data-href="/rh/atrasos" data-icone="bi-alarm"></span>
+    <span data-global-page data-titulo="Locais permitidos" data-subtitulo="Batidas fora da área cadastrada" data-href="/rh/locais" data-icone="bi-geo-alt"></span>
     {% endif %}
     {% if employee_self_access or has_permission('relatorios.view') or has_permission('relatorios.close') %}
     <span data-global-page data-titulo="Relatórios" data-subtitulo="Espelhos e exportações" data-href="/relatorios" data-icone="bi-file-earmark-bar-graph"></span>

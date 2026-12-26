@@ -1,0 +1,90 @@
+{% macro br(iso) %}{% if iso %}{{ iso[8:10] }}/{{ iso[5:7] }}/{{ iso[:4] }}{% else %}-{% endif %}{% endmacro %}
+
+{% macro situacao(status) %}
+<span class="badge text-bg-{{ {'aprovado': 'success', 'entregue': 'success', 'recusado': 'danger', 'cancelado': 'secondary', 'devolvido': 'secondary'}.get(status, 'warning') }}">{{ status|capitalize }}</span>
+{% endmacro %}
+
+{% macro acao(url, rotulo, cor, motivo='', confirma='') %}
+<form method="post" action="{{ url }}" data-rh="json" class="d-flex gap-1 mb-1"{% if confirma %} data-confirma="{{ confirma }}"{% endif %}>
+    {% if motivo %}<input type="text" class="form-control form-control-sm" name="motivo" aria-label="{{ motivo }}" placeholder="{{ motivo }}" minlength="5" maxlength="300" required>{% endif %}
+    <button type="submit" class="btn btn-sm btn-{{ cor }} text-nowrap flex-shrink-0">{{ rotulo }}</button>
+</form>
+{% endmacro %}
+
+{% macro opcoes(funcionarios, fid=none) %}
+{% for f in funcionarios %}<option value="{{ f.id }}"{% if f.id == fid %} selected{% endif %}>{{ f.nome }}</option>{% endfor %}
+{% endmacro %}
+
+{% macro filtro(mes, ano, funcionarios=none, fid=none) %}
+<form method="get" class="row g-2 align-items-end mb-3">
+    {% if funcionarios is not none %}
+    <div class="col-12 col-md-5">
+        <label class="form-label small mb-0" for="rh-fid">Funcionário</label>
+        <select class="form-select" id="rh-fid" name="fid"><option value="">Todos</option>{{ opcoes(funcionarios, fid) }}</select>
+    </div>
+    {% endif %}
+    <div class="col-6 col-md-3">
+        <label class="form-label small mb-0" for="rh-mes">Mês</label>
+        <select class="form-select" id="rh-mes" name="mes">
+            {% for nome in ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'] %}
+            <option value="{{ loop.index }}"{% if loop.index == mes %} selected{% endif %}>{{ nome }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-6 col-md-2">
+        <label class="form-label small mb-0" for="rh-ano">Ano</label>
+        <input type="number" class="form-control" id="rh-ano" name="ano" min="2000" max="2100" value="{{ ano }}" required>
+    </div>
+    <div class="col-12 col-md-2"><button type="submit" class="btn btn-primary w-100">Ver</button></div>
+</form>
+{% endmacro %}
+
+{% macro periodos_tabela(periodos) %}
+<div class="table-responsive">
+    <table class="table table-sm align-middle">
+        <thead><tr><th>Período aquisitivo</th><th>Faltas</th><th>Direito</th><th>Saldo</th><th>Conceder até</th></tr></thead>
+        <tbody>
+            {% for p in periodos|reverse %}
+            <tr>
+                <td>{{ br(p.inicio) }} a {{ br(p.fim) }}</td>
+                <td>{{ p.faltas }}</td>
+                <td>{{ p.direito }} dias</td>
+                <td>{{ p.saldo }} dias</td>
+                <td>{{ br(p.limite) }}{% if p.alerta %}<div class="small text-danger">{{ p.alerta }}</div>{% endif %}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endmacro %}
+
+{% macro campos_ferias(periodos) %}
+<div class="mb-2">
+    <label class="form-label small mb-0" for="rh-periodo">Período aquisitivo</label>
+    <select class="form-select" id="rh-periodo" name="periodo" required>
+        {% for p in periodos if p.saldo > 0 %}<option value="{{ p.inicio }}">{{ br(p.inicio) }} a {{ br(p.fim) }} — {{ p.saldo }} dias</option>{% endfor %}
+    </select>
+</div>
+<div class="row g-2 mb-2">
+    <div class="col-12 col-sm-4">
+        <label class="form-label small mb-0" for="rh-inicio">Início</label>
+        <input type="date" class="form-control" id="rh-inicio" name="inicio" required>
+    </div>
+    <div class="col-6 col-sm-4">
+        <label class="form-label small mb-0" for="rh-dias">Dias de descanso</label>
+        <input type="number" class="form-control" id="rh-dias" name="dias" min="1" max="30" value="30" required>
+    </div>
+    <div class="col-6 col-sm-4">
+        <label class="form-label small mb-0" for="rh-abono">Vender dias (abono)</label>
+        <input type="number" class="form-control" id="rh-abono" name="abono" min="0" max="10" value="0">
+    </div>
+</div>
+{% endmacro %}
+
+{% macro script() %}
+<script src="{{ url_for('static', filename='js/pages/rh_modulos.js') }}?v={{ static_asset_version('js/pages/rh_modulos.js') }}"></script>
+{% endmacro %}
+
+{% macro estilo() %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/rh_modulos.css') }}?v={{ static_asset_version('css/pages/rh_modulos.css') }}">
+{% endmacro %}

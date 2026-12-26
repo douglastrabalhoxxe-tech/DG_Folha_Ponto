@@ -1,0 +1,63 @@
+{% extends "layout.html" %}
+{% import '_rh_macros.html' as rh with context %}
+{% block page_title %}Documentos pedidos{% endblock %}
+{% block page_heading %}Documentos pedidos{% endblock %}
+{% block head_extra %}{{ rh.estilo() }}{% endblock %}
+
+{% block content_inner %}
+{% set menu_grupo = 'pessoas' %}
+{% set menu_ativo = 'documentos' %}
+{% include '_menu_modulos.html' %}
+
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card shadow-sm">
+            <div class="card-header fw-semibold">Pedir documento</div>
+            <form class="card-body" method="post" action="{{ url_for('api_v1_rh_documentos') }}" data-rh="json">
+                <label class="form-label small mb-0" for="doc-titulo">Documento</label>
+                <input type="text" class="form-control mb-2" id="doc-titulo" name="titulo" minlength="2" maxlength="120" required>
+                <label class="form-label small mb-0" for="doc-descricao">Orientações (opcional)</label>
+                <textarea class="form-control mb-2" id="doc-descricao" name="descricao" rows="3" maxlength="1000"></textarea>
+                <label class="form-label small mb-0" for="doc-prazo">Prazo</label>
+                <input type="date" class="form-control mb-2" id="doc-prazo" name="prazo" required>
+                <label class="form-label small mb-0" for="doc-funcionarios">Funcionários (segure Ctrl para marcar vários)</label>
+                <select class="form-select rh-funcionarios mb-3" id="doc-funcionarios" name="funcionarios" multiple required>{{ rh.opcoes(funcionarios) }}</select>
+                <button type="submit" class="btn btn-success w-100">Enviar pedido</button>
+            </form>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-header fw-semibold">Pedidos</div>
+            <div class="card-body p-2">
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead><tr><th>Funcionário</th><th>Documento</th><th>Prazo</th><th>Situação</th><th>Ações</th></tr></thead>
+                        <tbody>
+                            {% for d in itens %}
+                            <tr>
+                                <td>{{ d.nome }}</td>
+                                <td>{{ d.titulo }}</td>
+                                <td>{{ rh.br(d.prazo) }}{% if d.prazo < hoje and d.status in ('pendente', 'recusado') %}<div class="small text-danger">Atrasado</div>{% endif %}</td>
+                                <td>{{ rh.situacao(d.status) }}{% if d.motivo %}<div class="small">{{ d.motivo }}</div>{% endif %}</td>
+                                <td>
+                                    {% if d.arquivo %}<a class="btn btn-sm btn-outline-primary mb-1" href="{{ url_for('rh_documento_arquivo', documento_id=d.id) }}" download>Baixar</a>{% endif %}
+                                    {% if d.status == 'enviado' %}
+                                    {{ rh.acao(url_for('api_v1_rh_documento_decidir', documento_id=d.id, acao='aprovar'), 'Aprovar', 'success') }}
+                                    {{ rh.acao(url_for('api_v1_rh_documento_decidir', documento_id=d.id, acao='recusar'), 'Recusar', 'outline-danger', motivo='Motivo da recusa') }}
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="5" class="text-center">Nenhum documento pedido.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block page_scripts %}{{ rh.script() }}{% endblock %}

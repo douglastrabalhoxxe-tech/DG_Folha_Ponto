@@ -25,6 +25,7 @@
         {% if espelho_card and espelho_card.url_espelho %}
         <a class="fa-home-chip" href="{{ espelho_card.url_espelho }}"><i class="bi bi-journal-text"></i>Espelho</a>
         {% endif %}
+        <a class="fa-home-chip" href="{{ url_for('funcionario_app_rh') }}"><i class="bi bi-briefcase"></i>Meu RH</a>
     </div>
 
     {% if alerta_ponto.ativo %}
