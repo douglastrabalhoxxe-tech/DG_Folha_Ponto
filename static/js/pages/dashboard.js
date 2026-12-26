@@ -460,7 +460,7 @@ function renderAlertasPonto(alertas) {
                         <div class="d-flex flex-column flex-md-row justify-content-between gap-2">
                             <div>
                                 <div class="fw-bold">${escHtml(item.nome)} - ${Number(item.total_dias || 0)} dia(s) com turno incompleto</div>
-                                <div class="small">${(item.dias || []).slice(0, 4).map(dia => `${escHtml(dia.data_fmt)}: ${escHtml((dia.detalhes || []).join(', '))}`).join(' | ')}</div>
+                                <div class="small">${(item.dias || []).slice(0, 4).map(dia => `<a class="alert-link" href="${escAttr(dia.href || item.href || '/ponto')}">${escHtml(dia.data_fmt)}</a>: ${escHtml((dia.detalhes || []).join(', '))}`).join(' | ')}</div>
                             </div>
                             <a class="btn btn-outline-danger btn-sm fw-semibold align-self-md-center" href="${escAttr(item.href || '/ponto')}">Abrir ponto</a>
                         </div>

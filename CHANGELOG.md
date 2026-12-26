@@ -1,3 +1,7 @@
+## 3.3.21 - 2026-12-26 (PR #196)
+
+- fix(ponto): abre direto no dia incompleto e destaca em vermelho
+
 ## 3.3.20 - 2026-12-26 (PR #195)
 
 - feat(rh): férias, cerca de localização, atrasos, documentos e EPI
