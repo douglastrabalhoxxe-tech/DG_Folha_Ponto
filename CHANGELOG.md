@@ -1,3 +1,7 @@
+## 3.3.22 - 2026-12-26 (PR #197)
+
+- fix(aceite): aviso claro quando falta a chave das fotos
+
 ## 3.3.21 - 2026-12-26 (PR #196)
 
 - fix(ponto): abre direto no dia incompleto e destaca em vermelho
