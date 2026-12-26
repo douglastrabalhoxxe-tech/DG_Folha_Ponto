@@ -600,3 +600,10 @@ def test_gestor_lanca_e_aprova_pedido_de_ajuste(app, pessoas, monkeypatch):
         )
         assert isinstance(servico.atualizar_justificativa(jid, {"status": "aprovado"}), list)
         assert "erro" in servico.atualizar_justificativa(jid, {"status": "pendente"})
+
+
+def test_empresa_sem_chave_de_fotos_recebe_aviso_claro(pessoas, rosto_ok, tmp_path, monkeypatch):
+    clt, _pj = pessoas
+    monkeypatch.setenv("FOLHA_PONTO_SIGNATURE_PHOTO_KEY_FILE", str(tmp_path / "ausente.json"))
+    with pytest.raises(ValueError, match="guarda das fotos"):
+        ajuste_aceite_service.coletar_evidencia(clt, "2026-01-05", GPS)

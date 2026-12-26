@@ -15,6 +15,7 @@ from modelos.assinatura_model import (
 )
 from modelos.auditoria_model import log_acao
 from nucleo.database import get_conn
+from nucleo.signature_photo_crypto import SignaturePhotoKeyError
 from nucleo.time_utils import utc_now_iso
 
 CAMPOS = ("entrada1", "saida1", "entrada2", "saida2", "entrada3", "saida3")
@@ -85,7 +86,12 @@ def coletar_evidencia(
     foto = str(payload.get("foto") or "")
     facial = validar_identidade_facial_aceite(funcionario_id, foto)
     dia = date.fromisoformat(data)
-    salvo = _salvar_foto_assinatura(funcionario_id, dia.month, dia.year, foto)
+    try:
+        salvo = _salvar_foto_assinatura(funcionario_id, dia.month, dia.year, foto)
+    except SignaturePhotoKeyError as exc:
+        raise ValueError(
+            "A guarda das fotos não está configurada nesta empresa. Avise o administrador."
+        ) from exc
     return {"latitude": latitude, "longitude": longitude, "facial": facial["motivo"], **salvo}
 
 
