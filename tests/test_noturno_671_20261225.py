@@ -607,3 +607,22 @@ def test_empresa_sem_chave_de_fotos_recebe_aviso_claro(pessoas, rosto_ok, tmp_pa
     monkeypatch.setenv("FOLHA_PONTO_SIGNATURE_PHOTO_KEY_FILE", str(tmp_path / "ausente.json"))
     with pytest.raises(ValueError, match="guarda das fotos"):
         ajuste_aceite_service.coletar_evidencia(clt, "2026-01-05", GPS)
+
+
+def test_tela_inicial_mostra_o_que_espera_decisao(app, pessoas):
+    clt, _pj = pessoas
+    _liberar("admin")
+    with get_conn() as conn:
+        conn.execute(
+            "INSERT INTO justificativas_ponto (funcionario_id, data, tipo, descricao, status, "
+            "horarios, criado_em, atualizado_em) VALUES (?, '2026-01-05', 'esquecimento', "
+            "'Esqueci de bater', 'pendente', ?, '2026-01-05', '2026-01-05')",
+            (clt, '{"entrada1": "08:00"}'),
+        )
+        conn.commit()
+    admin = _cliente(app, "admin", os.environ["FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD"])
+    pedidos = admin.get("/api/v1/dashboard").get_json()["data"]["pedidos_pendentes"]
+    (item,) = pedidos["justificativas"]
+    assert (item["nome"], item["horarios"], item["tem_anexo"]) == ("CLT Ficticio", {"entrada1": "08:00"}, False)
+    assert (pedidos["ferias"], pedidos["documentos"]) == (0, 0)
+    assert 'id="pedidos-wrap"' in admin.get("/dashboard").get_data(as_text=True)

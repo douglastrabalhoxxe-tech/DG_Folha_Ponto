@@ -12,6 +12,7 @@ from typing import Any
 from modelos.funcionarios_model import get_funcionario
 from modelos.ponto_model import upsert_registro
 from nucleo.database import get_conn
+from nucleo.field_crypto import decrypt_text
 from nucleo.ponto_integrity import decrypt_ponto_row
 from servicos.ajuste_aceite_service import abrir_aceite, registrar_aceite_do_pedido
 from servicos.ponto_origem_service import registrar_origem
@@ -120,3 +121,33 @@ def aplicar_aprovacao(justificativa: dict[str, Any], usuario: str) -> None:
                 )
                 registrar_aceite_do_pedido(conn, justificativa)
         conn.commit()
+
+
+def pedidos_pendentes() -> dict[str, Any]:
+    """O que espera decisao, de qualquer mes; a tela inicial so e aberta pelo admin."""
+    with get_conn() as conn:
+        linhas = conn.execute(
+            "SELECT j.id, j.data, j.tipo, j.descricao, j.horarios, j.anexo_path, f.nome "
+            "FROM justificativas_ponto j JOIN funcionarios f ON f.id=j.funcionario_id "
+            "WHERE j.status='pendente' AND f.ativo=1 ORDER BY j.id LIMIT 50"
+        ).fetchall()
+        ferias = conn.execute("SELECT COUNT(*) FROM ferias WHERE status='pendente'").fetchone()[0]
+        documentos = conn.execute(
+            "SELECT COUNT(*) FROM documentos_solicitados WHERE status='enviado'"
+        ).fetchone()[0]
+    return {
+        "justificativas": [
+            {
+                "id": linha["id"],
+                "nome": decrypt_text(linha["nome"]),
+                "data": linha["data"],
+                "tipo": linha["tipo"],
+                "descricao": linha["descricao"],
+                "horarios": json.loads(linha["horarios"] or "{}"),
+                "tem_anexo": bool(linha["anexo_path"]),
+            }
+            for linha in linhas
+        ],
+        "ferias": ferias,
+        "documentos": documentos,
+    }
