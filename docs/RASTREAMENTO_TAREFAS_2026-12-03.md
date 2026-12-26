@@ -166,3 +166,32 @@ Escopo: branch `feat/kaggle-preci-v3-root-20261214`, base `teste`.
 - Validacao: recortes locais pontuais (171 testes de app/auth/csr/csp + os 47 novos,
   todos aprovados) e Ruff/compileall limpos nos arquivos alterados. A suíte global
   nao roda mais em CPU local (regra do AGENTS); a validacao integral fica no CI.
+
+## 2026-12-25 - Adicional noturno, comprovante, AFD/AEJ e justificativas (branch `feat/noturno-afd-comprovante`)
+
+Entregue:
+
+- Adicional noturno CLT (22h-5h, hora de 52min30s, prorrogação após as 5h, mínimo de 20%,
+  extra noturna em cascata) e turno que vira o dia. PJ não recebe. Meses fechados não mudam.
+- Tolerância de 5 min por marcação e 10 no dia (CLT art. 58, par. 1).
+- Batidas preenchem os campos em ordem; depois da meia-noite ficam no dia em que a jornada começou.
+- Avisos de jornada (terminal, portal, pendências do gestor) e aceite do ajuste com rosto e GPS.
+- Justificativas no portal (atestado para CLT; ajuste de horário para CLT e PJ).
+- Comprovante por batida, AFD (004) e AEJ (002) somente para CLT.
+
+Configuração opcional no `config.ini`: `[jornada] adicional_noturno_percentual` e
+`[rep] inpi, desenvolvedor_documento, desenvolvedor_nome, desenvolvedor_email, responsavel_cpf`.
+
+Pendente, depende de fora do código:
+
+- Certificado ICP-Brasil (assinatura `.p7s` do AFD/AEJ e PAdES do comprovante).
+- Registro do programa no INPI e Atestado Técnico e Termo de Responsabilidade (art. 89).
+- Sincronismo do relógio com a Hora Legal Brasileira.
+- Conferir AFD e AEJ em um validador antes de entregar à fiscalização.
+- Revisão jurídica do uso de biometria e localização (LGPD).
+
+Não coberto:
+
+- A importação de relógio não foi alterada para batidas depois da meia-noite.
+- O SQL de custo de hora extra dos analytics não inclui o adicional noturno.
+- A permissão existente `portal/ponto self adjust` edita o ponto sem aprovação: não conceder.

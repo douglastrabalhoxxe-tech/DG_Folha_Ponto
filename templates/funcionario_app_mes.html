@@ -40,7 +40,7 @@
         {% endif %}
         <a class="fa-mes-chip" href="{{ url_contestacoes }}"><i class="bi bi-exclamation-diamond"></i>Contestações</a>
         {% if _is_clt_portal %}
-        <a class="fa-mes-chip" href="#justificativas-clt"><i class="bi bi-file-earmark-medical"></i>Justificar ausência</a>
+        <a class="fa-mes-chip" href="{{ url_for('funcionario_app_justificativas', fid=func.id, mes=mes, ano=ano) }}"><i class="bi bi-file-earmark-medical"></i>Justificar ausência</a>
         {% endif %}
         <a class="fa-mes-chip" href="{{ url_for('funcionario_app_preferencias', fid=func.id) }}"><i class="bi bi-sliders"></i>Prefs</a>
     </div>
@@ -110,7 +110,7 @@
                     {% set sk = (day.status_key if day else 'sem-batida') %}
                     {% if cell.current_month %}
                     <a class="fa-mini-cal-cell status-{{ sk }}{% if cell.date == hoje %} today{% endif %}"
-                       href="{% if _is_clt_portal and day and (day.is_pending or sk == 'sem-justificativa') %}#justificativas-clt{% else %}{{ url_meu_ponto }}#dia-{{ cell.date.isoformat() }}{% endif %}"
+                       href="{% if _is_clt_portal and day and (day.is_pending or sk == 'sem-justificativa') %}{{ url_for('funcionario_app_justificativas', fid=func.id, mes=mes, ano=ano, data=cell.date.isoformat()) }}{% else %}{{ url_meu_ponto }}#dia-{{ cell.date.isoformat() }}{% endif %}"
                        data-day-date="{{ cell.date.isoformat() }}"
                        {% if _is_clt_portal and day and (day.is_pending or sk == 'sem-justificativa') %}
                        data-justify-date="{{ cell.date.isoformat() }}"
@@ -162,49 +162,6 @@
             {% endif %}
         </div>
     </section>
-
-    {# --- Justificativa CLT (atestado/anexo) — so mensalista; PJ/horista nao ve --- #}
-    {% if _is_clt_portal %}
-    <section class="fa-card" id="justificativas-clt">
-        <div class="fa-card-header">
-            <span><i class="bi bi-file-earmark-medical me-1"></i>Justificar ausência</span>
-            <span class="badge text-bg-info">CLT</span>
-        </div>
-        <div class="fa-card-body">
-            <p class="fa-mes-muted mb-2">
-                Envie uma justificativa ou atestado referente à ausência. O RH analisa em
-                <strong class="app-text">Analytics → Gestão</strong>.
-                PJ/Horista não usa este fluxo.
-            </p>
-            <div class="mb-2">
-                <label class="form-label small mb-0" for="just-data">Data</label>
-                <input type="date" class="form-control form-control-sm" id="just-data">
-            </div>
-            <div class="mb-2">
-                <label class="form-label small mb-0" for="just-tipo">Tipo</label>
-                <select class="form-select form-select-sm" id="just-tipo">
-                    <option value="atestado">Atestado médico</option>
-                    <option value="falta_justificada">Falta justificada</option>
-                    <option value="abono">Abono</option>
-                    <option value="outro">Outro</option>
-                </select>
-            </div>
-            <div class="mb-2">
-                <label class="form-label small mb-0" for="just-desc">Descrição</label>
-                <textarea class="form-control form-control-sm" id="just-desc" rows="2" placeholder="Ex.: consulta, atestado de 1 dia..."></textarea>
-            </div>
-            <div class="mb-2">
-                <label class="form-label small mb-0" for="just-anexo">Anexo (PDF/foto)</label>
-                <input type="file" class="form-control form-control-sm" id="just-anexo" accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx">
-            </div>
-            <button type="button" class="btn btn-sm btn-primary" id="btn-just-enviar" data-app-event="click" data-app-action="enviarJustificativaPortal">
-                Enviar ao RH
-            </button>
-            <div id="just-msg" class="small mt-2"></div>
-            <div id="just-lista" class="mt-3"></div>
-        </div>
-    </section>
-    {% endif %}
 
     {# --- Vales: cada lançamento exige ciência individual. --- #}
     {% if ciencia_vales and (ciencia_vales.qtd_vales or 0) > 0 %}

@@ -109,6 +109,13 @@
                         <div>Horas Falta</div>
                         <strong>{{ totais.faltas }}</strong>
                     </div>
+                    {% if totais.noturno and totais.noturno != '00:00' %}
+                    <div class="summary-item">
+                        <i class="bi bi-moon-stars"></i>
+                        <div>Horas Noturnas</div>
+                        <strong>{{ totais.noturno }}</strong>
+                    </div>
+                    {% endif %}
                 </div>
             </div>
         </div>

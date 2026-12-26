@@ -1,5 +1,6 @@
 import configparser as _cp
 import ipaddress
+import json
 import logging
 import os
 import socket
@@ -927,6 +928,7 @@ def _register_template_filter(app: Flask) -> None:
             return "00:00"
 
     app.add_template_filter(horas_hm, "horas_hm")
+    app.add_template_filter(json.loads, "from_json")
 
 
 def _register_health_routes(app: Flask) -> None:

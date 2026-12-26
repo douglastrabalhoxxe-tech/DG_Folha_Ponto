@@ -188,7 +188,17 @@ def upsert_registro(
             conn=conn,
             expected_integrity_hash=expected_integrity_hash,
         )
-    total_min = calc_day_total_min(e1, s1, e2, s2, e3, s3)
+    from modelos.funcionarios_model import get_funcionario
+    from servicos.ponto_service import calcular_mensalista_dia
+
+    func = get_funcionario(fid, force_all=True, system_access=True)
+    calculo = calcular_mensalista_dia(
+        dict(func) if func else None, data, e1, s1, e2, s2, e3, s3, status_dia
+    )
+    total_min = (
+        calc_day_total_min(e1, s1, e2, s2, e3, s3)
+        + calculo["reducao_noturna_min"]
+    )
     total_horas = min_to_decimal(total_min)
 
     owns_connection = conn is None
@@ -251,6 +261,12 @@ def upsert_registro(
                 integridade_atualizada_em=excluded.integridade_atualizada_em
             """,
             payload,
+        )
+        # Derivados dos horarios assinados; usados pelas somas em SQL.
+        conn.execute(
+            "UPDATE registros_ponto SET noturno_min=?, adicional_noturno_min=? "
+            "WHERE funcionario_id=? AND data=?",
+            (calculo["noturno_min"], calculo["adicional_noturno_min"], fid, data),
         )
         after = conn.execute(
             "SELECT * FROM registros_ponto WHERE funcionario_id=? AND data=?",

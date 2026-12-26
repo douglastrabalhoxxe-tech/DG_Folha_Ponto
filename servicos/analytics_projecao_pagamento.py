@@ -15,6 +15,7 @@ from servicos.analytics_common import (
     periodo_seguinte,
 )
 from servicos.kpi_service import KPIService
+from servicos.ponto_service import valor_adicional_noturno
 
 SqlParam = str | int | float | bytes | None
 Filtros = dict[str, str | int]
@@ -94,6 +95,7 @@ def calcular_valor_bruto_mensalista(
     extras_50: float,
     extras_100: float,
     faltas: float,
+    adicional_noturno_min: float = 0,
 ) -> float:
     salario_base = _to_float(funcionario.get("salario_mensal"))
     carga_horaria_mensal = _to_float(
@@ -105,6 +107,7 @@ def calcular_valor_bruto_mensalista(
         + (extras_50 * valor_hora * 1.5)
         + (extras_100 * valor_hora * 2.0)
         - (faltas * valor_hora)
+        + valor_adicional_noturno(adicional_noturno_min, valor_hora)
     )
 
 
@@ -248,7 +251,8 @@ def carregar_historico_pagamento(
             ROUND(SUM(COALESCE(rp.total_horas, 0)), 2) AS total_horas,
             ROUND(SUM(COALESCE(rp.horas_extras, 0)), 2) AS extras_50,
             ROUND(SUM(COALESCE(rp.horas_extras_100, 0)), 2) AS extras_100,
-            ROUND(SUM(COALESCE(rp.horas_falta, 0)), 2) AS faltas
+            ROUND(SUM(COALESCE(rp.horas_falta, 0)), 2) AS faltas,
+            SUM(COALESCE(rp.adicional_noturno_min, 0)) AS noturno_min
         FROM registros_ponto rp
         WHERE (
                 CAST(strftime('%Y', rp.data) AS INTEGER) < ?
@@ -301,6 +305,7 @@ def carregar_historico_pagamento(
             "extras_50": round(_to_float(row["extras_50"]), 2),
             "extras_100": round(_to_float(row["extras_100"]), 2),
             "faltas": round(_to_float(row["faltas"]), 2),
+            "noturno_min": _to_float(row["noturno_min"]),
             "vales": 0.0,
         }
 
@@ -363,6 +368,7 @@ def montar_projecao_funcionario(
     extras_100_proj = round(media_ponderada([item["extras_100"] for item in base]), 2)
     faltas_proj = round(media_ponderada([item["faltas"] for item in base]), 2)
     vales_proj = round(media_ponderada([item["vales"] for item in base]), 2)
+    noturno_proj = media_ponderada([item.get("noturno_min", 0) for item in base])
 
     tipo_pagamento = str(funcionario.get("tipo_pagamento") or "hora")
     if tipo_pagamento == "mensal":
@@ -371,9 +377,13 @@ def montar_projecao_funcionario(
             extras_50_proj,
             extras_100_proj,
             faltas_proj,
+            noturno_proj,
         )
     else:
-        valor_bruto_proj = horas_proj * _to_float(funcionario.get("valor_hora"))
+        valor_hora = _to_float(funcionario.get("valor_hora"))
+        valor_bruto_proj = horas_proj * valor_hora + valor_adicional_noturno(
+            noturno_proj, valor_hora
+        )
 
     if not base and tipo_pagamento == "mensal":
         valor_bruto_proj = _to_float(funcionario.get("salario_mensal"))
@@ -389,9 +399,13 @@ def montar_projecao_funcionario(
                 item["extras_50"],
                 item["extras_100"],
                 item["faltas"],
+                item.get("noturno_min", 0),
             )
         else:
-            valor_bruto = item["horas"] * _to_float(funcionario.get("valor_hora"))
+            valor_hora = _to_float(funcionario.get("valor_hora"))
+            valor_bruto = item["horas"] * valor_hora + valor_adicional_noturno(
+                item.get("noturno_min", 0), valor_hora
+            )
 
         historico_enriquecido.append(
             {

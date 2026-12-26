@@ -123,6 +123,7 @@ async function atualizarJustificativa(id, status) {
         headers: {'Content-Type': 'application/json', 'X-CSRFToken': window.csrfToken},
         body: JSON.stringify({status})
     });
-    showToast(response.ok ? 'Justificativa atualizada.' : 'Erro ao atualizar justificativa.', response.ok ? 'success' : 'error');
+    const data = await response.json().catch(() => ({}));
+    showToast(response.ok ? 'Justificativa atualizada.' : (data.error?.message || 'Erro ao atualizar justificativa.'), response.ok ? 'success' : 'error');
     if (response.ok) window.location.reload();
 }

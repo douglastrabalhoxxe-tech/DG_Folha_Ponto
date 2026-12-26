@@ -1853,8 +1853,8 @@ _build_fato_filter_sql(
             "CAST(strftime('%m', j.data) AS INTEGER) = ?",
             "CAST(strftime('%Y', j.data) AS INTEGER) = ?",
             "f.ativo = 1",
-            "f.tipo_pagamento = 'mensal'",
-            "COALESCE(f.cnpj_terceirizado_hash, '') = ''",
+            "((f.tipo_pagamento = 'mensal' AND COALESCE(f.cnpj_terceirizado_hash, '') = '') "
+            "OR j.tipo IN ('esquecimento', 'ajuste_saude'))",
         ]
         params: SqlParams = [mes, ano]
         if filtros.get("funcionario_id"):
@@ -1915,17 +1915,31 @@ _build_fato_filter_sql(
             return {"erro": "Funcionário não encontrado."}
         if not can_access_employee(db, int(funcionario["id"])):
             raise PermissionError("Funcionário fora do seu escopo de acesso.")
-        if self._is_pj_row(funcionario):
+        from servicos.justificativa_service import TIPOS_AJUSTE
+
+        if self._is_pj_row(funcionario) and payload.get("tipo") not in TIPOS_AJUSTE:
             return {
                 "erro": "Justificativas de falta/atestado são aplicadas apenas a CLT. Para PJ/Horista use a observação do ponto."
             }
+        from servicos.justificativa_service import aplicar_aprovacao, validar_pedido
+
+        try:
+            data_fim, horarios = validar_pedido(
+                str(payload.get("tipo") or "justificativa"),
+                str(payload.get("data") or ""),
+                str(payload.get("data_fim") or ""),
+                payload.get("horarios") or payload,
+            )
+        except ValueError as exc:
+            return {"erro": str(exc)}
         db.execute(
             """
             INSERT INTO justificativas_ponto (
                 funcionario_id, data, tipo, descricao, status, anexo_path,
-                criado_por, criado_em, atualizado_em
+                criado_por, criado_em, atualizado_em, data_fim, horarios,
+                latitude, longitude, foto_path, foto_hash, facial
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 funcionario_id,
@@ -1937,15 +1951,34 @@ _build_fato_filter_sql(
                 usuario,
                 now,
                 now,
+                data_fim,
+                horarios,
+                *[
+                    str((payload.get("evidencia") or {}).get(chave) or "")
+                    for chave in ("latitude", "longitude", "foto_path", "foto_hash", "facial")
+                ],
             ),
         )
+        justificativa_id = int(db.execute("SELECT last_insert_rowid()").fetchone()[0])
         # R-01: o vinculo entre arquivo, justificativa e funcionario e mantido
         # pelo servidor; nunca e inferido a partir do caminho informado.
         anexo_path = str(payload.get("anexo_path") or "").strip()
         if anexo_path:
-            justificativa_id = int(db.execute("SELECT last_insert_rowid()").fetchone()[0])
             registrar_vinculo(db, justificativa_id, funcionario_id, anexo_path)
         db.commit()
+        if payload.get("status") == "aprovado":
+            nova = db.execute(
+                "SELECT * FROM justificativas_ponto WHERE id=?", (justificativa_id,)
+            ).fetchone()
+            try:
+                aplicar_aprovacao(dict(nova), usuario)
+            except ValueError as exc:
+                db.execute(
+                    "UPDATE justificativas_ponto SET status='pendente' WHERE id=?",
+                    (justificativa_id,),
+                )
+                db.commit()
+                return {"erro": str(exc)}
         self.invalidar_cache_analytics()
         data = str(payload.get("data") or datetime.now().date().isoformat())
         dt = datetime.strptime(data, "%Y-%m-%d")
@@ -1972,6 +2005,19 @@ _build_fato_filter_sql(
         status = str(payload.get("status") or row["status"] or "pendente").strip().lower()
         if status not in {"pendente", "manual", "aprovado", "recusado"}:
             return {"erro": "Status de justificativa inválido."}
+        if row["status"] == "aprovado" and status != "aprovado":
+            return {
+                "erro": "Justificativa já aplicada ao ponto; corrija o dia manualmente."
+            }
+        if status == "aprovado" and row["status"] != "aprovado":
+            from servicos.justificativa_service import aplicar_aprovacao
+
+            try:
+                aplicar_aprovacao(
+                    {**dict(row), "tipo": payload.get("tipo") or row["tipo"]}, usuario
+                )
+            except ValueError as exc:
+                return {"erro": str(exc)}
 
         now = datetime.now().isoformat()
         db.execute(

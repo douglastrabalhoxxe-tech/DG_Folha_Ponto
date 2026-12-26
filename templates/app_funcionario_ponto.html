@@ -83,6 +83,11 @@
                     <strong>{{ totais.faltas }}</strong>
                     Horas falta
                 </div>
+                {% if totais.noturno and totais.noturno != '00:00' %}<div class="summary-item">
+                    <i class="bi bi-moon-stars-fill"></i>
+                    <strong>{{ totais.noturno }}</strong>
+                    Horas noturnas
+                </div>{% endif %}
                 {% if mostrar_valor_mes_portal %}<div class="summary-item">
                     <i class="bi bi-cash-coin"></i>
                     <strong>R$ {{ "%.2f"|format(valor_final_mes) }}</strong>

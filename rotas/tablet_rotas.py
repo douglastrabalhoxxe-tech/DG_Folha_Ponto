@@ -35,6 +35,7 @@ from servicos.apk_release_service import (
     registrar_aceite_release_apk,
     registrar_simulacao_release_apk,
 )
+from servicos.avisos_ponto_service import anexar_avisos
 from servicos.kiosk_offline_facial_service import (
     obter_modelo_kiosk_offline,
     provisionar_kiosk_offline,
@@ -853,7 +854,7 @@ def init_tablet_routes(app: Any):
             )
             if portal_funcionario_id is not None:
                 batida = _batida_portal_dto(batida)
-            return jsonify({"ok": True, "batida": batida})
+            return jsonify({"ok": True, "batida": anexar_avisos(batida)})
         except PermissionError as exc:
             return jsonify({"error": str(exc)}), 403
         except BatidaRecenteError as exc:
@@ -926,7 +927,7 @@ def init_tablet_routes(app: Any):
                         503,
                     )
                 if batida:
-                    return jsonify({"ok": True, "batida": batida})
+                    return jsonify({"ok": True, "batida": anexar_avisos(batida)})
                 return (
                     jsonify(
                         {

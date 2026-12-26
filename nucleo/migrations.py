@@ -1000,6 +1000,83 @@ def _migration_021_composite_indexes(conn: sqlite3.Connection) -> None:
                 # Log mas nao falha a migracao se o indice ja existe ou a tabela/coluna nao existe
                 logger.warning("Indice nao criado (%s): %s", sql, e)
 
+def _migration_027_adicional_noturno(conn: sqlite3.Connection) -> None:
+    # shortcut: dias ja salvos ficam em zero nas somas SQL ate serem regravados.
+    for coluna in ("noturno_min", "adicional_noturno_min"):
+        _add_column(conn, "registros_ponto", coluna, "INTEGER NOT NULL DEFAULT 0")
+
+
+def _migration_028_justificativa_ajuste(conn: sqlite3.Connection) -> None:
+    for coluna in ("data_fim", "horarios"):
+        _add_column(conn, "justificativas_ponto", coluna, "TEXT NOT NULL DEFAULT ''")
+
+
+def _migration_029_avisos_aceite(conn: sqlite3.Connection) -> None:
+    for coluna in ("latitude", "longitude", "foto_path", "foto_hash", "facial"):
+        _add_column(conn, "justificativas_ponto", coluna, "TEXT NOT NULL DEFAULT ''")
+    _execute_script(
+        conn,
+        """
+        CREATE TABLE IF NOT EXISTS ponto_avisos_confirmados (
+            funcionario_id INTEGER NOT NULL,
+            data TEXT NOT NULL,
+            marcacoes TEXT NOT NULL,
+            confirmado_por TEXT NOT NULL,
+            confirmado_em TEXT NOT NULL,
+            PRIMARY KEY (funcionario_id, data)
+        );
+        CREATE TABLE IF NOT EXISTS ponto_ajuste_aceites (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            funcionario_id INTEGER NOT NULL,
+            data TEXT NOT NULL,
+            antes TEXT NOT NULL,
+            depois TEXT NOT NULL,
+            motivo TEXT NOT NULL DEFAULT '',
+            ajustado_por TEXT NOT NULL,
+            ajustado_em TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'pendente',
+            respondido_em TEXT NOT NULL DEFAULT '',
+            resposta TEXT NOT NULL DEFAULT '',
+            latitude TEXT NOT NULL DEFAULT '',
+            longitude TEXT NOT NULL DEFAULT '',
+            precisao TEXT NOT NULL DEFAULT '',
+            foto_path TEXT NOT NULL DEFAULT '',
+            foto_hash TEXT NOT NULL DEFAULT '',
+            ip TEXT NOT NULL DEFAULT '',
+            facial TEXT NOT NULL DEFAULT '',
+            comprovante_hash TEXT NOT NULL DEFAULT ''
+        );
+        CREATE INDEX IF NOT EXISTS idx_ajuste_aceites_func
+            ON ponto_ajuste_aceites(funcionario_id, status);
+        """,
+    )
+
+
+def _migration_030_rep_registros(conn: sqlite3.Connection) -> None:
+    """Registro do REP-P (NSR), somente inclusao."""
+    _execute_script(
+        conn,
+        """
+        CREATE TABLE IF NOT EXISTS rep_registros (
+            nsr INTEGER PRIMARY KEY,
+            tipo TEXT NOT NULL,
+            funcionario_id INTEGER NOT NULL DEFAULT 0,
+            uuid_batida TEXT UNIQUE,
+            marcado_em TEXT NOT NULL,
+            chave TEXT NOT NULL DEFAULT '',
+            hash TEXT NOT NULL DEFAULT '',
+            linha TEXT NOT NULL
+        );
+        """,
+    )
+    for operacao, verbo in (("UPDATE", "alterado"), ("DELETE", "apagado")):
+        conn.execute(
+            f"CREATE TRIGGER IF NOT EXISTS rep_registros_sem_{operacao.lower()} "
+            f"BEFORE {operacao} ON rep_registros "
+            f"BEGIN SELECT RAISE(ABORT, 'registro do REP nao pode ser {verbo}'); END"
+        )
+
+
 def _migration_022_jornada_5x2(conn: sqlite3.Connection) -> None:
     """EC 141/2026 (escala 5x2): regime individual de jornada por funcionario.
 
@@ -1202,6 +1279,10 @@ MIGRATIONS = (
     Migration(24, "numeric_guards", _migration_024_numeric_guards),
     Migration(25, "security_alerts", _migration_025_security_alerts),
     Migration(26, "blind_index_hkdf_v2", _migration_026_blind_index_hkdf_v2),
+    Migration(27, "adicional_noturno", _migration_027_adicional_noturno),
+    Migration(28, "justificativa_ajuste", _migration_028_justificativa_ajuste),
+    Migration(29, "avisos_e_aceite_ajuste", _migration_029_avisos_aceite),
+    Migration(30, "rep_registros", _migration_030_rep_registros),
 )
 
 
