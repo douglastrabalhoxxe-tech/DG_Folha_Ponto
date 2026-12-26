@@ -1,3 +1,7 @@
+## 3.3.24 - 2026-12-26 (PR #200)
+
+- chore: traz o histórico da main para a teste
+
 ## 3.3.23 - 2026-12-26 (PR #198)
 
 - feat(dashboard): pedidos dos funcionários na tela inicial
