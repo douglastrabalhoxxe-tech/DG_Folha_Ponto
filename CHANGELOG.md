@@ -1,3 +1,7 @@
+## 3.3.25 - 2026-12-27 (PR #201)
+
+- docs: registra a promoção e o alerta do Pillow
+
 ## 3.3.24 - 2026-12-26 (PR #200)
 
 - chore: traz o histórico da main para a teste

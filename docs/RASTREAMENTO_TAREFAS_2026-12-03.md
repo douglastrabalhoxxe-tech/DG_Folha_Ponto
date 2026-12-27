@@ -219,3 +219,11 @@ Quadro no topo da tela do admin com os pedidos pendentes (Aprovar/Recusar) e ata
 ## 2026-12-26 — Adicional noturno só para CLT mensalista (PR #198)
 
 Por decisão do usuário, PJ e horista não recebem adicional nem hora reduzida. Um horista CLT, se houver, exigirá identificação no cadastro (a lei manda pagar).
+
+## 2026-12-26 — Promoção para produção (PRs #199 e #200)
+
+PR #200 trouxe o histórico da `main` para a `teste`, sem mudar código. PR #199 (`b621175`) levou os PRs #194–#198 para a produção (3.3.24), com autorização e após teste na 5002. Backup em `D:\Backups\producao-pre-20261226`; saúde, login e integridade do banco conferidos.
+
+## 2026-12-27 — Alerta do Pillow (GHSA-rr9w-vmjp-9cg9, moderado)
+
+Sem versão corrigida publicada (13.0.0 é a mais recente). A falha está no `ImageMath`, que nem o sistema nem as dependências instaladas usam. Atualizar o pin quando sair a correção.
