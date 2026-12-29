@@ -1,8 +1,9 @@
 {% extends "base.html" %}
 {% block title %}{{ 'Portal do Funcionário — Bater ponto' if portal_ponto_mode|default(false) else 'Terminal de Ponto' }}{% endblock %}
 
+{% block manifest %}<link rel="manifest" href="{{ '/static/dg_projetos_manifest.webmanifest' if portal_ponto_mode|default(false) else '/static/tablet_manifest.webmanifest' }}{% if branding_version is defined %}?v={{ branding_version }}&amp;i=2{% endif %}">{% endblock %}
+
 {% block head_extra %}
-<link rel="manifest" href="{{ '/static/dg_projetos_manifest.webmanifest' if portal_ponto_mode|default(false) else '/static/tablet_manifest.webmanifest' }}{% if branding_version is defined %}?v={{ branding_version }}&amp;i=2{% endif %}">
 <meta name="theme-color" content="#050507">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">

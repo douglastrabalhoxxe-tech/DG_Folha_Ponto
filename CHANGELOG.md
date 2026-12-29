@@ -1,3 +1,7 @@
+## 3.3.27 - 2026-12-29 (PR #205)
+
+- fix(icones): login e painel informam o ícone do app
+
 ## 3.3.26 - 2026-12-29 (PR #204)
 
 - fix(icones): ícone da DG Projetos preenche o quadrado

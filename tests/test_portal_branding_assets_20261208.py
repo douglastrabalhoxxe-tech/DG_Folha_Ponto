@@ -124,3 +124,10 @@ def test_manifest_do_portal_so_oferece_icones_que_preenchem_o_quadrado(tmp_path,
     assert {i["purpose"] for i in icones} == {"any"}
     assert {i["sizes"] for i in icones} == {"192x192", "512x512"}
     assert all(client.get(i["src"]).status_code == 200 for i in icones)
+
+
+def test_login_informa_o_icone_do_app_ao_celular(tmp_path, monkeypatch):
+    """Sem o manifest no login, o Chrome instala o app com o logo cru."""
+    html = _app(tmp_path, monkeypatch).test_client().get("/login").get_data(as_text=True)
+    assert html.count('rel="manifest"') == 1
+    assert "dg_projetos_manifest.webmanifest" in html
