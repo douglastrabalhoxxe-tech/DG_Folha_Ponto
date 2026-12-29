@@ -1,3 +1,7 @@
+## 3.3.25 - 2026-12-29 (PR #203)
+
+- fix(icones): ícones da DG Projetos com fundo branco
+
 ## 3.3.24 - 2026-12-26 (PR #200)
 
 - chore: traz o histórico da main para a teste
