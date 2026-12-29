@@ -1,3 +1,7 @@
+## 3.3.26 - 2026-12-29 (PR #202)
+
+- feat(icones): ícones DG Projetos redondo e quadrado com fundo branco
+
 ## 3.3.25 - 2026-12-27 (PR #201)
 
 - docs: registra a promoção e o alerta do Pillow
