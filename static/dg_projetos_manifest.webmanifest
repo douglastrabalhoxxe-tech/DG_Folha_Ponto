@@ -13,19 +13,19 @@
   "description": "Portal do funcionário da DG Projetos Mecânicos para consulta e registro de ponto com GPS.",
   "icons": [
     {
-      "src": "/branding/icon-192.png",
+      "src": "/branding/dg-projetos-icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/branding/icon-512.png",
+      "src": "/branding/dg-projetos-icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/branding/icon-maskable-512.png",
+      "src": "/branding/dg-projetos-icon-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
