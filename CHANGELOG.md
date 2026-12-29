@@ -1,3 +1,7 @@
+## 3.3.26 - 2026-12-29 (PR #204)
+
+- fix(icones): ícone da DG Projetos preenche o quadrado
+
 ## 3.3.25 - 2026-12-29 (PR #203)
 
 - fix(icones): ícones da DG Projetos com fundo branco
