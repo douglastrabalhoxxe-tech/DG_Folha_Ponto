@@ -1,3 +1,7 @@
+## 3.3.28 - 2026-12-29 (PR #206)
+
+- ci: pula a suíte em PR que só troca imagens
+
 ## 3.3.27 - 2026-12-29 (PR #205)
 
 - fix(icones): login e painel informam o ícone do app
