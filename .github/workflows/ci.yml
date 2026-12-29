@@ -121,9 +121,22 @@ jobs:
       FOLHA_PONTO_API_LOGIN_RATE: "100000 per minute"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 2
+      # PR que so troca imagem pula a suite (decisao do dono, 2026-12-29).
+      # O push em main/teste apos o merge sempre roda tudo.
+      - name: Verificar se o PR so troca imagens
+        id: escopo
+        run: |
+          SO_IMAGEM=false
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            SO_IMAGEM=$(python3 scripts/ci_so_imagem.py)
+          fi
+          echo "so_imagem=$SO_IMAGEM" | tee -a "$GITHUB_OUTPUT"
       # Alguns testes de JS avaliam os helpers com `node -e`; nas imagens
       # hosted o Node.js 22 é provisionado explicitamente abaixo.
       - name: Set up Node.js 22 (testes de JS chamam `node -e`)
+        if: steps.escopo.outputs.so_imagem != 'true'
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "22"
@@ -131,6 +144,7 @@ jobs:
       # O setup-python pode usar uma imagem Linux mais recente; este build
       # portatil mantem um baseline x86-64 e SHA-256 fixado no runner hospedado.
       - name: Provision Python 3.12 (portable baseline)
+        if: steps.escopo.outputs.so_imagem != 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -145,18 +159,21 @@ jobs:
           "$DEST/python/bin/python3" --version
           "$DEST/python/bin/python3" -m pip --version
       - name: Create isolated venv and install dependencies
+        if: steps.escopo.outputs.so_imagem != 'true'
         run: |
           python -m venv .ci-venv
           .ci-venv/bin/pip install --no-cache-dir --upgrade pip
           .ci-venv/bin/pip install --no-cache-dir -r requirements.txt -r requirements-dev.txt
           .ci-venv/bin/pip check
       - name: Compile sanity check
+        if: steps.escopo.outputs.so_imagem != 'true'
         run: .ci-venv/bin/python -m compileall -q app.py nucleo modelos servicos rotas
       # Modelos públicos do OpenCV Zoo (não versionados: dados/ é ignorado).
       # Downloads fixados por commit e conferidos pelo SHA-256 que o próprio
       # serviço facial exige (EXPECTED_MODELS). Sem segredos; sem dados reais.
       # Cache key inclui os commits fixados para invalidação automática em upgrade.
       - name: Cache facial models (ONNX)
+        if: steps.escopo.outputs.so_imagem != 'true'
         id: cache-facial-models
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
@@ -166,7 +183,7 @@ jobs:
             facial-models-
 
       - name: Fetch pinned facial models (SHA-256 verified)
-        if: steps.cache-facial-models.outputs.cache-hit != 'true'
+        if: steps.escopo.outputs.so_imagem != 'true' && steps.cache-facial-models.outputs.cache-hit != 'true'
         run: |
           set -euo pipefail
           mkdir -p dados/modelos_face
@@ -185,6 +202,7 @@ jobs:
       # mascarando falhas por falta de pipefail. Uma execucao unica elimina a
       # duplicacao e cobre 100% da suite exatamente uma vez.
       - name: Run synthetic test suite
+        if: steps.escopo.outputs.so_imagem != 'true'
         run: |
           set -euo pipefail
           D=/tmp/ci-cov
@@ -215,6 +233,7 @@ jobs:
       # descarta os workers; por isso combinamos explicitamente as duas fontes
       # num target distinto (nunca no mesmo arquivo de entrada).
       - name: Consolidate coverage report
+        if: steps.escopo.outputs.so_imagem != 'true'
         run: |
           set -euo pipefail
           D=/tmp/ci-cov
@@ -243,6 +262,7 @@ jobs:
       # --cov-fail-under só olha linhas, por isso o portão lê os totais do JSON
       # e exige zero linhas E zero branches descobertas.
       - name: Coverage gate (100% lines and branches)
+        if: steps.escopo.outputs.so_imagem != 'true'
         run: |
           D=/tmp/ci-cov
           .ci-venv/bin/python - "$D/coverage.json" <<'PY'
@@ -293,7 +313,7 @@ jobs:
           print("OK: 100% de linhas e 100% de branches")
           PY
       - name: Coverage summary
-        if: always()
+        if: always() && steps.escopo.outputs.so_imagem != 'true'
         env:
           COVERAGE_FILE: /tmp/ci-cov/coverage-combined.data
         run: |

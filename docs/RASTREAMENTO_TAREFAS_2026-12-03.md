@@ -227,3 +227,11 @@ PR #200 trouxe o histórico da `main` para a `teste`, sem mudar código. PR #199
 ## 2026-12-27 — Alerta do Pillow (GHSA-rr9w-vmjp-9cg9, moderado)
 
 Sem versão corrigida publicada (13.0.0 é a mais recente). A falha está no `ImageMath`, que nem o sistema nem as dependências instaladas usam. Atualizar o pin quando sair a correção.
+
+## 2026-12-29 — Ícone da DG Projetos (PRs #203, #204 e #205)
+
+Direto para a `main`, por decisão do usuário. O HyperOS recorta o ícone maskable em círculo e põe moldura preta; o manifest do portal agora só oferece ícones quadrados opacos (formato validado pelo usuário no celular). O `base.html` passou a trazer o manifest, porque o login e o painel instalavam o app com o logo cru. Produção na 3.3.27. O PR #202 foi fechado sem merge: apontava para arquivos que a rota `/branding` não entrega. Limitação: trocar o logo nas Configurações refaz os ícones e perde este desenho.
+
+## 2026-12-29 — CI pula a suíte em PR só de imagem
+
+Decisão do usuário. Regra em `scripts/ci_so_imagem.py`, conferida nos PRs #203 (pula), #204 e #201 (rodam tudo). O mesmo PR iguala a `teste` à `main`.
