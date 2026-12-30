@@ -1,3 +1,7 @@
+## 3.3.30 - 2026-12-30 (PR #210)
+
+- fix(icones): logo original da DG Projetos e abertura branca
+
 ## 3.3.29 - 2026-12-30 (PR #208)
 
 - fix(icones): DG Projetos inteira no ícone e no nome do app
