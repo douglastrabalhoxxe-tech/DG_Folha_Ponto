@@ -230,7 +230,7 @@ Sem versão corrigida publicada (13.0.0 é a mais recente). A falha está no `Im
 
 ## 2026-12-29 — Ícone da DG Projetos (PRs #203, #204 e #205)
 
-Direto para a `main`, por decisão do usuário. O HyperOS recorta o ícone maskable em círculo e põe moldura preta; tirar o maskable não evitou isso (o corte vale para todos os apps, conforme print de 2026-12-29), então o desenho foi reduzido para caber no círculo, que mostra ~89% da imagem. O nome do app passou a "DG Projetos". O `base.html` passou a trazer o manifest, porque o login e o painel instalavam o app com o logo cru. Produção na 3.3.27. O PR #202 foi fechado sem merge: apontava para arquivos que a rota `/branding` não entrega. Limitação: trocar o logo nas Configurações refaz os ícones e perde este desenho.
+Direto para a `main`, por decisão do usuário. O HyperOS recorta o ícone maskable em círculo e põe moldura preta; tirar o maskable não evitou isso (o corte vale para todos os apps, conforme print de 2026-12-29), então o desenho foi reduzido para caber no círculo, que mostra ~89% da imagem. O nome do app passou a "DG Projetos". Versão final: logo original sem alteração, com abertura branca, aprovada pelo usuário no celular; a logo não deve ser redesenhada. O `base.html` passou a trazer o manifest, porque o login e o painel instalavam o app com o logo cru. Produção na 3.3.27. O PR #202 foi fechado sem merge: apontava para arquivos que a rota `/branding` não entrega. Limitação: trocar o logo nas Configurações refaz os ícones e perde este desenho.
 
 ## 2026-12-29 — CI pula a suíte em PR só de imagem
 
