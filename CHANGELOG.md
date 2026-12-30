@@ -1,3 +1,7 @@
+## 3.3.29 - 2026-12-30 (PR #208)
+
+- fix(icones): DG Projetos inteira no ícone e no nome do app
+
 ## 3.3.28 - 2026-12-29 (PR #206)
 
 - ci: pula a suíte em PR que só troca imagens
