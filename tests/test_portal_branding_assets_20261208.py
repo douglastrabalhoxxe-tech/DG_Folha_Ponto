@@ -117,8 +117,7 @@ def test_painel_administrativo_continua_bloqueado_para_o_portal(tmp_path, monkey
     assert response.status_code != 200
 
 
-def test_manifest_do_portal_so_oferece_icones_que_preenchem_o_quadrado(tmp_path, monkeypatch):
-    """Com icone maskable o HyperOS recorta em circulo e poe moldura preta."""
+def test_manifest_do_portal_oferece_so_icones_que_a_rota_entrega(tmp_path, monkeypatch):
     client = _app(tmp_path, monkeypatch).test_client()
     icones = client.get("/static/dg_projetos_manifest.webmanifest").get_json(force=True)["icons"]
     assert {i["purpose"] for i in icones} == {"any"}

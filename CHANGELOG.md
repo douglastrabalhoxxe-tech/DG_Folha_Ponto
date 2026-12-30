@@ -1,3 +1,11 @@
+## 3.3.29 - 2026-12-30 (PR #208)
+
+- fix(icones): DG Projetos inteira no ícone e no nome do app
+
+## 3.3.28 - 2026-12-29 (PR #206)
+
+- ci: pula a suíte em PR que só troca imagens
+
 ## 3.3.27 - 2026-12-29 (PR #205)
 
 - fix(icones): login e painel informam o ícone do app
@@ -9,6 +17,10 @@
 ## 3.3.25 - 2026-12-29 (PR #203)
 
 - fix(icones): ícones da DG Projetos com fundo branco
+
+## 3.3.25 - 2026-12-27 (PR #201)
+
+- docs: registra a promoção e o alerta do Pillow
 
 ## 3.3.24 - 2026-12-26 (PR #200)
 
