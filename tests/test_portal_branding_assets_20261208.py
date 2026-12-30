@@ -115,3 +115,19 @@ def test_painel_administrativo_continua_bloqueado_para_o_portal(tmp_path, monkey
         response = app.test_client().get("/dashboard")
     assert response.status_code in (302, 303, 307, 308, 403)
     assert response.status_code != 200
+
+
+def test_manifest_do_portal_so_oferece_icones_que_preenchem_o_quadrado(tmp_path, monkeypatch):
+    """Com icone maskable o HyperOS recorta em circulo e poe moldura preta."""
+    client = _app(tmp_path, monkeypatch).test_client()
+    icones = client.get("/static/dg_projetos_manifest.webmanifest").get_json(force=True)["icons"]
+    assert {i["purpose"] for i in icones} == {"any"}
+    assert {i["sizes"] for i in icones} == {"192x192", "512x512"}
+    assert all(client.get(i["src"]).status_code == 200 for i in icones)
+
+
+def test_login_informa_o_icone_do_app_ao_celular(tmp_path, monkeypatch):
+    """Sem o manifest no login, o Chrome instala o app com o logo cru."""
+    html = _app(tmp_path, monkeypatch).test_client().get("/login").get_data(as_text=True)
+    assert html.count('rel="manifest"') == 1
+    assert "dg_projetos_manifest.webmanifest" in html

@@ -41,6 +41,7 @@ Cada alteração integrada à main deve entregar uma nova versão. O fluxo .gith
 ## Testes e CI no GitHub Actions
 
 - A CI oficial roda no GitHub Actions (`.github/workflows/ci.yml`, runners `ubuntu-latest`): Ruff, Security (pip-audit e Bandit), JavaScript (ESLint) e pytest com portão de cobertura de 100% de linhas e ramos. Essas são as verificações obrigatórias para `teste` e `main`. O Kaggle foi descontinuado e não é mais usado.
+- PR que só troca imagens (PNG, JPG, GIF, WebP, ICO) pula a suíte pytest, por decisão do usuário (`scripts/ci_so_imagem.py`). SVG, imagem apagada ou qualquer outro arquivo roda tudo, e o push em `teste` ou `main` após o merge sempre roda tudo.
 - Localmente, rode a suíte sintética com `FOLHA_PONTO_DISABLE_REDIS=1`, banco temporário e dados sintéticos. Não rode testes com dados reais.
 - Senhas de teste nunca são literais no repositório (ele é público). `tests/conftest.py` gera a senha admin e as senhas de usuário a cada execução e as expõe por `os.environ` (`FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD`, `FOLHA_PONTO_SENHA_TESTE`, `FOLHA_PONTO_SENHA_NOVA_TESTE`, `FOLHA_PONTO_SENHA_DEMO_TESTE`). Não escreva senhas em código, testes, CI, docs ou `.opencode/`.
 - A validação manual na Empresa Teste (porta 5002) é complementar à CI e não a substitui.
