@@ -1,6 +1,6 @@
 {
-  "name": "DG Folha Ponto - DG Projetos Mecânicos",
-  "short_name": "DG Folha Ponto",
+  "name": "DG Projetos",
+  "short_name": "DG Projetos",
   "id": "/login/",
   "start_url": "/login",
   "scope": "/",
