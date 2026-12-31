@@ -336,6 +336,21 @@ Pedido do usuário: voltar à ideia modular, com cada funcionalidade em seu luga
 - **Não divididos:** `app.py` (inicialização), `nucleo/database.py`, `nucleo/migrations.py`, `nucleo/auth.py`, `servicos/kiosk_offline_facial_service.py`, `servicos/monitoring_service.py`, `servicos/assinatura_foto_migration_service.py`, `servicos/kpi_service.py`, `servicos/funcionario_timeline_service.py`, `modelos/analytics_model.py` e as rotas de ponto, relatórios, acesso e tablet: tratam de um assunto só ou são sensíveis demais para mover sem necessidade.
 - **Sobras removidas (PR #228):** quatro funções que nada chamava, que estavam nos arquivos divididos, e a variável `FOLHA_PONTO_PORTAL_LOGIN_RATE`.
 
+## 2026-12-31 — Privacidade e proteção de dados (PR #225)
+
+Pedido do usuário: adequar o sistema à LGPD.
+
+- **Aviso de privacidade:** página `/privacidade`, com link no login, no Perfil do Portal e no quiosque. O funcionário confirma a leitura no Portal (migração 33, `privacidade_ciencias`). Mudou o texto, aumente `AVISO_VERSAO` em `servicos/privacidade_service.py`.
+- **Meus dados:** o funcionário baixa uma cópia dos próprios dados e abre um pedido sobre eles. A cópia exige o modo privacidade desbloqueado com senha.
+- **Atestados:** o anexo da justificativa é cifrado ao ser enviado, e o download pela gestão fica na auditoria. Os antigos continuam abrindo; para cifrá-los, rode `python scripts/ops/cifrar_anexos_antigos.py`.
+- **Exclusão definitiva:** recusada quando há ponto ou vale dos últimos 5 anos; o caminho é inativar. Quando permitida, apaga também o cadastro facial.
+- **Pacote facial sem internet:** a cópia do rosto sai 30 dias depois que o pacote do aparelho vence ou é substituído.
+- **Mapa:** as coordenadas só vão ao Google se a pessoa tocar no link. No quiosque instalado, vale a partir do próximo APK.
+- **Notificações:** a tela bloqueada não mostra valor de vale nem o texto da resposta.
+- **Troca de chaves:** `scripts/ops/trocar_chaves.py` ensaia, aplica e volta atrás. `FOLHA_PONTO_SECRET_ANTERIOR` mantém os aparelhos autorizados durante a troca; retire-a depois de 30 dias.
+
+Depende da empresa: base legal da biometria, encarregado, prazos de guarda e aprovação dos textos. Testes em `tests/test_lgpd_privacidade.py` e `tests/test_trocar_chaves.py`, com dados sintéticos. Pendente: validação na 5002.
+
 ## Hora da CLT pelas 42 horas e banco de horas sem contar em dobro (2026-12-31)
 
 Decisões do usuário. PR #226.

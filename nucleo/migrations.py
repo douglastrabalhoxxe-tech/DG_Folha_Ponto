@@ -1276,6 +1276,20 @@ def _migration_032_fechamento_regra_calculo(conn: sqlite3.Connection) -> None:
     _add_column(conn, "fechamento_mensal_guiado", "regra_calculo", "INTEGER NOT NULL DEFAULT 0")
 
 
+def _migration_033_privacidade_ciencias(conn: sqlite3.Connection) -> None:
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS privacidade_ciencias (
+            funcionario_id INTEGER NOT NULL,
+            versao TEXT NOT NULL,
+            ciente_em TEXT NOT NULL,
+            PRIMARY KEY (funcionario_id, versao),
+            FOREIGN KEY (funcionario_id) REFERENCES funcionarios(id) ON DELETE CASCADE
+        )
+        """
+    )
+
+
 def _migration_034_banco_horas_fechamento(conn: sqlite3.Connection) -> None:
     # Quem tinha banco de horas, e com que prazo, quando o mes foi finalizado:
     # mudar o cadastro depois nao pode mudar o valor de um mes fechado.
@@ -1391,6 +1405,7 @@ MIGRATIONS = (
     Migration(30, "rep_registros", _migration_030_rep_registros),
     Migration(31, "rh_modulos", _migration_031_rh_modulos),
     Migration(32, "fechamento_regra_calculo", _migration_032_fechamento_regra_calculo),
+    Migration(33, "privacidade_ciencias", _migration_033_privacidade_ciencias),
     Migration(34, "banco_horas_fechamento", _migration_034_banco_horas_fechamento),
 )
 

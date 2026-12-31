@@ -427,6 +427,7 @@ def registrar_portal_api(
             # real do conteudo, e nao apenas da extensao informada.
             from nucleo.anexos_seguranca import (
                 AnexoInvalido,
+                cifrar_anexo,
                 nome_unico,
                 permissao_restrita,
                 validar_conteudo,
@@ -444,6 +445,7 @@ def registrar_portal_api(
                     dest.unlink()
                 return api_error("anexo", str(exc), status=400)
             permissao_restrita(dest)
+            cifrar_anexo(dest)
             try:
                 anexo_path = str(dest.relative_to(base_dir))
             except ValueError:

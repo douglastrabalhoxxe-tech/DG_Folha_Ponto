@@ -182,6 +182,19 @@ def test_crud_completo_api_funcionarios():
     r = c.get(f"/api/funcionarios/{fid}/timeline", headers=h)
     assert r.status_code == 200
 
+    # Com ponto dentro do prazo de guarda, a exclusao e recusada.
+    from datetime import date
+
+    from modelos.ponto_model import upsert_registro
+    from nucleo.database import get_conn
+
+    upsert_registro(novo_fid, f"{date.today().year - 1}-03-02", "08:00", "12:00", "", "", "", "")
+    r = c.delete("/api/funcionarios", json={"id": novo_fid}, headers=h)
+    assert r.status_code == 409 and "inativar" in r.get_json()["error"]
+    with get_conn() as conn:
+        conn.execute("DELETE FROM registros_ponto WHERE funcionario_id=?", (novo_fid,))
+        conn.commit()
+
     # DELETE do funcionário criado.
     r = c.delete("/api/funcionarios", json={"id": novo_fid}, headers=h)
     assert r.status_code == 200

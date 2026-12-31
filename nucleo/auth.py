@@ -686,6 +686,7 @@ def _path_allowed_for_portal_employee(path: str) -> bool:
         "/api/v1/conta/senha",
         "/health",
         "/favicon.ico",
+        "/privacidade",
     }
     if path in exact_allowed:
         return True
