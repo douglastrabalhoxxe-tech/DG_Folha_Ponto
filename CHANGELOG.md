@@ -1,6 +1,14 @@
-## 3.3.38 - 2026-12-31 (PR #222)
+## 3.3.39 - 2026-12-31 (PR #222)
 
 - refactor: remove o que não está em uso e a instalação em nuvem
+
+## 3.3.38 - 2026-12-31 (PR #221)
+
+- fix(portal): andamento e retomada na ativação de notificações
+
+## 3.3.37 - 2026-12-31 (PR #218)
+
+- release: auditoria, batida repetida, notificações e fluidez do Portal
 
 ## 3.3.37 - 2026-12-31 (PR #220)
 

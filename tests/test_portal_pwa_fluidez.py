@@ -63,6 +63,18 @@ def test_troca_de_tela_nao_reenvia_a_inscricao():
     assert _ativar(automatico=True)["inscricoes"] == 1
 
 
+def test_sair_da_tela_no_meio_registra_em_que_etapa_parou():
+    r = _ativar(travado=True)
+    assert r["diagnosticos"][-1]["motivo"] == "interrompido:navegador"
+    assert r["botao"] == "Ativando… até 1 minuto"
+
+
+def test_ativacao_interrompida_e_retomada_na_tela_seguinte_e_avisa_uma_vez():
+    r = _ativar(retomada=True)
+    assert r["subscribe"] == 1 and len(r["toasts"]) == 1
+    assert r["diagnosticos"][-1]["motivo"] == "ok"
+
+
 def test_service_worker_e_leve_e_reaproveita_o_que_ja_baixou():
     r = _node("portal_sw_harness.js")
     assert r["instalacao_baixou_wasm"] is False

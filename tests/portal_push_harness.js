@@ -26,6 +26,7 @@ const registro = {
         subscribe: async () => {
             const erro = cenario.erros?.[chamadas.subscribe];
             chamadas.subscribe += 1;
+            if (cenario.travado) return new Promise(() => {});
             await new Promise((resolve) => setImmediate(resolve));
             if (erro) throw Object.assign(new Error('falha simulada'), {name: erro});
             existente = inscricao(chaveAtual);
@@ -34,10 +35,11 @@ const registro = {
     }
 };
 const guardado = {};
+const ouvintes = {};
 const contexto = {
     console: {warn() {}, log() {}}, URL, URLSearchParams, setImmediate, clearTimeout, setInterval() {},
     // As esperas entre tentativas nao atrasam o teste; os prazos nao disparam.
-    setTimeout: (fn, ms) => (ms >= 20000 ? 0 : setImmediate(fn)),
+    setTimeout: (fn, ms) => (ms >= 10000 ? 0 : setImmediate(fn)),
     atob: (texto) => Buffer.from(texto, 'base64').toString('latin1'),
     localStorage: {getItem: (k) => guardado[k] ?? null, setItem: (k, v) => { guardado[k] = v; }},
     document: {getElementById: elemento, addEventListener() {}, querySelector: () => null},
@@ -46,7 +48,7 @@ const contexto = {
         serviceWorker: {register: async () => registro, ready: Promise.resolve(registro), getRegistrations: async () => []}
     },
     Notification: {permission: 'granted'}, PushManager: {}, location: {origin: 'https://portal.invalid'},
-    addEventListener() {},
+    addEventListener: (nome, fn) => { ouvintes[nome] = fn; },
     showToast: (texto) => chamadas.toasts.push(texto),
     appReadJson: async (r) => r.corpo,
     fetch: async (url, opcoes) => {
@@ -62,6 +64,15 @@ vm.runInContext(fs.readFileSync('static/js/pages/funcionario_app_base.js', 'utf8
 (async () => {
     if (cenario.automatico) {
         for (let i = 0; i < 3; i += 1) await vm.runInContext('ensurePortalWebPushSubscription(false)', contexto);
+    } else if (cenario.travado) {
+        contexto.ativarNotificacoesPortal();
+        for (let i = 0; i < 20; i += 1) await new Promise((resolve) => setImmediate(resolve));
+        ouvintes.pagehide();
+        chamadas.botao = elementos['portal-push-banner-btn'].textContent;
+    } else if (cenario.retomada) {
+        guardado['folhaPonto:pushPedidoEm'] = String(Date.now());
+        await vm.runInContext('retomarNotificacoesPortal()', contexto);
+        await vm.runInContext('retomarNotificacoesPortal()', contexto);
     } else {
         await Promise.all([contexto.ativarNotificacoesPortal(), contexto.ativarNotificacoesPortal()]);
     }
