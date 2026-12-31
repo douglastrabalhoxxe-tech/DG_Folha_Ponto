@@ -2,8 +2,8 @@
   "app_version": "1.0.0-interno.31",
   "files": {
     "index.html": {
-      "bytes": 14752,
-      "sha256": "6003ba05a27137bc9699af877e1f4f88dffa4d99126743a8a47689663846afdd"
+      "bytes": 14732,
+      "sha256": "71fef213cf3a20839a0bf554899a542f6c3d7526e6383edd637179ccf406b15c"
     },
     "static/css/pages/tablet_ponto.css": {
       "bytes": 26144,
@@ -18,8 +18,8 @@
       "sha256": "5d7c9caea6fd4b83d7b542b9f3b175a4593f169e19e228f7500c3f978de45bba"
     },
     "static/js/pages/tablet_ponto__context1_v26.js": {
-      "bytes": 184391,
-      "sha256": "6acc69d08dc893556388a2bded29af61ce8fc0ba0b78460763cbfdc0a5a3fa94"
+      "bytes": 184419,
+      "sha256": "14f9abcad882073d908f5bc31d6e775c4aa5a5641935ed1e5af7b8fa23889e2b"
     },
     "static/js/pages/tablet_ponto_bootstrap.js": {
       "bytes": 42,

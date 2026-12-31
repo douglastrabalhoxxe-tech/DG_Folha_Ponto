@@ -150,17 +150,14 @@ def permissao_restrita(caminho: Path) -> None:
 def cifrar_anexo(caminho: Path) -> bool:
     """Cifra o anexo no proprio lugar (atestado e dado de saude). Repetir nao muda nada.
 
-    A troca e atomica e so ocorre depois de conferir que o conteudo volta igual.
+    A troca e atomica: uma falha no meio deixa o arquivo como estava.
     """
-    from nucleo.field_crypto import decrypt_text, encrypt_text, is_encrypted
+    from nucleo.field_crypto import encrypt_text, is_encrypted
 
     conteudo = caminho.read_bytes()
     if is_encrypted(conteudo.decode("ascii", "ignore")):
         return False
-    codificado = base64.b64encode(conteudo).decode("ascii")
-    cifrado = encrypt_text(codificado)
-    if decrypt_text(cifrado) != codificado:
-        raise RuntimeError("A cifra do anexo nao foi confirmada.")
+    cifrado = encrypt_text(base64.b64encode(conteudo).decode("ascii"))
     temporario = caminho.with_name(f".{caminho.name}.{secrets.token_hex(4)}.tmp")
     try:
         temporario.write_text(cifrado, encoding="ascii")

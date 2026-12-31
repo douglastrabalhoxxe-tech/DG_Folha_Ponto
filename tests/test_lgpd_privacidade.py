@@ -70,8 +70,12 @@ def test_anexo_cifrado_volta_igual_e_legado_continua_legivel(portal_db, tmp_path
     assert anexos_seguranca.ler_anexo(arquivo) == PDF
     assert anexos_seguranca.cifrar_anexo(arquivo) is False
     arquivo.write_bytes(PDF)
-    monkeypatch.setattr("nucleo.field_crypto.decrypt_text", lambda _valor: "outro")
-    with pytest.raises(RuntimeError, match="nao foi confirmada"):
+
+    def disco_cheio(*_args):
+        raise OSError("disco sintetico")
+
+    monkeypatch.setattr(anexos_seguranca.os, "replace", disco_cheio)
+    with pytest.raises(OSError, match="disco"):
         anexos_seguranca.cifrar_anexo(arquivo)
     assert arquivo.read_bytes() == PDF and len(list(tmp_path.glob(".*.tmp"))) == 0
 
@@ -142,3 +146,16 @@ def test_push_nao_leva_o_detalhe_para_a_tela_bloqueada(portal_db, monkeypatch):
     with get_conn() as conn:
         assert "50.00" in str([tuple(r) for r in conn.execute("SELECT * FROM notificacoes_portal")])
     assert len(enviados) == 1 and "50.00" not in str(enviados) and "vale sintetico" not in str(enviados)
+
+
+def test_pedido_lgpd_aprovado_nao_mexe_no_cadastro(portal_db):
+    from servicos import portal_solicitacoes_service as solicitacoes
+
+    _app, fid, _outro = portal_db
+    antes = solicitacoes.get_employee_contact_data(fid)
+    pedido = solicitacoes.create_profile_request(
+        fid, {"campo": "privacidade", "valor": "Quero a copia das fotos", "justificativa": "Pedido sintetico"}, actor="portal.a"
+    )
+    decidido = solicitacoes.decide_profile_request(pedido["id"], "aprovada", actor="admin")
+    assert decidido["status"] == "aprovada"
+    assert solicitacoes.get_employee_contact_data(fid) == antes

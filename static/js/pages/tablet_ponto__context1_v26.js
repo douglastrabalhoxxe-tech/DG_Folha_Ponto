@@ -1153,7 +1153,7 @@ function applyGpsPolicyUi() {
             : 'A primeira batida salvará a posição fixa deste tablet no Google Maps.')
         : PORTAL_PONTO_MODE
             ? 'A primeira captura libera esta localização por 10 minutos para as próximas batidas feitas neste aparelho.'
-        : 'Atualize o GPS para exibir sua posição no Google Maps.';
+        : 'A localização serve só para validar a batida. O mapa abre se você tocar no link.';
     const instruction = document.getElementById('tablet-gps-instruction');
     if (instruction && !isButtonOnlyMode()) {
         instruction.textContent = fixedMode

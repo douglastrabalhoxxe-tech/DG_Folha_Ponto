@@ -1,7 +1,10 @@
 {% extends "base.html" %}
 {% block title %}Aviso de privacidade{% endblock %}
+{% block head_extra %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/privacidade.css') }}?v={{ static_asset_version('css/pages/privacidade.css') }}">
+{% endblock %}
 {% block content %}
-<main class="container py-4 col-lg-7">
+<main class="privacidade container py-4 col-lg-7">
     <h1 class="h3">Aviso de privacidade</h1>
     <p class="small text-muted">Versão {{ versao }}, de {{ data_aviso[8:10] }}/{{ data_aviso[5:7] }}/{{ data_aviso[:4] }}</p>
 
