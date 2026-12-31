@@ -15,7 +15,6 @@ from rotas import auditoria_rotas, tablet_rotas
 from servicos import privacidade_service as privacidade
 from servicos import push_notification_service as push
 from servicos.tablet_piloto_db import get_tablet_conn, init_tablet_piloto_db
-from servicos.turnos_funcionario_service import salvar_turnos
 from tests.test_kiosk_offline_referencias import provisionado as provisionado
 from tests.test_portal_solicitacoes_contratos import PASSWORD, login
 from tests.test_portal_solicitacoes_contratos import portal_db as portal_db
@@ -36,8 +35,9 @@ def test_aviso_publico_ciencia_e_copia_dos_dados(portal_db):
     set_current_session("admin", "admin", None)
     upsert_registro(fid, "2026-01-05", "08:00", "12:00", "", "", "", "")
     add_vale(fid, "2026-01-05", 50, "vale sintetico", 1, 2026)
-    turno = {"dias": [0], "entrada1": "08:00", "saida1": "12:00", "entrada2": "", "saida2": ""}
-    salvar_turnos(fid, "2026-02-01", [turno], "rh")
+    with get_conn() as conn:
+        conn.execute("INSERT INTO escalas_funcionarios(funcionario_id,saida1,inicio) VALUES(?,'12:00','2026-02-01')", (fid,))
+        conn.commit()
 
     client, headers = login(app)
     assert 'id="privacidade-ciente"' in client.get("/privacidade").get_data(as_text=True)
@@ -54,7 +54,7 @@ def test_aviso_publico_ciencia_e_copia_dos_dados(portal_db):
     dados = resposta.get_json()
     assert dados["cadastro"]["nome"] and not dados["cadastro"]["nome"].startswith("enc:")
     assert [r["data"] for r in dados["ponto"]] == ["2026-01-05"]
-    assert dados["horarios"][0]["saida1"] == "12:00" and dados["horarios"][0]["inicio"] == "2026-02-01"
+    assert [(h["inicio"], h["saida1"]) for h in dados["horarios"]] == [("2026-02-01", "12:00")]
     assert dados["vales"][0]["valor"] == 50.0 and dados["vales"][0]["descricao"] == "vale sintetico"
     assert "COPIA_MEUS_DADOS" in _acoes()
 

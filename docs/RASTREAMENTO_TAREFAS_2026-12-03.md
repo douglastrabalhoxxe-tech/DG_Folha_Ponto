@@ -367,7 +367,7 @@ Decisões do usuário. PR #226.
 
 Testes em `tests/test_folha_valores_banco_42h.py`, com dados sintéticos. Pendente: validação na 5002.
 
-## 2026-12-31 — Turnos de cada funcionário e falta separada da hora extra (branch `claude/project-thread-xin6tk`)
+## 2026-12-31 — Turnos de cada funcionário e falta separada da hora extra (PR #229)
 
 Decisão do usuário: o CLT que falta em um turno e passa do horário no outro tem a falta descontada e a extra paga, sem uma abater a outra. Com turnos de 4h, 5h trabalhadas dão 4h de falta e 1h de extra. Como cada um tem o seu horário, os turnos ficam no cadastro.
 
