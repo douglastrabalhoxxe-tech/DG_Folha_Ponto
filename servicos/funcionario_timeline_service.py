@@ -462,7 +462,7 @@ class FuncionarioTimelineService:
                 if status == "aprovado"
                 else "danger" if status == "recusado" else "warning"
             )
-            detalhe = row["descricao"] or ""
+            detalhe = decrypt_text(row["descricao"])
             if row["anexo_path"]:
                 detalhe = (detalhe + " | " if detalhe else "") + "Anexo vinculado."
             eventos.append(

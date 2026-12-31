@@ -366,3 +366,12 @@ Decisões do usuário. PR #226.
 - **Limite:** os painéis usam o cadastro atual, inclusive em mês fechado; o valor oficial é o do espelho e do pacote.
 
 Testes em `tests/test_folha_valores_banco_42h.py`, com dados sintéticos. Pendente: validação na 5002.
+
+## 2026-12-31 — Salários e textos de justificativa cifrados (PR #NUM)
+
+Continuação do pedido de adequação à LGPD. Nenhum cálculo muda.
+
+- **Salário e valor da hora:** passam a ficar cifrados em `funcionarios`. Em SQL, leia com `abrir_valor(coluna)`; em Python, `get_funcionario` já devolve o número. As colunas `*_centavos` ficam em zero no banco.
+- **Justificativas e ajustes de ponto:** o texto e a localização ficam cifrados. Os campos estão em `CAMPOS_TEXTO` (`nucleo/field_crypto.py`); leia com `abrir_textos`.
+- **Migração 40:** converte o que já existe. O número deixa livres os anteriores, usados por trabalhos paralelos. Depois dela, uma versão antiga do sistema não lê esses campos: para voltar, restaure o backup.
+- **Continuam sem cifra:** os totais já calculados (fechamentos e resumos do analytics), porque são somados em SQL.

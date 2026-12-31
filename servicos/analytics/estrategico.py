@@ -127,7 +127,8 @@ class AnalyticsEstrategico(AnalyticsInteligencia, AnalyticsReceitas):
         )
         funcionarios = db.execute(
             f"""
-            SELECT id, nome, cargo, departamento, tipo_pagamento, valor_hora, salario_mensal,
+            SELECT id, nome, cargo, departamento, tipo_pagamento,
+                   abrir_valor(valor_hora) AS valor_hora, abrir_valor(salario_mensal) AS salario_mensal,
                    carga_horaria_mensal, cpf_hash, cnpj_terceirizado_hash, data_admissao
             FROM funcionarios f
             WHERE {where_func}

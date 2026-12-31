@@ -2,6 +2,7 @@ import base64
 import contextlib
 import hashlib
 import re
+import sqlite3
 from datetime import datetime
 from pathlib import Path
 from typing import Any, cast
@@ -17,6 +18,7 @@ from nucleo.database import (
 from nucleo.field_crypto import (
     decrypt_funcionario,
     decrypt_json,
+    encrypt_decimal,
     encrypt_funcionario_payload,
     encrypt_json,
 )
@@ -70,6 +72,16 @@ def _delete_foto_file(rel_path: Any):
     if path and path.exists():
         with contextlib.suppress(OSError):
             path.unlink()
+
+
+def _cifrar_valor(campo: str, valor: MoneyInput, maximo: float) -> str:
+    """Cifra salario ou valor da hora; a faixa que o gatilho conferia passa a ser conferida aqui."""
+    from nucleo.money import as_decimal
+
+    exato = as_decimal(valor)
+    if exato < 0 or exato > maximo:
+        raise sqlite3.IntegrityError(f"funcionarios.{campo}: valor fora da faixa permitida")
+    return encrypt_decimal(exato)
 
 
 def _decorate_funcionario(data: Any):
@@ -169,10 +181,6 @@ def add_funcionario(
 
     with get_conn() as conn:
         conn.execute("BEGIN IMMEDIATE")
-        from nucleo.money import legacy_real, to_cents
-
-        valor_hora_centavos = to_cents(valor_hora)
-        salario_mensal_centavos = to_cents(salario_mensal)
         sensitive = encrypt_funcionario_payload(nome, cpf, cnpj_terc, pix)
         cur = conn.execute(
             """
@@ -196,13 +204,13 @@ def add_funcionario(
                 sensitive["pix"],
                 sensitive["pix_hash"],
                 cargo,
-                legacy_real(valor_hora_centavos),
-                valor_hora_centavos,
+                _cifrar_valor("valor_hora", valor_hora, 1e9),
+                0,
                 data_admissao,
                 status,
                 tipo_pagamento,
-                legacy_real(salario_mensal_centavos),
-                salario_mensal_centavos,
+                _cifrar_valor("salario_mensal", salario_mensal, 1e12),
+                0,
                 carga_horaria,
                 carga_horaria_mensal,
                 departamento or "Administrativo",
@@ -266,10 +274,6 @@ def update_funcionario(
             and str(previous["status"] or "Ativo").strip().lower() == "ativo"
         )
         became_inactive = was_active and _status_to_ativo(status) == 0
-        from nucleo.money import legacy_real, to_cents
-
-        valor_hora_centavos = to_cents(valor_hora)
-        salario_mensal_centavos = to_cents(salario_mensal)
         sensitive = encrypt_funcionario_payload(nome, cpf, cnpj_terc, pix)
         conn.execute(
             """
@@ -309,13 +313,13 @@ def update_funcionario(
                 sensitive["pix"],
                 sensitive["pix_hash"],
                 cargo,
-                legacy_real(valor_hora_centavos),
-                valor_hora_centavos,
+                _cifrar_valor("valor_hora", valor_hora, 1e9),
+                0,
                 data_admissao,
                 status,
                 tipo_pagamento,
-                legacy_real(salario_mensal_centavos),
-                salario_mensal_centavos,
+                _cifrar_valor("salario_mensal", salario_mensal, 1e12),
+                0,
                 carga_horaria,
                 carga_horaria_mensal,
                 departamento or "Administrativo",
