@@ -293,3 +293,5 @@ Medido com dados sintéticos, da 3.3.35 para esta versão: Home 41 → 19 ms, Pe
 O PR #217 entrou na `teste` em 31/12 (merge `5a9be17`, 3.3.36). O PR #218 leva o mesmo código para a `main`, com autorização do usuário para atualizar a 5002 e a 5001 no mesmo dia; o robô sobe a versão para 3.3.37 sem mudança de código.
 
 Na 5002, com a 3.3.36, a ativação no celular do usuário começou duas vezes, com permissão concedida e service worker ativo, e a tela foi trocada antes do resultado. O botão agora mostra que está ativando, cada etapa tem prazo, sair da tela registra onde parou (`interrompido:<etapa>`) e a tela seguinte retoma. Aviso de batida repetida mostra "2 min 30 s" e a hora da batida.
+
+O ajuste entra antes na `teste` pelo PR #221 e segue para a `main` pelo #218, no mesmo commit.
