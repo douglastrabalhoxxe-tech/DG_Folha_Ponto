@@ -230,7 +230,7 @@ Sem versão corrigida publicada (13.0.0 é a mais recente). A falha está no `Im
 
 ## 2026-12-29 — Ícone da DG Projetos (PRs #203, #204 e #205)
 
-Direto para a `main`, por decisão do usuário. O HyperOS recorta o ícone maskable em círculo e põe moldura preta; tirar o maskable não evitou isso (o corte vale para todos os apps, conforme print de 2026-12-29), então o desenho foi reduzido para caber no círculo, que mostra ~89% da imagem. O nome do app passou a "DG Projetos". Versão final: logo original sem alteração, com abertura branca, aprovada pelo usuário no celular; a logo não deve ser redesenhada. O `base.html` passou a trazer o manifest, porque o login e o painel instalavam o app com o logo cru. Produção na 3.3.27. O PR #202 foi fechado sem merge: apontava para arquivos que a rota `/branding` não entrega. Limitação: trocar o logo nas Configurações refaz os ícones e perde este desenho.
+Direto para a `main`, por decisão do usuário. O HyperOS recorta o ícone maskable em círculo e põe moldura preta; tirar o maskable não evitou isso (o corte vale para todos os apps, conforme print de 2026-12-29), então o desenho foi reduzido para caber no círculo, que mostra ~89% da imagem. O nome do app passou a "DG Projetos". Versão final: logo original sem alteração, com abertura branca, aprovada pelo usuário no celular; a logo não deve ser redesenhada. O `base.html` passou a trazer o manifest, porque o login e o painel instalavam o app com o logo cru. Produção na 3.3.27. O PR #202 foi fechado sem merge: apontava para arquivos que a rota `/branding` não entrega. Limitação: trocar o logo nas Configurações refaz os ícones e perde este desenho (resolvida em 2026-12-31, abaixo).
 
 ## 2026-12-29 — CI pula a suíte em PR só de imagem
 
@@ -241,3 +241,7 @@ Decisão do usuário. Regra em `scripts/ci_so_imagem.py`, conferida nos PRs #203
 Commit `2cda1ff`. A importação passou a usar a regra do terminal (`slot_jornada_anterior` e `_proximo_slot`): a saída depois da meia-noite fica no dia em que o turno começou. Vale para turnos que começam a partir das 18h ou que terminam depois da meia-noite. Registro que já existia por importação ou ajuste manual, ou de mês fechado, não é alterado: o resultado avisa para conferir à mão. Testado com dados sintéticos, comparando a importação com o terminal batida a batida.
 
 Não coberto: turno diurno que começa à tarde e termina no mesmo dia continua no 2º turno na importação e no 1º no terminal; registros antigos já separados em dois dias não foram corrigidos.
+
+## 2026-12-31 — Troca de logo preserva o ícone aprovado (PR #211, commit `a60d056`)
+
+`static/branding/manifest.json` marca o desenho como aprovado (`"approved": true`). Com a marca, `servicos/branding_service.py` não sobrescreve os ícones quando o logo muda; só gera de novo um arquivo que sumiu. Imagens inalteradas. Empresas com `FOLHA_PONTO_BRANDING_DIR` próprio, sem a marca, continuam com o ícone gerado do seu logo. Testes em `tests/test_branding_icone_aprovado_20261231.py`. Para aprovar outro desenho, troque as imagens e mantenha a marca.

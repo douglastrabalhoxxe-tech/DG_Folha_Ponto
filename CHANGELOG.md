@@ -1,6 +1,10 @@
-## 3.3.31 - 2026-12-31 (PR #212)
+## 3.3.32 - 2026-12-31 (PR #212)
 
 - fix(ponto): importação do relógio junta o turno que passa da meia-noite
+
+## 3.3.31 - 2026-12-31 (PR #211)
+
+- fix(icones): troca de logo preserva o ícone aprovado
 
 ## 3.3.30 - 2026-12-30 (PR #210)
 
