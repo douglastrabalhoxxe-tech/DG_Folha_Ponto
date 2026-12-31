@@ -28,6 +28,13 @@ def periodo_esta_fechado(mes: int, ano: int) -> bool:
         return False
 
 
+def _usa_calculo_antigo(mes: int, ano: int) -> bool:
+    """Mes ja fechado antes da regra noturna conserva os valores de entao."""
+    from servicos.fechamento_guiado_service import finalizado_com_regra_atual
+
+    return periodo_esta_fechado(mes, ano) and not finalizado_com_regra_atual(mes, ano)
+
+
 def _desvios_por_marcacao(
     marcacoes: list[str], carga_min: int
 ) -> list[int] | None:
@@ -144,15 +151,15 @@ def calcular_mensalista_dia(
     e3 = "" if falta_t3 else (e3_raw or "")
     s3 = "" if falta_t3 else (s3_raw or "")
 
-    # Mes fechado mantem o calculo anterior: sem virada de dia nem noturno.
-    aberto = not periodo_esta_fechado(dt.month, dt.year)
-    t1 = calc_day_total_min(e1, s1, "", "", "", "", aberto)
-    t2 = calc_day_total_min("", "", e2, s2, "", "", aberto)
-    t3 = calc_day_total_min("", "", "", "", e3, s3, aberto)
+    # So o mes finalizado antes da regra noturna fica sem virada de dia nem noturno.
+    regra_atual = not _usa_calculo_antigo(dt.month, dt.year)
+    t1 = calc_day_total_min(e1, s1, "", "", "", "", regra_atual)
+    t2 = calc_day_total_min("", "", e2, s2, "", "", regra_atual)
+    t3 = calc_day_total_min("", "", "", "", e3, s3, regra_atual)
     trechos = (
         segmentos([(e1, s1), (e2, s2), (e3, s3)])
         # So CLT mensalista: PJ e horista nao recebem adicional nem hora reduzida.
-        if aberto and aplica_horario_fixo(func) and status_key != "falta"
+        if regra_atual and aplica_horario_fixo(func) and status_key != "falta"
         else []
     )
     total = t1 + t2 + t3 + reducao_min(trechos)
@@ -205,7 +212,7 @@ def calcular_mensalista_dia(
                     )
 
             marcacoes = [str(v) for v in [e1, s1, e2, s2, e3, s3] if v]
-            if aberto:
+            if regra_atual:
                 extras_50_min, tolerancia_extras_min = aplicar_tolerancia(
                     extras_50_min, marcacoes, carga_horaria_min
                 )

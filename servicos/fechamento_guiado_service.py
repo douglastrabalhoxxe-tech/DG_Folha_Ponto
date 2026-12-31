@@ -470,6 +470,16 @@ def periodo_esta_fechado(mes: object, ano: object) -> bool:
     return bool(row and str(row["status"] or "") == "fechado")
 
 
+def finalizado_com_regra_atual(mes: int, ano: int) -> bool:
+    """False para mes finalizado antes de o calculo noturno valer no fechamento."""
+    with _GET_CONN() as conn:
+        row = conn.execute(
+            "SELECT regra_calculo FROM fechamento_mensal_guiado WHERE mes=? AND ano=?",
+            (mes, ano),
+        ).fetchone()
+    return bool(row and row["regra_calculo"])
+
+
 def assert_periodo_editavel(
     mes: object | None = None,
     ano: object | None = None,
@@ -708,6 +718,7 @@ def finalizar_fechamento_guiado(
             """
             UPDATE fechamento_mensal_guiado
             SET status='fechado',
+                regra_calculo=1,
                 observacao=?,
                 fechado_por=?,
                 fechado_em=?,
