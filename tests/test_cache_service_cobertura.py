@@ -607,3 +607,12 @@ def test_local_clear_com_cache_desabilitado(monkeypatch):
     manager = _manager(monkeypatch)
     manager.local_cache_enabled = False
     assert manager._local_clear() is False
+
+
+def test_tamanho_do_cache_local_descarta_expirados(monkeypatch):
+    manager = _manager(monkeypatch)
+    manager._local_cache["velho"] = (time.time() - 1, "x")
+    manager._local_cache["vivo"] = (time.time() + 60, "y")
+    manager._local_cache["sem_prazo"] = (None, "z")
+    assert manager._local_keyspace_size() == 2
+    assert "velho" not in manager._local_cache

@@ -101,6 +101,23 @@ def test_discover_local_network_hosts_ipv6_tailscale(tmp_path, monkeypatch):
         assert "192.168.1.1" in hosts
 
 
+def test_discover_local_network_hosts_ipv6_da_placa(monkeypatch):
+    """IPv6 lido das placas, sem depender de a maquina de teste ter IPv6."""
+    from types import SimpleNamespace
+
+    from app import _discover_local_network_hosts
+
+    enderecos = [
+        SimpleNamespace(family=socket.AF_INET6, address=valor)
+        for valor in ("fe80::1%eth0", "fd7a::1", "2001:4860:4860::8888", "invalido")
+    ]
+    monkeypatch.setattr("psutil.net_if_addrs", lambda: {"eth0": enderecos})
+    hosts = _discover_local_network_hosts()
+    assert {"fe80::1", "fd7a::1"} <= hosts
+    assert "2001:4860:4860::8888" not in hosts
+    assert "invalido" not in hosts
+
+
 def test_request_is_direct_lan_true(tmp_path):
     _db(tmp_path)
     from flask import Flask
