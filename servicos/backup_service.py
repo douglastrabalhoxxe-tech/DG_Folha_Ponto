@@ -16,6 +16,7 @@ from typing import Any, cast
 
 from nucleo import paths
 from nucleo.database import get_current_backup_dir, get_current_db_path
+from nucleo.identidade_empresa import conferir_identidade
 
 logger = logging.getLogger(__name__)
 
@@ -425,7 +426,11 @@ def _prepare_restore_source(backup_filepath: Any):
 def validate_backup(backup_filepath: Any) -> dict[str, object]:
     restore_source, temp_plain = _prepare_restore_source(backup_filepath)
     try:
-        return _validate_sqlite_file(restore_source)
+        validation = _validate_sqlite_file(restore_source)
+        if paths.empresa_isolada():
+            # Backup de outra empresa nunca entra no banco desta.
+            conferir_identidade(restore_source)
+        return validation
     finally:
         if temp_plain and os.path.exists(temp_plain):
             os.remove(temp_plain)
