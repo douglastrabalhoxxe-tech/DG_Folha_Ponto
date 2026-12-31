@@ -6,9 +6,6 @@ Contrato verificado:
   caminho HTTPS/Flask);
 - ``FOLHA_PONTO_HOST`` continua soberano quando definido (LAN/container);
 - o modo demonstracao mantem seu proprio contrato (localhost por padrao);
-- os manifests de container (Dockerfile, docker-compose, K8s) declaram
-  ``FOLHA_PONTO_HOST=0.0.0.0`` explicitamente, porque dentro do container o
-  bind local nao seria alcancavel pelo mapeamento de portas/Service;
 - ``.env.example`` documenta o padrao local.
 """
 
@@ -110,23 +107,6 @@ def test_https_host_explicito_soberano(monkeypatch):
     app_module.main()
 
     assert chamado["host"] == "10.20.30.40"
-
-
-def _declara_host_externo(texto: str) -> bool:
-    direto = re.search(r"FOLHA_PONTO_HOST[\"']?\s*[:=]\s*[\"']?0\.0\.0\.0", texto)
-    k8s = re.search(
-        r"name:\s*FOLHA_PONTO_HOST\s*\n\s*value:\s*[\"']?0\.0\.0\.0", texto
-    )
-    return bool(direto or k8s)
-
-
-def test_container_e_k8s_declaram_bind_externo_explicito():
-    for relativo in ("Dockerfile", "docker-compose.yml", "k8s/deployment.yaml"):
-        texto = (RAIZ / relativo).read_text(encoding="utf-8")
-        assert _declara_host_externo(texto), (
-            f"{relativo} precisa de FOLHA_PONTO_HOST=0.0.0.0 explicito: "
-            "o padrao da aplicacao e local-only"
-        )
 
 
 def test_env_example_documenta_padrao_local():

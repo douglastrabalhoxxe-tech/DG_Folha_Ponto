@@ -386,9 +386,7 @@ def test_utils_residuais_todos():
         calc_day_total_min,
         calc_turn_min,
         fmt_brl,
-        hms_total_to_min,
         min_to_decimal,
-        min_to_hms,
         row_to_dict,
         time_to_min,
         validar_cnpj,
@@ -399,16 +397,11 @@ def test_utils_residuais_todos():
     assert time_to_min("") == 0
     assert time_to_min("--:--") == 0
     assert time_to_min("08:30") == 510
-    assert min_to_hms(90) == "01:30:00"
     assert min_to_decimal(90) == 1.5
     assert calc_turn_min("08:00", "12:00") == 240
     assert calc_turn_min(None, "12:00") == 0
     assert calc_day_total_min("08:00", "12:00", "13:00", "18:00", None, None) == 540
     assert fmt_brl(1000.5) == "R$ 1.000,50"
-    assert hms_total_to_min("") == 0
-    assert hms_total_to_min("00:00") == 0
-    assert hms_total_to_min("08:30") == 510
-    assert hms_total_to_min("lixo") == 0
     # dict mix
     assert validar_cpf("52998224725") is True
     assert validar_cpf("00000000000") is False

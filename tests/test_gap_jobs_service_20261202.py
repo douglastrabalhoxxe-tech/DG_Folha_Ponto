@@ -370,13 +370,13 @@ def test_drain_outbox_evento_com_erro(monkeypatch):
     def enqueue_boom(*a, **k):
         raise RuntimeError("enqueue boom")
 
-    monkeypatch.setattr(jobs_service, "enqueue_backup_job", enqueue_boom)
+    monkeypatch.setattr(jobs_service, "enqueue_backup_job_with_status", enqueue_boom)
     # Nao deve levantar
     jobs_service.drain_outbox()
 
 
 # ---------------------------------------------------------------------------
-# enqueue_backup_job / enqueue_backup_job_with_status: excecoes (480-520)
+# enqueue_backup_job_with_status: excecoes (480-520)
 # ---------------------------------------------------------------------------
 
 
@@ -405,18 +405,16 @@ def test_enqueue_backup_job_excecao_nao_quebra(monkeypatch):
             return False
 
     monkeypatch.setattr("servicos.jobs_service.get_conn", lambda: FakeConn())
-    # Contrato real: enqueue_backup_job -> enqueue_backup_job_with_status nao tem
-    # try/except; a falha do commit propaga para o chamador.
+    # Contrato real: enqueue_backup_job_with_status nao tem try/except; a falha do commit propaga para o chamador.
     with pytest.raises(RuntimeError, match="commit boom"):
-        jobs_service.enqueue_backup_job(created_by="test", source="test")
+        jobs_service.enqueue_backup_job_with_status(created_by="test", source="test")
 
 
 def test_enqueue_backup_job_with_status_excecao(monkeypatch):
     _db()
     from servicos.jobs_service import jobs_service
 
-    # enqueue_backup_job_with_status NAO delega em enqueue_backup_job (o grafo e
-    # inverso). Para exercitar a falha, o ponto de injecao e o get_conn.
+    # Para exercitar a falha, o ponto de injecao e o get_conn.
     monkeypatch.setattr(
         "servicos.jobs_service.get_conn",
         lambda: (_ for _ in ()).throw(RuntimeError("enqueue boom")),

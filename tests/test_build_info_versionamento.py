@@ -406,14 +406,6 @@ def _repo_sintetico(tmp_path):
     (tmp_path / "README.md").write_text(
         "- Versão: arquivo `VERSION` (3.3.1)\n", encoding="utf-8"
     )
-    k8s = tmp_path / "k8s"
-    k8s.mkdir()
-    (k8s / "deployment.yaml").write_text(
-        '    app.kubernetes.io/version: "1.0.0"\n'
-        "        image: folha-ponto:latest\n"
-        "        image: folha-ponto:v1.0.0\n",
-        encoding="utf-8",
-    )
     return tmp_path
 
 
@@ -427,9 +419,6 @@ def test_bump_tool_aplica_patch(tmp_path):
     assert changelog.startswith("## 3.3.2 - ")
     assert "(PR #170)" in changelog and "- feat: x" in changelog
     assert "(3.3.2)" in (root / "README.md").read_text(encoding="utf-8")
-    yaml = (root / "k8s" / "deployment.yaml").read_text(encoding="utf-8")
-    assert 'app.kubernetes.io/version: "3.3.2"' in yaml
-    assert yaml.count("image: folha-ponto:v3.3.2") == 2
 
 
 def test_bump_tool_idempotente_por_pr(tmp_path):

@@ -24,9 +24,9 @@ FILES = (
     "dados/modelos_face", "dados/assinaturas_espelho", "dados/vapid_keys.json",
     "runtime/apk", "runtime/keys",
     "app.py", "VERSION", "requirements.txt", "README.md", "CHANGELOG.md",
-    "AGENTS.md", ".env.example", "config.ini.example", ".dockerignore",
+    "AGENTS.md", ".env.example", "config.ini.example",
     "config/android_assetlinks.json",
-    "Dockerfile", "docker-compose.yml", "pyproject.toml", "pyrightconfig.json",
+    "pyproject.toml", "pyrightconfig.json",
     "docs", "nucleo", "rotas", "servicos", "modelos", "templates", "static",
     "scripts", "android", "typings",
 )
