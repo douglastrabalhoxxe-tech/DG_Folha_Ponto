@@ -2133,10 +2133,16 @@ select option, .form-select option {
     color-scheme: dark;
 }
 
-.form-check-input:checked {
-    background-color: var(--accent);
-    border-color: var(--accent);
+/* As regras gerais de input acima usam !important e apagavam a marca de selecionado. */
+:root .form-check-input.form-check-input:checked {
+    background-color: #0f62fe !important;
+    background-image: var(--bs-form-check-bg-image) !important;
+    background-position: center !important;
+    background-repeat: no-repeat !important;
+    background-size: contain !important;
+    border-color: #0f62fe !important;
 }
+:root .form-switch .form-check-input.form-check-input:checked { background-position: right center !important; }
 
 .form-label-xs { font-size: 12px; }
 

@@ -50,6 +50,8 @@ const permissionMatrix = [
     { key: 'relatorios.sign', label: 'Aceite espelho' },
     { key: 'relatorios.close', label: 'Fechamento' },
     { key: 'fechamento.manage', label: 'Fechamento guiado' },
+    { key: 'folha.manage', label: 'Folha de pagamento' },
+    { key: 'folha.approve', label: 'Conferir folha' },
     { key: 'analytics.view', label: 'Analytics' },
     { key: 'config.manage', label: 'Configurações' },
     { key: 'tablet.manage', label: 'Ponto facial' },

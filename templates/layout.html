@@ -72,6 +72,14 @@
                 </a>
             </li>
             {% endif %}
+            {% if has_permission('folha.manage') or has_permission('folha.approve') %}
+            <li class="sidebar-item">
+                <a href="{{ url_for('folha') }}" class="sidebar-link {% if active=='folha' %}active{% endif %}">
+                    <i class="bi bi-cash-stack"></i>
+                    <span>Folha de pagamento</span>
+                </a>
+            </li>
+            {% endif %}
             {% if has_permission('analytics.view') %}
             <li class="sidebar-item">
                 <a href="{{ url_for('analytics_principal') }}" data-preserve-filters="analytics"
@@ -255,6 +263,9 @@
     {% endif %}
     {% if employee_self_access or has_permission('relatorios.view') or has_permission('relatorios.close') %}
     <span data-global-page data-titulo="Relatórios" data-subtitulo="Espelhos e exportações" data-href="/relatorios" data-icone="bi-file-earmark-bar-graph"></span>
+    {% endif %}
+    {% if has_permission('folha.manage') or has_permission('folha.approve') %}
+    <span data-global-page data-titulo="Folha de pagamento" data-subtitulo="Holerite, 13º, férias e rescisão em conferência" data-href="/folha" data-icone="bi-cash-stack"></span>
     {% endif %}
     {% if has_permission('analytics.view') %}
     <span data-global-page data-titulo="Analytics Estratégico" data-subtitulo="Cenários, evidências e qualidade" data-href="/analytics/estrategico" data-icone="bi-diagram-3"></span>

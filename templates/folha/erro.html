@@ -1,0 +1,9 @@
+{% extends "layout.html" %}
+{% import 'folha/_macros.html' as fp with context %}
+{% block page_title %}Folha de pagamento{% endblock %}
+{% block page_heading %}Folha de pagamento{% endblock %}
+{% block content_inner %}
+{{ fp.cabecalho() }}
+<div class="alert alert-danger" role="alert">{{ mensagem }}</div>
+<a class="btn btn-primary" href="{{ url_for('folha') }}">Voltar para a folha</a>
+{% endblock %}

@@ -1,0 +1,54 @@
+{% macro situacao(status) %}
+<span class="badge text-bg-{{ {'pago': 'success', 'aprovado': 'primary', 'conferencia': 'warning'}.get(status, 'secondary') }}">{{ {'conferencia': 'Em conferência', 'substituido': 'Substituído'}.get(status, status|capitalize) }}</span>
+{% endmacro %}
+
+{% macro lista(itens, cor) %}
+{% if itens %}
+<div class="alert alert-{{ cor }}" role="status">
+    <ul class="mb-0 ps-3">{% for item in itens %}<li>{{ item }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+{% endmacro %}
+
+{% macro resultado(r, brl) %}
+{{ lista(r.bloqueios, 'danger') }}
+{{ lista(r.avisos, 'warning') }}
+{% if r.linhas %}
+<div class="table-responsive">
+    <table class="table table-sm align-middle no-mobile-cards">
+        <thead><tr><th>Verba</th><th>Referência</th><th class="text-end">A receber</th><th class="text-end">Desconto</th></tr></thead>
+        <tbody>
+            {% for i in r.linhas %}
+            <tr>
+                <td>{{ i.codigo }} · {{ i.nome }}</td>
+                <td>{{ i.referencia }}</td>
+                <td class="text-end">{% if i.provento %}{{ brl(i.valor) }}{% endif %}</td>
+                <td class="text-end">{% if not i.provento %}{{ brl(i.valor) }}{% endif %}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr class="fw-semibold"><td colspan="2">Totais</td><td class="text-end">{{ brl(r.proventos) }}</td><td class="text-end">{{ brl(r.descontos) }}</td></tr>
+            <tr class="fw-bold"><td colspan="2">Líquido</td><td class="text-end">R$ {{ brl(r.liquido) }}</td><td></td></tr>
+        </tfoot>
+    </table>
+</div>
+<p class="small mb-2">
+    FGTS a depositar pela empresa: R$ {{ brl(r.fgts) }}, sobre R$ {{ brl(r.fgts_base) }}. Não sai do salário.
+    {% if r.multa_fgts %}<br>Estimativa da multa do FGTS ({{ r.multa_percentual }}%): R$ {{ brl(r.multa_fgts) }}. O valor oficial sai no FGTS Digital.{% endif %}
+</p>
+<details class="mb-3">
+    <summary>Ver como foi calculado</summary>
+    <ul class="small mt-2 mb-0">{% for t in r.memoria %}<li>{{ t }}</li>{% endfor %}</ul>
+</details>
+{% endif %}
+{% endmacro %}
+
+{% macro cabecalho(brl=none) %}
+{% set menu_grupo = 'fechamento' %}
+{% set menu_ativo = 'folha' %}
+{% include '_menu_modulos.html' %}
+<div class="alert alert-warning py-2" role="note">
+    <strong>Em conferência.</strong> O sistema calcula e gera o demonstrativo. O contador confere e envia ao governo. Nada é pago nem enviado por aqui.
+</div>
+{% endmacro %}

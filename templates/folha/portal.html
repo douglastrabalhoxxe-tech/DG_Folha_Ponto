@@ -1,0 +1,21 @@
+{% extends "funcionario_app_base.html" %}
+{% import '_rh_macros.html' as rh with context %}
+{% block app_title %}Meus demonstrativos{% endblock %}
+{% block app_content %}
+<div class="fa-main">
+    <h1 class="h4">Meus demonstrativos</h1>
+    <section class="fa-card">
+        <div class="fa-card-body">
+            {% for i in itens %}
+            <div class="border-bottom pb-2 mb-2">
+                <strong>{{ i.titulo }} · {{ comp_br(i.competencia) }}</strong>
+                <div class="small">Líquido: R$ {{ brl(i.liquido) }} · {% if i.pago_em %}Pago em {{ rh.br(i.pago_em) }}{% else %}Pagamento previsto: {{ rh.br(i.data_pagamento) }}{% endif %}</div>
+                <a class="btn btn-sm btn-outline-primary mt-1" href="{{ url_for('funcionario_app_holerite_pdf', calculo_id=i.id) }}" download>Baixar em PDF</a>
+            </div>
+            {% else %}
+            <p class="small mb-0">Nenhum demonstrativo liberado.</p>
+            {% endfor %}
+        </div>
+    </section>
+</div>
+{% endblock %}

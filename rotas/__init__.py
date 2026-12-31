@@ -12,6 +12,7 @@ from .auth_rotas import init_auth_routes
 from .branding_rotas import init_branding_routes
 from .config_rotas import init_config_routes
 from .dashboard_rotas import init_dashboard_routes
+from .folha import init_folha_routes
 from .funcionarios_rotas import init_funcionarios_routes
 from .logs_rotas import init_logs_routes
 from .ponto_rotas import init_ponto_routes
@@ -44,6 +45,7 @@ def init_app_routes(app: Flask) -> None:
     init_system_routes(app)
     init_trabalho_routes(app)
     init_rh_routes(app)
+    init_folha_routes(app)
     init_privacidade_routes(app)
     from nucleo.application_handlers import freeze_application_handlers
 

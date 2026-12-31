@@ -1,0 +1,117 @@
+{% extends "layout.html" %}
+{% import '_rh_macros.html' as rh with context %}
+{% import 'folha/_macros.html' as fp with context %}
+{% block page_title %}Configuração da folha{% endblock %}
+{% block page_heading %}Configuração da folha{% endblock %}
+{% set confere = has_permission('folha.approve') %}
+{% macro campo(id, nome, rotulo) %}
+<div class="col-6 col-md-3"><label class="form-label small mb-0" for="{{ id }}-{{ nome }}">{{ rotulo }}</label><input type="text" class="form-control form-control-sm" id="{{ id }}-{{ nome }}" name="{{ nome }}" inputmode="decimal" required></div>
+{% endmacro %}
+{% block content_inner %}
+{{ fp.cabecalho() }}
+<div class="card shadow-sm mb-3">
+    <div class="card-body d-flex flex-wrap gap-3 align-items-center justify-content-between">
+        <span>A folha está <strong>{{ 'ligada' if config.ativo else 'desligada' }}</strong>.</span>
+        {% if confere %}
+        {{ rh.acao(url_for('api_v1_folha_configuracao', acao='desligar' if config.ativo else 'ligar'), 'Desligar' if config.ativo else 'Ligar para conferência', 'outline-danger' if config.ativo else 'success') }}
+        {% endif %}
+    </div>
+</div>
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card shadow-sm mb-3">
+            <div class="card-header fw-semibold">Regras a confirmar com o contador</div>
+            <form class="card-body" method="post" action="{{ url_for('api_v1_folha_configuracao', acao='regras') }}" data-rh="json">
+                {% for chave, (nome, valores) in opcoes.items() %}
+                <label class="form-label small mb-0" for="o-{{ chave }}">{{ nome }}</label>
+                <select class="form-select form-select-sm mb-2" id="o-{{ chave }}" name="{{ chave }}"{% if not confere %} disabled{% endif %}>
+                    {% for valor, rotulo in valores %}<option value="{{ valor }}"{% if config.opcoes[chave] == valor %} selected{% endif %}>{{ rotulo }}</option>{% endfor %}
+                </select>
+                {% endfor %}
+                {% if confere %}<button type="submit" class="btn btn-sm btn-success w-100">Salvar regras</button>{% endif %}
+            </form>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card shadow-sm mb-3">
+            <div class="card-header fw-semibold">Aprovação do contador</div>
+            <div class="card-body">
+                <p class="small">Sem aprovação, o cálculo aparece como “em conferência” e não vai para o portal do funcionário.</p>
+                {% for tipo, nome in tipos.items() %}
+                <div class="border-bottom pb-2 mb-2">
+                    <strong>{{ nome }}</strong>
+                    {% if tipo in config.aprovados %}
+                    <div class="small">Aprovado por {{ config.aprovados[tipo].por }}: {{ config.aprovados[tipo].observacao }}</div>
+                    {% if confere %}<form method="post" action="{{ url_for('api_v1_folha_configuracao', acao='reprovar') }}" data-rh="json"><input type="hidden" name="tipo" value="{{ tipo }}"><button type="submit" class="btn btn-sm btn-outline-danger">Retirar aprovação</button></form>{% endif %}
+                    {% elif confere %}
+                    <form method="post" action="{{ url_for('api_v1_folha_configuracao', acao='aprovar') }}" data-rh="json" data-confirma="Aprovar {{ nome }}? Os demonstrativos poderão ser liberados." class="d-flex gap-1">
+                        <input type="hidden" name="tipo" value="{{ tipo }}">
+                        <input type="text" class="form-control form-control-sm" name="observacao" aria-label="Quem conferiu {{ nome }} e como" placeholder="Quem conferiu e com quais casos" minlength="5" maxlength="300" required>
+                        <button type="submit" class="btn btn-sm btn-success">Aprovar</button>
+                    </form>
+                    {% else %}<div class="small">Em conferência</div>{% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+<div class="card shadow-sm mb-3">
+    <div class="card-header fw-semibold">Tabelas legais</div>
+    <div class="card-body">
+        <p class="small">Mês sem tabela válida não é calculado. Confira cada uma com a publicação oficial.</p>
+        <div class="table-responsive">
+            <table class="table table-sm align-middle">
+                <thead><tr><th>Tabela</th><th>Validade</th><th>Valores</th><th>Fonte</th><th>Conferência</th></tr></thead>
+                <tbody>
+                    {% for t in tabelas %}
+                    <tr>
+                        <td>{{ t.nome }}</td>
+                        <td>{{ comp_br(t.inicio) }} {{ 'a ' + comp_br(t.fim) if t.fim else 'em diante' }}</td>
+                        <td class="small">
+                            {% for f in t.dados.faixas or [] %}{{ 'até ' + brl(f[0]) if f[0] else 'acima' }}: {{ f[1] }}%{% if f|length > 2 %}, menos {{ brl(f[2]) }}{% endif %}<br>{% endfor %}
+                            {% for chave, rotulo in (('valor', 'Valor'), ('cota', 'Cota'), ('limite', 'Limite'), ('dependente', 'Dependente'), ('simplificado', 'Simplificado')) if t.dados[chave] %}{{ rotulo }}: {{ brl(t.dados[chave]) }}<br>{% endfor %}
+                            {% if t.dados.reducao %}Redução: até {{ brl(t.dados.reducao.maximo) }} para renda de {{ brl(t.dados.reducao.ate) }}; depois {{ brl(t.dados.reducao.constante) }} − {{ t.dados.reducao.fator }} × renda, até {{ brl(t.dados.reducao.limite) }}{% endif %}
+                        </td>
+                        <td class="small">{{ t.fonte }}</td>
+                        <td>{% if t.conferido_em %}Conferida por {{ t.conferido_por }}{% elif confere %}{{ rh.acao(url_for('api_v1_folha_tabela_conferir', tabela_id=t.id), 'Conferi', 'outline-success', confirma='Você comparou os valores com a publicação oficial?') }}{% else %}Pendente{% endif %}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if confere %}
+        {% for tipo, nome in nomes_tabelas.items() %}
+        <details class="mb-2">
+            <summary>Cadastrar {{ nome }}</summary>
+            <form method="post" action="{{ url_for('api_v1_folha_tabelas') }}" data-rh="json" class="row g-2 mt-1">
+                <input type="hidden" name="tipo" value="{{ tipo }}">
+                <div class="col-6 col-md-3"><label class="form-label small mb-0" for="{{ tipo }}-inicio">Primeiro mês</label><input type="month" class="form-control form-control-sm" id="{{ tipo }}-inicio" name="inicio" required></div>
+                <div class="col-6 col-md-3"><label class="form-label small mb-0" for="{{ tipo }}-fim">Último mês</label><input type="month" class="form-control form-control-sm" id="{{ tipo }}-fim" name="fim"{% if tipo != 'irrf' %} required{% endif %}></div>
+                <div class="col-12 col-md-6"><label class="form-label small mb-0" for="{{ tipo }}-fonte">Fonte oficial</label><input type="text" class="form-control form-control-sm" id="{{ tipo }}-fonte" name="fonte" placeholder="Portaria, lei ou endereço da página" minlength="5" maxlength="300" required></div>
+                {% for n in range(1, (faixas[tipo] or 0) + 1) %}
+                {% if not (tipo == 'irrf' and loop.last) %}{{ campo(tipo, 'limite_%d'|format(n), 'Faixa %d até'|format(n)) }}{% endif %}
+                {{ campo(tipo, 'aliquota_%d'|format(n), 'Faixa %d: %%'|format(n)) }}
+                {% if tipo == 'irrf' %}{{ campo(tipo, 'deducao_%d'|format(n), 'Faixa %d: dedução'|format(n)) }}{% endif %}
+                {% endfor %}
+                {% if tipo == 'salario_minimo' %}{{ campo(tipo, 'valor', 'Valor') }}{% endif %}
+                {% if tipo == 'salario_familia' %}{{ campo(tipo, 'cota', 'Cota por filho') }}{{ campo(tipo, 'limite', 'Limite de remuneração') }}{% endif %}
+                {% if tipo == 'irrf' %}{% for c, rotulo in (('dependente', 'Por dependente'), ('simplificado', 'Desconto simplificado'), ('reducao_ate', 'Redução total até'), ('reducao_maximo', 'Redução máxima'), ('reducao_limite', 'Redução parcial até'), ('reducao_constante', 'Constante da redução'), ('fator', 'Fator da redução')) %}{{ campo(tipo, c, rotulo) }}{% endfor %}{% endif %}
+                <div class="col-12"><button type="submit" class="btn btn-sm btn-success">Cadastrar</button></div>
+            </form>
+        </details>
+        {% endfor %}
+        {% endif %}
+    </div>
+</div>
+<details class="card shadow-sm">
+    <summary class="card-header fw-semibold">Verbas e onde cada uma entra</summary>
+    <div class="card-body table-responsive">
+        <table class="table table-sm">
+            <thead><tr><th>Código</th><th>Verba</th><th>Tipo</th><th>INSS</th><th>Imposto de renda</th><th>FGTS</th></tr></thead>
+            <tbody>{% for v in verbas %}<tr><td>{{ v.codigo }}</td><td>{{ v.nome }}</td><td>{{ 'A receber' if v.provento else 'Desconto' }}</td>{% for sim in (v.inss, v.irrf, v.fgts) %}<td>{{ 'Sim' if sim else 'Não' }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+        </table>
+    </div>
+</details>
+{% endblock %}
+{% block page_scripts %}{{ rh.script() }}{% endblock %}
