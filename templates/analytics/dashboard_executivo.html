@@ -302,6 +302,7 @@
                     <div class="card-title text-muted mb-0">Custo adicional monitorado</div>
                     <div class="analytics-kpi-value">R$ {{ "%.0f"|format(dados.indicadores_financeiros.custo_total_periodo) }}</div>
                     <div class="analytics-kpi-meta">{{ dados.indicadores_financeiros.variacao_custo_total_percentual }}% vs período anterior</div>
+                    <div class="analytics-kpi-meta">Inclui R$ {{ "%.2f"|format(dados.financeiro.adicional_noturno) }} de adicional noturno</div>
                 </div>
             </div>
         </div>

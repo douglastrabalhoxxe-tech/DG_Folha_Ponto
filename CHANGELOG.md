@@ -1,3 +1,7 @@
+## 3.3.33 - 2026-12-31 (PR #213)
+
+- fix(painel): soma o adicional noturno no custo do painel executivo
+
 ## 3.3.32 - 2026-12-31 (PR #212)
 
 - fix(ponto): importação do relógio junta o turno que passa da meia-noite

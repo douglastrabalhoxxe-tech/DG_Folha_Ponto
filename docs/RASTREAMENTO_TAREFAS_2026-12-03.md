@@ -245,3 +245,7 @@ Não coberto: turno diurno que começa à tarde e termina no mesmo dia continua 
 ## 2026-12-31 — Troca de logo preserva o ícone aprovado (PR #211, commit `a60d056`)
 
 `static/branding/manifest.json` marca o desenho como aprovado (`"approved": true`). Com a marca, `servicos/branding_service.py` não sobrescreve os ícones quando o logo muda; só gera de novo um arquivo que sumiu. Imagens inalteradas. Empresas com `FOLHA_PONTO_BRANDING_DIR` próprio, sem a marca, continuam com o ícone gerado do seu logo. Testes em `tests/test_branding_icone_aprovado_20261231.py`. Para aprovar outro desenho, troque as imagens e mantenha a marca.
+
+## 2026-12-31 — Adicional noturno no custo do painel executivo (PR #213, `ba4ef19`)
+
+O custo do período, o histórico mensal e o ranking por funcionário agora somam o adicional noturno, calculado das marcações pela regra do fechamento (`servicos/analytics_adicional_noturno.py`): só CLT mensalista; PJ e horista não entram. Testes comparam o painel com o fechamento por pessoa e no total, com dados sintéticos. Atenção: a regra existente zera o adicional quando o mês é finalizado no fechamento guiado, tanto no pacote quanto no painel; falta o usuário decidir se isso deve continuar para meses com trabalho noturno.
