@@ -1,3 +1,7 @@
+## 3.3.46 - 2026-12-31 (PR #230)
+
+- feat(portal): registra os avisos enviados e espaça as tentativas de ativação
+
 ## 3.3.45 - 2026-12-31 (PR #226)
 
 - fix(folha): hora da CLT pelas 42 horas e banco de horas sem pagar em dobro
