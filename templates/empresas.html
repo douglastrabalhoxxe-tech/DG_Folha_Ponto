@@ -8,7 +8,7 @@
 {% include '_menu_modulos.html' %}
 
 <div class="row justify-content-center">
-<div class="col-lg-9">
+<div class="col-xl-11">
     {% for categoria, mensagem in get_flashed_messages(with_categories=true) %}
     <div class="alert alert-{{ categoria }}" role="alert">{{ mensagem }}</div>
     {% endfor %}
@@ -28,12 +28,27 @@
                 <dt class="col-sm-3">Senha provisória</dt>
                 <dd class="col-sm-9"><code class="fs-5" id="senha-provisoria">{{ acesso.senha }}</code></dd>
             </dl>
-            <button type="button" class="btn btn-outline-primary" data-copiar-acesso="Endereço: {{ acesso.endereco }}/login&#10;Usuário: admin&#10;Senha provisória: {{ acesso.senha }}">
+            <button type="button" class="btn btn-outline-primary" data-copiar="Endereço: {{ acesso.endereco }}/login&#10;Usuário: admin&#10;Senha provisória: {{ acesso.senha }}">
                 <i class="bi bi-clipboard me-1" aria-hidden="true"></i>Copiar
             </button>
             <span class="ms-2" role="status">
                 <span class="badge text-bg-{{ acesso.cor }}" data-situacao-de="{{ acesso.id }}">{{ acesso.situacao }}</span>
             </span>
+        </div>
+    </section>
+    {% endif %}
+
+    {% if codigo %}
+    <section class="card shadow-sm mb-4" aria-labelledby="codigo-titulo">
+        <div class="card-header fw-semibold py-2" id="codigo-titulo">
+            <i class="bi bi-shield-lock-fill me-2" aria-hidden="true"></i>Código de recuperação dos backups
+        </div>
+        <div class="card-body p-4">
+            <p>Guarde este código fora do servidor. Ele aparece só esta vez e é a única forma de abrir os backups das empresas em outro computador.</p>
+            <p><code class="fs-5 text-break" id="codigo-recuperacao">{{ codigo }}</code></p>
+            <button type="button" class="btn btn-outline-primary" data-copiar="{{ codigo }}">
+                <i class="bi bi-clipboard me-1" aria-hidden="true"></i>Copiar
+            </button>
         </div>
     </section>
     {% endif %}
@@ -73,21 +88,31 @@
                     <thead><tr><th>Empresa</th><th>Situação</th><th class="text-end">Ações</th></tr></thead>
                     <tbody>
                     {% for item in empresas %}
-                        <tr data-empresa="{{ item.id }}" data-criada="{{ '1' if item.criada else '0' }}">
+                        <tr data-empresa="{{ item.id }}">
                             <td class="app-card-title" data-label="Empresa">
                                 <span class="fw-semibold">{{ item.nome }}</span><br>
-                                <span class="small text-muted text-break">{{ item.endereco }}</span>
+                                <span class="small text-muted text-break">{{ item.endereco or 'Feito na tela anterior. Só vira empresa se você confirmar.' }}</span>
                             </td>
                             <td data-label="Situação">
                                 <span class="badge text-bg-{{ item.cor }}" data-situacao-de="{{ item.id }}">{{ item.situacao }}</span>
                                 <div class="small text-muted" data-mensagem-de="{{ item.id }}">{{ item.mensagem }}</div>
+                                <div class="small text-muted" data-backup-de="{{ item.id }}">{{ item.backup }}</div>
                             </td>
                             <td class="text-end app-card-actions" data-label="Ações">
-                                <form method="post" action="{{ url_for('admin_empresas_acesso', empresa_id=item.id) }}" class="d-inline {{ '' if item.pode_gerar_senha else 'd-none' }}" data-acao-de="{{ item.id }}">
+                                {% for acao, rotulo, estilo, url, pergunta in [
+                                    ('criar', 'Criar empresa', 'primary', url_for('admin_empresas_acesso', empresa_id=item.id), ''),
+                                    ('repetir', 'Tentar de novo', 'primary', url_for('admin_empresas_acesso', empresa_id=item.id), ''),
+                                    ('senha', 'Nova senha', 'secondary', url_for('admin_empresas_acesso', empresa_id=item.id), 'A senha atual do admin de ' ~ item.nome ~ ' deixa de valer.'),
+                                    ('suspender', 'Suspender', 'secondary', url_for('admin_empresas_mudar', empresa_id=item.id, acao='suspender'), 'Ninguém de ' ~ item.nome ~ ' vai conseguir entrar nem bater ponto até você reativar. Os dados continuam guardados.'),
+                                    ('reativar', 'Reativar', 'primary', url_for('admin_empresas_mudar', empresa_id=item.id, acao='reativar'), ''),
+                                    ('descartar', 'Descartar', 'secondary', url_for('admin_empresas_mudar', empresa_id=item.id, acao='descartar'), 'O pedido de ' ~ item.nome ~ ' sai da lista. Nenhuma empresa é apagada.'),
+                                ] %}
+                                <form method="post" action="{{ url }}" class="d-inline {{ '' if acao in item.acoes else 'd-none' }}" data-acao-de="{{ item.id }}" data-acao="{{ acao }}" {% if pergunta %}data-pergunta="{{ pergunta }}" data-titulo="{{ rotulo }}"{% endif %}>
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                    <button type="submit" class="btn btn-sm btn-outline-secondary" data-texto-acao>{{ 'Tentar de novo' if item.falhou else 'Nova senha' }}</button>
+                                    <button type="submit" class="btn btn-sm btn-outline-{{ estilo }}">{{ rotulo }}</button>
                                 </form>
-                                <a class="btn btn-sm btn-outline-primary {{ '' if item.criada else 'd-none' }}" href="{{ item.endereco }}/login" target="_blank" rel="noopener" data-abrir-de="{{ item.id }}">Abrir</a>
+                                {% endfor %}
+                                <a class="btn btn-sm btn-outline-primary {{ '' if 'abrir' in item.acoes else 'd-none' }}" href="{{ item.endereco }}/login" target="_blank" rel="noopener" data-acao-de="{{ item.id }}" data-acao="abrir">Abrir</a>
                             </td>
                         </tr>
                     {% endfor %}
@@ -97,6 +122,24 @@
             {% else %}
             <p class="text-muted text-center my-3">Nenhuma empresa criada por aqui ainda.</p>
             {% endif %}
+        </div>
+    </section>
+
+    <section class="card shadow-sm mt-4" aria-labelledby="backup-titulo">
+        <div class="card-header fw-semibold py-2" id="backup-titulo">
+            <i class="bi bi-shield-check me-2" aria-hidden="true"></i>Backup das empresas
+        </div>
+        <div class="card-body p-4">
+            {% if tem_codigo %}
+            <p>Todo dia o sistema copia o banco, as fotos e os documentos de cada empresa. As chaves ficam em outro arquivo, que só abre com o seu código de recuperação.</p>
+            <p class="small text-muted">Perdeu o código? Gere outro. Os backups já feitos continuam pedindo o código antigo, e um backup novo é feito em seguida.</p>
+            {% else %}
+            <p>O backup completo começa depois que você gerar o código de recuperação. Ele também é gerado ao criar a primeira empresa.</p>
+            {% endif %}
+            <form method="post" action="{{ url_for('admin_empresas_codigo') }}" {% if tem_codigo %}data-pergunta="Os próximos backups vão usar o código novo. Guarde também o antigo enquanto houver backups feitos com ele." data-titulo="Gerar outro código"{% endif %}>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-outline-secondary">{{ 'Gerar outro código' if tem_codigo else 'Gerar código' }}</button>
+            </form>
         </div>
     </section>
 </div>

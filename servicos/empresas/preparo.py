@@ -66,10 +66,24 @@ def trocar_senha(senha: str) -> None:
         conn.commit()
 
 
+def conferir() -> None:
+    """Banco íntegro, da empresa certa e com chaves que abrem os dados dela."""
+    from nucleo.database import get_conn
+    from nucleo.identidade_empresa import conferir_identidade
+
+    conferir_identidade()
+    with get_conn() as conn:
+        resultado = conn.execute("PRAGMA integrity_check").fetchone()[0]
+    if resultado != "ok":
+        raise RuntimeError("O banco restaurado está danificado.")
+
+
 def executar(pedido: dict[str, str]) -> None:
     if not paths.empresa_isolada():
         raise RuntimeError("O preparo só roda no ambiente de uma empresa.")
     if pedido["acao"] == "criar":
         criar(pedido["nome"], pedido["senha"])
-    else:
+    elif pedido["acao"] == "senha":
         trocar_senha(pedido["senha"])
+    else:
+        conferir()

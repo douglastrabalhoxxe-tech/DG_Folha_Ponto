@@ -109,7 +109,7 @@ try {
     . "$ScriptDir\lib\Invoke-VerifiedDownload.ps1"
     New-Item -ItemType Directory -Path $RuntimeDir, $WinSWDir -Force | Out-Null
 
-    # Pedidos antigos da tela seriam criados assim que o servico ligasse.
+    # Pedidos antigos (pendente) so viram empresa se forem confirmados na tela.
     Write-Host "Empresas na lista neste momento:"
     & $VenvPython (Join-Path $BaseDir "scripts\empresas.py") listar | Out-Host
     if ($LASTEXITCODE -ne 0) {

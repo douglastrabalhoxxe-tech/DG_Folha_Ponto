@@ -315,6 +315,7 @@ Pedido do usuário: informar apenas o nome e o sistema configurar tudo, com banc
 - **Agora:** um supervisor único, para Windows e Linux, cria a pasta, as chaves, o banco e o primeiro acesso. Detalhes em [EMPRESAS.md](EMPRESAS.md).
 - **Decisões do usuário:** site próprio com uma parte para cada empresa, a ser registrado; o primeiro acesso é entregue a ele, com senha provisória mostrada uma vez.
 - **Falta:** instalar o serviço no servidor e publicar os endereços, com autorização. O instalador do Windows foi conferido só na sintaxe.
+- **Limites fechados em seguida:** só o usuário `admin` cria empresas; suspender e reativar pela tela; pedidos antigos esperam confirmação; backup completo diário, com as chaves em arquivo separado que só abre com o código de recuperação. A restauração em outra pasta e outro painel, com processos reais, é um teste automático.
 
 ## Sistema dividido em módulos (2026-12-31, PR #223)
 

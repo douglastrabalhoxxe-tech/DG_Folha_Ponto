@@ -2,18 +2,24 @@
     'use strict';
 
     const lista = document.querySelector('[data-empresas-url]');
-    const copiar = document.querySelector('[data-copiar-acesso]');
 
-    if (copiar) {
+    document.querySelectorAll('[data-copiar]').forEach((copiar) => {
         copiar.addEventListener('click', async () => {
             try {
-                await navigator.clipboard.writeText(copiar.dataset.copiarAcesso);
-                window.showToast('Acesso copiado.', 'success');
+                await navigator.clipboard.writeText(copiar.dataset.copiar);
+                window.showToast('Copiado.', 'success');
             } catch {
-                window.showToast('Não foi possível copiar. Selecione a senha na tela.', 'error');
+                window.showToast('Não foi possível copiar. Selecione o texto na tela.', 'error');
             }
         });
-    }
+    });
+
+    document.querySelectorAll('form[data-pergunta]').forEach((formulario) => {
+        formulario.addEventListener('submit', async (evento) => {
+            evento.preventDefault();
+            if (await window.showConfirm(formulario.dataset.pergunta, formulario.dataset.titulo)) formulario.submit();
+        });
+    });
 
     function mostrar(item) {
         document.querySelectorAll(`[data-situacao-de="${item.id}"]`).forEach((selo) => {
@@ -22,13 +28,11 @@
         });
         const mensagem = document.querySelector(`[data-mensagem-de="${item.id}"]`);
         if (mensagem) mensagem.textContent = item.mensagem;
-        const abrir = document.querySelector(`[data-abrir-de="${item.id}"]`);
-        if (abrir) abrir.classList.toggle('d-none', !item.criada);
-        const acao = document.querySelector(`[data-acao-de="${item.id}"]`);
-        if (acao) {
-            acao.classList.toggle('d-none', !item.pode_gerar_senha);
-            acao.querySelector('[data-texto-acao]').textContent = item.falhou ? 'Tentar de novo' : 'Nova senha';
-        }
+        const backup = document.querySelector(`[data-backup-de="${item.id}"]`);
+        if (backup) backup.textContent = item.backup;
+        document.querySelectorAll(`[data-acao-de="${item.id}"]`).forEach((botao) => {
+            botao.classList.toggle('d-none', !item.acoes.includes(botao.dataset.acao));
+        });
     }
 
     const emAndamento = () => lista && lista.querySelector('.text-bg-warning');

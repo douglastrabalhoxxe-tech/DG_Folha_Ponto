@@ -52,7 +52,7 @@ O acesso externo passa pelo `cloudflared`. O serviço Windows
 
 ## Empresas criadas pela tela
 
-`servicos/empresas/` cria e mantém uma instância por empresa: `pedidos.py` (lista e fila), `instalacao.py` (pasta, chaves e ambiente), `preparo.py` (banco e primeiro acesso), `supervisor.py` (processos e endereços) e `configuracao.py`. `nucleo/identidade_empresa.py` impede abrir o banco de outra empresa. Uso e instalação em [EMPRESAS.md](EMPRESAS.md).
+`servicos/empresas/` cria e mantém uma instância por empresa: `pedidos.py` (lista e fila), `instalacao.py` (pasta, chaves e ambiente), `preparo.py` (banco e primeiro acesso), `supervisor.py` (processos e endereços), `backup.py` (backup completo e restauração) e `configuracao.py`. `nucleo/identidade_empresa.py` impede abrir o banco de outra empresa. Uso e instalação em [EMPRESAS.md](EMPRESAS.md).
 
 ## Inicialização
 

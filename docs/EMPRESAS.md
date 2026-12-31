@@ -1,6 +1,6 @@
 # Empresas
 
-Em **Administração > Empresas**, informe o nome e clique em **Criar empresa**. O sistema cria:
+A tela **Administração > Empresas** aparece só para o dono do sistema, o usuário `admin` da instalação principal. Informe o nome e clique em **Criar empresa**. O sistema cria:
 
 - o banco de dados da empresa, vazio e separado dos demais;
 - as chaves de segurança, geradas só para ela;
@@ -19,7 +19,8 @@ Se a criação falhar no meio, o que foi criado é desfeito e a tela oferece **T
 
 | Item | Separação |
 |---|---|
-| Banco, fotos, biometria, documentos, logo, logs e backups | pasta própria |
+| Banco, fotos, biometria, documentos, logo e logs | pasta própria |
+| Backup completo | arquivos e chave próprios de cada empresa |
 | Chaves de sessão, campos, backup, auditoria, quiosque e fotos | geradas por empresa, em `config/` da pasta dela |
 | Banco trocado ou de outra empresa | a empresa não liga, e a restauração do backup é recusada |
 | Ambiente da instalação principal (`.env`) | nunca é entregue às empresas |
@@ -48,7 +49,7 @@ No PowerShell como Administrador:
 .\scripts\windows\instalar_servico_empresas.ps1
 ```
 
-O instalador mostra antes a lista de empresas: pedidos antigos que estiverem `pendente` são criados assim que o serviço liga. O serviço principal não é alterado.
+O serviço principal não é alterado. Pedidos feitos na tela anterior não são criados sozinhos: aparecem como **Pedido antigo**, com os botões **Criar empresa** e **Descartar**.
 
 ## Publicar na internet
 
@@ -68,10 +69,42 @@ O endereço geral (`*`) é criado uma vez. Empresa nova não exige mexer no DNS.
 
 Para mudar de servidor, pare o serviço, leve a pasta das empresas e o banco da instalação principal, que guarda a lista e as portas, e ligue no novo.
 
+## Suspender e reativar
+
+**Suspender** desliga a empresa em poucos segundos: ninguém entra nem bate ponto. Os dados continuam guardados e o backup diário também. Com o site publicado, o endereço mostra um aviso de acesso suspenso. **Reativar** a põe de volta com os mesmos dados e senhas.
+
 ## Backup
 
-Cada empresa faz o backup diário do próprio banco, dentro da pasta dela. Fotos, documentos e chaves não entram nesse backup. **Sem a pasta `config/`, o banco e os backups não abrem.** Copie a pasta das empresas inteira para outro lugar protegido.
+Uma vez por dia, com a empresa no ar, o supervisor faz um backup completo dela em dois arquivos de mesmo nome:
+
+| Arquivo | Conteúdo | Pasta padrão, dentro da pasta das empresas |
+|---|---|---|
+| `.dados` | banco, fotos, biometria, documentos, logo e ajustes, cifrados com uma chave usada só naquele backup | `_backups/<empresa>` |
+| `.chaves` | essa chave e as chaves da empresa | `_chaves/<empresa>` |
+
+O arquivo de chaves só abre com o **código de recuperação**, mostrado uma única vez ao criar a primeira empresa. O servidor não guarda o código, por isso nem quem copiar os dois arquivos lê os dados. **Sem o código, o backup não abre.** Guarde-o fora do servidor.
+
+Se perder o código com o servidor funcionando, use **Gerar outro código**: um backup novo é feito em seguida. Os anteriores continuam pedindo o código antigo.
+
+São guardados os 7 backups mais recentes de cada empresa. Para resistir à perda do disco, mude as pastas para outro disco ou copie as duas para fora do servidor:
+
+| Variável | Uso |
+|---|---|
+| `FOLHA_PONTO_EMPRESAS_BACKUP_DIR` | Pasta dos arquivos `.dados` |
+| `FOLHA_PONTO_EMPRESAS_BACKUP_CHAVES_DIR` | Pasta dos arquivos `.chaves` |
+
+### Restaurar
+
+No mesmo servidor, suspenda a empresa antes. Em um servidor novo, basta ter o sistema instalado.
+
+```
+python scripts/empresas.py restaurar CAMINHO.dados CAMINHO.chaves
+```
+
+O programa pede o código, confere os arquivos, o banco e as chaves, e só então põe a empresa no lugar. Ela volta suspensa; clique em **Reativar**. A pasta que existia é guardada com o nome `_antes_...` e nunca é apagada: confira a empresa e depois remova a pasta, que tem dados pessoais. Se algo não conferir, tudo fica como estava.
+
+O banco da empresa também tem o backup diário comum, feito por ela mesma e visível em Configurações.
 
 ## Remover uma empresa
 
-Ainda não há botão, para evitar perda de dados. A remoção é manual e deve respeitar os prazos de guarda dos registros de ponto e a LGPD.
+Ainda não há botão, para evitar perda de dados. Para tirar do ar, use **Suspender**. A remoção é manual, inclui os backups e deve respeitar os prazos de guarda dos registros de ponto e a LGPD.

@@ -17,12 +17,15 @@ from nucleo.field_crypto import decrypt_text, encrypt_text
 from nucleo.time_utils import utc_now_iso
 from servicos.empresas import configuracao
 
-PENDENTE = "pendente"
-PROCESSANDO = "processando"
+PENDENTE = "na_fila"
+PROCESSANDO = "preparando"
 CONCLUIDO = "concluido"
 ERRO = "erro"
 NOVA_SENHA = "nova_senha"
+SUSPENSA = "suspensa"
 INSTALADAS = (CONCLUIDO, NOVA_SENHA)
+# Pedidos da tela antiga: só viram empresa se o dono confirmar.
+ANTIGOS = ("pendente", "processando")
 
 NOME_MAXIMO = 120
 _LETRAS = "abcdefghjkmnpqrstuvwxyz"
@@ -87,17 +90,50 @@ def criar(nome: str, usuario: str) -> tuple[int, str]:
     return empresa_id, senha
 
 
+def _situacao(conn: sqlite3.Connection, empresa_id: int) -> str:
+    linha = conn.execute(
+        "SELECT status FROM tenant_provisioning_requests WHERE id = ?", (empresa_id,)
+    ).fetchone()
+    return str(linha["status"]) if linha else ""
+
+
+def _confirmar_antigo(conn: sqlite3.Connection, empresa_id: int) -> None:
+    """Refaz nome, endereço e porta do pedido antigo pelas regras de hoje."""
+    linha = conn.execute(
+        "SELECT tenant, empresa_nome FROM tenant_provisioning_requests WHERE id = ?", (empresa_id,)
+    ).fetchone()
+    nome = str(linha["empresa_nome"]).strip() or str(linha["tenant"])
+    identificador = configuracao.identificador_do_nome(nome)
+    if conn.execute(
+        "SELECT 1 FROM tenant_provisioning_requests WHERE tenant = ? AND id <> ?",
+        (identificador, empresa_id),
+    ).fetchone():
+        raise ValueError("Já existe uma empresa com esse nome. Descarte este pedido.")
+    conn.execute(
+        """
+        UPDATE tenant_provisioning_requests
+        SET tenant = ?, domain = ?, port = ?, empresa_nome = ? WHERE id = ?
+        """,
+        (identificador, configuracao.host(identificador), _porta_livre(conn), nome, empresa_id),
+    )
+
+
 def novo_acesso(empresa_id: int, usuario: str) -> str:
-    """Gera outra senha provisória; se a criação falhou, também tenta de novo."""
+    """Gera outra senha provisória.
+
+    Também tenta de novo a criação que falhou e confirma o pedido antigo.
+    """
     senha = _senha_provisoria()
     with get_conn() as conn:
         conn.execute("BEGIN IMMEDIATE")
-        linha = conn.execute(
-            "SELECT status FROM tenant_provisioning_requests WHERE id = ?", (empresa_id,)
-        ).fetchone()
-        proximo = {ERRO: PENDENTE, CONCLUIDO: NOVA_SENHA}.get(linha["status"] if linha else "")
-        if proximo is None:
-            raise ValueError("Aguarde a empresa terminar de ser preparada.")
+        situacao = _situacao(conn, empresa_id)
+        if situacao in ANTIGOS:
+            _confirmar_antigo(conn, empresa_id)
+            proximo = PENDENTE
+        elif situacao in (ERRO, CONCLUIDO):
+            proximo = PENDENTE if situacao == ERRO else NOVA_SENHA
+        else:
+            raise ValueError("Esta empresa não pode receber nova senha agora.")
         conn.execute(
             """
             UPDATE tenant_provisioning_requests
@@ -111,6 +147,80 @@ def novo_acesso(empresa_id: int, usuario: str) -> str:
         )
         conn.commit()
     return senha
+
+
+def _mudar(
+    empresa_id: int, usuario: str, de: tuple[str, ...], para: str, acao: str, recusa: str
+) -> None:
+    with get_conn() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        if _situacao(conn, empresa_id) not in de:
+            raise ValueError(recusa)
+        if para:
+            conn.execute(
+                """
+                UPDATE tenant_provisioning_requests
+                SET status = ?, message = '', updated_at = ? WHERE id = ?
+                """,
+                (para, utc_now_iso(), empresa_id),
+            )
+        else:
+            conn.execute("DELETE FROM tenant_provisioning_requests WHERE id = ?", (empresa_id,))
+        log_acao(usuario, acao, "tenant_provisioning_requests", empresa_id, conn=conn)
+        conn.commit()
+
+
+def suspender(empresa_id: int, usuario: str) -> None:
+    """Tira a empresa do ar; nada é apagado."""
+    _mudar(
+        empresa_id, usuario, (CONCLUIDO,), SUSPENSA, "SUSPENDER_EMPRESA",
+        "Só dá para suspender uma empresa pronta.",
+    )
+
+
+def reativar(empresa_id: int, usuario: str) -> None:
+    _mudar(
+        empresa_id, usuario, (SUSPENSA,), CONCLUIDO, "REATIVAR_EMPRESA",
+        "Esta empresa não está suspensa.",
+    )
+
+
+def descartar(empresa_id: int, usuario: str) -> None:
+    """Tira da lista um pedido que nunca virou empresa."""
+    _mudar(
+        empresa_id, usuario, (*ANTIGOS, ERRO), "", "DESCARTAR_PEDIDO_EMPRESA",
+        "Só dá para descartar um pedido que não virou empresa.",
+    )
+
+
+def reservar_restaurada(identificador: str, nome: str) -> dict[str, Any]:
+    """Põe na lista, suspensa, a empresa que vai voltar de um backup."""
+    agora = utc_now_iso()
+    with get_conn() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        linha = conn.execute(
+            "SELECT id, status FROM tenant_provisioning_requests WHERE tenant = ?", (identificador,)
+        ).fetchone()
+        if linha is None:
+            conn.execute(
+                """
+                INSERT INTO tenant_provisioning_requests
+                    (tenant, domain, port, status, created_by, created_at, updated_at, empresa_nome)
+                VALUES (?, ?, ?, ?, 'restauracao', ?, ?, ?)
+                """,
+                (
+                    identificador, configuracao.host(identificador), _porta_livre(conn),
+                    SUSPENSA, agora, agora, nome,
+                ),
+            )
+        elif linha["status"] != SUSPENSA:
+            raise ValueError("Suspenda a empresa na tela antes de restaurar o backup dela.")
+        log_acao(
+            "servidor", "RESTAURAR_EMPRESA", "tenant_provisioning_requests",
+            detalhes={"identificador": identificador}, conn=conn,
+        )
+        conn.commit()
+    return next(item for item in listar() if item["tenant"] == identificador)
 
 
 def listar(*situacoes: str) -> list[dict[str, Any]]:

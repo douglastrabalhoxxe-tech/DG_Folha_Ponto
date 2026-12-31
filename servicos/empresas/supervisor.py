@@ -12,6 +12,7 @@ import os
 import socket
 import subprocess
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -19,7 +20,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from nucleo import paths
-from servicos.empresas import configuracao, instalacao, pedidos
+from servicos.empresas import backup, configuracao, instalacao, pedidos
 
 logger = logging.getLogger("folha_ponto.empresas")
 
@@ -55,19 +56,29 @@ def _encerrar(processo: subprocess.Popen[bytes]) -> None:
         processo.wait()
 
 
-def _porta_ocupada(porta: int) -> bool:
+def porta_ocupada(porta: int) -> bool:
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as teste:
         teste.settimeout(1)
         return teste.connect_ex(("127.0.0.1", porta)) == 0
 
 
+_SUSPENSA = 'respond "Este acesso está suspenso. Fale com o responsável pelo sistema." 503'
+
+
 def caddyfile(empresas: list[dict[str, Any]]) -> str:
-    """Um endereço por empresa, apontando para a porta dela."""
+    """Um endereço por empresa, apontando para a porta dela; a suspensa só avisa."""
     pelo_tunel = os.getenv("FOLHA_PONTO_EMPRESAS_HTTPS", "tunel").strip().lower() != "caddy"
     blocos = ["# Gerado pelo supervisor de empresas. Não edite.\n"]
     for empresa in empresas:
         host = configuracao.host(empresa["tenant"])
-        if pelo_tunel:
+        if empresa["status"] == pedidos.SUSPENSA:
+            endereco = f"http://{host}:{configuracao.PORTA_DO_TUNEL}" if pelo_tunel else host
+            bind = "\tbind 127.0.0.1\n" if pelo_tunel else ""
+            blocos.append(
+                f"{endereco} {{\n{bind}\theader Content-Type \"text/plain; charset=utf-8\"\n"
+                f"\t{_SUSPENSA}\n}}\n"
+            )
+        elif pelo_tunel:
             # O Cloudflare já entregou o HTTPS; aqui só chega pelo próprio servidor.
             blocos.append(
                 f"http://{host}:{configuracao.PORTA_DO_TUNEL} {{\n"
@@ -90,11 +101,13 @@ class Supervisor:
         self.caddy: subprocess.Popen[bytes] | None = None
         self.enderecos = ""
         self.proximo_caddy = 0.0
+        self.copia: threading.Thread | None = None
+        self.proxima_copia: dict[str, float] = {}
 
     # --- processos das empresas -------------------------------------------
 
     def ligar(self, empresa: dict[str, Any]) -> None:
-        if _porta_ocupada(empresa["port"]):
+        if porta_ocupada(empresa["port"]):
             raise instalacao.InstalacaoError(f"A porta {empresa['port']} está em uso por outro programa.")
         log = instalacao.pasta(empresa["tenant"]) / "runtime" / "servico.log"
         if log.exists() and log.stat().st_size > LOG_MAXIMO:
@@ -196,7 +209,7 @@ class Supervisor:
     def publicar(self) -> None:
         """Mantém o Caddy ligado e atualiza os endereços sem derrubar ninguém."""
         programa = os.getenv("FOLHA_PONTO_EMPRESAS_CADDY", "").strip()
-        empresas = pedidos.listar(*pedidos.INSTALADAS)
+        empresas = pedidos.listar(*pedidos.INSTALADAS, pedidos.SUSPENSA)
         if not configuracao.dominio() or not programa or not empresas:
             return
         novo = caddyfile(empresas)
@@ -234,21 +247,52 @@ class Supervisor:
         self.proximo_caddy = 0.0 if ligado else time.monotonic() + 5
         logger.info("Endereços publicados: %s.", len(empresas))
 
+    # --- backup ------------------------------------------------------------
+
+    def copiar(self) -> None:
+        """Um backup por vez, em paralelo, para não atrasar as outras empresas."""
+        if self.copia is not None and self.copia.is_alive():
+            return
+        for empresa in pedidos.listar(*pedidos.INSTALADAS, pedidos.SUSPENSA):
+            identificador = empresa["tenant"]
+            if time.monotonic() < self.proxima_copia.get(identificador, 0.0):
+                continue
+            if not instalacao.pasta(identificador).is_dir() or not backup.precisa(identificador):
+                continue
+            # Se falhar, tenta de novo em uma hora.
+            self.proxima_copia[identificador] = time.monotonic() + 3600
+            self.copia = threading.Thread(target=self._copiar, args=(empresa,), daemon=True)
+            self.copia.start()
+            return
+
+    def _copiar(self, empresa: dict[str, Any]) -> None:
+        try:
+            backup.criar(empresa)
+        except Exception:
+            logger.exception("Falha no backup da empresa %s", empresa["tenant"])
+        else:
+            del self.proxima_copia[empresa["tenant"]]
+
     # --- ciclo -------------------------------------------------------------
 
     def ciclo(self) -> None:
         configuracao.sinalizar_supervisor()
         for empresa in pedidos.listar(*pedidos.INSTALADAS):
             self.manter(empresa)
-        # "processando" aqui é sobra de uma queda no meio da criação.
+        for empresa in pedidos.listar(pedidos.SUSPENSA):
+            self.desligar(empresa["tenant"])
+        # PROCESSANDO aqui é sobra de uma queda no meio da criação.
         for empresa in pedidos.listar(pedidos.PENDENTE, pedidos.PROCESSANDO):
             self.criar(empresa)
             configuracao.sinalizar_supervisor()
         for empresa in pedidos.listar(pedidos.NOVA_SENHA):
             self.trocar_senha(empresa)
         self.publicar()
+        self.copiar()
 
     def parar(self) -> None:
+        if self.copia is not None:
+            self.copia.join(timeout=30)
         if self.caddy is not None:
             _encerrar(self.caddy)
         for identificador in list(self.instancias):

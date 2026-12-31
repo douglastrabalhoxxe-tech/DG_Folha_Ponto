@@ -127,7 +127,7 @@ from nucleo.api_retirement import (
 )
 from nucleo.app_assets import static_asset_version as _static_asset_version
 from nucleo.app_docs import configure_app_docs
-from nucleo.auth import has_permission, permission_required
+from nucleo.auth import has_permission, is_super_admin, permission_required
 from nucleo.database import (
     get_conn,
     init_db,
@@ -863,7 +863,7 @@ def _register_response_hooks(app: Flask) -> None:
 def _register_context_processors(app: Flask) -> None:
     """Context processors de permissoes, empresa, demo, csp_nonce e config."""
     def inject_security_helpers() -> ContextValues:
-        return {"has_permission": has_permission}
+        return {"has_permission": has_permission, "dono_do_sistema": is_super_admin}
 
     app.context_processor(inject_security_helpers)
 

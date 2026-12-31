@@ -97,11 +97,24 @@ def ambiente(empresa: dict[str, Any]) -> dict[str, str]:
     return env
 
 
+def gravar_privado(arquivo: Path, conteudo: bytes) -> None:
+    """Grava um arquivo novo que só a conta do serviço lê."""
+    modo = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0)
+    with os.fdopen(os.open(arquivo, modo, 0o600), "wb") as saida:
+        saida.write(conteudo)
+
+
+def criar_pastas(home: Path) -> None:
+    if os.name != "nt":
+        home.chmod(0o700)
+    for nome in ("branding", "config", "dados", "documentacao", "runtime"):
+        (home / nome).mkdir()
+    protect_private_directory(home / "config")
+
+
 def _criar_chaves(home: Path) -> None:
-    conteudo = json.dumps({nome: secrets.token_urlsafe(48) for nome in _CHAVES}, indent=2)
-    descritor = os.open(_arquivo_de_chaves(home), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-    with os.fdopen(descritor, "w", encoding="utf-8") as arquivo:
-        arquivo.write(conteudo)
+    chaves = {nome: secrets.token_urlsafe(48) for nome in _CHAVES}
+    gravar_privado(_arquivo_de_chaves(home), json.dumps(chaves, indent=2).encode("utf-8"))
 
 
 def preparar(empresa: dict[str, Any], senha: str, acao: str) -> None:
@@ -136,11 +149,7 @@ def instalar(empresa: dict[str, Any], senha: str) -> None:
         desfazer(empresa)
     home.mkdir(parents=True)
     (home / _EM_INSTALACAO).touch()
-    if os.name != "nt":
-        home.chmod(0o700)
-    for nome in ("branding", "config", "dados", "documentacao", "runtime"):
-        (home / nome).mkdir()
-    protect_private_directory(home / "config")
+    criar_pastas(home)
     _criar_chaves(home)
     preparar(empresa, senha, "criar")
 
@@ -155,3 +164,25 @@ def desfazer(empresa: dict[str, Any]) -> None:
     home = pasta(empresa["tenant"])
     if (home / _EM_INSTALACAO).exists():
         shutil.rmtree(home)
+
+
+def recolocar(empresa: dict[str, Any], provisoria: Path) -> Path | None:
+    """Põe a pasta restaurada no lugar e devolve para onde foi a que existia.
+
+    A pasta anterior nunca é apagada. Se a restaurada não passar na
+    conferência, tudo volta a ser como antes.
+    """
+    home = pasta(empresa["tenant"])
+    anterior = None
+    if home.exists():
+        anterior = home.with_name(f"_antes_{empresa['tenant']}_{secrets.token_hex(4)}")
+        home.rename(anterior)
+    try:
+        provisoria.rename(home)
+        preparar(empresa, "", "conferir")
+    except BaseException:
+        shutil.rmtree(home if home.exists() else provisoria)
+        if anterior is not None:
+            anterior.rename(home)
+        raise
+    return anterior

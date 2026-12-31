@@ -7,17 +7,20 @@ import socket
 import sqlite3
 import subprocess
 import sys
+import tarfile
 import time
 import urllib.request
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from werkzeug.security import generate_password_hash
 
 from nucleo import identidade_empresa as identidade
 from nucleo import paths
 from nucleo.database import get_conn, init_db, set_db_path_for_testing
-from servicos.empresas import configuracao, instalacao, pedidos, preparo, supervisor
+from nucleo.security_integrity import sign_user
+from servicos.empresas import backup, configuracao, instalacao, pedidos, preparo, supervisor
 
 CHAVE = "chave-sintetica-de-teste-com-mais-de-32-letras"
 
@@ -25,7 +28,8 @@ CHAVE = "chave-sintetica-de-teste-com-mais-de-32-letras"
 @pytest.fixture
 def painel(tmp_path, monkeypatch):
     """Instalação principal sintética, com o supervisor ligado."""
-    for nome in ("TENANT", "HOME", "EMPRESAS_DOMINIO", "EMPRESAS_CADDY", "EMPRESAS_HTTPS"):
+    for nome in ("TENANT", "HOME", "EMPRESAS_DOMINIO", "EMPRESAS_CADDY", "EMPRESAS_HTTPS",
+                 "EMPRESAS_BACKUP_DIR", "EMPRESAS_BACKUP_CHAVES_DIR"):
         monkeypatch.delenv(f"FOLHA_PONTO_{nome}", raising=False)
     monkeypatch.setenv("FOLHA_PONTO_EMPRESAS_DIR", str(tmp_path / "empresas"))
     monkeypatch.setattr(configuracao, "_arquivo_de_sinal", lambda: tmp_path / "dados" / "sinal.txt")
@@ -136,9 +140,9 @@ def test_porta_pula_usada_e_ocupada(painel, monkeypatch):
 
 def test_novo_acesso_conforme_a_situacao(painel):
     empresa_id, primeira = pedidos.criar("Azul", "douglas")
-    with pytest.raises(ValueError, match="Aguarde"):
+    with pytest.raises(ValueError, match="agora"):
         pedidos.novo_acesso(empresa_id, "douglas")
-    with pytest.raises(ValueError, match="Aguarde"):
+    with pytest.raises(ValueError, match="agora"):
         pedidos.novo_acesso(999, "douglas")
     pedidos.marcar(empresa_id, pedidos.ERRO, "falhou")
     assert pedidos.senha_guardada(empresa_id) == ""
@@ -148,6 +152,38 @@ def test_novo_acesso_conforme_a_situacao(painel):
     pedidos.novo_acesso(empresa_id, "douglas")
     assert _linha(empresa_id)["status"] == pedidos.NOVA_SENHA
     assert pedidos.senha_guardada(999) == ""
+
+
+def _pedido_antigo(identificador, nome, situacao="pendente"):
+    with get_conn() as conn:
+        cursor = conn.execute(
+            """
+            INSERT INTO tenant_provisioning_requests (tenant, domain, port, status, empresa_nome)
+            VALUES (?, 'antigo.exemplo', 8080, ?, ?)
+            """,
+            (identificador, situacao, nome),
+        )
+        conn.commit()
+    return cursor.lastrowid
+
+
+def test_pedido_antigo_so_anda_se_o_dono_confirmar(sup):
+    com_nome = _pedido_antigo("velha_1", "Padaria Velha")
+    sem_nome = _pedido_antigo("outra", "", "processando")
+    repetida = _pedido_antigo("rep_1", "Padaria Velha")
+    sup.ciclo()
+    assert {item["status"] for item in pedidos.listar()} == set(pedidos.ANTIGOS)
+    assert sup.instancias == {}
+    pedidos.novo_acesso(com_nome, "admin")
+    pedidos.novo_acesso(sem_nome, "admin")
+    with pytest.raises(ValueError, match="Descarte este pedido"):
+        pedidos.novo_acesso(repetida, "admin")
+    linha = _linha(com_nome)
+    assert (linha["tenant"], linha["status"]) == ("padaria-velha", pedidos.PENDENTE)
+    assert linha["port"] >= configuracao.PORTA_INICIAL
+    assert _linha(sem_nome)["empresa_nome"] == "outra"
+    sup.ciclo()
+    assert _linha(com_nome)["status"] == pedidos.CONCLUIDO
 
 
 # --- instalação ---------------------------------------------------------------
@@ -256,7 +292,7 @@ def empresa_isolada(tmp_path, monkeypatch):
     return banco
 
 
-def test_preparo_cria_empresa_e_troca_senha(empresa_isolada, tmp_path):
+def test_preparo_cria_empresa_e_troca_senha(empresa_isolada, tmp_path, monkeypatch):
     from werkzeug.security import check_password_hash
 
     preparo.executar({"acao": "criar", "nome": "Azul", "senha": "abcd-2345-efgh"})
@@ -273,6 +309,18 @@ def test_preparo_cria_empresa_e_troca_senha(empresa_isolada, tmp_path):
         conn.commit()
     with pytest.raises(RuntimeError, match="admin não encontrado"):
         preparo.trocar_senha("hjkm-6789-npqr")
+    preparo.executar({"acao": "conferir", "nome": "Azul", "senha": ""})
+
+    class _Danificado:
+        def __enter__(self):
+            return SimpleNamespace(execute=lambda _sql: SimpleNamespace(fetchone=lambda: ["erro"]))
+
+        def __exit__(self, *_args):
+            return False
+
+    monkeypatch.setattr("nucleo.database.get_conn", _Danificado)
+    with pytest.raises(RuntimeError, match="danificado"):
+        preparo.conferir()
 
 
 def test_preparo_so_roda_em_empresa(monkeypatch):
@@ -377,7 +425,7 @@ def sup(painel, monkeypatch, relogio):
         SimpleNamespace(**{**vars(subprocess), "Popen": _Processo}),
     )
     monkeypatch.setattr(supervisor, "respondendo", lambda _porta: True)
-    monkeypatch.setattr(supervisor, "_porta_ocupada", lambda _porta: False)
+    monkeypatch.setattr(supervisor, "porta_ocupada", lambda _porta: False)
     return supervisor.Supervisor()
 
 
@@ -429,7 +477,7 @@ def test_porta_tomada_nao_derruba_o_supervisor(sup, monkeypatch, relogio):
     empresa, _ = _empresa()
     sup.ciclo()
     sup.desligar("azul")
-    monkeypatch.setattr(supervisor, "_porta_ocupada", lambda _porta: True)
+    monkeypatch.setattr(supervisor, "porta_ocupada", lambda _porta: True)
     sup.manter(empresa)
     assert sup.instancias["azul"].processo is None
     assert sup.instancias["azul"].proxima_tentativa == relogio.valor + 60
@@ -482,6 +530,211 @@ def test_nova_senha(sup, monkeypatch):
     monkeypatch.setattr(instalacao, "preparar", _falhar)
     sup.ciclo()
     assert "banco ocupado" in _linha(empresa["id"])["message"]
+
+
+def test_suspensa_sai_do_ar_e_volta(sup, painel):
+    empresa, _ = _empresa()
+    sup.ciclo()
+    pedidos.suspender(empresa["id"], "admin")
+    sup.ciclo()
+    assert sup.instancias["azul"].processo is None
+    assert (painel / "empresas" / "azul" / "config" / "chaves.json").is_file()
+    sup.ciclo()
+    assert sup.instancias["azul"].processo is None
+    pedidos.reativar(empresa["id"], "admin")
+    sup.ciclo()
+    assert sup.instancias["azul"].processo is not None
+
+
+def test_supervisor_faz_um_backup_por_vez(sup, monkeypatch, relogio):
+    _empresa()
+    _empresa("Verde")
+    feitos, falhar = [], [True]
+    monkeypatch.setattr(
+        backup, "precisa", lambda identificador: (identificador not in feitos)
+    )
+
+    def _criar(empresa):
+        if empresa["tenant"] == "azul" and falhar:
+            raise OSError("disco cheio")
+        feitos.append(empresa["tenant"])
+
+    monkeypatch.setattr(backup, "criar", _criar)
+    sup.ciclo()
+    sup.copia.join()
+    sup.copiar()
+    sup.copia.join()
+    sup.copiar()  # a que falhou espera uma hora; a outra já foi copiada
+    assert feitos == ["verde"]
+    falhar.clear()
+    relogio.valor += 3601
+    sup.copiar()
+    sup.copia.join()
+    assert feitos == ["verde", "azul"]
+    monkeypatch.setattr(sup, "copia", SimpleNamespace(is_alive=lambda: True, join=lambda timeout: None))
+    sup.copiar()
+    sup.parar()
+
+
+# --- backup e restauração ----------------------------------------------------------
+
+
+@pytest.fixture
+def com_dados(painel, monkeypatch):
+    """Empresa instalada com banco, foto, documento e chaves de exemplo."""
+    monkeypatch.setattr(instalacao, "preparar", lambda *args: None)
+    empresa, senha = _empresa()
+    instalacao.instalar(empresa, senha)
+    instalacao.confirmar(empresa)
+    home = instalacao.pasta("azul")
+    with sqlite3.connect(home / "dados" / "folha_ponto.db") as conn:
+        conn.execute("CREATE TABLE pessoa (nome TEXT)")
+        conn.execute("INSERT INTO pessoa VALUES ('Fulana de Teste')")
+    conn.close()
+    for nome in ("dados/funcionarios_fotos/1.jpg", "documentacao/contrato.pdf", "config.ini",
+                 "dados/vapid_keys.json", "config/segredos/fotos.keys.json", "dados/backup/velho.db.enc"):
+        (home / nome).parent.mkdir(parents=True, exist_ok=True)
+        (home / nome).write_bytes(f"conteudo de {nome}".encode())
+    (home / "dados" / "atalho").symlink_to(painel / "painel.db")
+    return empresa, home
+
+
+def _dados_e_chaves(nome):
+    return backup._par("azul", nome)
+
+
+def test_backup_vai_e_volta(com_dados, monkeypatch):
+    empresa, home = com_dados
+    assert backup.tem_codigo() is False and backup.precisa("azul") is False
+    with pytest.raises(backup.BackupError, match="Gere o código"):
+        backup.criar(empresa)
+    codigo = backup.gerar_codigo()
+    assert backup.precisa("azul") is True and backup.ultimo("azul") is None
+    dados, chaves = _dados_e_chaves(backup.criar(empresa))
+    assert backup.precisa("azul") is False and backup.ultimo("azul") is not None
+
+    # Nada legível, e as chaves não estão no arquivo de dados.
+    assert dados.parent != chaves.parent
+    for arquivo in (dados, chaves):
+        assert b"conteudo de" not in arquivo.read_bytes()
+        assert b"Fulana" not in arquivo.read_bytes()
+    assert codigo not in "".join(
+        item.read_text(errors="ignore") for item in backup.pasta_das_chaves().rglob("*") if item.is_file()
+    )
+
+    lida = backup.restaurar(dados, chaves, codigo.lower().replace("-", " "))
+    nova = lida["home"]
+    for nome in ("dados/funcionarios_fotos/1.jpg", "documentacao/contrato.pdf", "config.ini",
+                 "dados/vapid_keys.json", "config/segredos/fotos.keys.json", "config/chaves.json"):
+        assert (nova / nome).read_bytes() == (home / nome).read_bytes()
+    assert not (nova / "dados" / "atalho").exists() and not (nova / "dados" / "backup").exists()
+    conn = sqlite3.connect(nova / "dados" / "folha_ponto.db")
+    assert conn.execute("SELECT nome FROM pessoa").fetchone()[0] == "Fulana de Teste"
+    conn.close()
+
+    anterior = instalacao.recolocar(empresa, nova)
+    assert (anterior / "dados" / "backup" / "velho.db.enc").is_file()
+    assert (home / "config" / "chaves.json").is_file()
+
+
+def test_backup_recusa_codigo_errado_e_arquivo_alterado(com_dados, monkeypatch, tmp_path):
+    empresa, _ = com_dados
+    codigo = backup.gerar_codigo()
+    dados, chaves = _dados_e_chaves(backup.criar(empresa))
+    outro = backup.gerar_codigo()
+    assert backup.precisa("azul") is True  # código novo pede backup novo
+    casos = [
+        (dados, chaves, "abc!", "inválido"),
+        (dados, chaves, outro, "outro código"),
+        (dados, dados, codigo, "não é um backup"),
+    ]
+    alterado = tmp_path / "alterado"
+    alterado.write_bytes(chaves.read_bytes()[:-1] + bytes([chaves.read_bytes()[-1] ^ 1]))
+    casos.append((dados, alterado, codigo, "danificado"))
+    casos.append((alterado, chaves, codigo, "não é o par"))
+    for arquivo, chave, tentativa, motivo in casos:
+        with pytest.raises(backup.BackupError, match=motivo):
+            backup.restaurar(arquivo, chave, tentativa)
+    assert not list(configuracao.pasta_das_empresas().glob("_restaurando_*"))
+
+
+@pytest.mark.parametrize(("nome", "tipo"), [("../fora", tarfile.REGTYPE), ("pasta", tarfile.DIRTYPE)])
+def test_backup_adulterado_por_dentro_e_recusado(com_dados, monkeypatch, nome, tipo):
+    empresa, _ = com_dados
+    codigo = backup.gerar_codigo()
+
+    def _empacotar(_home, area):
+        pacote = area / "dados.tar.gz"
+        with tarfile.open(pacote, "w:gz") as tar:
+            item = tarfile.TarInfo(nome)
+            item.type = tipo
+            tar.addfile(item)
+        return pacote
+
+    monkeypatch.setattr(backup, "_empacotar", _empacotar)
+    dados, chaves = _dados_e_chaves(backup.criar(empresa))
+    with pytest.raises(backup.BackupError):
+        backup.restaurar(dados, chaves, codigo)
+    assert not list(configuracao.pasta_das_empresas().glob("_restaurando_*"))
+
+
+def test_backup_guarda_os_ultimos_e_limpa_sobras(com_dados, monkeypatch, tmp_path):
+    empresa, home = com_dados
+    monkeypatch.setenv("FOLHA_PONTO_EMPRESAS_BACKUP_DIR", str(tmp_path / "outro_disco"))
+    backup.gerar_codigo()
+    dados, chaves = _dados_e_chaves("20200101T000000Z")
+    for dia in range(1, backup.QUANTIDADE + 1):
+        for arquivo in _dados_e_chaves(f"2020010{dia}T000000Z"):
+            arquivo.parent.mkdir(parents=True, exist_ok=True)
+            arquivo.write_bytes(b"antigo")
+    sobras = [dados.with_name("x.parcial"), chaves.with_name("x.parcial"),
+              chaves.with_name("20190101T000000Z.chaves")]
+    for sobra in sobras:
+        sobra.write_bytes(b"")
+    assert backup.precisa("azul") is True  # o último tem mais de um dia
+    (home / "config.ini").unlink()
+    (home / "dados" / "vapid_keys.json").unlink()
+    adicionar = tarfile.TarFile.add
+
+    def _some_no_meio(tar, nome, **opcoes):
+        if str(nome).endswith("1.jpg"):
+            raise FileNotFoundError(nome)
+        return adicionar(tar, nome, **opcoes)
+
+    monkeypatch.setattr(tarfile.TarFile, "add", _some_no_meio)
+    backup.criar(empresa)
+    assert len(backup._completos("azul")) == backup.QUANTIDADE
+    assert not dados.exists() and not chaves.exists()
+    assert not any(sobra.exists() for sobra in sobras)
+
+
+def test_restauracao_reprovada_devolve_a_pasta_anterior(com_dados, monkeypatch, tmp_path):
+    empresa, home = com_dados
+
+    def _reprovar(*_args):
+        raise instalacao.InstalacaoError("banco danificado")
+
+    monkeypatch.setattr(instalacao, "preparar", _reprovar)
+    nova = tmp_path / "empresas" / "_restaurando_x"
+    nova.mkdir()
+    with pytest.raises(instalacao.InstalacaoError):
+        instalacao.recolocar(empresa, nova)
+    assert (home / "documentacao" / "contrato.pdf").is_file()
+    home.rename(tmp_path / "guardada")
+    nova.mkdir()
+    with pytest.raises(instalacao.InstalacaoError):
+        instalacao.recolocar(empresa, nova)
+    assert not home.exists() and not nova.exists()
+
+
+def test_restaurar_exige_empresa_suspensa(painel):
+    empresa, _ = _empresa()
+    with pytest.raises(ValueError, match="Suspenda"):
+        pedidos.reservar_restaurada("azul", "Azul")
+    pedidos.marcar(empresa["id"], pedidos.SUSPENSA)
+    assert pedidos.reservar_restaurada("azul", "Azul")["id"] == empresa["id"]
+    nova = pedidos.reservar_restaurada("verde", "Verde")
+    assert (nova["status"], nova["empresa_nome"]) == (pedidos.SUSPENSA, "Verde")
 
 
 def test_encerrar_forca_processo_travado():
@@ -542,18 +795,24 @@ def test_caddy_liga_recarrega_e_se_recupera(sup, monkeypatch, painel, relogio):
 def test_caddyfile_para_servidor_na_nuvem(painel, monkeypatch):
     monkeypatch.setenv("FOLHA_PONTO_EMPRESAS_DOMINIO", "exemplo.com.br")
     monkeypatch.setenv("FOLHA_PONTO_EMPRESAS_HTTPS", "caddy")
-    texto = supervisor.caddyfile([{"tenant": "azul", "port": 5101}])
+    texto = supervisor.caddyfile(
+        [
+            {"tenant": "azul", "port": 5101, "status": pedidos.CONCLUIDO},
+            {"tenant": "verde", "port": 5102, "status": pedidos.SUSPENSA},
+        ]
+    )
     assert "azul.exemplo.com.br {\n\treverse_proxy 127.0.0.1:5101\n}" in texto
     assert "http://" not in texto
+    assert "verde.exemplo.com.br {" in texto and "suspenso" in texto and "5102" not in texto
 
 
-def test_respondendo_e_porta_ocupada(monkeypatch):
+def test_respondendo_eporta_ocupada(monkeypatch):
     with socket.socket() as servidor:
         servidor.bind(("127.0.0.1", 0))
         porta = servidor.getsockname()[1]
         servidor.listen(1)
-        assert supervisor._porta_ocupada(porta) is True
-    assert supervisor._porta_ocupada(porta) is False
+        assert supervisor.porta_ocupada(porta) is True
+    assert supervisor.porta_ocupada(porta) is False
     assert supervisor.respondendo(porta) is False
 
     class _Resposta:
@@ -582,14 +841,24 @@ def _csrf(pagina):
     return re.search(r'name="csrf_token" value="([^"]+)"', pagina).group(1)
 
 
-def _cliente(usuario="qa.admin", papel="admin"):
+def _cliente(usuario="admin", papel="admin"):
     from app import create_app
     from modelos import usuarios_model
 
     app = create_app({"TESTING": True})
     with app.app_context():
-        usuarios_model.add_usuario(usuario, os.environ["FOLHA_PONTO_SENHA_TESTE"], papel)
-        usuarios_model.grant_permission(usuario, "portal.view")
+        if usuario == "admin":
+            with get_conn() as conn:
+                linha = conn.execute("SELECT id FROM usuarios WHERE username = 'admin'").fetchone()
+                conn.execute(
+                    "UPDATE usuarios SET password = ?, must_change_password = 0 WHERE id = ?",
+                    (generate_password_hash(os.environ["FOLHA_PONTO_SENHA_TESTE"]), linha["id"]),
+                )
+                sign_user(conn, linha["id"])
+                conn.commit()
+        else:
+            usuarios_model.add_usuario(usuario, os.environ["FOLHA_PONTO_SENHA_TESTE"], papel)
+            usuarios_model.grant_permission(usuario, "portal.view")
     cliente = app.test_client()
     cliente.post(
         "/login",
@@ -616,6 +885,11 @@ def test_tela_cria_so_com_o_nome(painel, monkeypatch):
     assert "http://padaria-do-joao.localhost" in pagina
     assert senha not in cliente.get("/admin/empresas").get_data(as_text=True)
 
+    assert len(re.search(r'id="codigo-recuperacao">([^<]+)<', pagina).group(1)) == 64
+    assert "codigo-recuperacao" not in cliente.get("/admin/empresas").get_data(as_text=True)
+    outro = cliente.post("/admin/empresas/codigo", data={"csrf_token": token})
+    assert "codigo-recuperacao" in outro.get_data(as_text=True)
+
     empresa_id = pedidos.listar()[0]["id"]
     situacoes = {}
     for estado in (pedidos.PENDENTE, pedidos.ERRO, pedidos.NOVA_SENHA, pedidos.CONCLUIDO):
@@ -629,7 +903,40 @@ def test_tela_cria_so_com_o_nome(painel, monkeypatch):
     outra = cliente.post(url, data={"csrf_token": token}).get_data(as_text=True)
     assert re.search(r'id="senha-provisoria">([^<]+)<', outra).group(1) != senha
     aviso = cliente.post(url, data={"csrf_token": token}, follow_redirects=True)
-    assert "Aguarde a empresa" in aviso.get_data(as_text=True)
+    assert "não pode receber nova senha" in aviso.get_data(as_text=True)
+
+
+def test_tela_suspende_reativa_e_trata_pedido_antigo(painel, monkeypatch):
+    ligada = []
+    monkeypatch.setattr("rotas.empresas_rotas.respondendo", lambda _porta: bool(ligada))
+    empresa_id, _ = pedidos.criar("Azul", "admin")
+    pedidos.marcar(empresa_id, pedidos.CONCLUIDO)
+    antigo = _pedido_antigo("velha", "")
+    cliente = _cliente()
+    pagina = cliente.get("/admin/empresas").get_data(as_text=True)
+    assert "Pedido antigo" in pagina and "Ainda sem backup" in pagina
+    token = _csrf(pagina)
+
+    def _acao(numero, acao):
+        return cliente.post(
+            f"/admin/empresas/{numero}/{acao}", data={"csrf_token": token}, follow_redirects=True
+        ).get_data(as_text=True)
+
+    recusada = cliente.post(f"/admin/empresas/{empresa_id}/apagar", data={"csrf_token": token})
+    assert recusada.status_code == 404
+    assert "Empresa suspensa" in _acao(empresa_id, "suspender")
+    assert "Só dá para suspender" in _acao(empresa_id, "suspender")
+    ligada.append(True)
+    item = cliente.get("/admin/empresas/situacao").get_json()[0]
+    assert item["situacao"] == "Suspendendo"
+    ligada.clear()
+    item = cliente.get("/admin/empresas/situacao").get_json()[0]
+    assert (item["situacao"], item["acoes"]) == ("Suspensa", ["reativar"])
+    assert "Empresa reativada" in _acao(empresa_id, "reativar")
+    assert "não está suspensa" in _acao(empresa_id, "reativar")
+    assert "Só dá para descartar" in _acao(empresa_id, "descartar")
+    assert "Pedido descartado" in _acao(antigo, "descartar")
+    assert [item["id"] for item in pedidos.listar()] == [empresa_id]
 
 
 def test_tela_avisa_erro_e_servico_desligado(painel, monkeypatch):
@@ -645,9 +952,16 @@ def test_tela_avisa_erro_e_servico_desligado(painel, monkeypatch):
     assert pedidos.listar() == []
 
 
-def test_tela_so_para_administrador(painel):
-    cliente = _cliente("leitor", "padrao")
-    assert cliente.get("/admin/empresas").status_code == 403
+def test_tela_so_para_o_dono_do_sistema(painel):
+    for usuario, papel in (("leitor", "padrao"), ("outra.admin", "admin")):
+        cliente = _cliente(usuario, papel)
+        assert cliente.get("/admin/empresas").status_code == 403
+        assert cliente.get("/admin/empresas/situacao").status_code == 403
+    # O outro administrador entra em Configurações, mas não vê Empresas no menu.
+    menu = cliente.get("/configuracoes").get_data(as_text=True)
+    assert "/admin/empresas" not in menu and "/admin/tenants" not in menu
+    dono = _cliente()
+    assert "/admin/empresas" in dono.get("/configuracoes").get_data(as_text=True)
 
 
 def test_empresa_nao_cria_empresas_nem_mexe_no_servidor(painel, monkeypatch):
@@ -658,7 +972,7 @@ def test_empresa_nao_cria_empresas_nem_mexe_no_servidor(painel, monkeypatch):
     cliente = _cliente()
     assert cliente.get("/admin/empresas").status_code == 404
     pagina = cliente.get("/configuracoes").get_data(as_text=True)
-    assert "/admin/empresas" not in pagina
+    assert "/admin/empresas" not in pagina and "/admin/tenants" not in pagina
     monkeypatch.setitem(cliente.application.config, "WTF_CSRF_ENABLED", False)
     for url in ("/api/v1/configuracao/full-backup/create", "/api/v1/configuracao/full-backup/restore"):
         resposta = cliente.post(url, json={})
@@ -669,7 +983,30 @@ def test_empresa_nao_cria_empresas_nem_mexe_no_servidor(painel, monkeypatch):
 # --- de ponta a ponta, com processos reais -------------------------------------------
 
 
-def test_empresa_real_criada_e_no_ar(painel, monkeypatch):
+_FOTO = """
+import hashlib
+from nucleo.field_crypto import decrypt_text, encrypt_text
+from nucleo.signature_photo_crypto import (
+    decrypt_signature_photo_envelope, encrypt_signature_photo, signature_photo_storage_root,
+)
+foto = b"\\xff\\xd8\\xff" + b"foto de exemplo"
+dono = dict(funcionario_id=1, mes=1, ano=2030, logical_path="1.fpae",
+            foto_hash=hashlib.sha256(foto).hexdigest())
+raiz = signature_photo_storage_root()
+"""
+_GRAVAR_FOTO = _FOTO + """
+raiz.mkdir(parents=True, exist_ok=True)
+(raiz / "1.fpae").write_bytes(encrypt_signature_photo(foto, mimetype="image/jpeg", **dono))
+(raiz / "campo.txt").write_text(encrypt_text("dado de exemplo"))
+"""
+_LER_FOTO = _FOTO + """
+assert decrypt_signature_photo_envelope((raiz / "1.fpae").read_bytes(), **dono).data == foto
+assert decrypt_text((raiz / "campo.txt").read_text()) == "dado de exemplo"
+print("foto de exemplo")
+"""
+
+
+def test_empresa_real_criada_restaurada_e_no_ar(painel, monkeypatch):
     with socket.socket() as livre:
         livre.bind(("127.0.0.1", 0))
         porta = livre.getsockname()[1]
@@ -696,12 +1033,64 @@ def test_empresa_real_criada_e_no_ar(painel, monkeypatch):
         )
         assert trocada.returncode != 0
         assert "IdentidadeEmpresaError" in trocada.stderr
+
+        # Foto cifrada pela própria empresa e backup completo com ela no ar.
+        def _na_empresa(codigo_python, item):
+            return subprocess.run(
+                [sys.executable, "-c", codigo_python], cwd=paths.project_root(),
+                env=instalacao.ambiente(item), capture_output=True, text=True,
+                errors="replace", timeout=60, check=False,
+            )
+
+        gravada = _na_empresa(_GRAVAR_FOTO, empresa)
+        assert gravada.returncode == 0, gravada.stderr
+        codigo = backup.gerar_codigo()
+        nome = backup.criar(empresa)
+        dados, chaves = backup._par("padaria-do-joao", nome)
+    finally:
+        sup.parar()
+
+    # Servidor novo: outra pasta, outro painel, só os dois arquivos e o código.
+    script = str(paths.project_root() / "scripts" / "empresas.py")
+    painel_novo = painel / "painel_novo"
+    env_novo = {
+        **os.environ,
+        "FOLHA_PONTO_HOME": str(painel_novo),
+        "FOLHA_PONTO_DB": str(painel_novo / "dados" / "folha_ponto.db"),
+        "FOLHA_PONTO_EMPRESAS_DIR": str(painel / "servidor_novo"),
+    }
+    (painel_novo / "dados").mkdir(parents=True)
+
+    def _restaurar(tentativa):
+        return subprocess.run(
+            [sys.executable, script, "restaurar", str(dados), str(chaves)], input=tentativa,
+            env=env_novo, capture_output=True, text=True, errors="replace", timeout=120, check=False,
+        )
+
+    errado = _restaurar("AAAA")
+    assert errado.returncode == 1 and "Nada foi alterado" in errado.stderr
+    certo = _restaurar(codigo)
+    assert certo.returncode == 0, certo.stderr
+    assert "está suspensa" in certo.stdout
+
+    monkeypatch.setenv("FOLHA_PONTO_EMPRESAS_DIR", str(painel / "servidor_novo"))
+    set_db_path_for_testing(env_novo["FOLHA_PONTO_DB"])
+    (voltou,) = pedidos.listar()
+    assert (voltou["tenant"], voltou["status"]) == ("padaria-do-joao", pedidos.SUSPENSA)
+    pedidos.reativar(voltou["id"], "admin")
+    sup = supervisor.Supervisor()
+    try:
+        sup.ciclo()
+        sup.aguardar(voltou)
+        lida = _na_empresa(_LER_FOTO, voltou)
+        assert lida.returncode == 0, lida.stderr
+        assert "foto de exemplo" in lida.stdout
     finally:
         sup.parar()
     limite = time.monotonic() + 10
-    while supervisor._porta_ocupada(porta) and time.monotonic() < limite:
+    while supervisor.porta_ocupada(porta) and time.monotonic() < limite:
         time.sleep(0.1)
-    assert not supervisor._porta_ocupada(porta)
+    assert not supervisor.porta_ocupada(porta)
 
 
 def test_comandos_do_script(painel):
