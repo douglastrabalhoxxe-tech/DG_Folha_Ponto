@@ -69,8 +69,9 @@ _LOG_ACAO = cast(LogAcaoProtocol, auditoria_model.log_acao)
 # Gravada ao finalizar o mes, para ele nunca mudar de valor depois. Ao mudar a
 # regra de calculo, some 1 aqui e mantenha a anterior em calcular_mensalista_dia.
 # 0 = antes do adicional noturno; 1 = com ele; 2 = turno com FALTA e descontado;
-# 3 = hora da CLT pelo divisor legal e extra so no banco de quem tem banco ativo.
-REGRA_CALCULO_ATUAL = 3
+# 3 = hora da CLT pelo divisor legal e extra so no banco de quem tem banco ativo;
+# 4 = falta do turno e extra em separado, pelos turnos de cada funcionario.
+REGRA_CALCULO_ATUAL = 4
 
 ETAPAS_FECHAMENTO: list[EtapaDefinicao] = [
     {

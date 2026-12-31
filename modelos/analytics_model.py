@@ -469,6 +469,10 @@ class AnalyticsModel:
                 FROM escalas_funcionarios e
                 WHERE e.funcionario_id = f.id
                   AND e.ativo = 1
+                  AND e.inicio = (
+                      SELECT MAX(v.inicio) FROM escalas_funcionarios v
+                      WHERE v.funcionario_id = f.id AND v.ativo = 1 AND v.inicio <= rp.data
+                  )
                   AND instr(
                       ',' || replace(COALESCE(e.dias_semana, ''), ' ', '') || ',',
                       ',' || (((CAST(strftime('%w', rp.data) AS INTEGER) + 6) % 7)) || ','
@@ -763,6 +767,10 @@ class AnalyticsModel:
                 FROM escalas_funcionarios e
                 WHERE e.funcionario_id = f.id
                   AND e.ativo = 1
+                  AND e.inicio = (
+                      SELECT MAX(v.inicio) FROM escalas_funcionarios v
+                      WHERE v.funcionario_id = f.id AND v.ativo = 1 AND v.inicio <= rp.data
+                  )
                   AND instr(
                       ',' || replace(COALESCE(e.dias_semana, ''), ' ', '') || ',',
                       ',' || (((CAST(strftime('%w', rp.data) AS INTEGER) + 6) % 7)) || ','
