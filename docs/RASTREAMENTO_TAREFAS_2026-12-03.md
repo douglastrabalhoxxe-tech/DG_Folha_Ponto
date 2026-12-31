@@ -235,3 +235,7 @@ Direto para a `main`, por decisão do usuário. O HyperOS recorta o ícone maska
 ## 2026-12-29 — CI pula a suíte em PR só de imagem
 
 Decisão do usuário. Regra em `scripts/ci_so_imagem.py`, conferida nos PRs #203 (pula), #204 e #201 (rodam tudo). O mesmo PR iguala a `teste` à `main`.
+
+## 2026-12-31 — Adicional noturno no custo do painel executivo
+
+O custo do período, o histórico mensal e o ranking por funcionário agora somam o adicional noturno, calculado das marcações pela regra do fechamento (`servicos/analytics_adicional_noturno.py`): só CLT mensalista; PJ e horista não entram. Testes comparam o painel com o fechamento por pessoa e no total, com dados sintéticos. Atenção: a regra existente zera o adicional quando o mês é finalizado no fechamento guiado, tanto no pacote quanto no painel; falta o usuário decidir se isso deve continuar para meses com trabalho noturno.
