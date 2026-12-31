@@ -1,6 +1,10 @@
-## 3.3.46 - 2026-12-31 (PR #227)
+## 3.3.47 - 2026-12-31 (PR #227)
 
 - feat(empresas): cria empresa informando só o nome
+
+## 3.3.46 - 2026-12-31 (PR #229)
+
+- feat(ponto): turnos de cada funcionário e falta separada da hora extra
 
 ## 3.3.45 - 2026-12-31 (PR #226)
 

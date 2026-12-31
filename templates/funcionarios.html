@@ -22,6 +22,11 @@
     </button>
 </div>
 
+<div class="alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-2" id="turnos-aviso" hidden>
+    <span id="turnos-aviso-texto"></span>
+    <button type="button" class="btn btn-warning btn-sm" data-app-event="click" data-app-action="abrirTurnosPendentes" data-app-args="[]">Conferir turnos</button>
+</div>
+
 <div class="card shadow-sm">
     <div class="card-body p-2">
         <div class="table-responsive">
@@ -183,13 +188,25 @@
                         <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between">
                             <div>
                                 <div class="fw-semibold small text-secondary">
-                                    <i class="bi bi-calendar-week me-1"></i>Jornada e escala formal
+                                    <i class="bi bi-calendar-week me-1"></i>Turnos do funcionário
                                 </div>
-                                <div class="form-text text-muted">Cadastro usado pelos analytics para conferir carga e horários do funcionário.</div>
+                                <div class="form-text text-muted" id="mf-turnos-ajuda"></div>
                             </div>
                             <a class="btn btn-outline-secondary btn-sm" id="mf-link-escala" href="{{ url_for('analytics_gestao') }}#tab-escalas">
-                                Configurar escala
+                                Ver escalas
                             </a>
+                        </div>
+                        <div id="mf-turnos" hidden>
+                            <div id="mf-turnos-linhas" class="mt-2"></div>
+                            <div class="d-flex flex-wrap gap-2 align-items-end mt-2">
+                                <button type="button" class="btn btn-outline-secondary btn-sm" data-app-event="click" data-app-action="adicionarHorarioTurno" data-app-args="[]">Outro horário em alguns dias</button>
+                                <button type="button" class="btn btn-outline-primary btn-sm" id="mf-turnos-sugerir" data-app-event="click" data-app-action="usarSugestaoTurnos" data-app-args="[]">Usar horário das batidas</button>
+                                <div class="ms-auto">
+                                    <label class="form-label small mb-1" for="mf-turnos-inicio">Vale a partir de</label>
+                                    <input type="date" class="form-control form-control-sm" id="mf-turnos-inicio">
+                                </div>
+                                <button type="button" class="btn btn-primary btn-sm" data-app-event="click" data-app-action="salvarTurnosFuncionario" data-app-args="[]">Salvar turnos</button>
+                            </div>
                         </div>
                     </div>
                     <div class="col-12" id="mf-login-section">
@@ -242,8 +259,32 @@
         </div>
     </div>
 </div>
+
+<div class="modal fade" id="modalTurnos" tabindex="-1" aria-labelledby="modalTurnosTitulo">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="modalTurnosTitulo">Conferir turnos</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body">
+                <p class="small">Os horários abaixo vêm das batidas dos últimos 60 dias. Marque os que estão certos e confirme. Os demais podem ser preenchidos no cadastro de cada um.</p>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold" for="turnos-pendentes-inicio">Vale a partir de</label>
+                    <input type="date" class="form-control form-control-sm w-auto" id="turnos-pendentes-inicio">
+                </div>
+                <div id="turnos-pendentes-lista"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Fechar</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-turnos-confirmar" data-app-event="click" data-app-action="confirmarTurnosPendentes" data-app-args="[]">Confirmar marcados</button>
+            </div>
+        </div>
+    </div>
+</div>
 {% endblock %}
 
 {% block page_scripts %}
+<script src="{{ url_for('static', filename='js/pages/funcionarios_turnos.js') }}?v={{ static_asset_version('js/pages/funcionarios_turnos.js') }}"></script>
 <script src="{{ url_for('static', filename='js/pages/funcionarios.js') }}?v={{ static_asset_version('js/pages/funcionarios.js') }}"></script>
 {% endblock %}
