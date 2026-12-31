@@ -1,5 +1,7 @@
 # Multiempresa — registro de tarefas e decisões (2026-12-03)
 
+> **Atualização de 2026-12-31:** a criação de empresas foi refeita, igual no Windows e no Linux, e está em [EMPRESAS.md](EMPRESAS.md). Ela atende A-01, A-03 a A-08 e A-15 e dispensa o Redis (A-02), porque cada empresa tem processo próprio. Continuam abertas: restauração e cópia externa automática por empresa (A-09), atualização por etapas (A-10 e A-11), remoção pela tela (A-13), APK por empresa (A-17) e k8s (A-16). O agente de `deploy/oracle` citado abaixo foi removido.
+
 **Origem:** validação da entrega da Etapa 0
 (`docs/MULTIEMPRESA_ETAPA0_2026-12-03.md`, PR #114).
 **Natureza:** planejamento. Nenhuma tarefa abaixo foi implementada nesta

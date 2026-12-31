@@ -307,6 +307,15 @@ Pedido do usuário. Medido antes: a suíte levava de 12 a 17 min na CI, cerca de
 
 Nenhum teste foi removido.
 
+## Empresas criadas só pelo nome (2026-12-31)
+
+Pedido do usuário: informar apenas o nome e o sistema configurar tudo, com banco e endereço próprios, pronto para ir à nuvem depois.
+
+- **Antes:** a tela pedia nove dados, e o agente que atendia o pedido só rodava em Linux, como root. No Windows nada era criado.
+- **Agora:** um supervisor único, para Windows e Linux, cria a pasta, as chaves, o banco e o primeiro acesso. Detalhes em [EMPRESAS.md](EMPRESAS.md).
+- **Decisões do usuário:** site próprio com uma parte para cada empresa, a ser registrado; o primeiro acesso é entregue a ele, com senha provisória mostrada uma vez.
+- **Falta:** instalar o serviço no servidor e publicar os endereços, com autorização. O instalador do Windows foi conferido só na sintaxe.
+
 ## Sistema dividido em módulos (2026-12-31, PR #223)
 
 Pedido do usuário: voltar à ideia modular, com cada funcionalidade em seu lugar. Só reorganização; nenhuma regra, endereço, tela ou tabela muda.

@@ -61,6 +61,10 @@ type ContextValues = dict[str, object]
 
 
 def _load_local_env() -> None:
+    # O .env do projeto guarda as chaves da instalacao principal: a instancia
+    # de outra empresa nunca o le (o supervisor ja entrega o ambiente dela).
+    if os.getenv("FOLHA_PONTO_TENANT", "").strip():
+        return
     env_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env")
     try:
         with open(env_path, encoding="utf-8") as env_file:
@@ -133,6 +137,7 @@ from nucleo.database import (
 from nucleo.database import (
     init_app as init_database_app,
 )
+from nucleo.identidade_empresa import conferir_identidade
 from nucleo.security_headers import request_is_secure as _request_is_secure
 from rotas import init_app_routes
 from servicos.branding_service import branding_version
@@ -596,6 +601,8 @@ def _bootstrap_database(app: Flask, testing: bool) -> None:
         _app_config_value(app, "SKIP_DB_BOOTSTRAP", False)
     )
     if not skip_db_bootstrap:
+        # Antes de abrir o banco: empresa com pasta ou chave trocada nao sobe.
+        conferir_identidade()
         init_db()
         init_tablet_piloto_db()
     if not testing:

@@ -210,7 +210,7 @@ FULL_BACKUP_SUFFIXES = (".tar.gz.aesgcm", ".aesgcm")
 
 
 def _restore_upload_dir() -> Path:
-    directory = BASE_DIR / "runtime" / RESTORE_UPLOAD_DIRNAME
+    directory = paths.runtime_dir(BASE_DIR) / RESTORE_UPLOAD_DIRNAME
     directory.mkdir(parents=True, exist_ok=True)
     return directory
 
@@ -223,7 +223,7 @@ def _full_backup_dir() -> Path:
     """
     directory = paths.data_path("full_backups")
     directory.mkdir(parents=True, exist_ok=True)
-    legacy = BASE_DIR / "runtime" / "full_backups"
+    legacy = paths.runtime_dir(BASE_DIR) / "full_backups"
     if legacy.is_dir() and legacy.resolve() != directory.resolve():
         for item in legacy.glob("backup_sistema_*.tar.gz.aesgcm"):
             destino = directory / item.name

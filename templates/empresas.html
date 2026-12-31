@@ -1,0 +1,108 @@
+{% extends "layout.html" %}
+{% block page_title %}Empresas{% endblock %}
+{% block page_heading %}Empresas{% endblock %}
+
+{% block content_inner %}
+{% set menu_grupo = 'administracao' %}
+{% set menu_ativo = 'empresas' %}
+{% include '_menu_modulos.html' %}
+
+<div class="row justify-content-center">
+<div class="col-lg-9">
+    {% for categoria, mensagem in get_flashed_messages(with_categories=true) %}
+    <div class="alert alert-{{ categoria }}" role="alert">{{ mensagem }}</div>
+    {% endfor %}
+
+    {% if acesso %}
+    <section class="card shadow-sm mb-4" aria-labelledby="acesso-titulo">
+        <div class="card-header fw-semibold py-2" id="acesso-titulo">
+            <i class="bi bi-key-fill me-2" aria-hidden="true"></i>Primeiro acesso de {{ acesso.nome }}
+        </div>
+        <div class="card-body p-4">
+            <p>Anote agora: a senha aparece só esta vez. Quem entrar será obrigado a trocá-la.</p>
+            <dl class="row mb-3">
+                <dt class="col-sm-3">Endereço</dt>
+                <dd class="col-sm-9 text-break">{{ acesso.endereco }}/login</dd>
+                <dt class="col-sm-3">Usuário</dt>
+                <dd class="col-sm-9">admin</dd>
+                <dt class="col-sm-3">Senha provisória</dt>
+                <dd class="col-sm-9"><code class="fs-5" id="senha-provisoria">{{ acesso.senha }}</code></dd>
+            </dl>
+            <button type="button" class="btn btn-outline-primary" data-copiar-acesso="Endereço: {{ acesso.endereco }}/login&#10;Usuário: admin&#10;Senha provisória: {{ acesso.senha }}">
+                <i class="bi bi-clipboard me-1" aria-hidden="true"></i>Copiar
+            </button>
+            <span class="ms-2" role="status">
+                <span class="badge text-bg-{{ acesso.cor }}" data-situacao-de="{{ acesso.id }}">{{ acesso.situacao }}</span>
+            </span>
+        </div>
+    </section>
+    {% endif %}
+
+    <section class="card shadow-sm mb-4" aria-labelledby="nova-titulo">
+        <div class="card-header fw-semibold py-2" id="nova-titulo">
+            <i class="bi bi-building-add me-2" aria-hidden="true"></i>Nova empresa
+        </div>
+        <div class="card-body p-4">
+            {% if ligado %}
+            <form method="post" action="{{ url_for('admin_empresas') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <label class="form-label fw-semibold" for="empresa-nome">Nome da empresa</label>
+                <div class="d-flex flex-wrap gap-2">
+                    <input class="form-control flex-grow-1 w-auto" id="empresa-nome" name="nome" required maxlength="{{ nome_maximo }}" autocomplete="off" aria-describedby="empresa-nome-ajuda">
+                    <button type="submit" class="btn btn-primary">Criar empresa</button>
+                </div>
+                <div class="form-text" id="empresa-nome-ajuda">O sistema cria o banco de dados, o endereço e o primeiro acesso. Leva cerca de um minuto.</div>
+            </form>
+            {% if not dominio %}
+            <p class="small text-muted mt-3 mb-0"><i class="bi bi-info-circle me-1" aria-hidden="true"></i>Seu site ainda não foi configurado: por enquanto, as empresas novas só abrem no próprio servidor.</p>
+            {% endif %}
+            {% else %}
+            <p class="mb-0">A criação de empresas está desligada neste servidor. Ela depende do serviço <strong>Folha Ponto Empresas</strong>, que ainda não foi instalado ou está parado.</p>
+            {% endif %}
+        </div>
+    </section>
+
+    <section class="card shadow-sm" aria-labelledby="lista-titulo">
+        <div class="card-header fw-semibold py-2" id="lista-titulo">
+            <i class="bi bi-buildings me-2" aria-hidden="true"></i>Suas empresas
+        </div>
+        <div class="card-body p-2" data-empresas-url="{{ url_for('admin_empresas_situacao') }}">
+            {% if empresas %}
+            <div class="table-responsive">
+                <table class="table align-middle mb-0 responsive-cards-table">
+                    <thead><tr><th>Empresa</th><th>Situação</th><th class="text-end">Ações</th></tr></thead>
+                    <tbody>
+                    {% for item in empresas %}
+                        <tr data-empresa="{{ item.id }}" data-criada="{{ '1' if item.criada else '0' }}">
+                            <td class="app-card-title" data-label="Empresa">
+                                <span class="fw-semibold">{{ item.nome }}</span><br>
+                                <span class="small text-muted text-break">{{ item.endereco }}</span>
+                            </td>
+                            <td data-label="Situação">
+                                <span class="badge text-bg-{{ item.cor }}" data-situacao-de="{{ item.id }}">{{ item.situacao }}</span>
+                                <div class="small text-muted" data-mensagem-de="{{ item.id }}">{{ item.mensagem }}</div>
+                            </td>
+                            <td class="text-end app-card-actions" data-label="Ações">
+                                <form method="post" action="{{ url_for('admin_empresas_acesso', empresa_id=item.id) }}" class="d-inline {{ '' if item.pode_gerar_senha else 'd-none' }}" data-acao-de="{{ item.id }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary" data-texto-acao>{{ 'Tentar de novo' if item.falhou else 'Nova senha' }}</button>
+                                </form>
+                                <a class="btn btn-sm btn-outline-primary {{ '' if item.criada else 'd-none' }}" href="{{ item.endereco }}/login" target="_blank" rel="noopener" data-abrir-de="{{ item.id }}">Abrir</a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="text-muted text-center my-3">Nenhuma empresa criada por aqui ainda.</p>
+            {% endif %}
+        </div>
+    </section>
+</div>
+</div>
+{% endblock %}
+
+{% block page_scripts %}
+<script src="{{ url_for('static', filename='js/pages/empresas.js') }}?v={{ static_asset_version('js/pages/empresas.js') }}"></script>
+{% endblock %}

@@ -12,6 +12,7 @@ from .auth_rotas import init_auth_routes
 from .branding_rotas import init_branding_routes
 from .config_rotas import init_config_routes
 from .dashboard_rotas import init_dashboard_routes
+from .empresas_rotas import init_empresas_routes
 from .funcionarios_rotas import init_funcionarios_routes
 from .logs_rotas import init_logs_routes
 from .ponto_rotas import init_ponto_routes
@@ -20,7 +21,6 @@ from .relatorios_rotas import init_relatorios_routes
 from .rh_rotas import init_rh_routes
 from .system_rotas import init_system_routes
 from .tablet_rotas import init_tablet_routes
-from .tenant_provisioning_rotas import init_tenant_provisioning_routes
 from .trabalho_rotas import init_trabalho_routes
 from .vales_rotas import init_vales_routes
 
@@ -35,7 +35,7 @@ def init_app_routes(app: Flask) -> None:
     init_relatorios_routes(app)
     init_config_routes(app)
     init_branding_routes(app)
-    init_tenant_provisioning_routes(app)
+    init_empresas_routes(app)
     init_auditoria_routes(app)
     init_security_alerts_routes(app)
     init_logs_routes(app)
