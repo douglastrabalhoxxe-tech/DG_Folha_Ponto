@@ -13,7 +13,6 @@
     <link rel="stylesheet" href="/static/style.css">
     <link rel="stylesheet" href="/static/css/utilities.css">
     
-<link rel="manifest" href="/static/tablet_manifest.webmanifest">
 <meta name="theme-color" content="#050507">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -72,15 +71,8 @@
                     <div class="tablet-gps-map-placeholder" id="tablet-gps-map-placeholder">
                         <i class="bi bi-geo-alt-fill"></i>
                         <strong>Localização da batida</strong>
-                        <span id="tablet-gps-map-help">Atualize o GPS para exibir sua posição no Google Maps.</span>
+                        <span id="tablet-gps-map-help">A localização serve só para validar a batida. O mapa abre se você tocar no link.</span>
                     </div>
-                    <iframe
-                        id="tablet-gps-map-frame"
-                        title="Localização atual no Google Maps"
-                        loading="lazy"
-                        referrerpolicy="no-referrer-when-downgrade"
-                        hidden
-                    ></iframe>
                 </div>
                 <div class="tablet-location-actions">
                     <a
@@ -96,6 +88,11 @@
                     </button>
                 </div>
             </section>
+
+            <p class="tablet-field-help tablet-privacy-note">
+                Usamos nome, horário, localização e, se você escolher a câmera, a imagem do rosto apenas para registrar o ponto.
+                O aviso completo está no Portal do Funcionário e com o RH.
+            </p>
 
             <div class="tablet-form">
                 <div id="employee-select-wrap">

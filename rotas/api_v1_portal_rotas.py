@@ -496,7 +496,13 @@ def init_api_v1_portal_routes(app: Any):
             )
         if not autorizado:
             abort(404)
-        return send_file(candidate, as_attachment=True, download_name=candidate.name)
+        from io import BytesIO
+
+        from nucleo.anexos_seguranca import ler_anexo
+
+        return send_file(
+            BytesIO(ler_anexo(candidate)), as_attachment=True, download_name=candidate.name
+        )
 
     return app
 # pyright: reportUnusedFunction=false

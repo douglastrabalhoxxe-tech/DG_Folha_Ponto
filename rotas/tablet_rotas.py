@@ -15,6 +15,7 @@ from flask import (
     url_for,
 )
 
+from modelos.auditoria_model import log_acao
 from modelos.empresa_model import get_empresa
 from modelos.funcionarios_model import ler_foto_funcionario
 from modelos.usuarios_model import PORTAL_PONTO_PERMISSION
@@ -779,6 +780,14 @@ def init_tablet_routes(app: Any):
         foto = ler_foto_biometria(funcionario_id)
         if not foto:
             return jsonify({"error": "Foto nao encontrada."}), 404
+        if session.get("logged_in"):
+            # Consulta feita por uma pessoa; o aparelho pareado usa credencial propria.
+            log_acao(
+                session.get("username") or "desconhecido",
+                "VISUALIZACAO_FOTO_FACIAL",
+                "tablet_biometrias",
+                registro_id=int(funcionario_id),
+            )
         return Response(
             foto.get("data", b""),
             mimetype=foto.get("mimetype", "application/octet-stream"),

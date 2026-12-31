@@ -1276,6 +1276,20 @@ def _migration_032_fechamento_regra_calculo(conn: sqlite3.Connection) -> None:
     _add_column(conn, "fechamento_mensal_guiado", "regra_calculo", "INTEGER NOT NULL DEFAULT 0")
 
 
+def _migration_033_privacidade_ciencias(conn: sqlite3.Connection) -> None:
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS privacidade_ciencias (
+            funcionario_id INTEGER NOT NULL,
+            versao TEXT NOT NULL,
+            ciente_em TEXT NOT NULL,
+            PRIMARY KEY (funcionario_id, versao),
+            FOREIGN KEY (funcionario_id) REFERENCES funcionarios(id) ON DELETE CASCADE
+        )
+        """
+    )
+
+
 MIGRATIONS = (
     Migration(1, "operational_core", _migration_001_operational_core),
     Migration(2, "audit_outbox_telemetry", _migration_002_audit_outbox_telemetry),
@@ -1373,6 +1387,7 @@ MIGRATIONS = (
     Migration(30, "rep_registros", _migration_030_rep_registros),
     Migration(31, "rh_modulos", _migration_031_rh_modulos),
     Migration(32, "fechamento_regra_calculo", _migration_032_fechamento_regra_calculo),
+    Migration(33, "privacidade_ciencias", _migration_033_privacidade_ciencias),
 )
 
 

@@ -657,8 +657,13 @@ def notify_funcionario(
     url: str = "/app/funcionario/",
     username: str = "",
     meta: dict[str, Any] | None = None,
+    corpo_push: str = "",
 ) -> dict[str, Any]:
-    """Cria notificacao na caixa e tenta Web Push (app fechado) nas inscricoes."""
+    """Cria notificacao na caixa e tenta Web Push (app fechado) nas inscricoes.
+
+    ``corpo_push`` troca o texto que aparece na tela bloqueada do celular; a
+    caixa do portal, que exige login, continua com ``corpo``.
+    """
     metadata: dict[str, Any] = dict(meta) if isinstance(meta, dict) else {}
     deep_link = resolver_deep_link_push(
         tipo,
@@ -676,10 +681,10 @@ def notify_funcionario(
     )
     payload: dict[str, Any] = {
         "title": titulo,
-        "body": corpo,
+        "body": corpo_push or corpo,
         "url": deep_link,
         "tipo": tipo,
-        "meta": metadata,
+        "meta": {} if corpo_push else metadata,
         "notif_id": nid,
         "tag": f"folha-{tipo}-{nid}",
         "requireInteraction": True,
@@ -724,6 +729,7 @@ def notify_vale_lancado(
             f"Foi lançado um vale de R$ {float(valor):.2f} ({desc}). "
             "Abra o menu Mês no portal para conferir e confirmar ciência."
         ),
+        corpo_push="Abra o portal para conferir.",
         url=url,
         meta={
             "valor": float(valor),
@@ -760,6 +766,7 @@ def notify_contestacao_atualizada(
         int(funcionario_id),
         tipo="contestacao",
         titulo=f"Contestacao do espelho: {status}",
+        corpo_push="Abra o portal para ver a resposta.",
         corpo=(parecer or f"Sua contestacao de {int(mes):02d}/{int(ano)} foi atualizada.")[:300],
         url="/app/funcionario/",
         meta={
