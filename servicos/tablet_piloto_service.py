@@ -309,6 +309,10 @@ _merge_import_slots = cast(
     Callable[[Mapping[str, object] | None, list[str]], list[str]],
     _ponto_import_service._merge_import_slots,
 )
+_proximo_slot = cast(
+    Callable[[list[str], str], int | None],
+    _ponto_import_service._proximo_slot,
+)
 _time_to_seconds = cast(
     Callable[[object], int | None],
     _ponto_import_service._time_to_seconds,
@@ -2750,18 +2754,6 @@ def _destino_batida(funcionario_id: int, parsed: datetime) -> tuple[str, int | N
         parsed.hour * 60 + parsed.minute,
     )
     return (anterior, slot) if slot is not None else (iso_date, None)
-
-
-def _proximo_slot(slots: list[str], mark: str) -> int | None:
-    """Batida posterior a tudo o que ha no dia vai para o campo seguinte."""
-    usados = [i for i, valor in enumerate(slots) if valor]
-    if not usados:
-        return 0
-    ultimo = _time_to_seconds(slots[usados[-1]])
-    atual = _time_to_seconds(mark)
-    if usados[-1] >= 5 or ultimo is None or atual is None or atual <= ultimo:
-        return None
-    return usados[-1] + 1
 
 
 def _aplicar_batida_facial_principal(

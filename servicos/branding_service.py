@@ -139,22 +139,29 @@ def ensure_branding_icons(app_root: str | Path, logo_path: object) -> dict[str, 
     expected = {name: output_dir / name for name in ICON_FILENAMES}
 
     with _LOCK:
-        if all(path.is_file() for path in expected.values()):
-            try:
-                metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
-            except (OSError, ValueError):
-                metadata = {}
-            if (
-                metadata.get("version") == version
-                and metadata.get("source") == (str(source) if source else "")
-            ):
-                return expected
+        try:
+            metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            metadata = {}
 
-        for name, (size, padding, background) in _ICON_SPECS.items():
+        missing = [name for name, path in expected.items() if not path.is_file()]
+        # Desenho aprovado pelo dono ("approved" no manifest.json): a troca do
+        # logo nunca o sobrescreve; só um arquivo que sumiu é gerado de novo.
+        approved = metadata.get("approved") is True
+        current = metadata.get("version") == version and metadata.get("source") == (
+            str(source) if source else ""
+        )
+        if not missing and (approved or current):
+            return expected
+
+        for name in missing if approved else ICON_FILENAMES:
+            size, padding, background = _ICON_SPECS[name]
             _write_icon(
                 _logo_image(source, size, padding, background),
                 output_dir / name,
             )
+        if approved:
+            return expected
 
         metadata = {
             "version": version,
