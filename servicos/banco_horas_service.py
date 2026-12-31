@@ -14,7 +14,10 @@ Motor:
 - Movimento mensal automatico a partir do ponto (`resumo_jornada_funcionario`).
 - Ajustes manuais do RH (`banco_horas_ajustes`).
 - Creditos com validade FIFO; debitos consomem creditos mais antigos primeiro.
-- Creditos vencidos viram linha `expiracao` (indicativo de pagamento em dinheiro).
+- Desde 12/2026 a extra guardada nao e paga no mes (servicos/folha_valores_service):
+  o credito que vence sem uso vira linha `expiracao` e e pago como extra na folha
+  do mes em que venceu. A falta sai so do banco. Credito de mes anterior a isso,
+  ou de horista, ja foi pago na epoca e so pode virar folga.
 """
 
 from __future__ import annotations
@@ -28,8 +31,15 @@ from modelos.funcionarios_model import get_funcionario
 from nucleo import jornada_legal
 from nucleo.access_scope import can_access_employee
 from nucleo.database import get_conn, get_current_user
+from nucleo.jornada import INICIO_BANCO_SEM_PAGAR
 from nucleo.utils import row_to_dict
+from servicos import ponto_service
+from servicos.fechamento_guiado_service import assert_periodo_editavel
 from servicos.jornada_service import resumo_jornada_funcionario
+
+PAGO_NO_MES = "pago_no_mes"  # extra paga e tambem guardada (regra antiga) ou horista
+GUARDADO = "guardado"  # so no banco
+SEM_BANCO = "sem_banco"  # extra paga e falta descontada no salario
 
 
 def _fmt_minutos(total_min: int) -> str:
@@ -244,6 +254,7 @@ def add_ajuste(
         raise ValueError("Mês inválido.")
     if not 2000 <= int(ano) <= 2100:
         raise ValueError("Ano inválido.")
+    assert_periodo_editavel(mes=mes, ano=ano)
     minutos = int(minutos)
     if minutos == 0:
         raise ValueError("Informe minutos diferentes de zero.")
@@ -314,12 +325,57 @@ def _ajustes_por_mes(funcionario_id: int) -> dict[tuple[int, int], int]:
     return {(int(r["mes"]), int(r["ano"])): int(r["total"] or 0) for r in rows}
 
 
+def destino_das_horas(func: Any, mes: int, ano: int) -> tuple[str, int]:
+    """Onde ficam as extras e faltas do mes, e o prazo em meses do banco.
+
+    Mes fechado usa o que foi gravado ao finalizar; mes aberto, o cadastro atual.
+    """
+    validade = int(get_politica_banco_horas()["validade_meses"])
+    regra = ponto_service.regra_do_mes(mes, ano)
+    if (
+        date(ano, mes, 1) < INICIO_BANCO_SEM_PAGAR
+        or regra < 3
+        or (func.get("tipo_pagamento") or "hora") != "mensal"
+    ):
+        return PAGO_NO_MES, validade
+    if ponto_service.periodo_esta_fechado(mes, ano):
+        with get_conn() as conn:
+            row = conn.execute(
+                "SELECT validade_meses FROM banco_horas_fechamento "
+                "WHERE funcionario_id=? AND mes=? AND ano=?",
+                (int(func["id"]), mes, ano),
+            ).fetchone()
+        return (GUARDADO, int(row["validade_meses"])) if row else (SEM_BANCO, validade)
+    ativo = int(func.get("banco_horas_ativo") or 0) == 1
+    return (GUARDADO if ativo else SEM_BANCO), validade
+
+
+def creditos_vencidos_no_mes(func: Any, mes: int, ano: int) -> tuple[int, int]:
+    """Minutos de 50% e de 100% que vencem no mes sem uso e entram na folha."""
+    with get_conn() as conn:
+        row = conn.execute(
+            "SELECT MIN(validade_meses) AS menor FROM banco_horas_fechamento WHERE funcionario_id=?",
+            (int(func["id"]),),
+        ).fetchone()
+    prazos = [int(row["menor"])] if row["menor"] else []
+    if int(func.get("banco_horas_ativo") or 0) == 1:
+        prazos.append(int(get_politica_banco_horas()["validade_meses"]))
+    inicio = _month_end(INICIO_BANCO_SEM_PAGAR.month, INICIO_BANCO_SEM_PAGAR.year)
+    if not prazos or _month_end(mes, ano) < _add_months(inicio, min(prazos)):
+        return 0, 0  # nada guardado pela regra nova pode ter vencido ainda
+    dados = calcular_banco_horas(
+        int(func["id"]), mes, ano, force_all=True, mesmo_inativo=True
+    )
+    return dados["vencido_no_mes_50_min"], dados["vencido_no_mes_100_min"]
+
+
 def calcular_banco_horas(
     funcionario_id: int,
     mes: int,
     ano: int,
     *,
     force_all: bool = False,
+    mesmo_inativo: bool = False,
 ) -> dict[str, Any]:
     """
     Calcula saldo acumulado, extrato e creditos a vencer ate o fim do mes/ano.
@@ -331,7 +387,7 @@ def calcular_banco_horas(
 
     ativo = int(func.get("banco_horas_ativo") or 0) == 1
     politica = get_politica_banco_horas()
-    if not ativo:
+    if not ativo and not mesmo_inativo:
         return {
             "ativo": False,
             "funcionario_id": int(funcionario_id),
@@ -369,6 +425,8 @@ def calcular_banco_horas(
     saldo_mes_ref = 0
     movimento_mes_ref = 0
 
+    vencidos: list[tuple[date, int, int]] = []  # (vencimento, a 50%, a 100%)
+
     def _expire_before(day: date):
         nonlocal total_expirado
         for c in credits:
@@ -378,6 +436,8 @@ def calcular_banco_horas(
                 q = int(c["restante"])
                 c["restante"] = 0
                 total_expirado += q
+                if c["pagavel"]:
+                    vencidos.append((c["expira_em"], q - min(c["a_100"], q), min(c["a_100"], q)))
                 extrato.append(
                     {
                         "tipo": "expiracao",
@@ -388,7 +448,12 @@ def calcular_banco_horas(
                         "minutos_fmt": _fmt_minutos(-q),
                         "descricao": (
                             f"Crédito de {c['mes']:02d}/{c['ano']} expirou sem compensação "
-                            f"(prazo {validade} mes(es) — art. 59 CLT). Pagar como extra."
+                            f"(prazo {c['validade']} mes(es) — art. 59 CLT). "
+                            + (
+                                f"Pago como extra na folha de {c['expira_em']:%m/%Y}."
+                                if c["pagavel"]
+                                else "Já pago no mês em que foi feito."
+                            )
                         ),
                         "saldo_apos_min": None,
                     }
@@ -414,6 +479,10 @@ def calcular_banco_horas(
             bruto = int(str(resumo.get("trabalhado_min") or 0)) - int(
                 str(resumo.get("esperado_min") or 0)
             )
+
+        destino, validade_mes = destino_das_horas(func, m, a)
+        if destino == SEM_BANCO:
+            bruto = 0
 
         aj = int(ajustes_map.get((m, a), 0))
         total_ajustes += aj
@@ -443,12 +512,18 @@ def calcular_banco_horas(
                     }
                 )
             if restante_mov > 0:
-                expira_em = _add_months(month_end, validade)
+                expira_em = _add_months(month_end, validade_mes)
                 credits.append(
                     {
                         "restante": restante_mov,
                         "original": restante_mov,
                         "expira_em": expira_em,
+                        "validade": validade_mes,
+                        "pagavel": destino != PAGO_NO_MES,
+                        # O uso consome primeiro as horas de 50%.
+                        "a_100": min(int(str(resumo.get("extras_100_min") or 0)), restante_mov)
+                        if destino == GUARDADO
+                        else 0,
                         "mes": m,
                         "ano": a,
                     }
@@ -521,6 +596,14 @@ def calcular_banco_horas(
             # movimento zero apos ponto mas havia ajuste? ja incluido em movimento
             pass
 
+    # O que vence no proprio mes ja entra na folha dele, mesmo antes do ultimo dia.
+    vencendo = vencidos + [
+        (c["expira_em"], c["restante"] - min(c["a_100"], c["restante"]), min(c["a_100"], c["restante"]))
+        for c in credits
+        if c["pagavel"] and c["restante"] > 0
+    ]
+    no_mes = [v for v in vencendo if (v[0].month, v[0].year) == (int(mes), int(ano))]
+
     # Credito valido enquanto as_of <= expira_em. Expira se expira_em < as_of.
     _expire_before(as_of)
 
@@ -561,7 +644,9 @@ def calcular_banco_horas(
     )
 
     return {
-        "ativo": True,
+        "ativo": ativo,
+        "vencido_no_mes_50_min": sum(v[1] for v in no_mes),
+        "vencido_no_mes_100_min": sum(v[2] for v in no_mes),
         "funcionario_id": int(funcionario_id),
         "mes": int(mes),
         "ano": int(ano),

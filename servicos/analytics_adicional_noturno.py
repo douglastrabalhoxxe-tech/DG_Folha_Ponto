@@ -5,9 +5,11 @@ zerada em dias antigos nao regravados e nao acompanha o fechamento do mes.
 """
 
 from collections.abc import Mapping
+from datetime import date
 
 from modelos.funcionarios_model import get_funcionario
 from nucleo.database import get_db
+from servicos.folha_valores_service import valor_hora_no_dia
 from servicos.kpi_service import KPIService
 from servicos.ponto_service import calcular_mensalista_dia, valor_adicional_noturno
 
@@ -34,21 +36,15 @@ def adicional_noturno_por_funcionario(
     ).fetchall()
 
     funcionarios: dict[int, dict[str, object]] = {}
-    minutos: dict[int, int] = {}
+    valores: dict[int, float] = {}
     for fid, data, *marcacoes, status_dia in rows:
         if fid not in funcionarios:
             funcionarios[fid] = dict(get_funcionario(fid, system_access=True))
         dia = calcular_mensalista_dia(
             funcionarios[fid], data, *marcacoes, status_dia or "Trabalho"
         )
-        minutos[fid] = minutos.get(fid, 0) + dia["adicional_noturno_min"]
-
-    valores: dict[int, float] = {}
-    for fid, total in minutos.items():
-        if total:
-            func = funcionarios[fid]
-            valor_hora = float(str(func["salario_mensal"] or 0)) / float(
-                str(func["carga_horaria_mensal"] or 220.0)
-            )
-            valores[fid] = round(valor_adicional_noturno(total, valor_hora), 2)
-    return valores
+        valor_hora = valor_hora_no_dia(funcionarios[fid], date.fromisoformat(data))
+        valores[fid] = valores.get(fid, 0.0) + valor_adicional_noturno(
+            dia["adicional_noturno_min"], valor_hora
+        )
+    return {fid: round(valor, 2) for fid, valor in valores.items() if valor}

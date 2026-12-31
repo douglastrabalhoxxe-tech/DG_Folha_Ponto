@@ -4,6 +4,7 @@ from typing import Any, cast
 
 from nucleo.database import get_db
 from nucleo.field_crypto import decrypt_text
+from nucleo.jornada import sql_divisor_da_hora, sql_extra_vai_para_o_banco
 from servicos.analytics.comum import AnalyticsResult, Filters, FilterValue, Record, SqlParams, decrypt_decimal
 from servicos.analytics_cache import invalidar_cache_analytics as invalidar_caches_derivados
 from servicos.cache_service import CacheManager
@@ -79,7 +80,7 @@ class AnalyticsBase:
                 WHEN {funcionario_alias}.tipo_pagamento = 'mensal'
                      AND COALESCE({funcionario_alias}.carga_horaria_mensal, 0) > 0
                     THEN COALESCE({funcionario_alias}.salario_mensal, 0)
-                         / {funcionario_alias}.carga_horaria_mensal
+                         / {sql_divisor_da_hora(funcionario_alias)}
                 ELSE COALESCE({funcionario_alias}.valor_hora, 0)
             END
         """
@@ -104,6 +105,7 @@ class AnalyticsBase:
         return f"""
         CASE
             WHEN {funcionario_alias}.tipo_pagamento = 'mensal'
+                 AND NOT {sql_extra_vai_para_o_banco(funcionario_alias, f'{ponto_alias}.data_registro')}
                 THEN (
                         ({horas_extras_50}) * ({valor_hora_base}) * 1.5
                         + COALESCE({ponto_alias}.horas_extras_100, 0) * ({valor_hora_base}) * 2.0

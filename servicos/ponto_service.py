@@ -47,7 +47,7 @@ def periodo_esta_fechado(mes: int, ano: int) -> bool:
         return False
 
 
-def _regra_do_mes(mes: int, ano: int) -> int:
+def regra_do_mes(mes: int, ano: int) -> int:
     """Mes fechado conserva a regra com que foi finalizado; mes aberto usa a atual."""
     from servicos.fechamento_guiado_service import REGRA_CALCULO_ATUAL, regra_da_finalizacao
 
@@ -178,7 +178,7 @@ def calcular_mensalista_dia(
     s3 = "" if falta_t3 else (s3_raw or "")
 
     # So o mes finalizado antes da regra noturna fica sem virada de dia nem noturno.
-    regra = _regra_do_mes(dt.month, dt.year)
+    regra = regra_do_mes(dt.month, dt.year)
     regra_atual = regra >= 1
     t1 = calc_day_total_min(e1, s1, "", "", "", "", regra_atual)
     t2 = calc_day_total_min("", "", e2, s2, "", "", regra_atual)

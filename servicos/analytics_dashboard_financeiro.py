@@ -4,6 +4,7 @@ from typing import Protocol, cast
 
 from nucleo import field_crypto
 from nucleo.database import get_db
+from nucleo.jornada import sql_divisor_da_hora, sql_extra_vai_para_o_banco
 from servicos.analytics_adicional_noturno import adicional_noturno_por_funcionario
 from servicos.kpi_service import KPIService
 
@@ -283,7 +284,7 @@ def _sql_valor_hora_base(funcionario_alias: str = "f") -> str:
             WHEN {funcionario_alias}.tipo_pagamento = 'mensal'
                  AND COALESCE({funcionario_alias}.carga_horaria_mensal, 0) > 0
                 THEN COALESCE({funcionario_alias}.salario_mensal, 0)
-                     / {funcionario_alias}.carga_horaria_mensal
+                     / {sql_divisor_da_hora(funcionario_alias)}
             ELSE COALESCE({funcionario_alias}.valor_hora, 0)
         END
     """
@@ -308,6 +309,7 @@ def _sql_custo_horas_extras(
     return f"""
         CASE
             WHEN {funcionario_alias}.tipo_pagamento = 'mensal'
+                 AND NOT {sql_extra_vai_para_o_banco(funcionario_alias, f'{ponto_alias}.data_registro')}
                 THEN (
                     ({horas_extras_50}) * ({valor_hora_base}) * 1.5
                     + COALESCE({ponto_alias}.horas_extras_100, 0) * ({valor_hora_base}) * 2.0
