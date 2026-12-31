@@ -29,9 +29,6 @@ from servicos.analytics_cache import (
     invalidar_cache_analytics as invalidar_caches_derivados,
 )
 from servicos.analytics_comercial import (
-    ImplantacaoPrecificacao,
-    PlanoPrecificacao,
-    SuportePrecificacao,
     fator_complexidade_precificacao,
     implantacao_precificacao,
     plano_recomendado_precificacao,
@@ -39,9 +36,6 @@ from servicos.analytics_comercial import (
     valor_unitario_precificacao,
 )
 from servicos.analytics_common import (
-    formatar_periodo,
-    media_ponderada,
-    mes_em_aberto,
     normalizar_data_base,
     periodo_anterior,
     periodo_seguinte,
@@ -60,20 +54,9 @@ from servicos.analytics_forecast_freshness import (
     registrar_inicio_sincronizacao,
 )
 from servicos.analytics_projecao_pagamento import (
-    Funcionario,
-    HistoricoPagamento,
-    ProjecaoFuncionario,
-    calcular_valor_bruto_mensalista,
-    carregar_historico_pagamento,
-    listar_funcionarios_para_projecao,
-    montar_projecao_funcionario,
-)
-from servicos.analytics_projecao_pagamento import (
     obter_projecao_pagamento_proximo_mes as calcular_projecao_pagamento_proximo_mes,
 )
 from servicos.analytics_risco_trabalhista import (
-    RiscoAgregado,
-    add_risco_bucket,
     intervalo_intrajornada_minutos,
     is_pj_row,
     time_to_minutes,
@@ -284,76 +267,6 @@ class AnalyticsService:
             params.append(filtros["departamento"])
 
         return filtros, clauses, params
-
-    @staticmethod
-    def _periodo_anterior(mes: int, ano: int) -> tuple[int, int]:
-        return periodo_anterior(mes, ano)
-
-    @staticmethod
-    def _periodo_seguinte(mes: int, ano: int) -> tuple[int, int]:
-        return periodo_seguinte(mes, ano)
-
-    @staticmethod
-    def _formatar_periodo(mes: int, ano: int) -> str:
-        return formatar_periodo(mes, ano)
-
-    @staticmethod
-    def _normalizar_data_base(as_of_date: date | datetime | None = None) -> date:
-        return normalizar_data_base(as_of_date)
-
-    @staticmethod
-    def _mes_em_aberto(
-        mes: int, ano: int, as_of_date: date | datetime | None = None
-    ) -> bool:
-        return mes_em_aberto(mes, ano, as_of_date)
-
-    @staticmethod
-    def _media_ponderada(valores: Sequence[int | float]) -> float:
-        return media_ponderada(valores)
-
-    @staticmethod
-    def _calcular_valor_bruto_mensalista(
-        funcionario: Record,
-        extras_50: float,
-        extras_100: float,
-        faltas: float,
-    ) -> float:
-        return calcular_valor_bruto_mensalista(
-            funcionario, extras_50, extras_100, faltas
-        )
-
-    def _listar_funcionarios_para_projecao(
-        self,
-        referencia_mes: int,
-        referencia_ano: int,
-        filters: Filters = None,
-    ) -> dict[int, Funcionario]:
-        return listar_funcionarios_para_projecao(
-            referencia_mes, referencia_ano, filters
-        )
-
-    def _carregar_historico_pagamento(
-        self, funcionario_ids: Sequence[int], alvo_mes: int, alvo_ano: int
-    ) -> dict[int, list[HistoricoPagamento]]:
-        return carregar_historico_pagamento(funcionario_ids, alvo_mes, alvo_ano)
-
-    def _montar_projecao_funcionario(
-        self,
-        funcionario: Mapping[str, object],
-        historico_disponivel: Sequence[HistoricoPagamento],
-        alvo_mes: int,
-        alvo_ano: int,
-        meses_historico: int = 3,
-        as_of_date: date | datetime | None = None,
-    ) -> ProjecaoFuncionario:
-        return montar_projecao_funcionario(
-            funcionario,
-            historico_disponivel,
-            alvo_mes,
-            alvo_ano,
-            meses_historico=meses_historico,
-            as_of_date=as_of_date,
-        )
 
     def obter_projecao_pagamento_proximo_mes(
         self,
@@ -1147,18 +1060,6 @@ _build_fato_filter_sql(
         }
 
     @staticmethod
-    def _valor_hora_funcionario(row: Record) -> float:
-        return valor_hora_funcionario(row)
-
-    @staticmethod
-    def _is_pj_row(row: Record) -> bool:
-        return is_pj_row(row)
-
-    @staticmethod
-    def _is_clt_row(row: Record) -> bool:
-        return not AnalyticsService._is_pj_row(row)
-
-    @staticmethod
     def _documento_conferencia_periodo(
         tipo: str, mes: int, ano: int
     ) -> tuple[int, int, str]:
@@ -1281,23 +1182,6 @@ _build_fato_filter_sql(
         self.reconstruir_analytics_operacionais()
         return resultado
 
-    @staticmethod
-    def _time_to_minutes(value: object) -> int | None:
-        return time_to_minutes(value)
-
-    @classmethod
-    def _intervalo_intrajornada_minutos(cls, row: Record) -> int | None:
-        return intervalo_intrajornada_minutos(row)
-
-    @staticmethod
-    def _add_risco_bucket(
-        buckets: dict[str, RiscoAgregado],
-        chave: str,
-        valor: float,
-        ocorrencias: int = 1,
-    ) -> None:
-        add_risco_bucket(buckets, chave, valor, ocorrencias)
-
     def obter_risco_trabalhista_financeiro(
         self, mes: int, ano: int, filters: Filters = None
     ) -> AnalyticsResult:
@@ -1388,7 +1272,7 @@ _build_fato_filter_sql(
                 },
             )
             item["funcionarios"] += 1
-            is_pj = self._is_pj_row(row)
+            is_pj = is_pj_row(row)
             if is_pj:
                 item["pjs"] += 1
                 continue
@@ -1399,7 +1283,7 @@ _build_fato_filter_sql(
             extras = float(row["horas_extras"] or 0) + float(
                 row["horas_extras_100"] or 0
             )
-            intervalo = self._intervalo_intrajornada_minutos(row)
+            intervalo = intervalo_intrajornada_minutos(row)
             if total_horas > 10:
                 riscos.append("Jornada > 10h")
             if extras > 2:
@@ -1445,7 +1329,7 @@ _build_fato_filter_sql(
         rows = self._listar_registros_ponto_periodo(mes, ano, filters)
         pjs: dict[Any, dict[str, Any]] = {}
         for row in rows:
-            if not self._is_pj_row(row):
+            if not is_pj_row(row):
                 continue
             total_horas = float(row["total_horas"] or 0)
             if total_horas <= 0:
@@ -1508,7 +1392,7 @@ _build_fato_filter_sql(
         total_pos = 0
         total_neg = 0
         for row in rows:
-            if self._is_pj_row(row):
+            if is_pj_row(row):
                 continue
             resumo = resumo_jornada_funcionario(row["id"], mes, ano)
             if not resumo or not resumo.get("banco_horas_ativo"):
@@ -1555,7 +1439,7 @@ _build_fato_filter_sql(
         por_func: dict[Any, dict[str, Any]] = {}
         semanas: dict[tuple[Any, Any], dict[str, Any]] = {}
         for row in rows:
-            if self._is_pj_row(row):
+            if is_pj_row(row):
                 continue
             data_obj = datetime.strptime(row["data"], "%Y-%m-%d").date()
             key = (row["funcionario_id"], data_obj.isocalendar()[1])
@@ -1564,7 +1448,7 @@ _build_fato_filter_sql(
         for item in semanas.values():
             row = item["row"]
             horas = item["horas"]
-            valor_hora = self._valor_hora_funcionario(row)
+            valor_hora = valor_hora_funcionario(row)
             excesso_44 = max(0.0, horas - 44)
             excesso_40 = max(0.0, horas - 40)
             custo_44 = excesso_44 * valor_hora * 1.5
@@ -1668,7 +1552,7 @@ _build_fato_filter_sql(
         pend_fechamento = 0
         sem_escala = 0
         for row in funcionarios:
-            if self._is_pj_row(row):
+            if is_pj_row(row):
                 continue
             if (
                 int(row["assinatura_digital_ativa"] or 0) == 1
@@ -1802,7 +1686,7 @@ _build_fato_filter_sql(
         ).fetchone()
         if not funcionario:
             return {"erro": "Funcionário não encontrado."}
-        if self._is_pj_row(funcionario):
+        if is_pj_row(funcionario):
             return {
                 "erro": "Escala formal é aplicada apenas a CLT mensalista. PJ/Horista recebe somente pelas horas trabalhadas."
             }
@@ -1922,7 +1806,7 @@ _build_fato_filter_sql(
             raise PermissionError("Funcionário fora do seu escopo de acesso.")
         from servicos.justificativa_service import TIPOS_AJUSTE
 
-        if self._is_pj_row(funcionario) and payload.get("tipo") not in TIPOS_AJUSTE:
+        if is_pj_row(funcionario) and payload.get("tipo") not in TIPOS_AJUSTE:
             return {
                 "erro": "Justificativas de falta/atestado são aplicadas apenas a CLT. Para PJ/Horista use a observação do ponto."
             }
@@ -2153,7 +2037,7 @@ _build_fato_filter_sql(
         prox: AnalyticsRows = []
         pm, pa = mes, ano
         for i in range(1, 4):
-            pm, pa = self._periodo_seguinte(pm, pa)
+            pm, pa = periodo_seguinte(pm, pa)
             prox.append(
                 {
                     "mes": pm,
@@ -2305,12 +2189,12 @@ _build_fato_filter_sql(
             bucket["ocorrencias"] += 1
 
         for row in rows:
-            if self._is_pj_row(row):
+            if is_pj_row(row):
                 continue
             if not data_limite or str(row["data"]) > data_limite.isoformat():
                 continue
             total_horas = float(row["total_horas"] or 0)
-            intervalo = self._intervalo_intrajornada_minutos(row)
+            intervalo = intervalo_intrajornada_minutos(row)
             minimo = (
                 int(regras["intervalo_min_maior_6h"] or 60)
                 if total_horas > 6
@@ -2321,17 +2205,17 @@ _build_fato_filter_sql(
 
             primeira = next(
                 (
-                    self._time_to_minutes(row[field])
+                    time_to_minutes(row[field])
                     for field in ("entrada1", "entrada2", "entrada3")
-                    if self._time_to_minutes(row[field]) is not None
+                    if time_to_minutes(row[field]) is not None
                 ),
                 None,
             )
             ultima = next(
                 (
-                    self._time_to_minutes(row[field])
+                    time_to_minutes(row[field])
                     for field in ("saida3", "saida2", "saida1")
-                    if self._time_to_minutes(row[field]) is not None
+                    if time_to_minutes(row[field]) is not None
                 ),
                 None,
             )
@@ -2452,7 +2336,7 @@ _build_fato_filter_sql(
         conferidos = self._documentos_conferidos(mes, ano, filtros)
         itens: AnalyticsRows = []
         for row in funcionarios:
-            is_pj = self._is_pj_row(row)
+            is_pj = is_pj_row(row)
             nome = decrypt_text(row["nome"])
             if not is_pj and row["id"] not in fechados:
                 itens.append(
@@ -2806,7 +2690,7 @@ _build_fato_filter_sql(
     def obter_comparador_mensal_automatico(
         self, mes: int, ano: int, filters: Filters = None
     ) -> AnalyticsResult:
-        mes_ant, ano_ant = self._periodo_anterior(mes, ano)
+        mes_ant, ano_ant = periodo_anterior(mes, ano)
         atual = self.obter_dashboard_executivo(mes, ano, filters)
         anterior = self.obter_dashboard_executivo(mes_ant, ano_ant, filters)
         risco_atual = atual["inteligencia"]["risco_trabalhista_financeiro"][
@@ -3497,7 +3381,7 @@ _build_fato_filter_sql(
         for row in rows:
             setor = row["departamento"] or "Sem setor"
             horas = float(row["total_horas"] or 0)
-            custo = horas * self._valor_hora_funcionario(row)
+            custo = horas * valor_hora_funcionario(row)
             setor_item = setores.setdefault(
                 setor,
                 {"setor": setor, "funcionarios": set(), "horas": 0.0, "custo": 0.0},
@@ -3511,7 +3395,7 @@ _build_fato_filter_sql(
                     "funcionario_id": row["funcionario_id"],
                     "nome": decrypt_text(row["nome"]),
                     "setor": setor,
-                    "categoria": "PJ/Horista" if self._is_pj_row(row) else "CLT",
+                    "categoria": "PJ/Horista" if is_pj_row(row) else "CLT",
                     "horas": 0.0,
                     "custo": 0.0,
                 },
@@ -4582,17 +4466,17 @@ _build_fato_filter_sql(
         modulos_ativos = [item for item in modulos if item["ativo"]]
         valor_modulos = round(sum(item["valor_base"] for item in modulos_ativos), 2)
 
-        valor_por_funcionario = self._valor_unitario_precificacao(funcionarios)
+        valor_por_funcionario = valor_unitario_precificacao(funcionarios)
         valor_funcionarios = round(funcionarios * valor_por_funcionario, 2)
-        fator_complexidade = self._fator_complexidade_precificacao(
+        fator_complexidade = fator_complexidade_precificacao(
             funcionarios=funcionarios,
             usuarios=usuarios,
             setores=setores,
             documentos=documentos,
             alertas=alertas,
         )
-        suporte = self._suporte_precificacao(funcionarios, alertas, documentos)
-        implantacao = self._implantacao_precificacao(
+        suporte = suporte_precificacao(funcionarios, alertas, documentos)
+        implantacao = implantacao_precificacao(
             funcionarios, setores, len(modulos_ativos)
         )
         mensal_base = valor_modulos + valor_funcionarios + suporte["valor"]
@@ -4624,7 +4508,7 @@ _build_fato_filter_sql(
                 "perfil": "Precificação consultiva por volume e suporte.",
             },
         ]
-        recomendacao = self._plano_recomendado_precificacao(
+        recomendacao = plano_recomendado_precificacao(
             funcionarios, valor_mensal_sugerido
         )
         resultado: AnalyticsResult = {
@@ -4671,44 +4555,6 @@ _build_fato_filter_sql(
         }
         self.cache.set(cache_key, resultado, ttl=300)
         return resultado
-
-    @staticmethod
-    def _valor_unitario_precificacao(funcionarios: int) -> float:
-        return valor_unitario_precificacao(funcionarios)
-
-    @staticmethod
-    def _fator_complexidade_precificacao(
-        funcionarios: int,
-        usuarios: int,
-        setores: int,
-        documentos: int,
-        alertas: int,
-    ) -> float:
-        return fator_complexidade_precificacao(
-            funcionarios,
-            usuarios,
-            setores,
-            documentos,
-            alertas,
-        )
-
-    @staticmethod
-    def _suporte_precificacao(
-        funcionarios: int, alertas: int, documentos: int
-    ) -> SuportePrecificacao:
-        return suporte_precificacao(funcionarios, alertas, documentos)
-
-    @staticmethod
-    def _implantacao_precificacao(
-        funcionarios: int, setores: int, modulos_ativos: int
-    ) -> ImplantacaoPrecificacao:
-        return implantacao_precificacao(funcionarios, setores, modulos_ativos)
-
-    @staticmethod
-    def _plano_recomendado_precificacao(
-        funcionarios: int, valor_mensal: float
-    ) -> PlanoPrecificacao:
-        return plano_recomendado_precificacao(funcionarios, valor_mensal)
 
     def _linhas_painel_precificacao_comercial(
         self, mes: int, ano: int, filters: Filters = None
@@ -5306,7 +5152,7 @@ _build_fato_filter_sql(
                 "categoria": (
                     matriz[0]["categoria"]
                     if matriz
-                    else ("Horista/PJ" if self._is_pj_row(func) else "CLT")
+                    else ("Horista/PJ" if is_pj_row(func) else "CLT")
                 ),
                 "jornada_aplicavel": aplica_calculo_mensal,
                 "calculo_mensal_aplicavel": aplica_calculo_mensal,
@@ -5784,7 +5630,7 @@ _build_fato_filter_sql(
                     ][0]["valor"],
                 }
             )
-            atual_mes, atual_ano = self._periodo_anterior(atual_mes, atual_ano)
+            atual_mes, atual_ano = periodo_anterior(atual_mes, atual_ano)
         consolidado.reverse()
         return {"funcionario_id": funcionario_id, "linha_tempo": consolidado}
 
@@ -6449,7 +6295,7 @@ _build_fato_filter_sql(
         filters: Filters = None,
         as_of_date: date | datetime | None = None,
     ) -> AnalyticsResult:
-        referencia = self._normalizar_data_base(as_of_date)
+        referencia = normalizar_data_base(as_of_date)
         financeiro = self.obter_dashboard_financeiro(mes, ano, filters)
         kpis = KPIService.calcular_kpis_geral(
             mes,
@@ -6502,7 +6348,7 @@ _build_fato_filter_sql(
     def obter_comparativo_mensal_detalhado(
         self, mes: int, ano: int, filters: Filters = None
     ) -> AnalyticsResult:
-        mes_ant, ano_ant = self._periodo_anterior(mes, ano)
+        mes_ant, ano_ant = periodo_anterior(mes, ano)
         atual = self.obter_dashboard_financeiro(mes, ano, filters)
         anterior = self.obter_dashboard_financeiro(mes_ant, ano_ant, filters)
         kpi_atual = KPIService.calcular_kpis_geral(
@@ -6933,7 +6779,7 @@ _build_fato_filter_sql(
         if resultado_cache:
             return resultado_cache
 
-        periodo_anterior_mes, periodo_anterior_ano = self._periodo_anterior(mes, ano)
+        periodo_anterior_mes, periodo_anterior_ano = periodo_anterior(mes, ano)
 
         kpis = KPIService.calcular_kpis_geral(mes, ano, filtros)
         financeiro = self.obter_dashboard_financeiro(mes, ano, filtros)

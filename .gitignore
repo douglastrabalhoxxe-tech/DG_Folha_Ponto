@@ -139,6 +139,7 @@ coverage_html
 htmlcov/
 coverage.json
 *.cover
+*,cover
 docs/coverage_*
 !docs/coverage.json
 

@@ -77,6 +77,9 @@ spec:
           value: "production"
         - name: FLASK_APP
           value: "app.py"
+        # Timestamp ingenuo e lido como Sao Paulo; em UTC a inatividade conta 3h a menos.
+        - name: TZ
+          value: "America/Sao_Paulo"
         # S-03: o padrao da aplicacao e 127.0.0.1; no pod o bind precisa ser
         # 0.0.0.0 para o Service/Ingress alcancar o container.
         - name: FOLHA_PONTO_HOST
@@ -135,24 +138,8 @@ spec:
               name: folha-ponto-secrets
               key: EXTERNAL_HEALTHCHECK_URLS
               optional: true
-        - name: FOLHA_PONTO_COOKIE_SECURE
-          value: "1"
-        - name: FOLHA_PONTO_FORCE_HSTS
-          value: "1"
-        - name: WAITRESS_THREADS
-          value: "4"
-        - name: FOLHA_PONTO_ENABLE_JOBS
-          value: "1"
-        - name: FOLHA_PONTO_ENABLE_SCHEDULER
-          value: "1"
-        - name: FOLHA_PONTO_JOB_POLL_SECONDS
-          value: "5"
         - name: PYTHONUNBUFFERED
           value: "1"
-        - name: FLASK_APP
-          value: "app.py"
-        - name: FLASK_ENV
-          value: "production"
         volumeMounts:
         - name: dados
           mountPath: /app/dados

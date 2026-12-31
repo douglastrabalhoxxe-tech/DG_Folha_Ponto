@@ -3,6 +3,7 @@
 Requer *app context* do Flask: usa ``current_app``.
 """
 import base64
+import contextlib
 import hashlib
 import json
 import logging
@@ -15,6 +16,7 @@ import uuid
 from collections.abc import Callable, Iterable, Mapping
 from contextlib import AbstractContextManager
 from datetime import date, datetime, timedelta
+from functools import wraps
 from pathlib import Path
 from typing import Any, Protocol, TypedDict, cast
 
@@ -2560,6 +2562,23 @@ def _agendar_refresh_analytics_ponto_principal(
         return None
 
 
+def _refaz_se_ponto_mudou[**P, R](gravar: Callable[P, R]) -> Callable[P, R]:
+    """Outra batida gravou no mesmo dia: rele o registro e decide de novo.
+
+    So serve a funcoes cujo primeiro efeito e o ``upsert_registro`` versionado.
+    """
+
+    @wraps(gravar)
+    def com_releitura(*args: P.args, **kwargs: P.kwargs) -> R:
+        for _ in range(3):
+            with contextlib.suppress(_ponto_model.PontoVersionConflict):
+                return gravar(*args, **kwargs)
+        return gravar(*args, **kwargs)
+
+    return com_releitura
+
+
+@_refaz_se_ponto_mudou
 def _delete_registro_ponto_for_batida(
     batida: Mapping[str, object] | None,
 ) -> bool:
@@ -2630,6 +2649,7 @@ def _delete_registro_ponto_for_batida(
         horas_falta=horas_falta,
         observacao=observacao,
         usuario="tablet-piloto",
+        expected_integrity_hash=str(existing.get("integridade_hash") or ""),
     )
     _agendar_refresh_analytics_ponto_principal(
         "remocao",
@@ -2756,6 +2776,7 @@ def _destino_batida(funcionario_id: int, parsed: datetime) -> tuple[str, int | N
     return (anterior, slot) if slot is not None else (iso_date, None)
 
 
+@_refaz_se_ponto_mudou
 def _aplicar_batida_facial_principal(
     funcionario_id: int | str | None,
     data_hora_local: object,
@@ -2843,6 +2864,7 @@ def _aplicar_batida_facial_principal(
             mobile_origin_notes,
         ),
         usuario=usuario,
+        expected_integrity_hash=str((existing or {}).get("integridade_hash") or ""),
     )
     batida = batida or {}
     dispositivo = None
@@ -4462,6 +4484,7 @@ def confirmar_divergencias_historicas(data_limite: object, usuario: object="admi
     return len(rows)
 
 
+@_refaz_se_ponto_mudou
 def resolver_divergencia_mapeamento(batida_id: int | str | None, campo: object, usuario: object="admin") -> Record | None:
     init_tablet_piloto_db()
     campo = str(campo or "").strip()
@@ -4527,6 +4550,7 @@ def resolver_divergencia_mapeamento(batida_id: int | str | None, campo: object, 
         horas_falta=hf,
         observacao=str(existing.get("observacao") or ""),
         usuario=str(usuario),
+        expected_integrity_hash=str(existing.get("integridade_hash") or ""),
     )
     origem = "kiosque_fixo" if int(str(batida.get("modo_kiosk") or 0)) else "ponto_movel"
     registrar_origem(

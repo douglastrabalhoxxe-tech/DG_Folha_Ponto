@@ -5,7 +5,6 @@ import sqlite3
 import sys
 import tempfile
 from contextlib import closing
-from datetime import date
 
 import pytest
 
@@ -63,13 +62,6 @@ def test_helpers_basicos_e_cache_suffix():
         assert AnalyticsService._build_history_filter_sql(
             {"funcionario_id": fid, "turno": "Diurno", "departamento": "Operacao"}
         )[2] == [fid, "Diurno", "Operacao"]
-        assert svc._media_ponderada([1, 2, 3]) > 0
-        assert svc._calcular_valor_bruto_mensalista(
-            {"salario_mensal": 3200, "carga_horaria_mensal": 220, "tipo_pagamento": "mensal"},
-            5,
-            0,
-            0,
-        ) > 0
         _, clauses, params = svc._build_history_filter_sql(
             {"funcionario_id": fid, "turno": "Diurno", "departamento": "Operacao"}
         )
@@ -83,19 +75,6 @@ def test_delegates_e_documentos():
     app, fid = _ctx()
     svc = AnalyticsService()
     with app.app_context():
-        assert svc._periodo_anterior(1, 2026) == (12, 2025)
-        assert svc._periodo_seguinte(12, 2025) == (1, 2026)
-        assert svc._formatar_periodo(1, 2026) == "jan/2026"
-        assert svc._normalizar_data_base(date(2026, 1, 5)) == date(2026, 1, 5)
-        assert svc._mes_em_aberto(1, 2026, date(2026, 1, 5)) is True
-        assert svc._listar_funcionarios_para_projecao(1, 2026)[fid]["id"] == fid
-        assert svc._carregar_historico_pagamento([fid], 1, 2026) == {}
-        assert svc._montar_projecao_funcionario(
-            {"id": fid, "nome": "Ana Extras", "tipo_pagamento": "hora", "valor_hora": 50},
-            [],
-            1,
-            2026,
-        ) is not None
         assert svc._documento_conferencia_periodo("Contrato PJ/Horista", 1, 2026) == (
             0,
             0,
@@ -114,7 +93,6 @@ def test_delegates_e_documentos():
         assert svc._severidade_por_pontos(70) == "critical"
         assert svc._severidade_por_pontos(35) == "warning"
         assert svc._severidade_por_pontos(0) == "info"
-        assert svc._is_clt_row({"tipo_pagamento": "mensal"}) is True
 
 
 def test_as_helpers_invalid_values():

@@ -327,7 +327,7 @@ def _apply_security_pragmas(
     uma proteção. Erros de PRAGMAs não suportados são silenciados apenas para
     a declaração individual, preservando os demais.
     """
-    current = get_security_pragmas(conn)
+    current = {} if reaffirm else get_security_pragmas(conn)
     for name, setting, expected in _SECURITY_PRAGMA_SETTINGS:
         if not reaffirm and current.get(name) == expected:
             continue

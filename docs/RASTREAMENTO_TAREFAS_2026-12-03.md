@@ -261,3 +261,16 @@ ARTEX (pentest autônomo por LLM) autoinstalado em Docker/WSL2 e executado contr
 Auditoria `/ponytail-audit` do repo: saudável, sem "must fix"; único reparo o `last_activity` ingênuo no login.
 
 Reparos (PR #215): (1) o link do GitHub em `templates/login.html` só aparece para admin autenticado (condição `app_commit_short`/`detalhe_build`, política PT-01); anônimo vê só o texto `vX.Y.Z`. (2) `rotas/auth_rotas.py` grava `last_activity` com `utc_now_iso()` em vez de `datetime.now()` ingênuo. Testes: PT-01 reforçado em `tests/test_build_info_versionamento.py` e novo `test_login_grava_last_activity_em_utc` em `tests/test_auth_rotas_cobertura.py`; ruff OK. Pendente: CI e validação na 5002.
+
+## 2026-12-31 — Correções da auditoria do repositório (branch `claude/project-thread-uk9qq3`)
+
+Pedido do usuário: corrigir todos os achados da auditoria e remover código sem uso.
+
+- **Batidas simultâneas:** aplicar, rejeitar e resolver batida, e a importação do relógio, passam a conferir a versão do registro (`expected_integrity_hash`). O terminal relê o dia e decide de novo; a importação devolve erro no item. A conferência e a gravação de `upsert_registro` e `delete_registro_data` agora ficam na mesma transação (`BEGIN IMMEDIATE`).
+- **Fechamento:** falha ao contar contestações deixa de virar "nenhuma contestação" e impede o fechamento.
+- **Container:** `TZ=America/Sao_Paulo` no Dockerfile, no compose e no Kubernetes, e variáveis repetidas retiradas do `deployment.yaml`.
+- **Consultas:** regra do mês e percentual noturno são lidos uma vez por requisição; os PRAGMAs de segurança são regravados sem leitura prévia.
+- **Limpeza:** 20 métodos privados do `AnalyticsService` que só repassavam a chamada, `_is_clt_row`, a cópia `,cover`, `_verify_logo.py`, `scripts/verify_logo.py` e sete índices que nunca eram criados. Os do tablet e o de origens não foram recriados: já há índices equivalentes, ou nenhuma consulta os usaria.
+- **Horas:** horário inválido resulta em 0, nunca em total negativo.
+
+Testes em `tests/test_auditoria_correcoes_20261231.py`, com dados sintéticos. Pendente: validação na 5002.

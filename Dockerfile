@@ -54,10 +54,13 @@ RUN set -e; \
         "${VER}" "${GIT_COMMIT}" "${APP_BRANCH}" > /app/.build_info.json; \
     chown folha:folha /app/.build_info.json
 
+# TZ: timestamp gravado sem fuso e lido como America/Sao_Paulo. Em UTC
+# (padrao da imagem) o timeout de inatividade conta 3h a menos e nao dispara.
 ENV PATH=/home/folha/.local/bin:$PATH \
     PYTHONUNBUFFERED=1 \
     FLASK_APP=app.py \
     FLASK_ENV=production \
+    TZ=America/Sao_Paulo \
     FOLHA_PONTO_HOST=0.0.0.0
 
 USER folha

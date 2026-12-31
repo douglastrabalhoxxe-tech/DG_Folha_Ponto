@@ -3,6 +3,8 @@
 import os
 import sys
 
+import pytest
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "synthetic-pytest-audit-key-32-characters")
@@ -259,7 +261,9 @@ def test_count_contestacoes_exception():
         def execute(self, sql, params=()):
             raise RuntimeError("db down")
 
-    assert fgs._count_contestacoes_abertas(_Boom(), 11, 2026) == 0
+    # Etapa critica: erro de leitura nao pode liberar o fechamento do mes.
+    with pytest.raises(RuntimeError, match="db down"):
+        fgs._count_contestacoes_abertas(_Boom(), 11, 2026)
 
 
 def test_vales_resumo_none():

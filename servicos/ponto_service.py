@@ -1,11 +1,15 @@
 import calendar
 import configparser
+import contextlib
 import io
 import re
 import sqlite3
+from collections.abc import Callable
 from datetime import date
 from html import escape
 from typing import Any, cast
+
+from flask import g, has_request_context
 
 from modelos.feriados_model import is_feriado
 from modelos.funcionarios_model import get_funcionario
@@ -17,6 +21,21 @@ from nucleo.utils import calc_day_total_min, time_to_min
 from servicos.ponto_origem_service import listar_origens_periodo, resumo_origens
 
 CONFIG_PATH = paths.config_file()
+
+
+def _uma_vez_por_requisicao[T](chave: object, calcular: Callable[[], T]) -> T:
+    """Fora de uma requisicao (jobs) nada e guardado, para nunca ficar velho."""
+    if not has_request_context():
+        return calcular()
+    guardados = g.setdefault("_ponto_service", {})
+    if chave not in guardados:
+        guardados[chave] = calcular()
+    return cast(T, guardados[chave])
+
+
+def esquecer_valores_da_requisicao() -> None:
+    with contextlib.suppress(RuntimeError):  # sem contexto do Flask
+        g.pop("_ponto_service", None)
 
 
 def periodo_esta_fechado(mes: int, ano: int) -> bool:
@@ -32,7 +51,10 @@ def _usa_calculo_antigo(mes: int, ano: int) -> bool:
     """Mes ja fechado antes da regra noturna conserva os valores de entao."""
     from servicos.fechamento_guiado_service import finalizado_com_regra_atual
 
-    return periodo_esta_fechado(mes, ano) and not finalizado_com_regra_atual(mes, ano)
+    return _uma_vez_por_requisicao(
+        ("calculo_antigo", mes, ano),
+        lambda: periodo_esta_fechado(mes, ano) and not finalizado_com_regra_atual(mes, ano),
+    )
 
 
 def _desvios_por_marcacao(
@@ -73,6 +95,10 @@ def _is_holiday_status(value: Any):
 
 def percentual_noturno() -> float:
     """Adicional noturno em %, ajustavel por convencao; minimo legal de 20."""
+    return _uma_vez_por_requisicao("percentual_noturno", _ler_percentual_noturno)
+
+
+def _ler_percentual_noturno() -> float:
     cfg = configparser.ConfigParser()
     cfg.read(CONFIG_PATH, encoding="utf-8")
     try:

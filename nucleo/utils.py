@@ -36,7 +36,7 @@ def calc_turn_min(entrada: object, saida: object, vira_dia: bool = True) -> int:
     if sm >= em:
         return sm - em
     duracao = sm + 1440 - em
-    return duracao if vira_dia and duracao <= MAX_TURNO_VIRADA_MIN else 0
+    return duracao if vira_dia and 0 < duracao <= MAX_TURNO_VIRADA_MIN else 0
 
 
 def calc_day_total_min(
