@@ -318,7 +318,7 @@ Pedido do usuário: informar apenas o nome e o sistema configurar tudo, com banc
 - **Decisões do usuário:** site próprio com uma parte para cada empresa, a ser registrado; o primeiro acesso é entregue a ele, com senha provisória mostrada uma vez.
 - **Falta:** instalar o serviço no servidor e publicar os endereços, com autorização. O instalador do Windows foi conferido só na sintaxe.
 - **Limites fechados em seguida:** só o usuário `admin` cria empresas; suspender e reativar pela tela; pedidos antigos esperam confirmação; backup completo diário, com as chaves em arquivo separado que só abre com o código de recuperação. A restauração em outra pasta e outro painel, com processos reais, é um teste automático.
-- **Painel separado:** a pedido do usuário, a tela saiu do sistema principal e virou um sistema próprio, com endereço, banco, chaves e login dele. O sistema principal só tem o atalho.
+- **Painel separado (PR #232):** a pedido do usuário, a tela saiu do sistema principal e virou um sistema próprio, com endereço, banco, chaves e login dele. O sistema principal só tem o atalho.
 
 ## 2026-12-31 — Turno marcado como FALTA passa a ser descontado (PR #219, branch `claude/project-thread-xin6tk`)
 
