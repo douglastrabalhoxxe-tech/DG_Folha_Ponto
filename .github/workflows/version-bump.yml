@@ -28,7 +28,7 @@ jobs:
     steps:
       # SA-10/SA-13: actions fixadas por SHA e nenhum código do branch da PR é
       # executado com o token de escrita. O script de bump vem do branch base
-      # (confiável) e só lê/escreve VERSION, CHANGELOG.md e README.md.
+      # (confiável) e só lê/escreve VERSION, CHANGELOG.md, README.md e o k8s.
       - name: Checkout do branch da PR (somente dados)
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -55,7 +55,7 @@ jobs:
         run: |
           set -euo pipefail
           # Symlink na árvore da PR poderia redirecionar a escrita para fora do checkout.
-          for f in VERSION CHANGELOG.md README.md; do
+          for f in VERSION CHANGELOG.md README.md k8s k8s/deployment.yaml; do
             if [ -L "pr/$f" ]; then echo "Symlink recusado: $f"; exit 1; fi
           done
           python -I trusted/scripts/bump_version.py --root pr --part patch --pr "$PR_NUMBER" --title "$PR_TITLE"
@@ -69,7 +69,7 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- VERSION CHANGELOG.md README.md
+          git add -- VERSION CHANGELOG.md README.md k8s/deployment.yaml
           if git diff --cached --quiet; then
             echo "Nada a commitar."
             exit 0

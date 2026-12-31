@@ -1,0 +1,96 @@
+# .dockerignore — DG Folha Ponto
+# Dados reais (banco, fotos, biometria, modelos) NUNCA entram na imagem.
+# Chegam por volume/semente montada no host (ver docker-compose.yml e k8s/).
+# Segredos/chaves tambem nunca entram.
+dados/
+
+# Segredos e configuração sensível (NUNCA na imagem publicável)
+.env
+.env.*
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+secrets/
+secrets*/
+config.ini
+config.local.ini
+config.*.ini
+!config.ini.example
+dados/vapid_keys.json
+dados/*.keys.json
+# SA-01: keyrings, tuneis, chaves de runtime e assinatura do APK nunca entram
+# na imagem; sao montados como Secret/volume no runtime.
+config/segredos/
+config/cloudflared/
+**/*.keys.json
+runtime/
+*.jks
+*.keystore
+**/keystore.properties
+**/*signing*.properties
+# Copias de dados fora de dados/ (backups manuais) nunca entram.
+dados.bak*/
+dados-*/
+dados_*/
+*.bak/
+backups/
+
+# Dados transitórios (WAL/shm) — o volume recria
+dados/*.db-wal
+dados/*.db-shm
+dados/*.db-journal
+
+# Backups operacionais (grandes; mantidos fora da imagem por padrão)
+dados/backup/
+dados/backup_dg_projetos/
+
+# Ambientes e dependências locais
+.venv/
+.ci-venv/
+venv/
+node_modules/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# Ferramentas/toolchains pesados (não precisam na imagem)
+tools/
+tools/python/
+android/
+build/
+dist/
+*.egg-info/
+
+# Logs, temporários, artefatos de medição
+logs/
+log/
+*.log
+tmp/
+temp/
+docs/coverage_*
+docs/pytest_*
+docs/tmp_diag/
+.opencode/
+.pytest_cache/
+
+# Documentos pessoais / operacionais
+documentação/
+*.pdf
+
+# Git
+.git/
+.gitignore
+.build_info.json
+
+# Mantém: app.py, nucleo/, modelos/, servicos/, rotas/, templates/, static/,
+# scripts/, requirements.txt, dados/ (exceto o que foi excluído acima),
+# config.ini.example, .env.example, VERSION, README.md

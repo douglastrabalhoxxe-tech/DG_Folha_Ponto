@@ -1,0 +1,244 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: folha-ponto
+  namespace: folha-ponto
+  labels:
+    app: folha-ponto
+    app.kubernetes.io/name: folha-ponto
+    app.kubernetes.io/part-of: folha-ponto
+    app.kubernetes.io/version: "3.3.39"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: folha-ponto
+  template:
+    metadata:
+      labels:
+        app: folha-ponto
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "5000"
+        prometheus.io/path: "/metrics"
+    spec:
+      # SA-09: sem root, sem escalacao e com seccomp padrao. readOnlyRootFilesystem
+      # fica pendente: a app ainda grava em /app/logs e /tmp (validar no Kiri).
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: folha-ponto
+      initContainers:
+      - name: seed-dados
+        image: folha-ponto:v3.3.39
+        imagePullPolicy: IfNotPresent
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: ["ALL"]
+        command: ["/bin/sh", "-c"]
+        args:
+          - |
+            set -e
+            if [ ! -f /app/dados/folha_ponto.db ]; then
+              [ -f /app/seed/dados/folha_ponto.db ] || { echo "ERRO: semente sem folha_ponto.db"; exit 1; };
+              echo "PVC vazio: semeando dados a partir da semente do host...";
+              mkdir -p /app/dados;
+              # Banco por último, via temporário: cópia interrompida é refeita no próximo start.
+              find /app/seed/dados -mindepth 1 -maxdepth 1 ! -name folha_ponto.db -exec cp -a {} /app/dados/ \;
+              cp -a /app/seed/dados/folha_ponto.db /app/dados/folha_ponto.db.tmp;
+              mv /app/dados/folha_ponto.db.tmp /app/dados/folha_ponto.db;
+            else
+              echo "PVC já possui dados: mantendo estado existente.";
+            fi
+        volumeMounts:
+        - name: dados
+          mountPath: /app/dados
+        - name: seed
+          mountPath: /app/seed/dados
+          readOnly: true
+      containers:
+      - name: folha-ponto
+        image: folha-ponto:v3.3.39
+        imagePullPolicy: IfNotPresent
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: ["ALL"]
+        ports:
+        - containerPort: 5000
+          name: http
+        env:
+        - name: FLASK_ENV
+          value: "production"
+        - name: FLASK_APP
+          value: "app.py"
+        # Timestamp ingenuo e lido como Sao Paulo; em UTC a inatividade conta 3h a menos.
+        - name: TZ
+          value: "America/Sao_Paulo"
+        # S-03: o padrao da aplicacao e 127.0.0.1; no pod o bind precisa ser
+        # 0.0.0.0 para o Service/Ingress alcancar o container.
+        - name: FOLHA_PONTO_HOST
+          value: "0.0.0.0"
+        - name: FOLHA_PONTO_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: folha-ponto-secrets
+              key: FOLHA_PONTO_SECRET
+        - name: FOLHA_PONTO_BACKUP_KEY
+          valueFrom:
+            secretKeyRef:
+              name: folha-ponto-secrets
+              key: FOLHA_PONTO_BACKUP_KEY
+        - name: FOLHA_PONTO_BACKUP_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: folha-ponto-secrets
+              key: FOLHA_PONTO_BACKUP_PASSWORD
+        - name: FOLHA_PONTO_AUDIT_KEY
+          valueFrom:
+            secretKeyRef:
+              name: folha-ponto-secrets
+              key: FOLHA_PONTO_AUDIT_KEY
+        - name: FOLHA_PONTO_FIELD_KEY
+          valueFrom:
+            secretKeyRef:
+              name: folha-ponto-secrets
+              key: FOLHA_PONTO_FIELD_KEY
+              optional: true
+        - name: FOLHA_PONTO_TRUST_PROXY
+          value: "1"
+        - name: FOLHA_PONTO_TRUSTED_HOSTS
+          value: "ponto.tail4df93c.ts.net,localhost,127.0.0.1"
+        - name: FOLHA_PONTO_COOKIE_SECURE
+          value: "1"
+        - name: FOLHA_PONTO_FORCE_HSTS
+          value: "1"
+        - name: REDIS_URL
+          value: "redis://redis:6379/0"
+        - name: RATELIMIT_STORAGE_URI
+          value: "redis://redis:6379/1"
+        - name: FOLHA_PONTO_DB
+          value: "/app/dados/folha_ponto.db"
+        - name: WAITRESS_THREADS
+          value: "4"
+        - name: FOLHA_PONTO_ENABLE_JOBS
+          value: "1"
+        - name: FOLHA_PONTO_ENABLE_SCHEDULER
+          value: "1"
+        - name: FOLHA_PONTO_JOB_POLL_SECONDS
+          value: "5"
+        - name: EXTERNAL_HEALTHCHECK_URLS
+          valueFrom:
+            secretKeyRef:
+              name: folha-ponto-secrets
+              key: EXTERNAL_HEALTHCHECK_URLS
+              optional: true
+        - name: PYTHONUNBUFFERED
+          value: "1"
+        volumeMounts:
+        - name: dados
+          mountPath: /app/dados
+        - name: config
+          mountPath: /app/config.ini
+          subPath: config.ini
+          readOnly: true
+        - name: backup
+          mountPath: /app/backup
+        - name: runtime
+          mountPath: /app/runtime
+        - name: documentacao
+          mountPath: /app/documentação
+        resources:
+          requests:
+            memory: "512Mi"
+            cpu: "250m"
+          limits:
+            memory: "1Gi"
+            cpu: "1000m"
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 5000
+          initialDelaySeconds: 40
+          periodSeconds: 30
+          timeoutSeconds: 10
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 5000
+          initialDelaySeconds: 10
+          periodSeconds: 15
+          timeoutSeconds: 5
+          failureThreshold: 3
+      volumes:
+      - name: dados
+        persistentVolumeClaim:
+          claimName: folha-ponto-data
+      - name: seed
+        hostPath:
+          path: /var/lib/folha-ponto/seed/dados
+          type: Directory
+      - name: config
+        configMap:
+          name: folha-ponto-config
+          items:
+          - key: config.ini
+            path: config.ini
+      - name: backup
+        persistentVolumeClaim:
+          claimName: folha-ponto-backup
+      - name: runtime
+        emptyDir: {}
+      - name: documentacao
+        emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: folha-ponto
+  namespace: folha-ponto
+  labels:
+    app: folha-ponto
+    app.kubernetes.io/name: folha-ponto
+    app.kubernetes.io/part-of: folha-ponto
+spec:
+  type: ClusterIP
+  ports:
+  - port: 5000
+    targetPort: 5000
+    protocol: TCP
+    name: http
+  selector:
+    app: folha-ponto
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: folha-ponto-data
+  namespace: folha-ponto
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi
+  storageClassName: local-path
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: folha-ponto-backup
+  namespace: folha-ponto
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 10Gi
+  storageClassName: local-path

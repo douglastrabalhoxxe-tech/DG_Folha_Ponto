@@ -1,6 +1,6 @@
 ## 3.3.39 - 2026-12-31 (PR #222)
 
-- refactor: remove o que não está em uso e a instalação em nuvem
+- refactor: remove código e telas que não estão em uso
 
 ## 3.3.38 - 2026-12-31 (PR #221)
 

@@ -309,9 +309,9 @@ Nenhum teste foi removido.
 
 ## Remoção do que não está em uso (2026-12-31, PR #222)
 
-Aprovado pelo usuário. O sistema roda no Windows do cliente; nada do que saiu era chamado por ele.
+Aprovado pelo usuário. Nada do que saiu era chamado pelo sistema.
 
 - **Código:** funções sem chamador, `nucleo/swagger_specs.py`, `servicos/analytics_forecast_service.py`, três telas antigas do portal e scripts avulsos, com os testes que só existiam para eles. Saiu também a dependência `python-json-logger`.
-- **Nuvem:** `k8s/`, `deploy/oracle/`, `Dockerfile`, `docker-compose.yml`, `.dockerignore`, o script Linux que instalava o agente do Oracle e os dois guias correspondentes. Para recuperar, use o histórico do Git.
+- **Nuvem:** `k8s/`, `deploy/oracle/`, Docker e os guias ficam. O usuário vai criar empresas pelo nome e levar o sistema para a nuvem; o destino desses arquivos é decidido naquele trabalho.
 - **Mantidos de propósito:** migrações de fotos e de dados do tablet, jornada 5x2, prova de vida e funções que os testes usam como apoio.
 - **Pendente:** sobras em `analytics_service.py`, `funcionarios_rotas.py`, `tablet_piloto_service.py` e `app.py`, depois da divisão em módulos.

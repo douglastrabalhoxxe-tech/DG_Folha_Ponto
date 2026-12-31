@@ -3,8 +3,8 @@
 Ordem de precedência:
 1. Arquivos do checkout (``VERSION``, ``.git/HEAD``...) — desenvolvimento local,
    incluindo worktrees do git (onde ``.git`` é um arquivo ``gitdir: ...``).
-2. ``.build_info.json`` na raiz — gravado por um empacotamento do sistema,
-   onde ``.git`` não existe.
+2. ``.build_info.json`` na raiz — gravado no build da imagem (Docker/Kiri),
+   onde ``.git`` não existe por causa do ``.dockerignore``.
 """
 
 from __future__ import annotations

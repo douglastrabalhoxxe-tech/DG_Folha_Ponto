@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bump semver do DG Folha Ponto e sincroniza VERSION/CHANGELOG/README.
+"""Bump semver do DG Folha Ponto e sincroniza VERSION/CHANGELOG/README/k8s.
 
 Uso típico (workflow de PR em .github/workflows/version-bump.yml):
 
@@ -16,6 +16,8 @@ Comportamento:
 - Insere entrada no topo do ``CHANGELOG.md`` no formato
   ``## <versao> - <data> (PR #<n>)`` (sem PR: ``## <versao> - <data>``).
 - Atualiza a linha "Versão: arquivo `VERSION` (...)" do ``README.md``.
+- Atualiza ``k8s/deployment.yaml``: label ``app.kubernetes.io/version`` e as
+  imagens ``folha-ponto:<tag>`` para ``folha-ponto:v<versao>``.
 - Idempotente por PR: se o CHANGELOG já tem a entrada da próxima versão citando
   esse número de PR, não altera nada (exit 0, imprime "já atualizado").
 
@@ -32,6 +34,8 @@ from pathlib import Path
 
 SEMVER_RE = re.compile(r"^(\d+)\.(\d+)\.(\d+)$")
 README_VERSION_RE = re.compile(r"(- Versão: arquivo `VERSION` \()[^)]*(\))")
+K8S_LABEL_RE = re.compile(r'(app\.kubernetes\.io/version: )"[^"]*"')
+K8S_IMAGE_RE = re.compile(r"(image: folha-ponto:)(?:v[\d.]+|latest)")
 
 
 def read_version(root: Path) -> str:
@@ -87,6 +91,15 @@ def apply_bump(root: Path, new_version: str, pr: int | None, title: str) -> list
         if novo != readme.read_text(encoding="utf-8"):
             readme.write_text(novo, encoding="utf-8")
             alterados.append("README.md")
+
+    deployment = root / "k8s" / "deployment.yaml"
+    if deployment.exists():
+        yaml = deployment.read_text(encoding="utf-8")
+        novo = K8S_LABEL_RE.sub(rf'\g<1>"{new_version}"', yaml)
+        novo = K8S_IMAGE_RE.sub(rf"\g<1>v{new_version}", novo)
+        if novo != yaml:
+            deployment.write_text(novo, encoding="utf-8")
+            alterados.append("k8s/deployment.yaml")
 
     return alterados
 
