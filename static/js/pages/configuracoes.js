@@ -300,6 +300,8 @@ async function loadPoliticaBancoHoras() {
         if (tipo) tipo.value = p.tipo_acordo || 'individual';
         if (val) val.value = p.validade_meses || 6;
         if (obs) obs.value = p.observacao || '';
+        const domingo = document.getElementById('bh-domingo-no-banco');
+        if (domingo) domingo.checked = !!p.domingo_no_banco;
         if (meta) {
             meta.textContent = [
                 p.base_legal || '',
@@ -324,7 +326,8 @@ async function salvarPoliticaBancoHoras() {
             body: JSON.stringify({
                 tipo_acordo: document.getElementById('bh-tipo-acordo')?.value || 'individual',
                 validade_meses: Number(document.getElementById('bh-validade-meses')?.value || 6),
-                observacao: document.getElementById('bh-observacao')?.value || ''
+                observacao: document.getElementById('bh-observacao')?.value || '',
+                domingo_no_banco: !!document.getElementById('bh-domingo-no-banco')?.checked
             })
         });
         const payload = await r.json().catch(() => ({}));

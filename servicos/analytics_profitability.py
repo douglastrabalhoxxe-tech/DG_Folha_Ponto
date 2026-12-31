@@ -12,6 +12,7 @@ from typing import Any, cast
 
 from nucleo.database import get_db
 from nucleo.field_crypto import decrypt_decimal, decrypt_text
+from nucleo.jornada import sql_divisor_da_hora, sql_extra_vai_para_o_banco
 from servicos.ponto_service import valor_adicional_noturno
 
 REVENUE_MODELS = {"mensal", "hora"}
@@ -404,6 +405,12 @@ def _itens_custo(
             )
             """)
         params.extend([mes, ano, filters["turno"]])
+    # O custo usa a hora do cadastro; o fator leva cada dia ao divisor legal da data.
+    carga = "COALESCE(NULLIF(f.carga_horaria_mensal, 0), 220)"
+    fator = f"({carga} * 1.0 / {sql_divisor_da_hora('f', 'rp.data')})"
+    fator_extra = f"(CASE WHEN {sql_extra_vai_para_o_banco('f', 'rp.data')} THEN 0 ELSE {fator} END)"
+    domingo = sql_extra_vai_para_o_banco("f", "rp.data", domingo=True)
+    fator_domingo = f"(CASE WHEN {domingo} THEN 0 ELSE {fator} END)"
     rows = (
         get_db()
         .execute(
@@ -414,10 +421,12 @@ def _itens_custo(
                COUNT(rp.id) AS dias,
                SUM(COALESCE(rp.total_horas, 0)) AS horas,
                SUM(COALESCE(rp.horas_extras, 0)) AS extras_50,
+               SUM(COALESCE(rp.horas_extras, 0) * {fator_extra}) AS extras_50_custo,
                SUM(COALESCE(rp.horas_extras_100, 0)) AS extras_100,
+               SUM(COALESCE(rp.horas_extras_100, 0) * {fator_domingo}) AS extras_100_custo,
                SUM(CASE WHEN f.tipo_pagamento='mensal'
                          AND COALESCE(f.cnpj_terceirizado_hash, '')=''
-                        THEN COALESCE(rp.adicional_noturno_min, 0) ELSE 0 END) AS noturno_min,
+                        THEN COALESCE(rp.adicional_noturno_min, 0) * {fator} ELSE 0 END) AS noturno_min,
                SUM(CASE WHEN f.tipo_pagamento='mensal'
                          AND rp.id IS NOT NULL
                          AND COALESCE(rp.total_horas, 0) <= 0
@@ -462,8 +471,8 @@ def _itens_custo(
         if monthly:
             base_cost = (
                 decrypt_decimal(row["salario_mensal"])
-                + extra_50 * hourly_cost * 1.5
-                + extra_100 * hourly_cost * 2
+                + float(row["extras_50_custo"] or 0) * hourly_cost * 1.5
+                + float(row["extras_100_custo"] or 0) * hourly_cost * 2
             )
             category = "PJ mensal" if is_pj else "CLT"
         else:

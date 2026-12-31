@@ -137,7 +137,7 @@ As regras centrais ficam em serviços:
 - ponto e jornada: `ponto_service.py`, `ponto_import_service.py`,
   `ponto_origem_service.py`, `jornada_service.py`, `banco_horas_service.py`;
 - fechamento e RH: `fechamento_guiado_service.py`,
-  `fechamento_pacote_service.py`, `pacote_rh_service.py`;
+  `fechamento_pacote_service.py`, `folha_valores_service.py` (valores do mensalista), `pacote_rh_service.py`;
 - analytics: `analytics_service.py` como fachada e módulos `analytics_*`
   especializados; `analytics_anomalias_service.py` coleta as fontes e
   `analytics_anomalias.py` mantém somente regras explicáveis; decisões usam

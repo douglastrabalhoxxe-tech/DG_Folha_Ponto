@@ -68,8 +68,9 @@ _LOG_ACAO = cast(LogAcaoProtocol, auditoria_model.log_acao)
 
 # Gravada ao finalizar o mes, para ele nunca mudar de valor depois. Ao mudar a
 # regra de calculo, some 1 aqui e mantenha a anterior em calcular_mensalista_dia.
-# 0 = antes do adicional noturno; 1 = com ele; 2 = turno com FALTA e descontado.
-REGRA_CALCULO_ATUAL = 2
+# 0 = antes do adicional noturno; 1 = com ele; 2 = turno com FALTA e descontado;
+# 3 = hora da CLT pelo divisor legal e extra so no banco de quem tem banco ativo.
+REGRA_CALCULO_ATUAL = 3
 
 ETAPAS_FECHAMENTO: list[EtapaDefinicao] = [
     {
@@ -720,6 +721,9 @@ def finalizar_fechamento_guiado(
     ano = snapshot["periodo"]["ano"]
     now = _now_iso()
     funcs: list[sqlite3.Row]
+    from servicos.banco_horas_service import get_politica_banco_horas
+
+    politica_banco = get_politica_banco_horas()
     with _GET_CONN() as conn:
         conn.execute("BEGIN IMMEDIATE")
         _get_or_create_fechamento(conn, mes, ano)
@@ -735,6 +739,20 @@ def finalizar_fechamento_guiado(
             WHERE mes=? AND ano=?
             """,
             (REGRA_CALCULO_ATUAL, str(observacao or "")[:1200], usuario or "system", now, now, mes, ano),
+        )
+        conn.execute("DELETE FROM banco_horas_fechamento WHERE mes=? AND ano=?", (mes, ano))
+        conn.execute(
+            """
+            INSERT INTO banco_horas_fechamento
+                (funcionario_id, mes, ano, validade_meses, domingo_no_banco)
+            SELECT id, ?, ?, ?, ? FROM funcionarios WHERE banco_horas_ativo=1
+            """,
+            (
+                mes,
+                ano,
+                int(politica_banco["validade_meses"]),
+                int(politica_banco["domingo_no_banco"]),
+            ),
         )
         # Funcionarios com ciencia digital ativa: notificar espelho disponivel
         try:

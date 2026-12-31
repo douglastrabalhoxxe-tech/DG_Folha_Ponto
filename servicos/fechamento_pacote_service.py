@@ -14,6 +14,7 @@ from nucleo.field_crypto import decrypt_json_text
 from nucleo.utils import fmt_brl
 from servicos import ponto_service
 from servicos.analytics_service import AnalyticsService
+from servicos.folha_valores_service import valores_horista, valores_mensalista
 
 
 def _fmt_minutes(total: Any) -> str:
@@ -89,29 +90,10 @@ def _calcular_financeiro_funcionario(
     extras_100_min = sum(day["extras_100_min"] for day in days)
     faltas_min = sum(day["faltas_min"] for day in days)
 
-    adicional_min = sum(day.get("adicional_noturno_min", 0) for day in days)
     if (func.get("tipo_pagamento") or "hora") == "mensal":
-        valor_hora = float(func.get("salario_mensal") or 0) / float(
-            func.get("carga_horaria_mensal") or 220.0
-        )
-        pagamento_ext_50 = (extras_50_min / 60.0) * valor_hora * 1.5
-        pagamento_ext_100 = (extras_100_min / 60.0) * valor_hora * 2.0
-        desconto_faltas = (faltas_min / 60.0) * valor_hora
-        valor_bruto = (
-            float(func.get("salario_mensal") or 0)
-            + pagamento_ext_50
-            + pagamento_ext_100
-            - desconto_faltas
-        )
-        adicional = ponto_service.valor_adicional_noturno(adicional_min, valor_hora)
-        valor_bruto += adicional
+        valores = valores_mensalista(func, days, int(mes), int(ano))
     else:
-        pagamento_ext_50 = 0.0
-        pagamento_ext_100 = 0.0
-        desconto_faltas = 0.0
-        valor_hora = float(func.get("valor_hora") or 0)
-        adicional = ponto_service.valor_adicional_noturno(adicional_min, valor_hora)
-        valor_bruto = (total_min / 60.0) * valor_hora + adicional
+        valores = valores_horista(func, days)
 
     return {
         "funcionario": func,
@@ -125,13 +107,15 @@ def _calcular_financeiro_funcionario(
         "extras_50_min": extras_50_min,
         "extras_100_min": extras_100_min,
         "faltas_min": faltas_min,
-        "pagamento_ext_50": round(pagamento_ext_50, 2),
-        "pagamento_ext_100": round(pagamento_ext_100, 2),
-        "desconto_faltas": round(desconto_faltas, 2),
+        "pagamento_ext_50": round(valores["pagamento_ext_50"], 2),
+        "pagamento_ext_100": round(valores["pagamento_ext_100"], 2),
+        "desconto_faltas": round(valores["desconto_faltas"], 2),
+        "horas_no_banco": valores["horas_no_banco"],
+        "pagamento_banco_vencido": round(valores["pagamento_banco_vencido"], 2),
         "noturno_min": sum(day.get("noturno_min", 0) for day in days),
-        "adicional_noturno": round(adicional, 2),
-        "valor_bruto": round(valor_bruto, 2),
-        "valor_final": round(valor_bruto - total_vales + total_ajustes, 2),
+        "adicional_noturno": round(valores["adicional_noturno"], 2),
+        "valor_bruto": round(valores["valor_bruto"], 2),
+        "valor_final": round(valores["valor_bruto"] - total_vales + total_ajustes, 2),
     }
 
 
@@ -322,6 +306,9 @@ def _xlsx_contabil_rows(
         "valor_liquido",
         "status_pagamento",
         "assinatura_espelho",
+        # No fim para nao deslocar as colunas de quem ja importa este arquivo.
+        "extras_e_faltas_no_banco",
+        "valor_banco_vencido",
     ]
     headers_objects: list[object] = [header for header in headers]
     rows: list[list[object]] = [headers_objects]
@@ -352,6 +339,8 @@ def _xlsx_contabil_rows(
                 round(float(item.get("valor_final") or 0), 2),
                 fech.get("status") or "aberto",
                 "sim" if item.get("assinatura_valida") else "nao",
+                "sim" if item.get("horas_no_banco") else "nao",
+                round(float(item.get("pagamento_banco_vencido") or 0), 2),
             ]
         )
     return rows
