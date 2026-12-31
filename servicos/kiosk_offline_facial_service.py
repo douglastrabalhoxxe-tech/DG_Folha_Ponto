@@ -115,6 +115,22 @@ def _serializer() -> URLSafeSerializer:
     return URLSafeSerializer(secret, salt="tablet-kiosk-offline-provision-v1")
 
 
+def _carregar_token_provisionamento(token: str) -> Any:
+    """Le o token; na troca da SECRET, aceita tambem os emitidos com a anterior.
+
+    A autoria da batida continua provada pela assinatura da chave do aparelho,
+    conferida logo depois. Sem isso, a fila sem internet do quiosque se perderia.
+    """
+    serializer = _serializer()
+    try:
+        return serializer.loads(token)
+    except BadSignature:
+        anterior = os.getenv("FOLHA_PONTO_SECRET_ANTERIOR", "").strip()
+        if not anterior:
+            raise
+        return URLSafeSerializer(anterior, salt="tablet-kiosk-offline-provision-v1").loads(token)
+
+
 def _device_authorized(payload: Any) -> dict[str, Any]:
     init_tablet_piloto_db()
     payload_map = cast(dict[str, Any], payload or {})
@@ -1414,7 +1430,7 @@ def validar_batida_kiosk_offline(
 
     token_payload = _provision_token_payload(provision)
     try:
-        signed_token_payload = _serializer().loads(
+        signed_token_payload = _carregar_token_provisionamento(
             str(proof.get("provision_token") or "")
         )
     except BadSignature as exc:

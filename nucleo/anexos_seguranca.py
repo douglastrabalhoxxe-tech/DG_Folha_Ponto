@@ -14,6 +14,7 @@ Aqui:
 
 from __future__ import annotations
 
+import base64
 import contextlib
 import os
 import secrets
@@ -144,3 +145,36 @@ def permissao_restrita(caminho: Path) -> None:
     """Restringe a permissao do arquivo gravado."""
     with contextlib.suppress(OSError):
         os.chmod(caminho, 0o600)
+
+
+def cifrar_anexo(caminho: Path) -> bool:
+    """Cifra o anexo no proprio lugar (atestado e dado de saude). Repetir nao muda nada.
+
+    A troca e atomica e so ocorre depois de conferir que o conteudo volta igual.
+    """
+    from nucleo.field_crypto import decrypt_text, encrypt_text, is_encrypted
+
+    conteudo = caminho.read_bytes()
+    if is_encrypted(conteudo.decode("ascii", "ignore")):
+        return False
+    codificado = base64.b64encode(conteudo).decode("ascii")
+    cifrado = encrypt_text(codificado)
+    if decrypt_text(cifrado) != codificado:
+        raise RuntimeError("A cifra do anexo nao foi confirmada.")
+    temporario = caminho.with_name(f".{caminho.name}.{secrets.token_hex(4)}.tmp")
+    try:
+        temporario.write_text(cifrado, encoding="ascii")
+        permissao_restrita(temporario)
+        os.replace(temporario, caminho)
+    finally:
+        temporario.unlink(missing_ok=True)
+    return True
+
+
+def ler_anexo(caminho: Path) -> bytes:
+    """Conteudo original do anexo, cifrado ou gravado antes da cifra."""
+    from nucleo.field_crypto import decrypt_text, is_encrypted
+
+    conteudo = caminho.read_bytes()
+    texto = conteudo.decode("ascii", "ignore")
+    return base64.b64decode(decrypt_text(texto)) if is_encrypted(texto) else conteudo

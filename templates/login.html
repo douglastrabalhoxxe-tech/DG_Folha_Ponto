@@ -60,6 +60,7 @@
                     rel="noopener noreferrer"
                     title="Abrir a versão v{{ app_version }} no GitHub"
                 >v{{ app_version }}</a>{% else %}v{{ app_version }}{% endif %}{% if app_branch %} · {{ app_branch }}{% endif %}{% if app_commit_short %} · commit {{ app_commit_short }}{% endif %}{% if app_worktree_state == 'dirty' %} · alterações locais{% endif %}{% if app_started_at %} · iniciado {{ app_started_at[:16]|replace('T', ' ') }}{% endif %} · Seguro
+                · <a href="{{ url_for('aviso_privacidade') }}" class="text-muted">Aviso de privacidade</a>
             </small>
         </div>
     </div>

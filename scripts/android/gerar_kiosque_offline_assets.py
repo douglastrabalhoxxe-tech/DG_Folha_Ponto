@@ -117,6 +117,7 @@ def _render_index(version: str) -> None:
         funcionario_demo=None,
         android_apk_ponto={"version": version},
         portal_ponto_mode=False,
+        standalone_kiosk=True,
         asset_version=version,
     )
     (ASSET_ROOT / "index.html").write_text(rendered, encoding="utf-8", newline="\n")

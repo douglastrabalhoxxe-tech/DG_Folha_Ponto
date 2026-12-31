@@ -1,6 +1,7 @@
 """Documentos, regras, escalas, justificativas, dossiê e pacote de auditoria."""
 
 import contextlib
+import io
 import os
 import unicodedata
 from collections.abc import Mapping
@@ -105,6 +106,7 @@ def registrar_documentos(
         # do conteudo, e nao apenas da extensao informada.
         from nucleo.anexos_seguranca import (
             AnexoInvalido,
+            cifrar_anexo,
             nome_unico,
             permissao_restrita,
             validar_conteudo,
@@ -122,6 +124,7 @@ def registrar_documentos(
                 destino.unlink()
             raise ValueError(str(exc)) from exc
         permissao_restrita(destino)
+        cifrar_anexo(destino)
         return (
             str(destino.relative_to(base_dir))
             if destino.is_relative_to(base_dir)
@@ -368,8 +371,19 @@ def registrar_documentos(
                     "anexo_nao_encontrado", "Anexo não encontrado.", status=404
                 )
             return jsonify({"error": "Anexo não encontrado"}), 404
+        from modelos.auditoria_model import log_acao
+        from nucleo.anexos_seguranca import ler_anexo
+
+        conteudo = ler_anexo(filepath)
+        log_acao(
+            session.get("username") or "desconhecido",
+            "DOWNLOAD_ANEXO_JUSTIFICATIVA",
+            "justificativas_ponto",
+            registro_id=int(justificativa_id),
+            detalhes={"funcionario_id": int(row["funcionario_id"])},
+        )
         response = send_file(
-            str(filepath), as_attachment=True, download_name=filepath.name
+            io.BytesIO(conteudo), as_attachment=True, download_name=filepath.name
         )
         if request.path.startswith("/api/v1/"):
             response.headers["X-API-Version"] = "1"

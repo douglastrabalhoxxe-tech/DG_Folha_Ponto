@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Aviso de privacidade{% endblock %}
+{% block content %}
+<main class="container py-4 col-lg-7">
+    <h1 class="h3">Aviso de privacidade</h1>
+    <p class="small text-muted">Versão {{ versao }}, de {{ data_aviso[8:10] }}/{{ data_aviso[5:7] }}/{{ data_aviso[:4] }}</p>
+
+    <h2 class="h5 mt-4">Quem é responsável pelos seus dados</h2>
+    <p>
+        {{ empresa.nome or 'A empresa onde você trabalha' }}{% if empresa.cnpj %}, CNPJ {{ empresa.cnpj }}{% endif %}.
+        Para falar sobre seus dados, procure o RH{% if empresa.email %} pelo e-mail {{ empresa.email }}{% endif %}{% if empresa.telefone %} ou pelo telefone {{ empresa.telefone }}{% endif %}.
+        No Portal do Funcionário, use Perfil, Documentos e solicitações, Pedido sobre meus dados (LGPD).
+    </p>
+
+    <h2 class="h5 mt-4">Quais dados usamos e para quê</h2>
+    <ul>
+        <li><strong>Cadastro e contatos:</strong> identificar você e cumprir o contrato de trabalho.</li>
+        <li><strong>Horários, faltas, férias e justificativas:</strong> controlar a jornada e fechar o mês.</li>
+        <li><strong>Vales, PIX e valores:</strong> calcular e conferir pagamentos.</li>
+        <li><strong>Localização:</strong> conferir onde a batida foi feita. Ela é lida ao bater o ponto ou quando você toca em atualizar, e não o tempo todo.</li>
+        <li><strong>Rosto e fotos:</strong> confirmar que é você ao bater o ponto pela câmera e ao dar ciência do espelho. São dados sensíveis.</li>
+        <li><strong>Atestados:</strong> justificar ausências. São dados de saúde, e só pessoas autorizadas devem abri-los.</li>
+        <li><strong>Acessos ao sistema:</strong> proteger sua conta e registrar quem fez cada alteração.</li>
+    </ul>
+
+    <h2 class="h5 mt-4">Se você não quiser usar o rosto</h2>
+    <p>Fale com o RH. O quiosque da empresa permite registrar o ponto pelo botão, sem câmera.</p>
+
+    <h2 class="h5 mt-4">Com quem os dados são compartilhados</h2>
+    <p>
+        Com pessoas autorizadas da empresa e com órgãos públicos, quando a lei exige.
+        Se você ativar as notificações, o serviço do seu navegador entrega a mensagem.
+        O mapa do Google só recebe a localização se você tocar no link do mapa.
+    </p>
+
+    <h2 class="h5 mt-4">Por quanto tempo guardamos</h2>
+    <p>
+        Os registros de trabalho são guardados pelos prazos que a lei exige da empresa.
+        O cadastro do rosto é apagado quando você é desligado. A cópia usada pelo quiosque sem internet sai depois,
+        quando o pacote do aparelho vence ou é substituído. Pergunte ao RH o prazo de um dado específico.
+    </p>
+
+    <h2 class="h5 mt-4">Seus direitos</h2>
+    <p>
+        Você pode confirmar quais dados existem, ver, corrigir e receber uma cópia deles, saber com quem foram compartilhados
+        e pedir a exclusão do que não precisa ser guardado por lei. Também pode reclamar à
+        Autoridade Nacional de Proteção de Dados (ANPD).
+    </p>
+
+    {% if no_portal %}
+    <div class="d-grid gap-2 mt-4">
+        {% if ciente_em %}
+        <p class="mb-0" role="status">Você confirmou a leitura em {{ ciente_em[8:10] }}/{{ ciente_em[5:7] }}/{{ ciente_em[:4] }}.</p>
+        {% else %}
+        <button type="button" class="btn btn-primary" id="privacidade-ciente" data-url="{{ url_for('api_v1_portal_privacidade_ciencia') }}">Li e estou ciente</button>
+        <p class="small mb-0" id="privacidade-mensagem" role="status">Confirmar a leitura não é uma autorização para usar seu rosto.</p>
+        {% endif %}
+        <a class="btn btn-outline-secondary" href="{{ url_for('funcionario_app_home') }}">Voltar ao portal</a>
+    </div>
+    {% endif %}
+</main>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/pages/privacidade.js') }}?v={{ static_asset_version('js/pages/privacidade.js') }}"></script>
+{% endblock %}

@@ -201,3 +201,50 @@ def test_dispositivo_com_credencial_v1_migra_para_v2_sem_perder_contexto(portal_
         conn.execute("UPDATE tablet_dispositivos SET chave_hash=? WHERE identificador_unico=?", (v1, identifier))
     with pytest.raises(PermissionError, match="Contexto do Portal invalido"):
         portal._device(browser_id)
+
+
+def test_troca_da_chave_de_sessao_migra_o_aparelho_com_login(portal_db, monkeypatch):
+    app, antigo = portal_db
+    velha, prova = app.config["SECRET_KEY"], antigo["contexto_portal"]
+    # portal_db usa a app de modulo: devolve a configuracao no fim do teste.
+    monkeypatch.setitem(app.config, "SECRET_KEY", "nova-chave-sintetica")
+    with pytest.raises(PermissionError):
+        portal.criar_contexto_portal({"contexto_portal": prova})
+    monkeypatch.setenv("FOLHA_PONTO_SECRET_ANTERIOR", velha)
+    # Sem sessao, a prova assinada com a chave trocada nao vale.
+    assert portal.prova_contexto_valida(prova) is False
+    novo = portal.criar_contexto_portal({"contexto_portal": prova})
+    assert novo["dispositivo"] == antigo["dispositivo"]
+    assert novo["contexto_portal"] != prova
+    monkeypatch.delenv("FOLHA_PONTO_SECRET_ANTERIOR")
+    assert portal.prova_contexto_valida(novo["contexto_portal"]) is True
+    assert portal.criar_contexto_portal({"contexto_portal": novo["contexto_portal"]})["dispositivo"] == antigo["dispositivo"]
+
+
+def test_prova_da_chave_anterior_vencida_ou_alheia_e_recusada(portal_db, monkeypatch):
+    app, antigo = portal_db
+    velha = app.config["SECRET_KEY"]
+    monkeypatch.setitem(app.config, "SECRET_KEY", "nova-chave-sintetica")
+    monkeypatch.setenv("FOLHA_PONTO_SECRET_ANTERIOR", "chave-que-nunca-foi-usada")
+    with pytest.raises(PermissionError):
+        portal.criar_contexto_portal({"contexto_portal": antigo["contexto_portal"]})
+    monkeypatch.setenv("FOLHA_PONTO_SECRET_ANTERIOR", velha)
+    monkeypatch.setattr(portal, "contexto_max_age", lambda: -1)
+    with pytest.raises(PermissionError):
+        portal.criar_contexto_portal({"contexto_portal": antigo["contexto_portal"]})
+
+
+def test_token_do_quiosque_emitido_antes_da_troca(token_context, monkeypatch):
+    from itsdangerous import BadSignature
+
+    from servicos import kiosk_offline_facial_service as offline
+
+    app = token_context
+    token = offline._serializer().dumps({"a": 1})
+    velha = app.config["SECRET_KEY"]
+    assert offline._carregar_token_provisionamento(token) == {"a": 1}
+    app.config["SECRET_KEY"] = "nova-chave-sintetica"
+    with pytest.raises(BadSignature):
+        offline._carregar_token_provisionamento(token)
+    monkeypatch.setenv("FOLHA_PONTO_SECRET_ANTERIOR", velha)
+    assert offline._carregar_token_provisionamento(token) == {"a": 1}

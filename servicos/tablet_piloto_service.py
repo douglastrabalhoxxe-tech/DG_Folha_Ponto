@@ -45,6 +45,7 @@ from servicos import ponto_origem_service as _ponto_origem_service
 from servicos import ponto_service
 from servicos import reconhecimento_facial_service as _reconhecimento_facial_service
 from servicos import tablet_piloto_db as _tablet_piloto_db
+from servicos.privacidade_service import AVISO_VERSAO
 from servicos.reconhecimento_facial_service import (
     MotorFacialIndisponivel,
     status_motor_facial,
@@ -5318,6 +5319,7 @@ def cadastrar_biometria_facial(
                 "foto_hash": digest,
                 "versao_modelo": "sface-2021dec-v1",
                 "foto_oficial_url": foto_oficial["foto_url"],
+                "aviso_privacidade_versao": AVISO_VERSAO,
                 "prova_vida_status": prova_vida["status"],
                 "prova_vida_motivo": prova_vida["motivo"],
                 "prova_vida_acao": prova_vida["acao"],

@@ -736,10 +736,13 @@ def init_api_v1_cadastros_routes(app: Any):
         if not can_manage_employees():
             return access_denied()
         if request.method == "DELETE":
-            delete_funcionario(
-                fid,
-                actor=session.get("username", "system"),
-            )
+            try:
+                delete_funcionario(
+                    fid,
+                    actor=session.get("username", "system"),
+                )
+            except ValueError as exc:
+                return api_v1_error("exclusao_bloqueada", str(exc), status=409)
             refresh_analytics(fid)
             return api_v1_ok({"id": fid}, message="Funcionario excluido.")
         try:

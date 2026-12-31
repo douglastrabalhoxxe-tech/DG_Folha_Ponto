@@ -58,15 +58,8 @@
                     <div class="tablet-gps-map-placeholder" id="tablet-gps-map-placeholder">
                         <i class="bi bi-geo-alt-fill"></i>
                         <strong>Localização da batida</strong>
-                        <span id="tablet-gps-map-help">Atualize o GPS para exibir sua posição no Google Maps.</span>
+                        <span id="tablet-gps-map-help">A localização é usada só para validar a batida. O mapa do Google abre apenas se você tocar no link.</span>
                     </div>
-                    <iframe
-                        id="tablet-gps-map-frame"
-                        title="Localização atual no Google Maps"
-                        loading="lazy"
-                        referrerpolicy="no-referrer-when-downgrade"
-                        hidden
-                    ></iframe>
                 </div>
                 <div class="tablet-location-actions">
                     <a
@@ -82,6 +75,11 @@
                     </button>
                 </div>
             </section>
+
+            <p class="tablet-field-help tablet-privacy-note">
+                Usamos nome, horário, localização e, se você escolher a câmera, a imagem do rosto apenas para registrar o ponto.
+                {% if standalone_kiosk|default(false) %}O aviso completo está no Portal do Funcionário e com o RH.{% else %}<a href="{{ url_for('aviso_privacidade') }}" target="_blank" rel="noopener">Aviso de privacidade</a>{% endif %}
+            </p>
 
             <div class="tablet-form">
                 <div id="employee-select-wrap">
