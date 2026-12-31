@@ -352,3 +352,15 @@ Decisões do usuário. Entra depois dos PRs #219 e #223.
 - **Limite:** os painéis usam o cadastro atual, inclusive em mês fechado; o valor oficial é o do espelho e do pacote.
 
 Testes em `tests/test_folha_valores_banco_42h.py`, com dados sintéticos. Pendente: validação na 5002.
+
+## 2026-12-31 — Turnos de cada funcionário e falta separada da hora extra (branch `claude/project-thread-xin6tk`)
+
+Decisão do usuário: o CLT que falta em um turno e passa do horário no outro tem a falta descontada e a extra paga, sem uma abater a outra. Com turnos de 4h, 5h trabalhadas dão 4h de falta e 1h de extra. Como cada um tem o seu horário, os turnos ficam no cadastro.
+
+- **Dados:** `escalas_funcionarios` ganhou `saida1`, `entrada2` e `inicio` (migração 35). Cada conjunto vale a partir de `inicio`; o anterior continua guardado. Uma data que alcance mês fechado é recusada.
+- **Cálculo:** regra 4 em `REGRA_CALCULO_ATUAL`. Só muda o dia útil com um turno marcado FALTA e o outro trabalhado, para quem tem turnos cadastrados. Sem turnos, segue o total do dia. Atraso compensado não mudou.
+- **Tela Funcionários:** aviso e etiqueta "Sem turnos", conferência em lote com horários sugeridos pelas batidas completas dos últimos 60 dias e edição por pessoa, com horário diferente por dia da semana. Nada é gravado sem confirmação.
+- **Atrasos e painéis:** passam a usar o horário que valia na data. A tela de escalas do Analytics não altera quem já tem turnos.
+- **Caixas de marcar:** o estilo geral apagava a marca em todas as telas; agora ela aparece nos temas claro e escuro.
+
+Testes em `tests/test_turnos_funcionario.py`, com dados sintéticos. Pendente: validação na 5002.

@@ -1,3 +1,4 @@
+/* global turnosPendentes, carregarTurnosPendentes, carregarTurnosFuncionario */
 const bsModalFunc = new bootstrap.Modal(document.getElementById('modalFunc'));
 
 let _todosFunc = [];
@@ -40,7 +41,7 @@ function renderFuncs() {
             <td class="text-muted" data-label="#">${funcId}</td>
             <td class="font-monospace small" data-label="Relógio">${escHtml(f.relogio_id || funcId || '—')}</td>
             <td class="text-center" data-label="Foto">${Number(f.foto_cadastrada || 0) === 1 ? '<i class="bi bi-image-fill text-success" title="Foto cadastrada"></i>' : '<span class="text-muted">—</span>'}</td>
-            <td class="fw-semibold ${inativo ? 'text-decoration-line-through' : ''}" data-label="Nome">${escHtml(f.nome)}</td>
+            <td class="fw-semibold ${inativo ? 'text-decoration-line-through' : ''}" data-label="Nome">${escHtml(f.nome)}${turnosPendentes.has(funcId) ? ' <span class="badge text-bg-warning">Sem turnos</span>' : ''}</td>
             <td class="font-monospace small" data-label="CPF">${escHtml(f.cpf || '—')}</td>
             <td data-label="Cargo">${escHtml(f.cargo)}</td>
             <td data-label="Setor">${escHtml(f.departamento || 'Administrativo')}</td>
@@ -71,6 +72,7 @@ async function loadFuncs() {
     _todosFunc = r.ok ? (await appReadJson(r)).data : [];
     if (!Array.isArray(_todosFunc)) _todosFunc = [];
     renderFuncs();
+    carregarTurnosPendentes().then(renderFuncs);
     const editId = new URLSearchParams(window.location.search).get('edit');
     if (editId) {
         editFunc(Number(editId));
@@ -257,6 +259,7 @@ window.editFunc = async function(id) {
     document.getElementById('mf-banco-horas').checked = Number(f.banco_horas_ativo || 0) === 1;
     document.getElementById('mf-jornada-section').hidden = false;
     document.getElementById('mf-link-escala').href = analyticsGestaoEscalaUrl(f.id);
+    carregarTurnosFuncionario(f);
 
     document.getElementById('mf-login-novo').hidden = true;
     document.getElementById('mf-login-editar').hidden = false;
