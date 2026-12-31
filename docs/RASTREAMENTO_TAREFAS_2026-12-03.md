@@ -301,7 +301,7 @@ Pedido do usuário. Medido antes: a suíte levava de 12 a 17 min na CI, cerca de
 
 Nenhum teste foi removido.
 
-## Remoção do que não está em uso (2026-12-31)
+## Remoção do que não está em uso (2026-12-31, PR #222)
 
 Aprovado pelo usuário. O sistema roda no Windows do cliente; nada do que saiu era chamado por ele.
 
