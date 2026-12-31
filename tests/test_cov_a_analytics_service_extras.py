@@ -464,7 +464,6 @@ def test_sincronizacao_incremental_e_regras_trabalhistas(analytics_data):
 
     svc = AnalyticsService()
     svc.sincronizar_periodo(1, 2026)
-    svc.sincronizar_funcionarios_periodos([(clt, 1, 2026), (clt, 1, 2026)])
     svc.sincronizar_funcionario(clt)
     regras = svc.salvar_regras_trabalhistas({"limite_diario_horas": 8})
     assert regras is not None

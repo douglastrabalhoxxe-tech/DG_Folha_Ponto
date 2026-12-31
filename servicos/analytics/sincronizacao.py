@@ -1,6 +1,6 @@
 """Atualização dos dados do analytics a partir dos registros de ponto."""
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable
 from typing import cast
 
 import servicos.analytics_forecast_freshness as forecast_freshness
@@ -59,29 +59,6 @@ class AnalyticsSincronizacao(AnalyticsBase):
         )
         self.invalidar_cache_analytics()
         return resumo
-
-    def sincronizar_funcionarios_periodos(
-        self, periodos: Sequence[tuple[int, int, int]]
-    ) -> AnalyticsResult:
-        chaves = {
-            (int(funcionario_id), int(mes), int(ano))
-            for funcionario_id, mes, ano in periodos
-        }
-        resultados = [
-            _model_sync_funcionario_periodo(
-                funcionario_id,
-                mes,
-                ano,
-            )
-            for funcionario_id, mes, ano in sorted(chaves)
-        ]
-        self.invalidar_cache_analytics()
-        return {
-            "periodos": len(resultados),
-            "fatos_ponto": sum(item["fatos_ponto"] for item in resultados),
-            "fatos_vales": sum(item["fatos_vales"] for item in resultados),
-            "modo": "incremental",
-        }
 
     def sincronizar_funcionario(self, funcionario_id: int) -> AnalyticsResult:
         resumo = _model_sync_funcionario(funcionario_id)
