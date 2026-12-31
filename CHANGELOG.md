@@ -1,3 +1,7 @@
+## 3.3.38 - 2026-12-31 (PR #223)
+
+- refactor: divide o sistema em módulos por assunto
+
 ## 3.3.37 - 2026-12-31 (PR #220)
 
 - ci: verificação automática mais rápida, sem remover testes
