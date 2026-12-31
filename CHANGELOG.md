@@ -1,3 +1,7 @@
+## 3.3.46 - 2026-12-31 (PR #227)
+
+- feat(empresas): cria empresa informando só o nome
+
 ## 3.3.45 - 2026-12-31 (PR #226)
 
 - fix(folha): hora da CLT pelas 42 horas e banco de horas sem pagar em dobro
