@@ -42,7 +42,7 @@ const contexto = {
     setTimeout: (fn, ms) => (ms >= 10000 ? 0 : setImmediate(fn)),
     atob: (texto) => Buffer.from(texto, 'base64').toString('latin1'),
     localStorage: {getItem: (k) => guardado[k] ?? null, setItem: (k, v) => { guardado[k] = v; }},
-    document: {getElementById: elemento, addEventListener() {}, querySelector: () => null},
+    document: {getElementById: elemento, addEventListener() {}, querySelector: () => null, visibilityState: 'visible'},
     navigator: {
         userAgent: 'Android', platform: 'Linux',
         serviceWorker: {register: async () => registro, ready: Promise.resolve(registro), getRegistrations: async () => []}
@@ -69,6 +69,9 @@ vm.runInContext(fs.readFileSync('static/js/pages/funcionario_app_base.js', 'utf8
         for (let i = 0; i < 20; i += 1) await new Promise((resolve) => setImmediate(resolve));
         ouvintes.pagehide();
         chamadas.botao = elementos['portal-push-banner-btn'].textContent;
+    } else if (cenario.falhaAutomatica) {
+        for (let i = 0; i < 3; i += 1) await vm.runInContext('ensurePortalWebPushSubscription(false)', contexto);
+        await contexto.ativarNotificacoesPortal();
     } else if (cenario.retomada) {
         guardado['folhaPonto:pushPedidoEm'] = String(Date.now());
         await vm.runInContext('retomarNotificacoesPortal()', contexto);

@@ -7,6 +7,7 @@ from typing import Protocol, TypedDict, cast
 
 import nucleo.database as database
 import nucleo.field_crypto as field_crypto
+from nucleo.jornada import INICIO_BANCO_SEM_PAGAR, divisor_da_hora
 from servicos.analytics_common import (
     formatar_periodo,
     media_ponderada,
@@ -14,6 +15,7 @@ from servicos.analytics_common import (
     normalizar_data_base,
     periodo_seguinte,
 )
+from servicos.banco_horas_service import get_politica_banco_horas
 from servicos.kpi_service import KPIService
 from servicos.ponto_service import valor_adicional_noturno
 
@@ -96,12 +98,17 @@ def calcular_valor_bruto_mensalista(
     extras_100: float,
     faltas: float,
     adicional_noturno_min: float = 0,
+    referencia: date | None = None,
 ) -> float:
+    """Estimativa pelo valor da hora do dia de referencia (padrao: hoje)."""
+    dia = referencia or date.today()
     salario_base = _to_float(funcionario.get("salario_mensal"))
-    carga_horaria_mensal = _to_float(
-        funcionario.get("carga_horaria_mensal"), 220.0
-    )
-    valor_hora = salario_base / carga_horaria_mensal if carga_horaria_mensal > 0 else 0
+    divisor = divisor_da_hora(funcionario, dia)
+    valor_hora = salario_base / divisor if divisor > 0 else 0
+    if funcionario.get("banco_horas_ativo") and dia >= INICIO_BANCO_SEM_PAGAR:
+        extras_50 = faltas = 0  # ficam no banco, fora da folha
+        if get_politica_banco_horas()["domingo_no_banco"]:
+            extras_100 = 0
     return (
         salario_base
         + (extras_50 * valor_hora * 1.5)
@@ -382,6 +389,7 @@ def montar_projecao_funcionario(
             extras_100_proj,
             faltas_proj,
             noturno_proj,
+            date(alvo_ano, alvo_mes, 28),
         )
     else:
         valor_hora = _to_float(funcionario.get("valor_hora"))
@@ -404,6 +412,7 @@ def montar_projecao_funcionario(
                 item["extras_100"],
                 item["faltas"],
                 item.get("noturno_min", 0),
+                date(int(item["ano"]), int(item["mes"]), 28),
             )
         else:
             valor_hora = _to_float(funcionario.get("valor_hora"))

@@ -81,7 +81,6 @@ from servicos.tablet.comum import (  # noqa: F401
     _normalizar_localizacao,
     _normalizar_obra_local,
     _normalizar_prova_vida_info,
-    _pairing_attempt_keys,
     _pairing_hmac_key,
     _pairing_rate_check,
     _pairing_rate_failure,

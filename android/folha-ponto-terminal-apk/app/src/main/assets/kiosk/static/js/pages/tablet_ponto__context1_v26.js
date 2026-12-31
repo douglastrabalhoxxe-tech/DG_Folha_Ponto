@@ -655,17 +655,10 @@ function updateGpsMap(localizacao) {
 
     const coordinates = `${latitude.toFixed(6)},${longitude.toFixed(6)}`;
     const encodedCoordinates = encodeURIComponent(coordinates);
-    const frame = document.getElementById('tablet-gps-map-frame');
-    const placeholder = document.getElementById('tablet-gps-map-placeholder');
     const link = document.getElementById('tablet-gps-map-link');
 
     const standaloneShell = Boolean(window.KioskNative?.isStandaloneShell?.());
-    if (frame.dataset.locationKey !== coordinates) {
-        frame.src = `https://maps.google.com/maps?q=${encodedCoordinates}&z=18&t=k&output=embed`;
-        frame.dataset.locationKey = coordinates;
-    }
-    frame.hidden = false;
-    placeholder.hidden = true;
+    // As coordenadas so vao ao Google se a pessoa tocar no link.
     link.href = `https://www.google.com/maps/search/?api=1&query=${encodedCoordinates}`;
     link.hidden = standaloneShell;
 }
@@ -1160,7 +1153,7 @@ function applyGpsPolicyUi() {
             : 'A primeira batida salvará a posição fixa deste tablet no Google Maps.')
         : PORTAL_PONTO_MODE
             ? 'A primeira captura libera esta localização por 10 minutos para as próximas batidas feitas neste aparelho.'
-        : 'Atualize o GPS para exibir sua posição no Google Maps.';
+        : 'A localização serve só para validar a batida. O mapa abre se você tocar no link.';
     const instruction = document.getElementById('tablet-gps-instruction');
     if (instruction && !isButtonOnlyMode()) {
         instruction.textContent = fixedMode

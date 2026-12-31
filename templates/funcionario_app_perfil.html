@@ -271,8 +271,9 @@
                     <option value="endereco">Endereço</option>
                     <option value="pix">PIX</option>
                     <option value="contato_emergencia">Contato de emergência</option>
+                    <option value="privacidade">Pedido sobre meus dados (LGPD)</option>
                 </select>
-                <label for="profile-request-value">Novo valor</label>
+                <label for="profile-request-value">Novo valor ou pedido</label>
                 <input id="profile-request-value" class="form-control mb-2" maxlength="500">
                 <label for="profile-request-reason">Observação para o RH</label>
                 <textarea id="profile-request-reason" class="form-control mb-2" rows="2" maxlength="1000"></textarea>
@@ -333,6 +334,14 @@
         <div class="fa-card-header">Sobre seus dados</div>
         <div class="fa-card-body text-muted">
             Ponto, vales e cadastro oficial são protegidos. Você pode solicitar uma alteração acima; o RH confere antes de aplicar.
+            <div class="d-grid gap-2 mt-2">
+                <a class="btn btn-sm btn-outline-primary" href="{{ url_for('aviso_privacidade') }}">Ler o aviso de privacidade</a>
+                {% if privacy_unlocked %}
+                <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('api_v1_portal_meus_dados') }}" download>Baixar uma cópia dos meus dados</a>
+                {% else %}
+                <span class="small">Para baixar uma cópia dos seus dados, desbloqueie o modo privacidade no alto desta tela.</span>
+                {% endif %}
+            </div>
         </div>
     </section>
 

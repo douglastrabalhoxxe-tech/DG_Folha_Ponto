@@ -17,7 +17,6 @@ from rotas.funcionarios.comum import (  # noqa: F401 - reexportado para quem imp
     _decorated_days,
     _fmt_pct_app,
     _portal_apk_preference_status,
-    _portal_login_limit,
     _record,
     _record_list,
     _to_float,

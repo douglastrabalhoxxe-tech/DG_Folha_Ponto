@@ -1403,6 +1403,11 @@ def _rotina_limpeza_sessoes() -> None:
             total = sum(int(v or 0) for v in stats.values())
             if total:
                 logger.info("Limpeza de sessoes: %s", stats)
+            from servicos.privacidade_service import (
+                descartar_referencias_faciais_antigas,
+            )
+
+            descartar_referencias_faciais_antigas()
         except Exception as exc:
             logger.warning("Falha na limpeza de sessoes: %s", exc)
         # A cada 6 horas

@@ -231,33 +231,6 @@ class AnalyticsExportacoesRh(AnalyticsExportacoes, AnalyticsDossie):
             title=f"Dossie {mes:02d}-{ano}",
         )
 
-    def exportar_relatorio_gerencial_mensal_html(
-        self, mes: int, ano: int, filters: Filters = None
-    ) -> str:
-        from html import escape
-
-        linhas = [
-            "<tr>"
-            f"<td>{escape(str(secao))}</td>"
-            f"<td>{escape(str(nome))}</td>"
-            f"<td>{escape(str(valor))}</td>"
-            f"<td>{escape(str(detalhe))}</td>"
-            "</tr>"
-            for secao, nome, valor, detalhe in self._linhas_relatorio_gerencial_mensal(
-                mes, ano, filters
-            )
-        ]
-        return (
-            '<html><head><meta charset="utf-8"></head><body>'
-            f"<h1>Relatório Gerencial de Valor - {mes:02d}/{ano}</h1>"
-            "<p>Documento para apresentação executiva: resume custo, risco, pendências e pontos de atenção. "
-            "As informações são estimativas gerenciais e preservam o fluxo manual da empresa.</p>"
-            '<table border="1">'
-            "<thead><tr><th>Área</th><th>Indicador</th><th>Valor</th><th>Leitura gerencial</th></tr></thead>"
-            f"<tbody>{''.join(linhas)}</tbody>"
-            "</table></body></html>"
-        )
-
     def exportar_relatorio_gerencial_mensal_xlsx(
         self, mes: int, ano: int, filters: Filters = None
     ) -> bytes:

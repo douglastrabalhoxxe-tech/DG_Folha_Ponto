@@ -7,7 +7,8 @@ from modelos.financeiro_model import get_ajustes_lote
 from modelos.vales_model import get_vales
 from nucleo.database import get_conn, get_current_func_id, get_current_role
 from nucleo.field_crypto import decrypt_funcionario
-from servicos.ponto_service import calcular_mensalista_dia, valor_adicional_noturno
+from servicos.folha_valores_service import valores_mensalista
+from servicos.ponto_service import calcular_mensalista_dia
 
 
 def _parse_float(value: Any, default: float = 0.0) -> float:
@@ -83,14 +84,12 @@ def get_resumo_mes(mes: Any, ano: Any) -> list[dict[str, Any]]:
 
             if tipo == 'mensal':
                 salario_base = _parse_float(func.get('salario_mensal'), 0.0)
-                carga_mensal_h = _parse_float(func.get('carga_horaria_mensal'), 220.0)
                 carga_diaria_h = _parse_float(func.get('carga_horaria'), 8.0)
-                valor_hora_normal = salario_base / carga_mensal_h if carga_mensal_h > 0 else 0
 
                 h_normais, h_ext_50, h_ext_100, h_falta = 0.0, 0.0, 0.0, 0.0
                 num_days = _cal.monthrange(ano, mes)[1]
 
-                adicional_min = 0
+                dias_calculados = []
                 for day_num in range(1, num_days + 1):
                     data_str = f'{ano}-{mes:02d}-{day_num:02d}'
                     reg = daily_records.get(data_str)
@@ -105,14 +104,15 @@ def get_resumo_mes(mes: Any, ano: Any) -> list[dict[str, Any]]:
                     h_ext_50 += dia['extras_50_min'] / 60.0
                     h_ext_100 += dia['extras_100_min'] / 60.0
                     h_falta += dia['faltas_min'] / 60.0
-                    adicional_min += dia['adicional_noturno_min']
+                    dias_calculados.append({**dia, 'data': data_str})
                     dia_util = _cal.weekday(ano, mes, day_num) < 5 and data_str not in feriados_mes
                     if dia_util and (any(batidas) or status_dia != 'Trabalho'):
                         h_normais += max(0.0, carga_diaria_h - dia['faltas_min'] / 60.0)
 
-                vb = salario_base + (h_ext_50 * valor_hora_normal * 1.5) + (h_ext_100 * valor_hora_normal * 2.0) - (h_falta * valor_hora_normal)
-                adicional = valor_adicional_noturno(adicional_min, valor_hora_normal)
-                vb += adicional
+                valores = valores_mensalista(
+                    {**func, 'salario_mensal': salario_base}, dias_calculados, mes, ano
+                )
+                adicional, vb = valores['adicional_noturno'], valores['valor_bruto']
                 total_h_mes = h_normais + h_ext_50 + h_ext_100
             else:
                 total_h_mes = sum(float(r.get('total_horas', 0)) for r in daily_records.values())

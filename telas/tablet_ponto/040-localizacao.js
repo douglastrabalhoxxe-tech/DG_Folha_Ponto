@@ -12,17 +12,10 @@ function updateGpsMap(localizacao) {
 
     const coordinates = `${latitude.toFixed(6)},${longitude.toFixed(6)}`;
     const encodedCoordinates = encodeURIComponent(coordinates);
-    const frame = document.getElementById('tablet-gps-map-frame');
-    const placeholder = document.getElementById('tablet-gps-map-placeholder');
     const link = document.getElementById('tablet-gps-map-link');
 
     const standaloneShell = Boolean(window.KioskNative?.isStandaloneShell?.());
-    if (frame.dataset.locationKey !== coordinates) {
-        frame.src = `https://maps.google.com/maps?q=${encodedCoordinates}&z=18&t=k&output=embed`;
-        frame.dataset.locationKey = coordinates;
-    }
-    frame.hidden = false;
-    placeholder.hidden = true;
+    // As coordenadas so vao ao Google se a pessoa tocar no link.
     link.href = `https://www.google.com/maps/search/?api=1&query=${encodedCoordinates}`;
     link.hidden = standaloneShell;
 }

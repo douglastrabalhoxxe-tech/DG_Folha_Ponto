@@ -686,6 +686,7 @@ def _path_allowed_for_portal_employee(path: str) -> bool:
         "/api/v1/conta/senha",
         "/health",
         "/favicon.ico",
+        "/privacidade",
     }
     if path in exact_allowed:
         return True
@@ -1020,9 +1021,3 @@ def admin_required[**P](
         )
 
     return decorated
-
-
-def update_activity() -> None:
-    if "logged_in" in session:
-        # `last_activity` gravada em UTC; lida com `parse_stored_datetime`.
-        session["last_activity"] = utc_now_iso()

@@ -142,15 +142,12 @@ def test_token_reconhecimento():
 def test_pairing_rate_helpers():
     _db()
     from servicos.tablet_piloto_service import (
-        _pairing_attempt_keys,
         _pairing_rate_check,
         _pairing_rate_failure,
         _pairing_rate_success,
     )
 
     with _app_ctx().app_context():
-        keys = _pairing_attempt_keys("ident", "1.2.3.4")
-        assert keys is not None
         _pairing_rate_check("ident", "1.2.3.4")
         _pairing_rate_failure("ident", "1.2.3.4")
         _pairing_rate_success("ident", "1.2.3.4")

@@ -26,7 +26,6 @@ os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!
 os.environ.setdefault("FOLHA_PONTO_DISABLE_REDIS", "1")
 os.environ.setdefault("FOLHA_PONTO_CENTRAL_START_DATE", "2020-01-01")
 os.environ.setdefault("FOLHA_PONTO_LOGIN_RATE", "100000 per minute")
-os.environ.setdefault("FOLHA_PONTO_PORTAL_LOGIN_RATE", "100000 per minute")
 
 
 def _db():

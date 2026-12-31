@@ -253,7 +253,6 @@ def test_campo_legado_sem_destino_nao_aplica_sql_dinamico(portal_db):
         service.decide_profile_request(item["id"], "aprovada", actor="admin")
     assert counts() == before and get_funcionario(fid, force_all=True) == original
     assert service.get_profile_request(item["id"])["status"] == "pendente"
-    assert service.verify_protocol(item["protocolo"])["campo_label"] == "Cadastro"
 
 
 @pytest.mark.parametrize("operation,field", [("create", "email"), ("approve", "email"), ("approve", "pix")])
@@ -322,13 +321,7 @@ def test_recibos_publicos_so_revelam_metadados_e_status_da_origem(portal_db, kin
     assert result["tipo"] == kind and result["protocolo"] == receipt["protocolo"]
 
 
-def test_verificacao_publica_normaliza_protocolo_sem_expor_pessoa_ou_valor(portal_db):
-    item = create(portal_db[1])
-    public = service.verify_protocol(f" {item['protocolo'].lower()} ")
-    assert set(public) == {"protocolo", "status", "criado_em", "atualizado_em", "tipo", "campo_label"}
-    assert public["campo_label"] == "E-mail" and public["tipo"] == "solicitacao_cadastral"
-    for invalid in ("", "OUT-123", "FP-" + "x" * 41, "FP-NAO-EXISTE"):
-        assert service.verify_protocol(invalid) is None
+def test_verificacao_publica_recusa_token_invalido(portal_db):
     for token in ("", "x" * 15, "x" * 81, "not-existing-token-0000"):
         assert service.verify_receipt(token) is None
 

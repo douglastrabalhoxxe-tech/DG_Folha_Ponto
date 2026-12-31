@@ -18,6 +18,7 @@ from rotas.funcionarios.comum import (
     TimelineServiceProtocol,
     _can_manage_funcionarios,
     _json_object,
+    _optional_bool,
     _optional_int,
     _record,
     _session_str,
@@ -201,6 +202,7 @@ def registrar_cadastro(
                 tipo_acordo=str(data.get("tipo_acordo") or "individual"),
                 validade_meses=_optional_int(data, "validade_meses"),
                 observacao=str(data.get("observacao") or ""),
+                domingo_no_banco=_optional_bool(data, "domingo_no_banco"),
                 atualizado_por=_session_str("username"),
             )
         except ValueError as exc:
@@ -564,7 +566,10 @@ def registrar_cadastro(
         if not _can_manage_funcionarios():
             return access_denied()
         fid = _to_int(_record(cast(object, request.json)).get("id"))
-        delete_funcionario(fid)
+        try:
+            delete_funcionario(fid)
+        except ValueError as exc:
+            return jsonify({"error": str(exc)}), 409
         log_acao(
             session.get("username", "desconhecido"),
             "DELETE",

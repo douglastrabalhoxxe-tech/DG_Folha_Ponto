@@ -38,6 +38,15 @@ def contexto_max_age() -> int:
     return min(max(dias, 1), 90) * 86400
 
 
+def _secret_anterior() -> str:
+    """Chave de sessao substituida, aceita so para migrar aparelhos ja autorizados.
+
+    Vale apenas durante a troca programada: retire ``FOLHA_PONTO_SECRET_ANTERIOR``
+    depois que a validade da prova do navegador (``contexto_max_age``) passar.
+    """
+    return os.getenv("FOLHA_PONTO_SECRET_ANTERIOR", "").strip()
+
+
 def _secret() -> bytes:
     value = current_app.config.get("SECRET_KEY")
     if not isinstance(value, (str, bytes)) or not value:
@@ -57,13 +66,14 @@ def _browser_uuid(value: Any) -> str:
     return browser_id
 
 
-def _credential(browser_id: str, *, legacy: bool = False) -> str:
+def _credential(browser_id: str, *, legacy: bool = False, secret: bytes | None = None) -> str:
     # SA-07: v2 usa subchave HKDF propria; v1 (SECRET_KEY direta) so e lida
     # para migrar no primeiro uso os dispositivos ja cadastrados.
-    key = _secret() if legacy else HKDF(
+    secret = secret or _secret()
+    key = secret if legacy else HKDF(
         algorithm=hashes.SHA256(), length=32, salt=None,
         info=b"portal-web-credential-v2",
-    ).derive(_secret())
+    ).derive(secret)
     return hmac.new(
         key,
         ("portal-ponto-internal-device-v1:" + browser_id).encode("ascii"),
@@ -71,8 +81,23 @@ def _credential(browser_id: str, *, legacy: bool = False) -> str:
     ).hexdigest()
 
 
-def _credential_digest(browser_id: str, *, legacy: bool = False) -> str:
-    return hashlib.sha256(_credential(browser_id, legacy=legacy).encode("ascii")).hexdigest()
+def _credential_digest(
+    browser_id: str, *, legacy: bool = False, secret: bytes | None = None,
+) -> str:
+    credential = _credential(browser_id, legacy=legacy, secret=secret)
+    return hashlib.sha256(credential.encode("ascii")).hexdigest()
+
+
+def _digests_migraveis(browser_id: str) -> list[str]:
+    """Credenciais antigas ja gravadas, trocadas pela atual no primeiro uso."""
+    digests = [_credential_digest(browser_id, legacy=True)]
+    anterior = _secret_anterior().encode()
+    if anterior:
+        digests += [
+            _credential_digest(browser_id, legacy=legacy, secret=anterior)
+            for legacy in (False, True)
+        ]
+    return digests
 
 
 def _hashes_match(row: Any, digest: str) -> bool:
@@ -81,18 +106,18 @@ def _hashes_match(row: Any, digest: str) -> bool:
     )
 
 
-def _context_key() -> bytes:
+def _context_key(secret: bytes | None = None) -> bytes:
     # SA-07: subchave HKDF propria da prova do navegador, separada da sessao.
     return HKDF(
         algorithm=hashes.SHA256(), length=32, salt=None,
         info=b"folha-ponto/portal-context-v2",
-    ).derive(_secret())
+    ).derive(secret or _secret())
 
 
-def _serializer() -> URLSafeTimedSerializer:
+def _serializer(secret: bytes | None = None) -> URLSafeTimedSerializer:
     # SA-02: a prova expira (contexto_max_age) e, sem sessao, so autoriza as
     # rotas de fila offline; contexto, foto e provisionamento exigem sessao.
-    return URLSafeTimedSerializer(_context_key(), salt=_TIMED_TOKEN_SALT)
+    return URLSafeTimedSerializer(_context_key(secret), salt=_TIMED_TOKEN_SALT)
 
 
 def _legacy_serializer() -> URLSafeSerializer:
@@ -127,7 +152,9 @@ def _device(browser_id: str, *, create: bool = False) -> dict[str, Any]:
                  FROM tablet_dispositivos WHERE identificador_unico=?""",
             (identifier,),
         ).fetchone()
-        legacy = row is not None and _hashes_match(row, _credential_digest(browser_id, legacy=True))
+        legacy = row is not None and any(
+            _hashes_match(row, antigo) for antigo in _digests_migraveis(browser_id)
+        )
         if (
             row is None
             or row["status"] != "ativo"
@@ -172,6 +199,15 @@ def _load_proof(token: Any, *, legacy: bool) -> tuple[dict[str, Any], float | No
     except BadSignature:
         if not legacy:
             raise
+    anterior = _secret_anterior().encode()
+    if anterior:
+        try:
+            # Sem horario de emissao: o chamador entrega uma prova nova.
+            return _serializer(anterior).loads(token, max_age=contexto_max_age()), None
+        except SignatureExpired:
+            raise
+        except BadSignature:
+            pass
     return _legacy_serializer().loads(token), None
 
 

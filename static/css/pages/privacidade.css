@@ -1,0 +1,2 @@
+/* A pagina base trava a rolagem; o aviso e longo e rola por conta propria. */
+.privacidade { height: 100dvh; overflow-y: auto; }

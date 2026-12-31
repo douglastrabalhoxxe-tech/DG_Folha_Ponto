@@ -16,6 +16,7 @@ ALLOWED_FIELDS = {
     "endereco": "Endereço",
     "pix": "PIX",
     "contato_emergencia": "Contato de emergência",
+    "privacidade": "Pedido sobre meus dados (LGPD)",
 }
 ACTIVE_STATUSES = {"pendente", "em_analise"}
 FINAL_STATUSES = {"aprovada", "recusada", "cancelada"}
@@ -221,6 +222,8 @@ def _apply_approved_profile_value(conn: Any, row: Any, *, actor: str, now: str) 
     field = str(row["campo"])
     value = decrypt_text(row["valor_solicitado"])
     funcionario_id = int(row["funcionario_id"])
+    if field == "privacidade":
+        return  # Atendido fora do cadastro; aqui so se registra a decisao.
     if field == "pix":
         conn.execute(
             "UPDATE funcionarios SET pix=?, pix_hash=? WHERE id=?",
@@ -316,27 +319,6 @@ def get_employee_contact_data(funcionario_id: int) -> dict[str, Any]:
     item = dict(row)
     for field in ("telefone", "email", "endereco", "contato_emergencia"):
         item[field] = decrypt_text(item.get(field))
-    return item
-
-
-def verify_protocol(protocol: str) -> dict[str, Any] | None:
-    """Retorna somente dados mínimos, adequados a um comprovante compartilhável."""
-    normalized = str(protocol or "").strip().upper()
-    if not normalized.startswith("FP-") or len(normalized) > 40:
-        return None
-    with get_conn() as conn:
-        row = conn.execute(
-            """
-            SELECT protocolo, campo, status, criado_em, atualizado_em
-            FROM portal_solicitacoes_cadastrais WHERE protocolo=?
-            """,
-            (normalized,),
-        ).fetchone()
-    if not row:
-        return None
-    item = dict(row)
-    item["tipo"] = "solicitacao_cadastral"
-    item["campo_label"] = ALLOWED_FIELDS.get(item.pop("campo"), "Cadastro")
     return item
 
 

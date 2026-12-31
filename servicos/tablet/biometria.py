@@ -9,6 +9,7 @@ from typing import cast
 
 from nucleo import paths
 from nucleo.database import get_conn, get_current_db_path, get_current_user
+from servicos.privacidade_service import AVISO_VERSAO
 from servicos.reconhecimento_facial_service import MotorFacialIndisponivel, validate_face_image_bytes
 from servicos.tablet.acesso import (
     _buscar_dispositivo_autorizado,
@@ -302,6 +303,7 @@ def cadastrar_biometria_facial(
                 "foto_hash": digest,
                 "versao_modelo": "sface-2021dec-v1",
                 "foto_oficial_url": foto_oficial["foto_url"],
+                "aviso_privacidade_versao": AVISO_VERSAO,
                 "prova_vida_status": prova_vida["status"],
                 "prova_vida_motivo": prova_vida["motivo"],
                 "prova_vida_acao": prova_vida["acao"],

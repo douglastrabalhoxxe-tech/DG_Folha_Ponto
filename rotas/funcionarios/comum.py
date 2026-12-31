@@ -3,11 +3,10 @@
 from __future__ import annotations
 
 import logging
-import os
 import sqlite3
 from collections.abc import Callable, Mapping, Sequence
 from datetime import date
-from typing import Any, ParamSpec, Protocol, TypedDict, TypeVar, cast
+from typing import ParamSpec, Protocol, TypedDict, TypeVar, cast
 
 from flask import Response, request, session
 from flask.typing import ResponseReturnValue
@@ -21,19 +20,11 @@ import nucleo.auth as auth
 import nucleo.jornada as jornada
 import nucleo.utils as utils
 import servicos.dashboard_service as dashboard_service
-from rotas.auth_rotas import get_limiter
 from servicos import ponto_service
 
 P = ParamSpec("P")
 R = TypeVar("R")
 Record = dict[str, object]
-
-
-def _portal_login_limit(view: Callable[..., Any]) -> Callable[..., Any]:
-    limiter: Any = get_limiter()
-    if limiter is None:
-        return view
-    return limiter.limit(os.getenv("FOLHA_PONTO_PORTAL_LOGIN_RATE", "8 per minute"))(view)
 
 
 class PontoDay(TypedDict):

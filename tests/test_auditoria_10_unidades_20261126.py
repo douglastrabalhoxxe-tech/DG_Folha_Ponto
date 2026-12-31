@@ -74,18 +74,15 @@ def test_migracao_23_e_indices_de_periodo(tmp_path):
 
 # ---------------------------- Unidade 5: api_retirement ----------------------------
 
-def test_allowlist_publica_e_metricas_nunca_publicas(monkeypatch):
+def test_allowlist_publica_e_metricas_nunca_publicas():
     probes = retirement.public_probe_paths()
     assert probes == retirement._PUBLIC
     assert "/api/health" not in probes
     for path in ("/metrics", "/api/system/metrics", "/api/v1/system/metrics"):
         assert path in retirement._NEVER_PUBLIC
-        assert retirement.is_public_runtime_path(path) is False
+        assert path not in probes
     for path in sorted(probes):
-        assert retirement.is_public_runtime_path(path) is True
         assert retirement.is_retired_api_path(path) is False
-    monkeypatch.setattr(retirement, "_PUBLIC", retirement._PUBLIC | {"/metrics"})
-    assert retirement.is_public_runtime_path("/metrics") is False
 
 
 # ---------------------------- Unidade 6: chaves de campos ----------------------------

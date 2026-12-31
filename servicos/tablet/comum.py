@@ -231,12 +231,6 @@ def _gerar_codigo_pareamento(tamanho: int = 8) -> str:
     return "".join(secrets.choice("0123456789") for _ in range(tamanho))
 
 
-def _pairing_attempt_keys(identificador: object, ip_origem: object):
-    from nucleo.limite_pareamento import attempt_keys
-
-    return attempt_keys(identificador, ip_origem)
-
-
 def _pairing_rate_check(identificador: object, ip_origem: object):
     # R-04: limite compartilhado, com expiracao e limite de tamanho das
     # chaves; em caso de indisponibilidade do armazenamento compartilhado o
