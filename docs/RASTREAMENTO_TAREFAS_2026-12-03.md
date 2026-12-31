@@ -268,6 +268,7 @@ Pedido do usuário: corrigir todos os achados da auditoria e remover código sem
 
 - **Batidas simultâneas:** aplicar, rejeitar e resolver batida, e a importação do relógio, passam a conferir a versão do registro (`expected_integrity_hash`). O terminal relê o dia e decide de novo; a importação devolve erro no item. A conferência e a gravação de `upsert_registro` e `delete_registro_data` agora ficam na mesma transação (`BEGIN IMMEDIATE`).
 - **Batida repetida (decisão do usuário):** o bloqueio passou de 2 para 3 minutos e vale entre aparelhos, do quiosque para o portal e do portal para o quiosque. A mensagem mostra o horário já registrado e orienta a aguardar 3 minutos ou procurar o RH. A conferência e a gravação ficam na mesma trava, então duas batidas no mesmo instante também não passam.
+- **Saída logo depois da entrada (decisão do usuário):** entre 3 minutos e 1 hora após a entrada, o aparelho pergunta se a pessoa quer registrar a saída. Sem resposta em 30 segundos, nada é gravado. Volta de intervalo não pergunta. Fila offline e APK antigo do quiosque seguem sem a pergunta; o APK só a recebe em uma nova versão.
 - **Fechamento:** falha ao contar contestações deixa de virar "nenhuma contestação" e impede o fechamento.
 - **Container:** `TZ=America/Sao_Paulo` no Dockerfile, no compose e no Kubernetes, e variáveis repetidas retiradas do `deployment.yaml`.
 - **Consultas:** regra do mês e percentual noturno são lidos uma vez por requisição; os PRAGMAs de segurança são regravados sem leitura prévia.

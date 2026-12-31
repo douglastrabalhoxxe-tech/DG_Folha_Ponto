@@ -152,12 +152,12 @@ def aparelhos(pessoa):
             {"identificador_unico": nome, "codigo": codigo}, ip_origem="10.0.0.10"
         )["credencial_dispositivo"]
 
-    def bater(nome, hora):
+    def bater(nome, hora, dia=DIA, **extra):
         return tablet.registrar_batida(
             {
                 "identificador_unico": nome, "chave": chaves[nome], "uuid_batida": str(uuid.uuid4()),
-                "funcionario_id_sistema": pessoa, "data_hora_local": f"{DIA}T{hora}",
-                "latitude": -23.5, "longitude": -46.6, "precisao_metros": 10, "obra_local": "Obra",
+                "funcionario_id_sistema": pessoa, "data_hora_local": f"{dia}T{hora}",
+                "latitude": -23.5, "longitude": -46.6, "precisao_metros": 10, "obra_local": "Obra", **extra,
             },
             origem_confiavel="portal" if nome == "portal" else "tablet",
         )
@@ -213,6 +213,48 @@ def test_aviso_do_aparelho_usa_o_mesmo_prazo_do_servidor():
     script = (Path(tablet.__file__).parents[1] / "static/js/pages/tablet_ponto__context1_v26.js").read_text(encoding="utf-8")
     assert f"LOCAL_PUNCH_COOLDOWN_MS = {tablet.BATIDA_MIN_INTERVAL_MINUTES} * 60 * 1000" in script
     assert "ou dirija-se ao RH para informar o motivo de bater novamente." in script
+
+
+@pytest.mark.parametrize(
+    ("marcacoes", "dia", "hora", "entrada"),
+    [
+        (["08:00:00"], DIA, "08:10:00", "08:00"),
+        (["08:00:00"], DIA, "08:59:59", "08:00"),
+        (["08:00:00", "12:00:00", "13:00:00"], DIA, "13:20:00", "13:00"),
+        (["23:50:00"], "2026-01-06", "00:20:00", "23:50"),
+    ],
+)
+def test_saida_logo_depois_da_entrada_pede_confirmacao(pessoa, aparelhos, marcacoes, dia, hora, entrada):
+    ponto_model.upsert_registro(pessoa, DIA, *marcacoes, *[""] * (6 - len(marcacoes)))
+    with pytest.raises(tablet.ConfirmarSaidaError) as pergunta:
+        aparelhos("portal", hora, dia, aceita_confirmacao=True)
+    assert str(pergunta.value) == (
+        f"Você já registrou a entrada às {entrada}. Deseja registrar a saída agora?"
+    )
+    with tablet.get_tablet_conn() as conn:
+        assert conn.execute("SELECT COUNT(*) FROM tablet_batidas").fetchone()[0] == 0
+    # Confirmada pela pessoa, ou vinda de APK antigo e fila offline: registra.
+    assert aparelhos("portal", hora, dia)["id"]
+
+
+@pytest.mark.parametrize(
+    ("marcacoes", "hora"),
+    [
+        ([], "08:10:00"),
+        (["08:00:00"], "09:00:00"),
+        (["08:00:00"], "07:50:00"),
+        (["08:00:00", "12:00:00"], "12:40:00"),  # volta do almoco nao pergunta
+        (["FALTA"], "08:10:00"),
+    ],
+)
+def test_batida_normal_nao_pede_confirmacao(pessoa, aparelhos, marcacoes, hora):
+    if marcacoes:
+        ponto_model.upsert_registro(pessoa, DIA, *marcacoes, *[""] * (6 - len(marcacoes)))
+    assert aparelhos("quiosque", hora, aceita_confirmacao=True)["id"]
+
+
+def test_pergunta_ignora_horario_ilegivel(pessoa):
+    assert tablet._pergunta_de_saida_cedo(pessoa, "lixo") == ""
 
 
 def test_mes_e_percentual_sao_lidos_uma_vez_por_requisicao(monkeypatch):

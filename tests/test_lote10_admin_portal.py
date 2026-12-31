@@ -1163,6 +1163,7 @@ def test_portal_wrapper_mapeia_batida_recente_e_fila_bloqueada(monkeypatch):
     from servicos.tablet_piloto_service import (
         BatidaFilaBloqueadaError,
         BatidaRecenteError,
+        ConfirmarSaidaError,
     )
 
     d, db = _db()
@@ -1187,6 +1188,11 @@ def test_portal_wrapper_mapeia_batida_recente_e_fila_bloqueada(monkeypatch):
     r = c.post("/api/v1/portal/ponto/batidas", json={}, headers={"X-CSRFToken": csrf})
     assert r.status_code == 409
     assert r.get_json()["code"] == "batida_recente"
+
+    state["exc"] = ConfirmarSaidaError("confirma a saída?")
+    r = c.post("/api/v1/portal/ponto/batidas", json={}, headers={"X-CSRFToken": csrf})
+    assert r.status_code == 409
+    assert (r.get_json()["code"], r.get_json()["error"]) == ("confirmar_saida", "confirma a saída?")
 
     state["exc"] = BatidaFilaBloqueadaError("fila travada")
     r = c.post("/api/v1/portal/ponto/batidas", json={}, headers={"X-CSRFToken": csrf})

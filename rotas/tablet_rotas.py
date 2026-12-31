@@ -45,6 +45,7 @@ from servicos.tablet_piloto_service import (
     BatidaFilaBloqueadaError,
     BatidaIdempotenciaConflitoError,
     BatidaRecenteError,
+    ConfirmarSaidaError,
     ComandoSincronizacaoConflitoError,
     SincronizacaoTemporariamenteIndisponivelError,
     aplicar_mescla_controlada_piloto,
@@ -857,6 +858,8 @@ def init_tablet_routes(app: Any):
             return jsonify({"ok": True, "batida": anexar_avisos(batida)})
         except PermissionError as exc:
             return jsonify({"error": str(exc)}), 403
+        except ConfirmarSaidaError as exc:
+            return jsonify({"error": str(exc), "code": "confirmar_saida"}), 409
         except BatidaRecenteError as exc:
             return jsonify({"error": str(exc), "code": "batida_recente"}), 409
         except BatidaIdempotenciaConflitoError as exc:

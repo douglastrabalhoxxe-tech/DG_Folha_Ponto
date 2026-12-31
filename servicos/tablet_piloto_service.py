@@ -343,6 +343,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 BIOMETRIA_DIR = paths.data_path("tablet_biometria")
 SLOTS_PONTO = ("entrada1", "saida1", "entrada2", "saida2", "entrada3", "saida3")
 BATIDA_MIN_INTERVAL_MINUTES = 3
+SAIDA_CEDO_MINUTES = 60
 RECONHECIMENTO_TOKEN_MAX_AGE_SECONDS = 120
 PAIRING_MAX_FAILURES = 5
 PAIRING_WINDOW_SECONDS = 60
@@ -357,6 +358,10 @@ SLOT_LABELS = {
     "saida3": "3a saida",
 }
 logger = logging.getLogger(__name__)
+
+
+class ConfirmarSaidaError(ValueError):
+    """Saida pouco depois da entrada: a pessoa precisa confirmar que nao foi engano."""
 
 
 class BatidaRecenteError(ValueError):
@@ -1307,6 +1312,23 @@ def _batida_recente_funcionario(conn: sqlite3.Connection, funcionario_id: int | 
         if diff_seconds <= BATIDA_MIN_INTERVAL_MINUTES * 60:
             return _required_row_dict(row)
     return None
+
+
+def _pergunta_de_saida_cedo(funcionario_id: int, data_hora_local: str) -> str:
+    """Pergunta a fazer quando a batida viraria saida logo depois da entrada."""
+    batida = _parse_iso(data_hora_local)
+    if not batida:
+        return ""
+    registro = _ponto_do_dia(funcionario_id, _destino_batida(funcionario_id, batida)[0])
+    usados = [i for i, slot in enumerate(SLOTS_PONTO) if str(registro.get(slot) or "").strip()]
+    if not usados or usados[-1] % 2:  # dia vazio ou ultima marcacao ja e saida
+        return ""
+    entrada = str(registro[SLOTS_PONTO[usados[-1]]])
+    inicio = _time_to_seconds(entrada)
+    fim = _time_to_seconds(batida.strftime("%H:%M:%S"))
+    if inicio is None or fim is None or (fim - inicio) % 86400 >= SAIDA_CEDO_MINUTES * 60:
+        return ""
+    return f"Você já registrou a entrada às {entrada[:5]}. Deseja registrar a saída agora?"
 
 
 def criar_dispositivo(payload: Mapping[str, object] | None) -> Record:
@@ -3619,6 +3641,14 @@ def registrar_batida(
     if existing_item:  # pragma: no branch
         return existing_item
 
+    # So aparelhos que sabem perguntar mandam ``aceita_confirmacao``; quiosque
+    # com APK antigo e fila offline continuam registrando sem a pergunta.
+    pergunta = (
+        _pergunta_de_saida_cedo(funcionario_id, data_hora_local)
+        if funcionario_id and payload.get("aceita_confirmacao") is True
+        else ""
+    )
+
     with get_tablet_conn() as conn:
         # Conferir e gravar sob a mesma trava: quiosque e portal ao mesmo tempo
         # nao podem passar os dois pelo bloqueio de batida recente.
@@ -3634,6 +3664,8 @@ def registrar_batida(
                 f"Aguarde {BATIDA_MIN_INTERVAL_MINUTES} minutos ou dirija-se ao RH "
                 "para informar o motivo de bater novamente."
             )
+        if pergunta:
+            raise ConfirmarSaidaError(pergunta)
 
         if offline_validation:
             reservar_nonce_offline(

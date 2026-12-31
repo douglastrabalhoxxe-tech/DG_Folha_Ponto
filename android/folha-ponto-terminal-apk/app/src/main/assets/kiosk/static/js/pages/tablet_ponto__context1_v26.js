@@ -17,6 +17,7 @@ const TABLET_QUEUE_ENCRYPTION_V2 = 'tablet-aes-gcm-v2';
 const DIAGNOSTIC_STORE = 'kioskDiagnostics';
 const DIAGNOSTIC_MAX_RECORDS = 500;
 const LOCAL_PUNCH_COOLDOWN_MS = 3 * 60 * 1000;
+const CONFIRM_EXIT_TIMEOUT_MS = 30 * 1000;
 const MAX_CAPTURE_DIMENSION = 960;
 const SUCCESS_AUTO_RETURN_MS = 4 * 1000;
 const GPS_TARGET_ACCURACY_METERS = 20;
@@ -344,6 +345,7 @@ function hasActiveResultView() {
     return Boolean(
         document.getElementById('view-success')?.classList.contains('active')
         || document.getElementById('view-failure')?.classList.contains('active')
+        || document.getElementById('view-confirm-exit')?.classList.contains('active')
     );
 }
 
@@ -3111,6 +3113,26 @@ async function saveSignedOfflinePunch(funcionario, reconhecimento, basePayload) 
     };
 }
 
+function askExitConfirmation(message) {
+    document.getElementById('confirm-exit-message').textContent = message;
+    showView('view-confirm-exit');
+    const noButton = document.getElementById('btn-confirm-exit-no');
+    const yesButton = document.getElementById('btn-confirm-exit-yes');
+    noButton.focus();
+    return new Promise(resolve => {
+        // Quiosque compartilhado: sem resposta, nada é registrado.
+        const timer = setTimeout(() => answer(false), CONFIRM_EXIT_TIMEOUT_MS);
+        const answer = value => {
+            clearTimeout(timer);
+            noButton.onclick = null;
+            yesButton.onclick = null;
+            resolve(value);
+        };
+        noButton.onclick = () => answer(false);
+        yesButton.onclick = () => answer(true);
+    });
+}
+
 async function registerPunch(funcionario, reconhecimento = {}) {
     if (pairingRefreshInFlight) await pairingRefreshInFlight;
     if (!portalAccessReady()) return {modo: 'rejeitado', mensagem: portalAccessMessage};
@@ -3214,11 +3236,28 @@ async function registerPunch(funcionario, reconhecimento = {}) {
     }
     try {
         setSyncFlowState('enviando');
-        const data = await fetchSyncApi(pontoApiPath('batidas'), {
+        const sendPunch = extra => fetchSyncApi(pontoApiPath('batidas'), {
             method: 'POST',
             headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify(payload)
+            body: JSON.stringify({...payload, ...extra})
         }).then(readJson);
+        let data;
+        try {
+            // Página antiga em cache não tem a tela da pergunta.
+            data = await sendPunch({
+                aceita_confirmacao: Boolean(document.getElementById('view-confirm-exit'))
+            });
+        } catch (error) {
+            if (error.status !== 409 || error.code !== 'confirmar_saida') throw error;
+            if (!await askExitConfirmation(error.message)) {
+                setSyncFlowState('sincronizado');
+                return {
+                    modo: 'rejeitado',
+                    mensagem: 'Saída não registrada. A sua entrada continua valendo.'
+                };
+            }
+            data = await sendPunch({});
+        }
         if (data.batida && data.batida.data_hora_servidor) {
             localStorage.setItem(LAST_SERVER_TIME_KEY, data.batida.data_hora_servidor);
         }
@@ -4147,7 +4186,9 @@ function showPunchRejection(message = '') {
         || normalized.includes('ponto ja registrado');
     showFailure(
         message || 'A batida foi recusada pelo servidor.',
-        duplicate ? 'PONTO JÁ REGISTRADO' : 'BATIDA RECUSADA',
+        duplicate
+            ? 'PONTO JÁ REGISTRADO'
+            : (normalized.startsWith('saída não registrada') ? 'SAÍDA NÃO REGISTRADA' : 'BATIDA RECUSADA'),
         false
     );
 }
