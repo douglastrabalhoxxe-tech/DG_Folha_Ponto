@@ -174,7 +174,6 @@ def test_servicos_publicos(ambiente):
         "servicos.pacote_rh_service",
         "servicos.portal_solicitacoes_service",
         "servicos.fechamento_guiado_service",
-        "servicos.tenant_provisioning_service",
         "servicos.demo_service",
         "servicos.branding_service",
         "servicos.tablet_piloto_db",

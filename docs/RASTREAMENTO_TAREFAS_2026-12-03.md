@@ -309,6 +309,16 @@ Pedido do usuário. Medido antes: a suíte levava de 12 a 17 min na CI, cerca de
 
 Nenhum teste foi removido.
 
+## Empresas criadas só pelo nome (2026-12-31, PR #227)
+
+Pedido do usuário: informar apenas o nome e o sistema configurar tudo, com banco e endereço próprios, pronto para ir à nuvem depois.
+
+- **Antes:** a tela pedia nove dados, e o agente que atendia o pedido só rodava em Linux, como root. No Windows nada era criado.
+- **Agora:** um supervisor único, para Windows e Linux, cria a pasta, as chaves, o banco e o primeiro acesso. Detalhes em [EMPRESAS.md](EMPRESAS.md).
+- **Decisões do usuário:** site próprio com uma parte para cada empresa, a ser registrado; o primeiro acesso é entregue a ele, com senha provisória mostrada uma vez.
+- **Falta:** instalar o serviço no servidor e publicar os endereços, com autorização. O instalador do Windows foi conferido só na sintaxe.
+- **Limites fechados em seguida:** só o usuário `admin` cria empresas; suspender e reativar pela tela; pedidos antigos esperam confirmação; backup completo diário, com as chaves em arquivo separado que só abre com o código de recuperação. A restauração em outra pasta e outro painel, com processos reais, é um teste automático.
+
 ## 2026-12-31 — Turno marcado como FALTA passa a ser descontado (PR #219, branch `claude/project-thread-xin6tk`)
 
 Decisão do usuário, só para CLT mensalista. Em dia útil, o turno com FALTA contava como cumprido quando o outro turno era trabalhado: com carga de 8h, trabalhar 4h dava 0 de falta, 5h dava 1h de extra, e os dois turnos com FALTA davam 0. Agora a falta é a carga do dia menos o total trabalhado, e só há extra quando o total passa da carga: 4h trabalhadas dão 4h de falta e 5h dão 3h. O usuário escolheu contar a falta do turno e a extra em separado (4h de falta e 1h de extra); como cada funcionário tem o seu horário, isso vem em outro PR, com os turnos no cadastro, e até lá vale o total do dia. PJ mensal não tem o desconto do turno: só o que faltar do turno trabalhado conta como falta.

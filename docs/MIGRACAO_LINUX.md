@@ -35,7 +35,7 @@ vêm com o repositório.
 Copie uma das referências para `/etc/folha-ponto/` (permissão 0600):
 
 ```bash
-sudo cp /opt/folha-ponto/deploy/oracle/env.production.example \
+sudo cp /opt/folha-ponto/deploy/env.production.example \
         /etc/folha-ponto/prod.env
 ```
 
