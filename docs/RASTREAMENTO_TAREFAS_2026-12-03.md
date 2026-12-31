@@ -262,7 +262,7 @@ Auditoria `/ponytail-audit` do repo: saudável, sem "must fix"; único reparo o 
 
 Reparos (PR #215): (1) o link do GitHub em `templates/login.html` só aparece para admin autenticado (condição `app_commit_short`/`detalhe_build`, política PT-01); anônimo vê só o texto `vX.Y.Z`. (2) `rotas/auth_rotas.py` grava `last_activity` com `utc_now_iso()` em vez de `datetime.now()` ingênuo. Testes: PT-01 reforçado em `tests/test_build_info_versionamento.py` e novo `test_login_grava_last_activity_em_utc` em `tests/test_auth_rotas_cobertura.py`; ruff OK. Pendente: CI e validação na 5002.
 
-## 2026-12-31 — Correções da auditoria do repositório (branch `claude/project-thread-uk9qq3`)
+## 2026-12-31 — Correções da auditoria do repositório (PR #217, `e9ef782`, branch `claude/project-thread-uk9qq3`)
 
 Pedido do usuário: corrigir todos os achados da auditoria e remover código sem uso.
 
