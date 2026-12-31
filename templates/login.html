@@ -53,13 +53,13 @@
 
         <div class="text-center mt-4">
             <small class="text-muted text-size-11">
-                <a
-                    href="https://github.com/douglastrabalhoxxe-tech/Folha_Ponto/tree/{% if app_commit_short %}{{ app_commit_short }}{% else %}v{{ app_version }}{% endif %}"
+                {% if app_commit_short %}<a
+                    href="https://github.com/douglastrabalhoxxe-tech/Folha_Ponto/tree/{{ app_commit_short }}"
                     class="text-muted text-decoration-none"
                     target="_blank"
                     rel="noopener noreferrer"
                     title="Abrir a versão v{{ app_version }} no GitHub"
-                >v{{ app_version }}</a>{% if app_branch %} · {{ app_branch }}{% endif %}{% if app_commit_short %} · commit {{ app_commit_short }}{% endif %}{% if app_worktree_state == 'dirty' %} · alterações locais{% endif %}{% if app_started_at %} · iniciado {{ app_started_at[:16]|replace('T', ' ') }}{% endif %} · Seguro
+                >v{{ app_version }}</a>{% else %}v{{ app_version }}{% endif %}{% if app_branch %} · {{ app_branch }}{% endif %}{% if app_commit_short %} · commit {{ app_commit_short }}{% endif %}{% if app_worktree_state == 'dirty' %} · alterações locais{% endif %}{% if app_started_at %} · iniciado {{ app_started_at[:16]|replace('T', ' ') }}{% endif %} · Seguro
             </small>
         </div>
     </div>

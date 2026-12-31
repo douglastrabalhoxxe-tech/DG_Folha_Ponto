@@ -235,3 +235,9 @@ Direto para a `main`, por decisão do usuário. O HyperOS recorta o ícone maska
 ## 2026-12-29 — CI pula a suíte em PR só de imagem
 
 Decisão do usuário. Regra em `scripts/ci_so_imagem.py`, conferida nos PRs #203 (pula), #204 e #201 (rodam tudo). O mesmo PR iguala a `teste` à `main`.
+
+## 2026-12-31 — Pentest ARTEX na Empresa Teste + correção do rodapé do login (branch `fix/login-footer-info-disclosure-20261231`)
+
+ARTEX (pentest autônomo por LLM) autoinstalado em Docker/WSL2 e executado contra a Empresa Teste (5002, alvo `172.31.0.1:5002`), com modelos NVIDIA Nemotron. Produção (5001) não foi tocada. A task fechou 1 de 4 objetivos: 1 achado **baixo** verificado — `/login` expunha versão + link do repositório GitHub a anônimos. Os outros 3 objetivos (auth, controle de acesso, injeção) ficaram inconclusivos (planejador sem próximo passo útil), não "aprovados". Relatório completo em `docs/PENTEST_ARTEX_EMPRESA_TESTE_2026-12-31.md`.
+
+Correção: o link clicável do GitHub em `templates/login.html` agora só aparece para admin autenticado (condição `app_commit_short`/`detalhe_build`, já existente na política PT-01); anônimo vê só o texto `vX.Y.Z`, sem link. Teste PT-01 em `tests/test_build_info_versionamento.py` reforçado (link ausente p/ anônimo, presente p/ admin); 46 passed no arquivo, ruff OK. Pendente: commit + PR para `teste` e validação na 5002.
