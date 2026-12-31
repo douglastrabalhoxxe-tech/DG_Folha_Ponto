@@ -367,7 +367,7 @@ Decisões do usuário. PR #226.
 
 Testes em `tests/test_folha_valores_banco_42h.py`, com dados sintéticos. Pendente: validação na 5002.
 
-## 2026-12-31 — Salários e textos de justificativa cifrados (PR #NUM)
+## 2026-12-31 — Salários e textos de justificativa cifrados (PR #231)
 
 Continuação do pedido de adequação à LGPD. Nenhum cálculo muda.
 
