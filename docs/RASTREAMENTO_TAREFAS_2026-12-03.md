@@ -295,3 +295,14 @@ O PR #217 entrou na `teste` em 31/12 (merge `5a9be17`, 3.3.36). O PR #218 leva o
 Na 5002, com a 3.3.36, a ativação no celular do usuário começou duas vezes, com permissão concedida e service worker ativo, e a tela foi trocada antes do resultado. O botão agora mostra que está ativando, cada etapa tem prazo, sair da tela registra onde parou (`interrompido:<etapa>`) e a tela seguinte retoma. Aviso de batida repetida mostra "2 min 30 s" e a hora da batida.
 
 O ajuste entra antes na `teste` pelo PR #221 e segue para a `main` pelo #218, no mesmo commit.
+
+## Verificação automática mais rápida (2026-12-31, PR #220)
+
+Pedido do usuário. Medido antes: a suíte levava de 12 a 17 min na CI, cerca de 95% do tempo total, em um processo só.
+
+- **Paralelo:** a CI usa um processo por núcleo (`-n auto --dist worksteal`) e mantém o portão de 100% de linhas e ramos.
+- **Preparação:** `tests/_route_cache.py` reaproveita a compilação das regras de URL entre os apps de teste. O sistema não muda.
+- **Cobertura fixa:** linhas que só eram cobertas com internet, com IPv6 na máquina ou conforme a ordem ganharam testes próprios (feriados, rede local, cache, contingência e painel).
+- **Documentação:** PR só de documentação pula a suíte, como já ocorria com imagens.
+
+Nenhum teste foi removido.
