@@ -1,3 +1,7 @@
+## 3.3.37 - 2026-12-31 (PR #220)
+
+- ci: verificação automática mais rápida, sem remover testes
+
 ## 3.3.36 - 2026-12-31 (PR #217)
 
 - fix(ponto): corrige os achados da auditoria e remove código sem uso
