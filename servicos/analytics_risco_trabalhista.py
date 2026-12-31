@@ -206,8 +206,8 @@ def obter_risco_trabalhista_financeiro(
             f.nome,
             f.departamento,
             f.tipo_pagamento,
-            f.valor_hora,
-            f.salario_mensal,
+            abrir_valor(f.valor_hora) AS valor_hora,
+            abrir_valor(f.salario_mensal) AS salario_mensal,
             f.carga_horaria,
             f.carga_horaria_mensal,
             f.cnpj_terceirizado_hash

@@ -5,7 +5,7 @@ from datetime import datetime
 from nucleo.access_scope import can_access_employee, resolve_employee_scope
 from nucleo.database import get_db
 from nucleo.documentos_vinculo import registrar_vinculo
-from nucleo.field_crypto import decrypt_text
+from nucleo.field_crypto import abrir_textos, decrypt_text, encrypt_text
 from servicos.analytics.comum import AnalyticsResponse, AnalyticsRows, Filters, Payload, SqlParams
 from servicos.analytics.sincronizacao import AnalyticsSincronizacao
 from servicos.analytics_converters import _as_float, _as_int
@@ -170,7 +170,7 @@ class AnalyticsJustificativas(AnalyticsSincronizacao):
             params,
         ).fetchall()
         return [
-            {**dict(row), "funcionario_nome": decrypt_text(row["funcionario_nome"])}
+            {**abrir_textos("justificativas_ponto", row), "funcionario_nome": decrypt_text(row["funcionario_nome"])}
             for row in rows
         ]
 
@@ -209,6 +209,7 @@ class AnalyticsJustificativas(AnalyticsSincronizacao):
             )
         except ValueError as exc:
             return {"erro": str(exc)}
+        evidencia = payload.get("evidencia") or {}
         db.execute(
             """
             INSERT INTO justificativas_ponto (
@@ -222,7 +223,7 @@ class AnalyticsJustificativas(AnalyticsSincronizacao):
                 funcionario_id,
                 payload.get("data"),
                 payload.get("tipo") or "justificativa",
-                payload.get("descricao") or "",
+                encrypt_text(payload.get("descricao") or ""),
                 payload.get("status") or "pendente",
                 payload.get("anexo_path") or "",
                 usuario,
@@ -231,8 +232,10 @@ class AnalyticsJustificativas(AnalyticsSincronizacao):
                 data_fim,
                 horarios,
                 *[
-                    str((payload.get("evidencia") or {}).get(chave) or "")
-                    for chave in ("latitude", "longitude", "foto_path", "foto_hash", "facial")
+                    encrypt_text(evidencia.get(chave) or "") for chave in ("latitude", "longitude")
+                ],
+                *[
+                    str(evidencia.get(chave) or "") for chave in ("foto_path", "foto_hash", "facial")
                 ],
             ),
         )
@@ -248,7 +251,7 @@ class AnalyticsJustificativas(AnalyticsSincronizacao):
                 "SELECT * FROM justificativas_ponto WHERE id=?", (justificativa_id,)
             ).fetchone()
             try:
-                aplicar_aprovacao(dict(nova), usuario)
+                aplicar_aprovacao(abrir_textos("justificativas_ponto", nova), usuario)
             except ValueError as exc:
                 db.execute(
                     "UPDATE justificativas_ponto SET status='pendente' WHERE id=?",
@@ -291,7 +294,7 @@ class AnalyticsJustificativas(AnalyticsSincronizacao):
 
             try:
                 aplicar_aprovacao(
-                    {**dict(row), "tipo": payload.get("tipo") or row["tipo"]}, usuario
+                    {**abrir_textos("justificativas_ponto", row), "tipo": payload.get("tipo") or row["tipo"]}, usuario
                 )
             except ValueError as exc:
                 return {"erro": str(exc)}
@@ -306,7 +309,7 @@ class AnalyticsJustificativas(AnalyticsSincronizacao):
             (
                 payload.get("tipo") or row["tipo"],
                 (
-                    payload.get("descricao")
+                    encrypt_text(payload.get("descricao"))
                     if "descricao" in payload
                     else row["descricao"]
                 ),

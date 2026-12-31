@@ -1,3 +1,7 @@
+## 3.3.48 - 2026-12-31 (PR #231)
+
+- feat(privacidade): cifra salários e textos de justificativa
+
 ## 3.3.47 - 2026-12-31 (PR #227)
 
 - feat(empresas): cria empresa informando só o nome

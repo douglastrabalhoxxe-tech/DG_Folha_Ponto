@@ -15,6 +15,7 @@ from modelos.assinatura_model import (
 )
 from modelos.auditoria_model import log_acao
 from nucleo.database import get_conn
+from nucleo.field_crypto import abrir_textos, encrypt_text
 from nucleo.signature_photo_crypto import SignaturePhotoKeyError
 from nucleo.time_utils import utc_now_iso
 
@@ -47,7 +48,7 @@ def abrir_aceite(
         "INSERT INTO ponto_ajuste_aceites "
         "(funcionario_id, data, antes, depois, motivo, ajustado_por, ajustado_em) "
         "VALUES (?, ?, ?, ?, ?, ?, ?)",
-        (funcionario_id, data, json.dumps(antes), json.dumps(depois), motivo, usuario, utc_now_iso()),
+        (funcionario_id, data, json.dumps(antes), json.dumps(depois), encrypt_text(motivo), usuario, utc_now_iso()),
     )
 
 
@@ -62,7 +63,11 @@ def listar_aceites(funcionario_id: int, *, apenas_pendentes: bool = False) -> li
             (funcionario_id,),
         ).fetchall()
     return [
-        {**dict(linha), "antes": json.loads(linha["antes"]), "depois": json.loads(linha["depois"])}
+        {
+            **abrir_textos("ponto_ajuste_aceites", linha),
+            "antes": json.loads(linha["antes"]),
+            "depois": json.loads(linha["depois"]),
+        }
         for linha in linhas
     ]
 
@@ -103,9 +108,10 @@ def registrar_aceite_do_pedido(conn: Any, justificativa: dict[str, Any]) -> None
         "UPDATE ponto_ajuste_aceites SET status='aceito', respondido_em=?, latitude=?, "
         "longitude=?, foto_path=?, foto_hash=?, facial=?, resposta=? "
         "WHERE funcionario_id=? AND data=? AND status='pendente'",
-        (*[str(justificativa.get(c) or "") for c in
-           ("criado_em", "latitude", "longitude", "foto_path", "foto_hash", "facial")],
-         "Pedido feito pelo próprio funcionário.", justificativa["funcionario_id"], justificativa["data"]),
+        (str(justificativa.get("criado_em") or ""),
+         *[encrypt_text(justificativa.get(c) or "") for c in ("latitude", "longitude")],
+         *[str(justificativa.get(c) or "") for c in ("foto_path", "foto_hash", "facial")],
+         encrypt_text("Pedido feito pelo próprio funcionário."), justificativa["funcionario_id"], justificativa["data"]),
     )
 
 
@@ -146,7 +152,7 @@ def responder_aceite(
             "UPDATE ponto_ajuste_aceites SET status=?, respondido_em=?, resposta=?, latitude=?, "
             "longitude=?, precisao=?, foto_path=?, foto_hash=?, ip=?, facial=?, comprovante_hash=? "
             "WHERE id=? AND status='pendente'",
-            (status, agora, resposta, latitude, longitude, precisao, prova["foto_path"],
+            (status, agora, encrypt_text(resposta), encrypt_text(latitude), encrypt_text(longitude), precisao, prova["foto_path"],
              prova["foto_hash"], ip, prova["facial"], comprovante, aceite_id),
         )
         if gravado.rowcount != 1:

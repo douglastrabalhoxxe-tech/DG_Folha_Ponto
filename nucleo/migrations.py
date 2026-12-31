@@ -1200,11 +1200,13 @@ def _migration_023_ponto_indexes(conn: sqlite3.Connection) -> None:
 # dispararia os cascades e apagaria os filhos (registros de ponto, vales,
 # fechamentos). Triggers dão a mesma garantia sem recriar nada.
 REGRAS_FUNCIONARIOS = {
-    "valor_hora": "NEW.valor_hora < 0 OR NEW.valor_hora > 1e9",
+    "valor_hora": "NEW.valor_hora NOT LIKE 'enc:v1:%' AND (NEW.valor_hora < 0 OR NEW.valor_hora > 1e9)",
     "valor_hora_centavos": (
         "NEW.valor_hora_centavos < 0 OR NEW.valor_hora_centavos > 1e11"
     ),
-    "salario_mensal": "NEW.salario_mensal < 0 OR NEW.salario_mensal > 1e12",
+    "salario_mensal": (
+        "NEW.salario_mensal NOT LIKE 'enc:v1:%' AND (NEW.salario_mensal < 0 OR NEW.salario_mensal > 1e12)"
+    ),
     "salario_mensal_centavos": (
         "NEW.salario_mensal_centavos < 0 OR NEW.salario_mensal_centavos > 1e14"
     ),
@@ -1315,6 +1317,37 @@ def _migration_035_turnos_funcionario(conn: sqlite3.Connection) -> None:
         _add_column(conn, "escalas_funcionarios", coluna, "TEXT NOT NULL DEFAULT ''")
 
 
+def _migration_036_cifrar_valores(conn: sqlite3.Connection) -> None:
+    """Cifra salario, valor da hora e o texto e a localizacao de justificativas e ajustes."""
+    from nucleo.field_crypto import CAMPOS_TEXTO, encrypt_decimal, encrypt_text
+
+    # Os gatilhos antigos tratam texto como numero fora da faixa.
+    for coluna in ("ins", *(f"upd_{campo}" for campo in REGRAS_FUNCIONARIOS)):
+        conn.execute(f"DROP TRIGGER IF EXISTS trg_funcionarios_chk_{coluna}")
+    for linha in conn.execute(
+        "SELECT id, valor_hora, valor_hora_centavos, salario_mensal, salario_mensal_centavos FROM funcionarios"
+    ).fetchall():
+        fid, hora, hora_centavos, salario, salario_centavos = tuple(linha)
+        conn.execute(
+            "UPDATE funcionarios SET valor_hora=?, valor_hora_centavos=0, "
+            "salario_mensal=?, salario_mensal_centavos=0 WHERE id=?",
+            (
+                encrypt_decimal(hora_centavos / 100 if hora_centavos else hora),
+                encrypt_decimal(salario_centavos / 100 if salario_centavos else salario),
+                fid,
+            ),
+        )
+    for stmt in triggers_ddl("funcionarios", REGRAS_FUNCIONARIOS):
+        conn.execute(stmt)
+    for tabela, campos in CAMPOS_TEXTO.items():
+        for linha in conn.execute(f"SELECT id, {', '.join(campos)} FROM {tabela}").fetchall():
+            rid, *valores = tuple(linha)
+            conn.execute(
+                f"UPDATE {tabela} SET {', '.join(f'{campo}=?' for campo in campos)} WHERE id=?",
+                (*(encrypt_text(valor) for valor in valores), rid),
+            )
+
+
 MIGRATIONS = (
     Migration(1, "operational_core", _migration_001_operational_core),
     Migration(2, "audit_outbox_telemetry", _migration_002_audit_outbox_telemetry),
@@ -1415,6 +1448,7 @@ MIGRATIONS = (
     Migration(33, "privacidade_ciencias", _migration_033_privacidade_ciencias),
     Migration(34, "banco_horas_fechamento", _migration_034_banco_horas_fechamento),
     Migration(35, "turnos_funcionario", _migration_035_turnos_funcionario),
+    Migration(36, "cifrar_valores", _migration_036_cifrar_valores),
 )
 
 
