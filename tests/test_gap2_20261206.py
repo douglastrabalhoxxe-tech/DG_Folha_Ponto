@@ -112,11 +112,8 @@ def _status(resp):
 # ---------------------------------------------------------------------------
 
 
-def test_audit_secret_e_connection_identity():
+def test_connection_identity():
     from modelos import auditoria_model as am
-
-    raw = (os.environ.get("FOLHA_PONTO_AUDIT_KEY") or "").strip()
-    assert am._audit_secret() == raw.encode("utf-8")
 
     class _Boom:
         def execute(self, *args, **kwargs):

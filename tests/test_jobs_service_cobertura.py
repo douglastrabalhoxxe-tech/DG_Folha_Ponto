@@ -92,8 +92,8 @@ def test_enqueue_backup_job_sem_hook(tmp_path):
     with app.app_context():
         svc = js.JobsService()
         # backup pode falhar em ambiente sem config; basta enfileirar
-        result = svc.enqueue_backup_job(source="unidade")
-        assert isinstance(result, (int, type(None)))
+        job_id, _criado, _status = svc.enqueue_backup_job_with_status(source="unidade")
+        assert isinstance(job_id, (int, type(None)))
 
 
 def test_list_jobs_e_stats(tmp_path):

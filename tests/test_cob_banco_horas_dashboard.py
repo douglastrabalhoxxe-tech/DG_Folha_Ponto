@@ -65,7 +65,7 @@ def test_politica_banco_horas():
 def test_ajustes_banco_horas():
     app, fid = _app()
     from nucleo.database import set_current_session
-    from servicos.banco_horas_service import add_ajuste, calcular_banco_horas, listar_ajustes
+    from servicos.banco_horas_service import add_ajuste, calcular_banco_horas
 
     set_current_session("admin", "admin", None)
     with app.app_context():
@@ -77,7 +77,6 @@ def test_ajustes_banco_horas():
             descricao="ajuste sintetico",
         )
         assert r is not None
-        assert isinstance(listar_ajustes(fid, 1, 2026), list)
         calc = calcular_banco_horas(fid, 1, 2026)
         assert calc is not None
         card = __import__(

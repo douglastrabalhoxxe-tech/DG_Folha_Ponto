@@ -13,13 +13,6 @@ def time_to_min(t: object) -> int:
         return 0
 
 
-def min_to_hms(total_min: int | float) -> str:
-    total_min = max(0, int(round(total_min)))
-    h = total_min // 60
-    m = total_min % 60
-    return f"{h:02d}:{m:02d}:00"
-
-
 def min_to_decimal(total_min: int | float) -> float:
     return total_min / 60.0
 
@@ -59,16 +52,6 @@ def fmt_brl(v: object) -> str:
     except (ValueError, TypeError):
         val = 0.0
     return f"R$ {val:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
-
-
-def hms_total_to_min(hms: str | None) -> int:
-    if not hms or hms in ("00:00", "00:00:00"):
-        return 0
-    try:
-        parts = hms.split(':')
-        return int(parts[0]) * 60 + int(parts[1])
-    except Exception:
-        return 0
 
 
 def row_to_dict(

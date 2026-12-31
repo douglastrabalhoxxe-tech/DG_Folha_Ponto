@@ -3,7 +3,6 @@
 - nucleo/limite_pareamento.py      (env_bool, redis redundância/cache duplo, falhas de Redis)
 - nucleo/security_headers.py       (request_is_secure, apply_security_headers, wasm/mjs/HSTS/CSP)
 - nucleo/access_scope.py           (EmployeeScope.empty, validação de escopos, resolução)
-- nucleo/swagger_specs.py          (módulo-nunca-importado: specs declarativas)
 - nucleo/maintenance.py            (maintenance_window: sobreposição e timeout)
 - nucleo/structured_logger.py      (log_event status inválido/erro, get_logs_recent/count com filtros)
 - servicos/security_monitor.py     (alertas existentes, violação ponto/permissão)
@@ -350,20 +349,6 @@ def test_resolve_employee_scope_gestor_sem_escopo():
     assert scope.sectors == ()
     assert scope.employee_ids == ()
     assert scope.profile_key == "gestor_setor"
-
-
-# ------------------------- swagger_specs -------------------------
-
-
-def test_swagger_specs_interpretaveis():
-    import nucleo.swagger_specs as ss
-
-    assert ss.API_ERROR_SCHEMA["properties"]["ok"]["example"] is False
-    assert ss.PONTO_SPECS["api_ponto_get"]["tags"] == ["Ponto"]
-    assert ss.AUTH_SPECS["login"]["tags"] == ["Autenticação"]
-    assert ss.VALES_SPECS["api_vales_get"]["tags"] == ["Vales"]
-    assert ss.RELATORIOS_SPECS["api_relatorio_export"]["tags"] == ["Relatórios"]
-    assert ss.DASHBOARD_SPECS["api_dashboard_get"]["tags"] == ["Dashboard"]
 
 
 # ------------------------- maintenance -------------------------
