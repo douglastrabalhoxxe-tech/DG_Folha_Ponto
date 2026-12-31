@@ -307,7 +307,7 @@ Pedido do usuário. Medido antes: a suíte levava de 12 a 17 min na CI, cerca de
 
 Nenhum teste foi removido.
 
-## Sistema dividido em módulos (2026-12-31)
+## Sistema dividido em módulos (2026-12-31, PR #223)
 
 Pedido do usuário: voltar à ideia modular, com cada funcionalidade em seu lugar. Só reorganização; nenhuma regra, endereço, tela ou tabela muda.
 
@@ -316,7 +316,7 @@ Pedido do usuário: voltar à ideia modular, com cada funcionalidade em seu luga
 - **Testes:** as trocas de nomes passaram a valer em todas as partes (`tests/_partes.py`).
 - **Não divididos:** `app.py` (inicialização), `nucleo/database.py`, `nucleo/migrations.py`, `nucleo/auth.py`, `servicos/kiosk_offline_facial_service.py`, `servicos/monitoring_service.py`, `servicos/assinatura_foto_migration_service.py`, `servicos/kpi_service.py`, `servicos/funcionario_timeline_service.py`, `modelos/analytics_model.py` e as rotas de ponto, relatórios, acesso e tablet: tratam de um assunto só ou são sensíveis demais para mover sem necessidade.
 
-## 2026-12-31 — Privacidade e proteção de dados
+## 2026-12-31 — Privacidade e proteção de dados (PR #225)
 
 Pedido do usuário: adequar o sistema à LGPD.
 
