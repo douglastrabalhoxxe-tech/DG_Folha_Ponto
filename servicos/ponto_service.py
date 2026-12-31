@@ -219,9 +219,10 @@ def calcular_mensalista_dia(
         elif status_key == "trabalho":
             tem_registro = any([e1, s1, e2, s2, e3, s3])
             turno_falta_min = 0
-            # Desde a regra 2 o turno com falta nao conta como cumprido. Antes ele
-            # somava na carga; so mes ja fechado conserva esse resultado.
-            if regra < 2 and (falta_t1 or falta_t2 or falta_t3):
+            # Desde a regra 2 o turno com falta e descontado, so para CLT mensalista.
+            # Para PJ, e em mes ja fechado, ele segue contando como cumprido.
+            desconta_turno = regra >= 2 and aplica_horario_fixo(func)
+            if not desconta_turno and (falta_t1 or falta_t2 or falta_t3):
                 num_faltas = sum([falta_t1, falta_t2, falta_t3])
                 num_turnos = max(
                     1,
@@ -233,7 +234,8 @@ def calcular_mensalista_dia(
                 if total_efetivo > carga_horaria_min:
                     extras_50_min = total_efetivo - carga_horaria_min
                 elif total_efetivo < carga_horaria_min:
-                    faltas_min = carga_horaria_min - total
+                    # Antes da regra 2, um minuto a menos descontava o turno inteiro.
+                    faltas_min = carga_horaria_min - (total_efetivo if regra >= 2 else total)
 
             marcacoes = [str(v) for v in [e1, s1, e2, s2, e3, s3] if v]
             if regra_atual:

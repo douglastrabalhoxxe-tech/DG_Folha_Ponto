@@ -290,9 +290,9 @@ Relato do usuário: erro ao ativar notificações no Android e telas mais lentas
 
 Medido com dados sintéticos, da 3.3.35 para esta versão: Home 41 → 19 ms, Perfil 234 → 91 ms no servidor; em 9 trocas de tela, 224 → 95 pedidos e 10 → 1 download do arquivo de 13 MB. Testes em `tests/test_portal_pwa_fluidez.py`.
 
-## 2026-12-31 — Turno marcado como FALTA passa a ser descontado (branch `claude/project-thread-xin6tk`)
+## 2026-12-31 — Turno marcado como FALTA passa a ser descontado (PR #219, branch `claude/project-thread-xin6tk`)
 
-Decisão do usuário. Em dia útil de mensalista, o turno com FALTA contava como cumprido quando o outro turno era trabalhado: com carga de 8h, trabalhar 4h dava 0 de falta, 5h dava 1h de extra, e os dois turnos com FALTA davam 0. Agora a falta é a carga do dia menos o total trabalhado, e só há extra quando o total passa da carga: 4h trabalhadas dão 4h de falta e 5h dão 3h, igual ao dia sem a marcação FALTA. O caso das 5h foi deduzido do código e informado ao usuário.
+Decisão do usuário, só para CLT mensalista. Em dia útil, o turno com FALTA contava como cumprido quando o outro turno era trabalhado: com carga de 8h, trabalhar 4h dava 0 de falta, 5h dava 1h de extra, e os dois turnos com FALTA davam 0. Agora a falta é a carga do dia menos o total trabalhado, e só há extra quando o total passa da carga: 4h trabalhadas dão 4h de falta e 5h dão 3h, igual ao dia sem a marcação FALTA. O caso das 5h foi deduzido do código. PJ mensal não tem o desconto do turno: só o que faltar do turno trabalhado conta como falta.
 
 Mês já finalizado no fechamento guiado não muda. `regra_calculo` passa a gravar 2 (`REGRA_CALCULO_ATUAL`); 0 e 1 conservam o resultado de então e só mudam se o mês for reaberto e finalizado de novo. Mês nunca finalizado usa a regra nova. Horas de falta e extra já gravadas em dias de meses abertos, usadas em alguns painéis, só se atualizam quando o dia é salvo de novo; espelho, pacote e folha calculam na hora.
 

@@ -38,7 +38,7 @@ from servicos import ponto_service as ponto
 def test_calculo_existente_nos_limites(monkeypatch, day, status, times, total, extra50, extra100, falta):
     # Calendário é uma dependência externa; cálculo e normalização são reais.
     monkeypatch.setattr(ponto, "is_feriado", lambda _day: False)
-    result = ponto.calcular_mensalista_dia({"carga_horaria": 8}, day, *times, status)
+    result = ponto.calcular_mensalista_dia({"carga_horaria": 8, "tipo_pagamento": "mensal"}, day, *times, status)
     assert (result["total"], result["extras_50_min"], result["extras_100_min"], result["faltas_min"]) == (
         total, extra50, extra100, falta,
     )
@@ -59,7 +59,25 @@ def test_calculo_existente_nos_limites(monkeypatch, day, status, times, total, e
 def test_mes_ja_fechado_conserva_o_turno_com_falta_de_entao(monkeypatch, regra, times, extra50, falta):
     monkeypatch.setattr(ponto, "is_feriado", lambda _day: False)
     monkeypatch.setattr(ponto, "_regra_do_mes", lambda _mes, _ano: regra)
-    dia = ponto.calcular_mensalista_dia({"carga_horaria": 8}, "2026-01-05", *times, "Trabalho")
+    clt = {"carga_horaria": 8, "tipo_pagamento": "mensal"}
+    dia = ponto.calcular_mensalista_dia(clt, "2026-01-05", *times, "Trabalho")
+    assert (dia["extras_50_min"], dia["faltas_min"]) == (extra50, falta)
+
+
+@pytest.mark.parametrize(
+    "times,extra50,falta",
+    [
+        (("08:00", "12:00", "FALTA", "FALTA", "", ""), 0, 0),
+        (("08:00", "11:30", "FALTA", "FALTA", "", ""), 0, 30),
+        (("08:00", "13:00", "FALTA", "FALTA", "", ""), 60, 0),
+        (("FALTA", "FALTA", "FALTA", "FALTA", "", ""), 0, 0),
+        (("08:00", "12:00", "", "", "", ""), 0, 240),
+    ],
+)
+def test_pj_mensal_nao_tem_desconto_do_turno_com_falta(monkeypatch, times, extra50, falta):
+    monkeypatch.setattr(ponto, "is_feriado", lambda _day: False)
+    pj = {"carga_horaria": 8, "tipo_pagamento": "mensal", "cnpj_terceirizado": "11.444.777/0001-61"}
+    dia = ponto.calcular_mensalista_dia(pj, "2026-01-05", *times, "Trabalho")
     assert (dia["extras_50_min"], dia["faltas_min"]) == (extra50, falta)
 
 
