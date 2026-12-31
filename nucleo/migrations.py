@@ -1311,11 +1311,8 @@ def _migration_034_banco_horas_fechamento(conn: sqlite3.Connection) -> None:
 
 
 
-def _migration_040_cifrar_valores(conn: sqlite3.Connection) -> None:
-    """Cifra salario, valor da hora e o texto e a localizacao de justificativas e ajustes.
-
-    O numero 40 deixa livres os anteriores, em uso por trabalhos paralelos.
-    """
+def _migration_036_cifrar_valores(conn: sqlite3.Connection) -> None:
+    """Cifra salario, valor da hora e o texto e a localizacao de justificativas e ajustes."""
     from nucleo.field_crypto import CAMPOS_TEXTO, encrypt_decimal, encrypt_text
 
     # Os gatilhos antigos tratam texto como numero fora da faixa.
@@ -1444,7 +1441,7 @@ MIGRATIONS = (
     Migration(32, "fechamento_regra_calculo", _migration_032_fechamento_regra_calculo),
     Migration(33, "privacidade_ciencias", _migration_033_privacidade_ciencias),
     Migration(34, "banco_horas_fechamento", _migration_034_banco_horas_fechamento),
-    Migration(40, "cifrar_valores", _migration_040_cifrar_valores),
+    Migration(36, "cifrar_valores", _migration_036_cifrar_valores),
 )
 
 

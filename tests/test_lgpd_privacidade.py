@@ -17,7 +17,7 @@ from modelos.ponto_model import upsert_registro
 from modelos.vales_model import add_vale
 from nucleo import anexos_seguranca, field_crypto
 from nucleo.database import get_conn, set_current_session
-from nucleo.migrations import _migration_040_cifrar_valores
+from nucleo.migrations import _migration_036_cifrar_valores
 from nucleo.security_integrity import sign_user
 from rotas import auditoria_rotas, tablet_rotas
 from servicos import privacidade_service as privacidade
@@ -224,8 +224,8 @@ def test_migracao_cifra_salario_e_textos_sem_mudar_o_valor(portal_db):
             "INSERT INTO justificativas_ponto(funcionario_id,data,descricao,latitude) VALUES(?,'2026-01-06','consulta','-1.5')",
             (fid,),
         )
-        _migration_040_cifrar_valores(conn)
-        _migration_040_cifrar_valores(conn)
+        _migration_036_cifrar_valores(conn)
+        _migration_036_cifrar_valores(conn)
         conn.commit()
         linha = conn.execute("SELECT * FROM funcionarios WHERE id=?", (fid,)).fetchone()
         assert linha["salario_mensal"].startswith("enc:v1:") and linha["salario_mensal_centavos"] == 0
