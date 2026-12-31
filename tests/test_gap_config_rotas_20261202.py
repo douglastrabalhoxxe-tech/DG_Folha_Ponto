@@ -144,6 +144,27 @@ def test_feriados_importar_erros_http_json(monkeypatch):
     assert resp.get_json()["data"]["importados"] == 0
 
 
+def test_feriados_importar_grava_sem_usar_a_internet(monkeypatch):
+    """Importacao com sucesso: antes so era coberta quando o site real respondia."""
+    from nucleo.database import get_conn
+
+    c = _app().test_client()
+    _login(c)
+
+    class _FakeResp:
+        def read(self): return b'[{"date": "2026-01-01", "name": "Confraternizacao Universal"}]'
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+
+    monkeypatch.setattr("urllib.request.urlopen", lambda *a, **k: _FakeResp())
+    resp = c.post("/api/v1/configuracao/feriados-importar", json={"ano": 2026})
+    assert resp.status_code == 200
+    assert resp.get_json()["data"] == {"ano": 2026, "importados": 1, "total": 1}
+    with get_conn() as conn:
+        linha = conn.execute("SELECT descricao FROM feriados WHERE data='2026-01-01'").fetchone()
+    assert linha[0] == "Confraternizacao Universal"
+
+
 def test_feriados_importar_add_feriado_erro(monkeypatch):
     """Testa erro ao adicionar feriado (dup)."""
     import rotas.config_rotas as cr
