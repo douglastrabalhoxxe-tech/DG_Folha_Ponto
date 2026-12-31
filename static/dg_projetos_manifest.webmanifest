@@ -1,6 +1,6 @@
 {
-  "name": "DG Folha Ponto - DG Projetos Mecânicos",
-  "short_name": "DG Folha Ponto",
+  "name": "DG Projetos",
+  "short_name": "DG Projetos",
   "id": "/login/",
   "start_url": "/login",
   "scope": "/",
@@ -8,8 +8,8 @@
   "display_override": ["fullscreen", "standalone"],
   "orientation": "portrait-primary",
   "lang": "pt-BR",
-  "background_color": "#050507",
-  "theme_color": "#050507",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
   "description": "Portal do funcionário da DG Projetos Mecânicos para consulta e registro de ponto com GPS.",
   "icons": [
     {
