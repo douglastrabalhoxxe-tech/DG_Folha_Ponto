@@ -83,6 +83,16 @@ def test_service_worker_e_leve_e_reaproveita_o_que_ja_baixou():
     assert r["versoes_guardadas"] == ["v=2"]
     assert r["api"] == "direto"
     assert r["offline_outra_versao"] == "default"
+    # Sem push: os tres mais recentes, cada um uma vez, e tambem em segundo
+    # plano (9). Com inscricao ativa (10) quem entrega e o push.
+    assert [titulo for titulo, _url in r["avisos"]] == ["Aviso 3", "Aviso 4", "Aviso 5", "Aviso 6", "Aviso 9"]
+    assert r["avisos"][0][1] == "/app/funcionario/mes#avisos-rh"
+
+
+def test_falha_automatica_nao_insiste_a_cada_tela_mas_o_toque_tenta_na_hora():
+    r = _ativar(falhaAutomatica=True, erros=["AbortError"] * 3)
+    assert r["subscribe"] == 4
+    assert r["toasts"][0].startswith("Notificações ativadas")
 
 
 def test_portal_e_bater_ponto_registram_o_mesmo_endereco_de_service_worker():
