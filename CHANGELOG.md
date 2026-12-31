@@ -1,3 +1,7 @@
+## 3.3.31 - 2026-12-31 (PR #211)
+
+- fix(icones): troca de logo preserva o ícone aprovado
+
 ## 3.3.30 - 2026-12-30 (PR #210)
 
 - fix(icones): logo original da DG Projetos e abertura branca
