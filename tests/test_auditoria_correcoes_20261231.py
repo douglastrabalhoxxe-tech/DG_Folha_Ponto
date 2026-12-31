@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import contextlib
 import re
 import sqlite3
 import threading
+import uuid
 from pathlib import Path
 
 import pytest
@@ -135,6 +137,82 @@ def test_importacao_nao_sobrescreve_batida_que_chegou_no_meio(pessoa, monkeypatc
     resultado = imp.apply_import_items([item], usuario="teste")
     assert len(resultado["errors"]) == 1
     assert _horarios(pessoa)[0] == "08:00"
+
+
+@pytest.fixture
+def aparelhos(pessoa):
+    """Quiosque fixo e portal pareados, para a mesma pessoa."""
+    tablet.autorizar_funcionario(pessoa)
+    chaves = {}
+    for nome in ("quiosque", "portal"):
+        codigo = tablet.criar_dispositivo(
+            {"nome": nome, "identificador_unico": nome, "modo_kiosk": nome == "quiosque"}
+        )["codigo_pareamento"]
+        chaves[nome] = tablet.parear_dispositivo(
+            {"identificador_unico": nome, "codigo": codigo}, ip_origem="10.0.0.10"
+        )["credencial_dispositivo"]
+
+    def bater(nome, hora):
+        return tablet.registrar_batida(
+            {
+                "identificador_unico": nome, "chave": chaves[nome], "uuid_batida": str(uuid.uuid4()),
+                "funcionario_id_sistema": pessoa, "data_hora_local": f"{DIA}T{hora}",
+                "latitude": -23.5, "longitude": -46.6, "precisao_metros": 10, "obra_local": "Obra",
+            },
+            origem_confiavel="portal" if nome == "portal" else "tablet",
+        )
+
+    return bater
+
+
+@pytest.mark.parametrize(("primeiro", "segundo"), [("quiosque", "portal"), ("portal", "quiosque")])
+def test_segunda_batida_em_outro_aparelho_e_recusada_por_tres_minutos(aparelhos, primeiro, segundo):
+    aparelhos(primeiro, "08:00:00")
+    for hora in ("08:00:20", "08:02:30", "08:03:00"):
+        with pytest.raises(tablet.BatidaRecenteError) as recusa:
+            aparelhos(segundo, hora)
+        assert str(recusa.value) == (
+            "Ponto já registrado às 08:00. Aguarde 3 minutos ou dirija-se ao RH "
+            "para informar o motivo de bater novamente."
+        )
+    assert aparelhos(segundo, "08:03:01")["id"]
+
+
+def test_quiosque_e_portal_no_mesmo_instante_so_um_registra(aparelhos, monkeypatch):
+    """Os dois chegam juntos a conferencia de batida recente."""
+    original = tablet._batida_recente_funcionario
+    largada = threading.Barrier(2)
+
+    def conferir(*args):
+        recente = original(*args)
+        with contextlib.suppress(threading.BrokenBarrierError):
+            largada.wait(timeout=1)  # sem a trava, os dois passariam daqui
+        return recente
+
+    monkeypatch.setattr(tablet, "_batida_recente_funcionario", conferir)
+    resultados = []
+
+    def bater(nome, hora):
+        try:
+            aparelhos(nome, hora)
+            resultados.append("registrada")
+        except tablet.BatidaRecenteError:
+            resultados.append("recusada")
+        finally:
+            database._close_thread_connection()
+
+    threads = [threading.Thread(target=bater, args=a) for a in (("quiosque", "08:00:00"), ("portal", "08:00:05"))]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(timeout=60)
+    assert sorted(resultados) == ["recusada", "registrada"]
+
+
+def test_aviso_do_aparelho_usa_o_mesmo_prazo_do_servidor():
+    script = (Path(tablet.__file__).parents[1] / "static/js/pages/tablet_ponto__context1_v26.js").read_text(encoding="utf-8")
+    assert f"LOCAL_PUNCH_COOLDOWN_MS = {tablet.BATIDA_MIN_INTERVAL_MINUTES} * 60 * 1000" in script
+    assert "ou dirija-se ao RH para informar o motivo de bater novamente." in script
 
 
 def test_mes_e_percentual_sao_lidos_uma_vez_por_requisicao(monkeypatch):

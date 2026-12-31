@@ -342,7 +342,7 @@ calcular_mensalista_dia = cast(
 BASE_DIR = Path(__file__).resolve().parent.parent
 BIOMETRIA_DIR = paths.data_path("tablet_biometria")
 SLOTS_PONTO = ("entrada1", "saida1", "entrada2", "saida2", "entrada3", "saida3")
-BATIDA_MIN_INTERVAL_MINUTES = 2
+BATIDA_MIN_INTERVAL_MINUTES = 3
 RECONHECIMENTO_TOKEN_MAX_AGE_SECONDS = 120
 PAIRING_MAX_FAILURES = 5
 PAIRING_WINDOW_SECONDS = 60
@@ -1304,7 +1304,7 @@ def _batida_recente_funcionario(conn: sqlite3.Connection, funcionario_id: int | 
         if not anterior:
             continue
         diff_seconds = abs((atual - anterior).total_seconds())
-        if diff_seconds < BATIDA_MIN_INTERVAL_MINUTES * 60:
+        if diff_seconds <= BATIDA_MIN_INTERVAL_MINUTES * 60:
             return _required_row_dict(row)
     return None
 
@@ -3610,7 +3610,7 @@ def registrar_batida(
 
     # A validacao facial pode ser mais demorada que o reenvio do cliente. Uma
     # requisicao concorrente pode ter gravado a UUID desde a primeira consulta;
-    # nesse caso o retry deve receber o mesmo recibo, nao o bloqueio de 2 minutos.
+    # nesse caso o retry deve receber o mesmo recibo, nao o bloqueio de batida recente.
     existing_item = _resolver_batida_idempotente(
         payload,
         dispositivo,
@@ -3620,6 +3620,9 @@ def registrar_batida(
         return existing_item
 
     with get_tablet_conn() as conn:
+        # Conferir e gravar sob a mesma trava: quiosque e portal ao mesmo tempo
+        # nao podem passar os dois pelo bloqueio de batida recente.
+        conn.execute("BEGIN IMMEDIATE")
         batida_recente = _batida_recente_funcionario(
             conn,
             funcionario_id,
@@ -3627,7 +3630,9 @@ def registrar_batida(
         )
         if batida_recente:
             raise BatidaRecenteError(
-                "Ponto já registrado. Aguarde 2 minutos para registrar novamente."
+                f"Ponto já registrado às {str(batida_recente['data_hora_local'])[11:16]}. "
+                f"Aguarde {BATIDA_MIN_INTERVAL_MINUTES} minutos ou dirija-se ao RH "
+                "para informar o motivo de bater novamente."
             )
 
         if offline_validation:

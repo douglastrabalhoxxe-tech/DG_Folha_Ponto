@@ -16,7 +16,7 @@ const TABLET_QUEUE_KEY_ID = 'tablet-queue-key:v2';
 const TABLET_QUEUE_ENCRYPTION_V2 = 'tablet-aes-gcm-v2';
 const DIAGNOSTIC_STORE = 'kioskDiagnostics';
 const DIAGNOSTIC_MAX_RECORDS = 500;
-const LOCAL_PUNCH_COOLDOWN_MS = 2 * 60 * 1000;
+const LOCAL_PUNCH_COOLDOWN_MS = 3 * 60 * 1000;
 const MAX_CAPTURE_DIMENSION = 960;
 const SUCCESS_AUTO_RETURN_MS = 4 * 1000;
 const GPS_TARGET_ACCURACY_METERS = 20;
@@ -2379,7 +2379,7 @@ function formatCooldown(ms) {
 function cooldownMessage(funcionario) {
     const remaining = getPunchCooldownRemainingMs(funcionario);
     if (!remaining) return '';
-    return `Ponto já registrado. Aguarde ${formatCooldown(remaining)} para registrar novamente.`;
+    return `Ponto já registrado. Aguarde ${formatCooldown(remaining)} ou dirija-se ao RH para informar o motivo de bater novamente.`;
 }
 
 function setPunchBusy(isBusy) {

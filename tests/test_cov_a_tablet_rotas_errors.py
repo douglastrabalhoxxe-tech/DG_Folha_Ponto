@@ -226,7 +226,7 @@ def test_portal_batida_recibo_and_lote_dto(monkeypatch):
 
     lote = {
         **base,
-        "data_hora_local": (datetime.now() - timedelta(minutes=3)).isoformat(timespec="seconds"),
+        "data_hora_local": (datetime.now() - timedelta(minutes=4)).isoformat(timespec="seconds"),
         "uuid_batida": str(uuid.uuid4()),
         "campo": "saida1",
         "horario": "12:00",
