@@ -1,3 +1,7 @@
+## 3.3.34 - 2026-12-31 (PR #214)
+
+- fix(fechamento): finalizar o mês mantém o adicional noturno
+
 ## 3.3.33 - 2026-12-31 (PR #213)
 
 - fix(painel): soma o adicional noturno no custo do painel executivo

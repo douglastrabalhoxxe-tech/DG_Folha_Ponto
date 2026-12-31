@@ -108,6 +108,59 @@ def test_dia_antigo_sem_coluna_preenchida_e_mes_fechado(app, equipe):
         assert _fechamento(equipe["clt"]) == 0
 
 
+def test_finalizar_o_mes_mantem_o_calculo(app, equipe):
+    from servicos import fechamento_guiado_service as guiado
+
+    def valores(fid):
+        func = dict(get_funcionario(fid, system_access=True))
+        dados = _calcular_financeiro_funcionario(func, MES, ANO, force_all=True)
+        return {k: dados[k] for k in ("total_min", "extras_50_min", "extras_100_min", "faltas_min",
+                                      "adicional_noturno", "valor_bruto")}
+
+    with app.test_request_context():
+        antes = {fid: valores(fid) for fid in equipe.values()}
+        painel = adicional_noturno_por_funcionario(MES, ANO)
+        assert antes[equipe["clt"]]["adicional_noturno"] > 0
+        assert antes[equipe["pj"]]["adicional_noturno"] == antes[equipe["horista"]]["adicional_noturno"] == 0
+        for etapa in guiado.ETAPAS_FECHAMENTO:
+            guiado.atualizar_etapa_fechamento(MES, ANO, etapa["key"], "conferido", "ok", "admin")
+        guiado.finalizar_fechamento_guiado(MES, ANO, "admin", "fechamento sintetico")
+        assert guiado.periodo_esta_fechado(MES, ANO)
+        assert {fid: valores(fid) for fid in equipe.values()} == antes
+        assert adicional_noturno_por_funcionario(MES, ANO) == painel
+
+        # mes que ja estava fechado antes desta regra conserva o valor de entao
+        with get_conn() as conn:
+            conn.execute("UPDATE fechamento_mensal_guiado SET regra_calculo=0")
+            conn.commit()
+        assert valores(equipe["clt"])["adicional_noturno"] == 0
+
+        # reaberto e finalizado de novo, passa a valer a regra atual
+        guiado.reabrir_fechamento_guiado(MES, ANO, "admin", "correcao sintetica")
+        guiado.finalizar_fechamento_guiado(MES, ANO, "admin", "de novo")
+        assert valores(equipe["clt"]) == antes[equipe["clt"]]
+
+
+def test_pj_e_horista_sem_adicional_mesmo_com_valor_antigo_gravado(app, equipe):
+    from servicos.analytics_profitability import _itens_custo
+    from servicos.analytics_projecao_pagamento import carregar_historico_pagamento
+    from servicos.dashboard_service import get_resumo_mes
+
+    sem = (equipe["pj"], equipe["horista"])
+    with app.test_request_context():
+        custos = {i["funcionario_id"]: i["custo_total"] for i in _itens_custo(MES, ANO, {})}
+        with get_conn() as conn:  # como ficou gravado antes de PJ e horista sairem da regra
+            conn.execute("UPDATE registros_ponto SET adicional_noturno_min=600 WHERE funcionario_id IN (?, ?)", sem)
+            conn.commit()
+        assert {i["funcionario_id"]: i["custo_total"] for i in _itens_custo(MES, ANO, {})} == custos
+        historico = carregar_historico_pagamento(list(equipe.values()), MES + 1, ANO)
+        assert [historico[fid][0]["noturno_min"] for fid in sem] == [0, 0]
+        assert historico[equipe["clt"]][0]["noturno_min"] > 0
+        resumo = {i["id"]: i["adicional_noturno"] for i in get_resumo_mes(MES, ANO)}
+        assert [resumo[fid] for fid in sem] == [0, 0]
+        assert resumo[equipe["clt"]] > 0
+
+
 def test_tela_executiva_mostra_o_adicional(app, equipe):
     with get_conn() as conn:
         conn.execute("UPDATE usuarios SET must_change_password=0 WHERE username='admin'")

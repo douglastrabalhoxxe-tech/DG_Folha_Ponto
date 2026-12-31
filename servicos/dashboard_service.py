@@ -117,11 +117,8 @@ def get_resumo_mes(mes: Any, ano: Any) -> list[dict[str, Any]]:
             else:
                 total_h_mes = sum(float(r.get('total_horas', 0)) for r in daily_records.values())
                 valor_hora = _parse_float(func.get('valor_hora'), 0.0)
-                adicional_min = sum(
-                    int(r.get('adicional_noturno_min') or 0) for r in daily_records.values()
-                )
-                adicional = valor_adicional_noturno(adicional_min, valor_hora)
-                vb = total_h_mes * valor_hora + adicional
+                adicional = 0.0  # horista e PJ por hora nao recebem adicional noturno
+                vb = total_h_mes * valor_hora
                 h_ext_50, h_ext_100, h_falta = 0, 0, 0
 
             result.append({

@@ -1285,6 +1285,11 @@ def _migration_026_blind_index_hkdf_v2(conn: sqlite3.Connection) -> None:
     rehash_blind_indexes(conn)
 
 
+def _migration_032_fechamento_regra_calculo(conn: sqlite3.Connection) -> None:
+    # 0 = mes finalizado antes desta versao, que conserva o calculo antigo.
+    _add_column(conn, "fechamento_mensal_guiado", "regra_calculo", "INTEGER NOT NULL DEFAULT 0")
+
+
 MIGRATIONS = (
     Migration(1, "operational_core", _migration_001_operational_core),
     Migration(2, "audit_outbox_telemetry", _migration_002_audit_outbox_telemetry),
@@ -1381,6 +1386,7 @@ MIGRATIONS = (
     Migration(29, "avisos_e_aceite_ajuste", _migration_029_avisos_aceite),
     Migration(30, "rep_registros", _migration_030_rep_registros),
     Migration(31, "rh_modulos", _migration_031_rh_modulos),
+    Migration(32, "fechamento_regra_calculo", _migration_032_fechamento_regra_calculo),
 )
 
 

@@ -249,3 +249,7 @@ Não coberto: turno diurno que começa à tarde e termina no mesmo dia continua 
 ## 2026-12-31 — Adicional noturno no custo do painel executivo (PR #213, `ba4ef19`)
 
 O custo do período, o histórico mensal e o ranking por funcionário agora somam o adicional noturno, calculado das marcações pela regra do fechamento (`servicos/analytics_adicional_noturno.py`): só CLT mensalista; PJ e horista não entram. Testes comparam o painel com o fechamento por pessoa e no total, com dados sintéticos. Atenção: a regra existente zera o adicional quando o mês é finalizado no fechamento guiado, tanto no pacote quanto no painel; falta o usuário decidir se isso deve continuar para meses com trabalho noturno.
+
+## 2026-12-31 — Finalizar o mês mantém o adicional noturno (PR #214, `2edee6d`)
+
+Decisão do usuário. O fechamento guiado passa a gravar com qual regra o mês foi finalizado (`regra_calculo`, migração 32). Mês finalizado a partir desta versão conserva turno que vira o dia, hora reduzida e adicional; mês que já estava fechado continua com os valores de então, e só muda se for reaberto e finalizado de novo. PJ e horista seguem sem adicional: o resumo da tela inicial, a lucratividade e a projeção de pagamento agora ignoram valor antigo que tenha ficado gravado para eles. Testado com dados sintéticos.
