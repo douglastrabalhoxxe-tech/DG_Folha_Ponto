@@ -1,3 +1,7 @@
+## 3.3.41 - 2026-12-31 (PR #219)
+
+- fix(ponto): desconta o turno marcado como FALTA
+
 ## 3.3.40 - 2026-12-31 (PR #222)
 
 - refactor: remove código e telas que não estão em uso
