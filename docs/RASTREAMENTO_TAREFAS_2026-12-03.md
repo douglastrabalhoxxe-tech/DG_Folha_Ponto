@@ -253,3 +253,11 @@ O custo do período, o histórico mensal e o ranking por funcionário agora soma
 ## 2026-12-31 — Finalizar o mês mantém o adicional noturno (PR #214, `2edee6d`)
 
 Decisão do usuário. O fechamento guiado passa a gravar com qual regra o mês foi finalizado (`regra_calculo`, migração 32). Mês finalizado a partir desta versão conserva turno que vira o dia, hora reduzida e adicional; mês que já estava fechado continua com os valores de então, e só muda se for reaberto e finalizado de novo. PJ e horista seguem sem adicional: o resumo da tela inicial, a lucratividade e a projeção de pagamento agora ignoram valor antigo que tenha ficado gravado para eles. Testado com dados sintéticos.
+
+## 2026-12-31 — Pentest ARTEX na Empresa Teste + reparos no login (PR #215, branch `fix/login-footer-info-disclosure-20261231`)
+
+ARTEX (pentest autônomo por LLM) autoinstalado em Docker/WSL2 e executado contra a Empresa Teste (5002, alvo `172.31.0.1:5002`), com modelos NVIDIA Nemotron. Produção (5001) não foi tocada. A task fechou os 5 objetivos: 1 achado **baixo** verificado (`/login` expunha versão + link do repositório GitHub a anônimos); a "fixação de sessão" (médio) foi confirmada **falso-positivo** na revisão de código (login faz `session.clear()` + cria `sid` novo; cookie sem `sid` é rejeitado); injeção e controle de acesso vieram limpos. Relatório completo em `docs/PENTEST_ARTEX_EMPRESA_TESTE_2026-12-31.md`.
+
+Auditoria `/ponytail-audit` do repo: saudável, sem "must fix"; único reparo o `last_activity` ingênuo no login.
+
+Reparos (PR #215): (1) o link do GitHub em `templates/login.html` só aparece para admin autenticado (condição `app_commit_short`/`detalhe_build`, política PT-01); anônimo vê só o texto `vX.Y.Z`. (2) `rotas/auth_rotas.py` grava `last_activity` com `utc_now_iso()` em vez de `datetime.now()` ingênuo. Testes: PT-01 reforçado em `tests/test_build_info_versionamento.py` e novo `test_login_grava_last_activity_em_utc` em `tests/test_auth_rotas_cobertura.py`; ruff OK. Pendente: CI e validação na 5002.

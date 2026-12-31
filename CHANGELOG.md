@@ -1,3 +1,7 @@
+## 3.3.35 - 2026-12-31 (PR #215)
+
+- fix(login): rodapé só para admin e last_activity em UTC
+
 ## 3.3.34 - 2026-12-31 (PR #214)
 
 - fix(fechamento): finalizar o mês mantém o adicional noturno

@@ -1,7 +1,6 @@
 import logging
 import os
 import traceback
-from datetime import datetime
 from typing import Any, cast
 
 from flask import (
@@ -52,6 +51,7 @@ from nucleo.security_integrity import (
     PasswordPolicyError,
     SecurityIntegrityError,
 )
+from nucleo.time_utils import utc_now_iso
 from nucleo.utils import rows_to_list
 
 logger = logging.getLogger(__name__)
@@ -175,7 +175,7 @@ def init_auth_routes(app: Any):
                         session["must_change_password"] = bool(
                             user_data.get("must_change_password")
                         )
-                        session["last_activity"] = datetime.now().isoformat()
+                        session["last_activity"] = utc_now_iso()
                         session["sid"] = sid
                         logger.info(
                             "Login bem-sucedido: user=%s role=%s fid=%s ip=%s",
