@@ -3,6 +3,7 @@
 Requer *app context* do Flask: usa ``current_app``.
 """
 import base64
+import contextlib
 import hashlib
 import json
 import logging
@@ -15,6 +16,7 @@ import uuid
 from collections.abc import Callable, Iterable, Mapping
 from contextlib import AbstractContextManager
 from datetime import date, datetime, timedelta
+from functools import wraps
 from pathlib import Path
 from typing import Any, Protocol, TypedDict, cast
 
@@ -340,7 +342,8 @@ calcular_mensalista_dia = cast(
 BASE_DIR = Path(__file__).resolve().parent.parent
 BIOMETRIA_DIR = paths.data_path("tablet_biometria")
 SLOTS_PONTO = ("entrada1", "saida1", "entrada2", "saida2", "entrada3", "saida3")
-BATIDA_MIN_INTERVAL_MINUTES = 2
+BATIDA_MIN_INTERVAL_MINUTES = 3
+SAIDA_CEDO_MINUTES = 60
 RECONHECIMENTO_TOKEN_MAX_AGE_SECONDS = 120
 PAIRING_MAX_FAILURES = 5
 PAIRING_WINDOW_SECONDS = 60
@@ -355,6 +358,10 @@ SLOT_LABELS = {
     "saida3": "3a saida",
 }
 logger = logging.getLogger(__name__)
+
+
+class ConfirmarSaidaError(ValueError):
+    """Saida pouco depois da entrada: a pessoa precisa confirmar que nao foi engano."""
 
 
 class BatidaRecenteError(ValueError):
@@ -1302,9 +1309,26 @@ def _batida_recente_funcionario(conn: sqlite3.Connection, funcionario_id: int | 
         if not anterior:
             continue
         diff_seconds = abs((atual - anterior).total_seconds())
-        if diff_seconds < BATIDA_MIN_INTERVAL_MINUTES * 60:
+        if diff_seconds <= BATIDA_MIN_INTERVAL_MINUTES * 60:
             return _required_row_dict(row)
     return None
+
+
+def _pergunta_de_saida_cedo(funcionario_id: int, data_hora_local: str) -> str:
+    """Pergunta a fazer quando a batida viraria saida logo depois da entrada."""
+    batida = _parse_iso(data_hora_local)
+    if not batida:
+        return ""
+    registro = _ponto_do_dia(funcionario_id, _destino_batida(funcionario_id, batida)[0])
+    usados = [i for i, slot in enumerate(SLOTS_PONTO) if str(registro.get(slot) or "").strip()]
+    if not usados or usados[-1] % 2:  # dia vazio ou ultima marcacao ja e saida
+        return ""
+    entrada = str(registro[SLOTS_PONTO[usados[-1]]])
+    inicio = _time_to_seconds(entrada)
+    fim = _time_to_seconds(batida.strftime("%H:%M:%S"))
+    if inicio is None or fim is None or (fim - inicio) % 86400 >= SAIDA_CEDO_MINUTES * 60:
+        return ""
+    return f"Você já registrou a entrada às {entrada[:5]}. Deseja registrar a saída agora?"
 
 
 def criar_dispositivo(payload: Mapping[str, object] | None) -> Record:
@@ -2560,6 +2584,23 @@ def _agendar_refresh_analytics_ponto_principal(
         return None
 
 
+def _refaz_se_ponto_mudou[**P, R](gravar: Callable[P, R]) -> Callable[P, R]:
+    """Outra batida gravou no mesmo dia: rele o registro e decide de novo.
+
+    So serve a funcoes cujo primeiro efeito e o ``upsert_registro`` versionado.
+    """
+
+    @wraps(gravar)
+    def com_releitura(*args: P.args, **kwargs: P.kwargs) -> R:
+        for _ in range(3):
+            with contextlib.suppress(_ponto_model.PontoVersionConflict):
+                return gravar(*args, **kwargs)
+        return gravar(*args, **kwargs)
+
+    return com_releitura
+
+
+@_refaz_se_ponto_mudou
 def _delete_registro_ponto_for_batida(
     batida: Mapping[str, object] | None,
 ) -> bool:
@@ -2630,6 +2671,7 @@ def _delete_registro_ponto_for_batida(
         horas_falta=horas_falta,
         observacao=observacao,
         usuario="tablet-piloto",
+        expected_integrity_hash=str(existing.get("integridade_hash") or ""),
     )
     _agendar_refresh_analytics_ponto_principal(
         "remocao",
@@ -2756,6 +2798,7 @@ def _destino_batida(funcionario_id: int, parsed: datetime) -> tuple[str, int | N
     return (anterior, slot) if slot is not None else (iso_date, None)
 
 
+@_refaz_se_ponto_mudou
 def _aplicar_batida_facial_principal(
     funcionario_id: int | str | None,
     data_hora_local: object,
@@ -2843,6 +2886,7 @@ def _aplicar_batida_facial_principal(
             mobile_origin_notes,
         ),
         usuario=usuario,
+        expected_integrity_hash=str((existing or {}).get("integridade_hash") or ""),
     )
     batida = batida or {}
     dispositivo = None
@@ -3588,7 +3632,7 @@ def registrar_batida(
 
     # A validacao facial pode ser mais demorada que o reenvio do cliente. Uma
     # requisicao concorrente pode ter gravado a UUID desde a primeira consulta;
-    # nesse caso o retry deve receber o mesmo recibo, nao o bloqueio de 2 minutos.
+    # nesse caso o retry deve receber o mesmo recibo, nao o bloqueio de batida recente.
     existing_item = _resolver_batida_idempotente(
         payload,
         dispositivo,
@@ -3597,7 +3641,18 @@ def registrar_batida(
     if existing_item:  # pragma: no branch
         return existing_item
 
+    # So aparelhos que sabem perguntar mandam ``aceita_confirmacao``; quiosque
+    # com APK antigo e fila offline continuam registrando sem a pergunta.
+    pergunta = (
+        _pergunta_de_saida_cedo(funcionario_id, data_hora_local)
+        if funcionario_id and payload.get("aceita_confirmacao") is True
+        else ""
+    )
+
     with get_tablet_conn() as conn:
+        # Conferir e gravar sob a mesma trava: quiosque e portal ao mesmo tempo
+        # nao podem passar os dois pelo bloqueio de batida recente.
+        conn.execute("BEGIN IMMEDIATE")
         batida_recente = _batida_recente_funcionario(
             conn,
             funcionario_id,
@@ -3605,8 +3660,12 @@ def registrar_batida(
         )
         if batida_recente:
             raise BatidaRecenteError(
-                "Ponto já registrado. Aguarde 2 minutos para registrar novamente."
+                f"Ponto já registrado às {str(batida_recente['data_hora_local'])[11:16]}. "
+                f"Aguarde {BATIDA_MIN_INTERVAL_MINUTES} minutos ou dirija-se ao RH "
+                "para informar o motivo de bater novamente."
             )
+        if pergunta:
+            raise ConfirmarSaidaError(pergunta)
 
         if offline_validation:
             reservar_nonce_offline(
@@ -4462,6 +4521,7 @@ def confirmar_divergencias_historicas(data_limite: object, usuario: object="admi
     return len(rows)
 
 
+@_refaz_se_ponto_mudou
 def resolver_divergencia_mapeamento(batida_id: int | str | None, campo: object, usuario: object="admin") -> Record | None:
     init_tablet_piloto_db()
     campo = str(campo or "").strip()
@@ -4527,6 +4587,7 @@ def resolver_divergencia_mapeamento(batida_id: int | str | None, campo: object, 
         horas_falta=hf,
         observacao=str(existing.get("observacao") or ""),
         usuario=str(usuario),
+        expected_integrity_hash=str(existing.get("integridade_hash") or ""),
     )
     origem = "kiosque_fixo" if int(str(batida.get("modo_kiosk") or 0)) else "ponto_movel"
     registrar_origem(

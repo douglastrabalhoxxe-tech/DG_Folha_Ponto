@@ -622,6 +622,7 @@ def _gravar_slots(
         hf / 60.0,
         observacao,
         usuario=usuario,
+        expected_integrity_hash=str((existing_row or {}).get("integridade_hash") or ""),
     )
     previous_slots = _existing_slots(existing_row)
     for campo, previous, current in zip(PONTO_SLOT_FIELDS, previous_slots, slots, strict=False):

@@ -107,10 +107,10 @@ def test_salvar_premissas_forecast_invalida_cache():
 
 
 def test_add_risco_bucket_direto():
-    from servicos.analytics_service import AnalyticsService
+    from servicos.analytics_risco_trabalhista import add_risco_bucket
 
     buckets: dict[str, dict[str, object]] = {}
-    AnalyticsService._add_risco_bucket(buckets, "c1", 100.0, 2)
+    add_risco_bucket(buckets, "c1", 100.0, 2)
     assert buckets["c1"]["valor_estimado"] == 100.0
     assert buckets["c1"]["ocorrencias"] == 2
 

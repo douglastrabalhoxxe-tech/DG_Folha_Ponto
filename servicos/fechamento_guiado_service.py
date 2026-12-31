@@ -311,19 +311,17 @@ def _backup_recente(conn: sqlite3.Connection) -> tuple[bool, str]:
 def _count_contestacoes_abertas(
     conn: sqlite3.Connection, mes: int, ano: int
 ) -> int:
-    try:
-        row = conn.execute(
-            """
-            SELECT COUNT(*) AS total
-            FROM contestacoes_espelho
-            WHERE mes=? AND ano=?
-              AND status IN ('aberta', 'em_analise')
-            """,
-            (mes, ano),
-        ).fetchone()
-        return 0 if row is None else _to_int(row["total"] or 0)
-    except Exception:
-        return 0
+    """Etapa critica: falha de leitura sobe, nunca vira "nenhuma contestacao"."""
+    row = conn.execute(
+        """
+        SELECT COUNT(*) AS total
+        FROM contestacoes_espelho
+        WHERE mes=? AND ano=?
+          AND status IN ('aberta', 'em_analise')
+        """,
+        (mes, ano),
+    ).fetchone()
+    return 0 if row is None else _to_int(row["total"] or 0)
 
 
 def _nome_func(row: sqlite3.Row | None) -> str:
@@ -696,6 +694,12 @@ def atualizar_etapa_fechamento(
     return obter_fechamento_guiado(mes, ano)
 
 
+def _esquecer_regra_do_mes() -> None:
+    from servicos.ponto_service import esquecer_valores_da_requisicao
+
+    esquecer_valores_da_requisicao()
+
+
 def finalizar_fechamento_guiado(
     mes: object,
     ano: object,
@@ -744,6 +748,7 @@ def finalizar_fechamento_guiado(
             raise_on_error=True,
         )
         conn.commit()
+    _esquecer_regra_do_mes()
 
     try:
         import servicos.push_notification_service as push_notification_service
@@ -810,4 +815,5 @@ def reabrir_fechamento_guiado(
             raise_on_error=True,
         )
         conn.commit()
+    _esquecer_regra_do_mes()
     return obter_fechamento_guiado(mes, ano)

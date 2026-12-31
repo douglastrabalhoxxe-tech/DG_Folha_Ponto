@@ -374,6 +374,22 @@ def test_batida_recente_retorna_409(monkeypatch):
     assert r.get_json()["code"] == "batida_recente"
 
 
+def test_saida_a_confirmar_retorna_409_com_a_pergunta(monkeypatch):
+    import rotas.tablet_rotas as modulo
+    from servicos import tablet_piloto_service as svc
+
+    app = _nova_app()
+    c, _ = _portal_client(app)
+
+    def _perguntar(*a, **kw):
+        raise svc.ConfirmarSaidaError("Deseja registrar a saída?")
+
+    monkeypatch.setattr(modulo, "registrar_batida", _perguntar)
+    r = c.post("/api/tablet-piloto/batidas", json={})
+    assert r.status_code == 409
+    assert r.get_json() == {"error": "Deseja registrar a saída?", "code": "confirmar_saida"}
+
+
 def test_batida_fila_bloqueada_retorna_409(monkeypatch):
     import rotas.tablet_rotas as modulo
     from servicos import tablet_piloto_service as svc

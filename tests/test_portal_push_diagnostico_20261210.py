@@ -85,3 +85,26 @@ def test_diagnostico_ok_marca_success(portal_db):
     logs = _logs_push()
     assert logs[-1]["status"] == "success"
     assert logs[-1]["details"]["motivo"] == "ok"
+
+
+def test_motivo_da_falha_fica_legivel_e_sucesso_nao_grava_erro(portal_db):
+    app, _fid, _other = portal_db
+    client, headers = login(app)
+    for motivo in ("subscribe-falhou:AbortError", "ok"):
+        client.post(
+            "/api/v1/portal/push/diagnostico",
+            json={"fase": "resultado", "motivo": motivo},
+            headers=headers,
+        )
+    with get_conn() as conn:
+        rows = conn.execute(
+            "SELECT error FROM logs_auditoria WHERE resource='portal_push' ORDER BY id"
+        ).fetchall()
+    assert [r["error"] for r in rows] == ["subscribe-falhou:AbortError", None]
+
+
+def test_link_da_notificacao_com_barra_final_abre_o_portal(portal_db):
+    """Avisos gravados com /app/funcionario/ abriam uma pagina de erro 404."""
+    app, _fid, _other = portal_db
+    client, _headers = login(app)
+    assert client.get("/app/funcionario/").status_code == 200

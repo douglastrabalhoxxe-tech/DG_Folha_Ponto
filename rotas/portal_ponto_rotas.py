@@ -31,6 +31,7 @@ from servicos.tablet_piloto_service import (
     BatidaFilaBloqueadaError,
     BatidaIdempotenciaConflitoError,
     BatidaRecenteError,
+    ConfirmarSaidaError,
     SincronizacaoTemporariamenteIndisponivelError,
     funcionario_autorizado_piloto,
     ler_foto_biometria,
@@ -127,6 +128,8 @@ def _portal_authorized(handler=None, *, offline: bool = True):
             return _json({"ok": False, "error": str(exc), "code": "sessao_portal_invalida"}, 401)
         except PermissionError as exc:
             return _json({"ok": False, "error": str(exc), "code": "portal_contexto_invalido"}, 403)
+        except ConfirmarSaidaError as exc:
+            return _json({"ok": False, "error": str(exc), "code": "confirmar_saida"}, 409)
         except BatidaRecenteError as exc:
             return _json({"ok": False, "error": str(exc), "code": "batida_recente"}, 409)
         except BatidaIdempotenciaConflitoError as exc:

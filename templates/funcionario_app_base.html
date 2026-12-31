@@ -179,7 +179,7 @@
 {% block scripts %}
 <div hidden id="funcionario-app-context"
      data-alerta="{{ (alerta_ponto if alerta_ponto is defined else {'ativo': false})|tojson|forceescape }}"
-     data-sw-url="{{ url_for('funcionario_app_service_worker') }}?v={{ branding_version }}"
+     data-sw-url="{{ url_for('funcionario_app_service_worker') }}"
      data-home-url="{{ url_for('funcionario_app_home', fid=func.id) }}"
      data-icon-url="{{ url_for('branding_asset', name='icon-192.png') }}?v={{ branding_version }}"></div>
 <script src="{{ url_for('static', filename='js/pages/funcionario_app_base.js') }}?v={{ static_asset_version('js/pages/funcionario_app_base.js') }}"></script>

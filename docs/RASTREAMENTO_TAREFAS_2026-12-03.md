@@ -261,3 +261,31 @@ ARTEX (pentest autônomo por LLM) autoinstalado em Docker/WSL2 e executado contr
 Auditoria `/ponytail-audit` do repo: saudável, sem "must fix"; único reparo o `last_activity` ingênuo no login.
 
 Reparos (PR #215): (1) o link do GitHub em `templates/login.html` só aparece para admin autenticado (condição `app_commit_short`/`detalhe_build`, política PT-01); anônimo vê só o texto `vX.Y.Z`. (2) `rotas/auth_rotas.py` grava `last_activity` com `utc_now_iso()` em vez de `datetime.now()` ingênuo. Testes: PT-01 reforçado em `tests/test_build_info_versionamento.py` e novo `test_login_grava_last_activity_em_utc` em `tests/test_auth_rotas_cobertura.py`; ruff OK. Pendente: CI e validação na 5002.
+
+## 2026-12-31 — Correções da auditoria do repositório (PR #217, `e9ef782`, branch `claude/project-thread-uk9qq3`)
+
+Pedido do usuário: corrigir todos os achados da auditoria e remover código sem uso.
+
+- **Batidas simultâneas:** aplicar, rejeitar e resolver batida, e a importação do relógio, passam a conferir a versão do registro (`expected_integrity_hash`). O terminal relê o dia e decide de novo; a importação devolve erro no item. A conferência e a gravação de `upsert_registro` e `delete_registro_data` agora ficam na mesma transação (`BEGIN IMMEDIATE`).
+- **Batida repetida (decisão do usuário):** o bloqueio passou de 2 para 3 minutos e vale entre aparelhos, do quiosque para o portal e do portal para o quiosque. A mensagem mostra o horário já registrado e orienta a aguardar 3 minutos ou procurar o RH. A conferência e a gravação ficam na mesma trava, então duas batidas no mesmo instante também não passam.
+- **Saída logo depois da entrada (decisão do usuário):** entre 3 minutos e 1 hora após a entrada, o aparelho pergunta se a pessoa quer registrar a saída. Sem resposta em 30 segundos, nada é gravado. Volta de intervalo não pergunta. Fila offline e APK antigo do quiosque seguem sem a pergunta; o APK só a recebe em uma nova versão.
+- **Fechamento:** falha ao contar contestações deixa de virar "nenhuma contestação" e impede o fechamento.
+- **Container:** `TZ=America/Sao_Paulo` no Dockerfile, no compose e no Kubernetes, e variáveis repetidas retiradas do `deployment.yaml`.
+- **Consultas:** regra do mês e percentual noturno são lidos uma vez por requisição; os PRAGMAs de segurança são regravados sem leitura prévia.
+- **Limpeza:** 20 métodos privados do `AnalyticsService` que só repassavam a chamada, `_is_clt_row`, a cópia `,cover`, `_verify_logo.py`, `scripts/verify_logo.py` e sete índices que nunca eram criados. Os do tablet e o de origens não foram recriados: já há índices equivalentes, ou nenhuma consulta os usaria.
+- **Horas:** horário inválido resulta em 0, nunca em total negativo.
+
+Testes em `tests/test_auditoria_correcoes_20261231.py`, com dados sintéticos. Pendente: validação na 5002.
+
+### Notificações e troca de telas do Portal (mesmo PR)
+
+Relato do usuário: erro ao ativar notificações no Android e telas mais lentas na 3.3.35.
+
+- **Causa comum:** o Portal registrava o service worker com `?v=` e a tela Bater ponto sem. No mesmo escopo, cada ida e volta reinstalava tudo (13 MB) e recarregava a página, também no meio da ativação das notificações. Agora o endereço é um só e a página não se recarrega sozinha.
+- **Ativação:** o botão disparava duas ativações por toque. Agora há uma por vez, com até três tentativas quando o serviço de push falha, troca da inscrição presa a outra chave e orientação própria quando o aparelho bloqueia. O erro real do navegador vai para `logs_auditoria` (coluna `error` legível). O erro exato do aparelho em 31/12 não tinha sido gravado; falta confirmar no celular.
+- **Service worker v18:** instalação leve; o reconhecimento facial offline é baixado depois da tela pronta; arquivos com `?v=` saem do cache; a navegação é pedida enquanto o SW acorda.
+- **Por tela:** a inscrição de push é reenviada no máximo a cada 12 horas e o diagnóstico uma vez por dia.
+- **Servidor:** o horário esperado do `config.ini` é lido uma vez por requisição (era por dia calculado).
+- **Link:** `/app/funcionario/`, usado em avisos, respondia 404.
+
+Medido com dados sintéticos, da 3.3.35 para esta versão: Home 41 → 19 ms, Perfil 234 → 91 ms no servidor; em 9 trocas de tela, 224 → 95 pedidos e 10 → 1 download do arquivo de 13 MB. Testes em `tests/test_portal_pwa_fluidez.py`.
