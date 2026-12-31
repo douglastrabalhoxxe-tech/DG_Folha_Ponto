@@ -319,27 +319,6 @@ def get_employee_contact_data(funcionario_id: int) -> dict[str, Any]:
     return item
 
 
-def verify_protocol(protocol: str) -> dict[str, Any] | None:
-    """Retorna somente dados mínimos, adequados a um comprovante compartilhável."""
-    normalized = str(protocol or "").strip().upper()
-    if not normalized.startswith("FP-") or len(normalized) > 40:
-        return None
-    with get_conn() as conn:
-        row = conn.execute(
-            """
-            SELECT protocolo, campo, status, criado_em, atualizado_em
-            FROM portal_solicitacoes_cadastrais WHERE protocolo=?
-            """,
-            (normalized,),
-        ).fetchone()
-    if not row:
-        return None
-    item = dict(row)
-    item["tipo"] = "solicitacao_cadastral"
-    item["campo_label"] = ALLOWED_FIELDS.get(item.pop("campo"), "Cadastro")
-    return item
-
-
 def verify_receipt(token: str) -> dict[str, Any] | None:
     """Valida token opaco e devolve apenas metadados não pessoais."""
     normalized = str(token or "").strip()

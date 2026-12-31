@@ -294,11 +294,7 @@ def test_helpers_permissao_e_privilegios(monkeypatch):
         assert A.is_portal_employee() is False
         assert A.has_permission("qualquer") is True
 
-        # update_activity.
-        A.update_activity()
-        assert session["last_activity"]
         session.clear()
-        A.update_activity()
 
         # get_session_funcionario_id.
         session["funcionario_id"] = "abc"

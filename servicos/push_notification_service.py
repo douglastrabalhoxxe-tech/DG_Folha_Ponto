@@ -769,13 +769,3 @@ def notify_contestacao_atualizada(
             "contestacao_id": contestacao_id,
         },
     )
-
-
-def notify_pendencia_ponto(funcionario_id: int, mensagem: str) -> None:
-    notify_funcionario(
-        int(funcionario_id),
-        tipo="pendencia_ponto",
-        titulo="Pendencia de ponto",
-        corpo=mensagem or "Ha pendencias no seu ponto. Procure o RH.",
-        url="/app/funcionario/",
-    )

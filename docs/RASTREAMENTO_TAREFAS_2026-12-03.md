@@ -296,6 +296,8 @@ Na 5002, com a 3.3.36, a ativação no celular do usuário começou duas vezes, 
 
 O ajuste entra antes na `teste` pelo PR #221 e segue para a `main` pelo #218, no mesmo commit.
 
+Na 5002, com a versão seguinte, o celular do usuário respondeu `AbortError: Registration failed - push service error`: o Chrome não conseguiu se registrar no serviço de push do Google, com permissão, service worker e chave corretos. A causa no aparelho não está provada. Para não depender disso, sem inscrição de push o portal mostra os avisos novos como notificação ao ser aberto ou retomado (e pelo `periodicsync`, onde o Chrome permitir), cada um uma vez. A nova tentativa automática ocorre no máximo a cada 15 minutos. Com o app fechado e sem push, o aviso na hora não é garantido. O usuário decidiu em 31/12 que a produção espera essa mudança, que entra na `teste` pelo PR #224 e segue para a `main` pelo #218.
+
 ## Verificação automática mais rápida (2026-12-31, PR #220)
 
 Pedido do usuário. Medido antes: a suíte levava de 12 a 17 min na CI, cerca de 95% do tempo total, em um processo só.
@@ -315,6 +317,15 @@ Mês já finalizado no fechamento guiado não muda. `regra_calculo` passa a grav
 
 Testes em `tests/test_ponto_calculo_limites.py` e `tests/test_adicional_noturno_painel.py`, com dados sintéticos. Pendente: validação na 5002.
 
+## Remoção do que não está em uso (2026-12-31, PR #222)
+
+Aprovado pelo usuário. Nada do que saiu era chamado pelo sistema.
+
+- **Código:** funções sem chamador, `nucleo/swagger_specs.py`, `servicos/analytics_forecast_service.py`, três telas antigas do portal e scripts avulsos, com os testes que só existiam para eles. Saiu também a dependência `python-json-logger`.
+- **Nuvem:** `k8s/`, `deploy/oracle/`, Docker e os guias ficam. O usuário vai criar empresas pelo nome e levar o sistema para a nuvem; o destino desses arquivos é decidido naquele trabalho.
+- **Mantidos de propósito:** migrações de fotos e de dados do tablet, jornada 5x2, prova de vida e funções que os testes usam como apoio.
+- **Pendente:** sobras em `analytics_service.py`, `funcionarios_rotas.py`, `tablet_piloto_service.py` e `app.py`, depois da divisão em módulos.
+
 ## Sistema dividido em módulos (2026-12-31, PR #223)
 
 Pedido do usuário: voltar à ideia modular, com cada funcionalidade em seu lugar. Só reorganização; nenhuma regra, endereço, tela ou tabela muda.
@@ -323,16 +334,17 @@ Pedido do usuário: voltar à ideia modular, com cada funcionalidade em seu luga
 - **Conferência:** cada função movida foi comparada com a original. Mudaram só o caminho até a pasta do projeto, nos seis pontos que o calculam pela posição do arquivo, e os espaços de um SQL. Os 340 endereços do sistema são os mesmos.
 - **Testes:** as trocas de nomes passaram a valer em todas as partes (`tests/_partes.py`).
 - **Não divididos:** `app.py` (inicialização), `nucleo/database.py`, `nucleo/migrations.py`, `nucleo/auth.py`, `servicos/kiosk_offline_facial_service.py`, `servicos/monitoring_service.py`, `servicos/assinatura_foto_migration_service.py`, `servicos/kpi_service.py`, `servicos/funcionario_timeline_service.py`, `modelos/analytics_model.py` e as rotas de ponto, relatórios, acesso e tablet: tratam de um assunto só ou são sensíveis demais para mover sem necessidade.
+- **Sobras removidas (PR #228):** quatro funções que nada chamava, que estavam nos arquivos divididos, e a variável `FOLHA_PONTO_PORTAL_LOGIN_RATE`.
 
 ## Hora da CLT pelas 42 horas e banco de horas sem contar em dobro (2026-12-31)
 
-Decisões do usuário. Entra depois dos PRs #219 e #223.
+Decisões do usuário. PR #226.
 
 - **Valor da hora:** para CLT mensalista, desde 16/12/2026, o salário é dividido por no máximo 210 (EC 141/2026 e Decreto 13.173/2026); desde 16/12/2027, por no máximo 200. Carga menor no cadastro continua valendo. Cada dia usa o divisor da sua data, então dezembro/2026 tem os dois. PJ mensal e horista não mudam.
 - **Banco ativo, desde 12/2026:** a extra só entra no banco e a falta só sai dele; nenhuma das duas mexe no salário. Crédito que vence sem uso é pago como extra na folha do mês do vencimento, em linha própria. O uso consome primeiro as horas de 50%.
 - **Domingo e feriado:** ficam fora do banco e são pagos em dobro no mês. Configurações > Banco de horas tem a opção de guardá-los, que só pode ser ligada com acordo coletivo.
 - **Meses anteriores a 12/2026:** ficam como estavam. A extra já foi paga na época; o crédito pode virar folga, mas não é pago de novo ao vencer.
-- **Mês finalizado não muda:** `REGRA_CALCULO_ATUAL` passa a 3 e a tabela `banco_horas_fechamento` (migração 33) guarda quem tinha banco e o prazo. Ajuste de banco em mês fechado é recusado.
+- **Mês finalizado não muda:** `REGRA_CALCULO_ATUAL` passa a 3 e a tabela `banco_horas_fechamento` (migração 34) guarda quem tinha banco e o prazo. Ajuste de banco em mês fechado é recusado.
 - **Uma conta só:** `servicos/folha_valores_service.py` atende o espelho, o pacote e o resumo do mês. Os custos dos painéis usam o mesmo divisor e deixam de fora a extra guardada.
 - **Exportação contábil:** duas colunas novas no fim, `extras_e_faltas_no_banco` e `valor_banco_vencido`.
 - **Fora desta entrega:** pagamento do saldo na saída do funcionário (próxima entrega), desconto de saldo devedor, troca automática do domingo pago por folga na mesma semana e prazo do acordo, que continua o configurado.

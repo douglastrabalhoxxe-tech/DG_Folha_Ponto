@@ -100,7 +100,7 @@ def test_migration_dataclass_inalterada() -> None:
 def test_ordem_e_identidade_das_migracoes_inalteradas() -> None:
     versions = [m.version for m in migrations.MIGRATIONS]
     assert versions == sorted(versions)
-    assert versions == [*range(1, 12), *range(13, 34)]  # 12 nunca renumerada; 32 itens
+    assert versions == [*range(1, 12), *range(13, 33), 34]  # 12 nunca renumerada; 32 itens
     assert len(migrations.MIGRATIONS) == 32
     for m in migrations.MIGRATIONS:
         assert isinstance(m, migrations.Migration)

@@ -117,7 +117,6 @@ jobs:
       FOLHA_PONTO_ALLOW_PLAINTEXT_BACKUP: "1"
       FOLHA_PONTO_ALLOWED_PATH_ROOTS: "/tmp"
       FOLHA_PONTO_LOGIN_RATE: "100000 per minute"
-      FOLHA_PONTO_PORTAL_LOGIN_RATE: "100000 per minute"
       FOLHA_PONTO_API_LOGIN_RATE: "100000 per minute"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0

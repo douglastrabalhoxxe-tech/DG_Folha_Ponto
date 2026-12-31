@@ -1276,7 +1276,7 @@ def _migration_032_fechamento_regra_calculo(conn: sqlite3.Connection) -> None:
     _add_column(conn, "fechamento_mensal_guiado", "regra_calculo", "INTEGER NOT NULL DEFAULT 0")
 
 
-def _migration_033_banco_horas_fechamento(conn: sqlite3.Connection) -> None:
+def _migration_034_banco_horas_fechamento(conn: sqlite3.Connection) -> None:
     # Quem tinha banco de horas, e com que prazo, quando o mes foi finalizado:
     # mudar o cadastro depois nao pode mudar o valor de um mes fechado.
     # Domingo e feriado so entram no banco se o acordo coletivo permitir.
@@ -1391,7 +1391,7 @@ MIGRATIONS = (
     Migration(30, "rep_registros", _migration_030_rep_registros),
     Migration(31, "rh_modulos", _migration_031_rh_modulos),
     Migration(32, "fechamento_regra_calculo", _migration_032_fechamento_regra_calculo),
-    Migration(33, "banco_horas_fechamento", _migration_033_banco_horas_fechamento),
+    Migration(34, "banco_horas_fechamento", _migration_034_banco_horas_fechamento),
 )
 
 
