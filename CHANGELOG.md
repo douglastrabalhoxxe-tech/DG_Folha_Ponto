@@ -1,3 +1,7 @@
+## 3.3.37 - 2026-12-31 (PR #219)
+
+- fix(ponto): desconta o turno marcado como FALTA
+
 ## 3.3.36 - 2026-12-31 (PR #217)
 
 - fix(ponto): corrige os achados da auditoria e remove código sem uso
