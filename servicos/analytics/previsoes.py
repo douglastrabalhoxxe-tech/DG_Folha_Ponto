@@ -4,7 +4,6 @@ from collections.abc import Callable
 from typing import cast
 
 import servicos.analytics_forecast_freshness as forecast_freshness
-from servicos.analytics.base import AnalyticsBase
 from servicos.analytics.comum import AnalyticsResult, AnalyticsRows, Filters, Payload
 from servicos.analytics.paineis import AnalyticsPaineis
 from servicos.analytics.sincronizacao import AnalyticsSincronizacao
@@ -24,7 +23,7 @@ salvar_premissas_cenarios = cast(
 )
 
 
-class AnalyticsPrevisoes(AnalyticsPaineis, AnalyticsSincronizacao, AnalyticsBase):
+class AnalyticsPrevisoes(AnalyticsSincronizacao, AnalyticsPaineis):
     """Previsões, premissas, cenários projetados e tendências."""
 
     def _enriquecer_previsao(

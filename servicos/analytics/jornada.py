@@ -5,7 +5,6 @@ from typing import Any
 
 from nucleo.database import get_db
 from nucleo.field_crypto import decrypt_text
-from servicos.analytics.base import AnalyticsBase
 from servicos.analytics.comum import (
     AnalyticsResult,
     AnalyticsRows,
@@ -29,7 +28,7 @@ from servicos.jornada_service import resumo_jornada_funcionario
 from servicos.kpi_service import KPIService
 
 
-class AnalyticsJornada(AnalyticsSincronizacao, AnalyticsBase):
+class AnalyticsJornada(AnalyticsSincronizacao):
     """Jornada e risco trabalhista: regras, conformidade, intervalos, banco de horas e vínculo PJ."""
 
     def obter_regras_trabalhistas(self) -> AnalyticsResult:

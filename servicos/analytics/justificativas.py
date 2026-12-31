@@ -6,14 +6,13 @@ from nucleo.access_scope import can_access_employee, resolve_employee_scope
 from nucleo.database import get_db
 from nucleo.documentos_vinculo import registrar_vinculo
 from nucleo.field_crypto import decrypt_text
-from servicos.analytics.base import AnalyticsBase
 from servicos.analytics.comum import AnalyticsResponse, AnalyticsRows, Filters, Payload, SqlParams
 from servicos.analytics.sincronizacao import AnalyticsSincronizacao
 from servicos.analytics_converters import _as_float, _as_int
 from servicos.analytics_risco_trabalhista import is_pj_row
 
 
-class AnalyticsJustificativas(AnalyticsSincronizacao, AnalyticsBase):
+class AnalyticsJustificativas(AnalyticsSincronizacao):
     """Justificativas e escalas formais."""
 
     def listar_escalas_formais(self, filters: Filters = None) -> AnalyticsRows:
