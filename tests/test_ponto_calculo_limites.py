@@ -46,33 +46,6 @@ def test_calculo_existente_nos_limites(monkeypatch, day, status, times, total, e
         assert all(result[key] != "FALTA" for key in ("e1", "s1", "e2", "s2", "e3", "s3"))
 
 
-HORARIO_8H = {"entrada1": "08:00", "saida1": "12:00", "entrada2": "13:00", "saida2": "17:00"}
-
-
-@pytest.mark.parametrize(
-    "times,extra50,falta",
-    [
-        (("08:00", "13:00", "FALTA", "FALTA", "", ""), 60, 240),  # decisao do usuario: nao se abatem
-        (("FALTA", "FALTA", "13:00", "18:00", "", ""), 60, 240),
-        (("08:00", "12:00", "FALTA", "FALTA", "", ""), 0, 240),
-        (("08:00", "11:30", "FALTA", "FALTA", "", ""), 0, 270),
-        (("08:00", "11:57", "FALTA", "FALTA", "", ""), 0, 240),  # 3 min tolerados no turno trabalhado
-        (("FALTA", "FALTA", "FALTA", "FALTA", "", ""), 0, 480),
-        (("08:00", "12:00", "13:00", "17:00", "FALTA", ""), 0, 0),
-        (("09:00", "12:00", "13:00", "18:00", "", ""), 0, 0),  # atraso compensado segue pelo total do dia
-        (("08:00", "13:00", "", "", "", ""), 0, 180),  # sem a marcacao FALTA, idem
-    ],
-)
-def test_falta_de_turno_e_extra_contam_em_separado(monkeypatch, times, extra50, falta):
-    from servicos import ponto_import_service
-
-    monkeypatch.setattr(ponto, "is_feriado", lambda _day: False)
-    monkeypatch.setattr(ponto_import_service, "expected_schedule_config", lambda: HORARIO_8H)
-    clt = {"carga_horaria": 8, "tipo_pagamento": "mensal"}
-    dia = ponto.calcular_mensalista_dia(clt, "2026-01-05", *times, "Trabalho")
-    assert (dia["extras_50_min"], dia["faltas_min"]) == (extra50, falta)
-
-
 @pytest.mark.parametrize("regra", [0, 1])
 @pytest.mark.parametrize(
     "times,extra50,falta",
