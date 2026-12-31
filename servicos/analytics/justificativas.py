@@ -73,6 +73,11 @@ class AnalyticsJustificativas(AnalyticsSincronizacao):
             return {
                 "erro": "Escala formal é aplicada apenas a CLT mensalista. PJ/Horista recebe somente pelas horas trabalhadas."
             }
+        if db.execute(
+            "SELECT 1 FROM escalas_funcionarios WHERE inicio<>'' AND (funcionario_id=? OR id=?)",
+            (funcionario_id, escala_id),
+        ).fetchone():
+            return {"erro": "Os turnos deste funcionário ficam no cadastro dele, em Funcionários."}
         values: dict[str, object] = {
             "funcionario_id": funcionario_id,
             "nome": payload.get("nome") or "Padrao",

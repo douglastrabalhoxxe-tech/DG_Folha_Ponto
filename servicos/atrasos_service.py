@@ -32,17 +32,19 @@ def _pontas(registro: dict[str, Any]) -> tuple[list[str], str, str] | None:
     return [marca for turno in turnos for marca in turno], turnos[0][0], turnos[-1][1]
 
 
-def _escalas() -> dict[tuple[int, str], tuple[str, str]]:
+def _escalas() -> dict[int, dict[str, dict[str, tuple[str, str]]]]:
+    """Por funcionario, os horarios de cada dia da semana desde cada data de inicio."""
     with get_conn() as conn:
         linhas = conn.execute(
-            "SELECT funcionario_id, dias_semana, hora_entrada, hora_saida FROM escalas_funcionarios "
+            "SELECT funcionario_id, inicio, dias_semana, hora_entrada, hora_saida FROM escalas_funcionarios "
             "WHERE ativo=1 AND hora_entrada<>'' AND hora_saida<>'' ORDER BY atualizado_em, id"
         ).fetchall()
-    return {
-        (linha["funcionario_id"], dia.strip()): (linha["hora_entrada"], linha["hora_saida"])
-        for linha in linhas
-        for dia in str(linha["dias_semana"]).split(",")
-    }
+    escalas: dict[int, dict[str, dict[str, tuple[str, str]]]] = {}
+    for linha in linhas:
+        dias = escalas.setdefault(linha["funcionario_id"], {}).setdefault(linha["inicio"], {})
+        for dia in str(linha["dias_semana"]).split(","):
+            dias[dia.strip()] = (linha["hora_entrada"], linha["hora_saida"])
+    return escalas
 
 
 def relatorio(mes: int, ano: int, funcs: list[dict[str, Any]]) -> dict[str, Any]:
@@ -74,7 +76,9 @@ def relatorio(mes: int, ano: int, funcs: list[dict[str, Any]]) -> dict[str, Any]
         marcas, entrada, saida = pontas
         dia = date.fromisoformat(linha["data"]).weekday()
         carga = int(float(func.get("carga_horaria") or 8.0) * 60)
-        previsto = escalas.get((func["id"], str(dia)))
+        versoes = escalas.get(func["id"], {})
+        vigente = max((inicio for inicio in versoes if inicio <= linha["data"]), default="")
+        previsto = versoes.get(vigente, {}).get(str(dia))
         if previsto:
             marcas = []  # a tolerancia por batida so conhece a jornada configurada
         elif dia > 4:

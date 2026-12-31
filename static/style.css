@@ -2054,7 +2054,8 @@ textarea:focus-visible,
 }
 
 /* ── FORMS ────────────────────────────────────────────────────────────────── */
-.form-control, .form-select, select, textarea, input {
+/* Caixa de marcar fica de fora: o fundo e o que mostra se ela esta marcada. */
+.form-control, .form-select, select, textarea, input:not(:where(.form-check-input)) {
     background: var(--input-bg) !important;
     border: 1px solid var(--input-border);
     color: var(--text) !important;
@@ -2077,7 +2078,7 @@ select option, .form-select option {
 :root:not([data-theme="dark"]) .form-select,
 :root:not([data-theme="dark"]) select,
 :root:not([data-theme="dark"]) textarea,
-:root:not([data-theme="dark"]) input,
+:root:not([data-theme="dark"]) input:not(:where(.form-check-input)),
 :root:not([data-theme="dark"]) .status-sel {
     color-scheme: light;
     background-color: #ffffff !important;
@@ -2104,7 +2105,7 @@ select option, .form-select option {
 [data-theme="dark"] .form-select,
 [data-theme="dark"] select,
 [data-theme="dark"] textarea,
-[data-theme="dark"] input,
+[data-theme="dark"] input:not(:where(.form-check-input)),
 [data-theme="dark"] .status-sel {
     color-scheme: dark;
     background-color: var(--input-bg) !important;
@@ -2133,16 +2134,18 @@ select option, .form-select option {
     color-scheme: dark;
 }
 
-/* As regras gerais de input acima usam !important e apagavam a marca de selecionado. */
-:root .form-check-input.form-check-input:checked {
-    background-color: #0f62fe !important;
-    background-image: var(--bs-form-check-bg-image) !important;
-    background-position: center !important;
-    background-repeat: no-repeat !important;
-    background-size: contain !important;
-    border-color: #0f62fe !important;
+.form-check-input { background-color: var(--input-bg); }
+
+.form-check-input:checked {
+    background-color: var(--accent);
+    border-color: var(--accent);
 }
-:root .form-switch .form-check-input.form-check-input:checked { background-position: right center !important; }
+
+/* No tema escuro o destaque e quase branco e esconderia a marca branca. */
+[data-theme="dark"] .form-check-input:checked {
+    background-color: #2563eb;
+    border-color: #2563eb;
+}
 
 .form-label-xs { font-size: 12px; }
 

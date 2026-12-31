@@ -1308,6 +1308,13 @@ def _migration_034_banco_horas_fechamento(conn: sqlite3.Connection) -> None:
         """)
 
 
+def _migration_035_turnos_funcionario(conn: sqlite3.Connection) -> None:
+    # A escala ja guardava a primeira entrada e a ultima saida. "inicio" vazio
+    # marca a escala antiga, que nao diz a duracao de cada turno.
+    for coluna in ("saida1", "entrada2", "inicio"):
+        _add_column(conn, "escalas_funcionarios", coluna, "TEXT NOT NULL DEFAULT ''")
+
+
 def _migration_037_folha_pagamento(conn: sqlite3.Connection) -> None:
     # Dados de pessoas ficam cifrados (nucleo.field_crypto); so datas e situacoes ficam abertas.
     _execute_script(conn, """
@@ -1507,7 +1514,8 @@ MIGRATIONS = (
     Migration(32, "fechamento_regra_calculo", _migration_032_fechamento_regra_calculo),
     Migration(33, "privacidade_ciencias", _migration_033_privacidade_ciencias),
     Migration(34, "banco_horas_fechamento", _migration_034_banco_horas_fechamento),
-    # 35 e 36 estao reservadas para outras entregas em andamento.
+    Migration(35, "turnos_funcionario", _migration_035_turnos_funcionario),
+    # 36 esta reservada para outra entrega em andamento.
     Migration(37, "folha_pagamento", _migration_037_folha_pagamento),
 )
 

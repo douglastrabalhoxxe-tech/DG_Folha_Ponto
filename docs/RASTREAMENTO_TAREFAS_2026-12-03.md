@@ -367,6 +367,19 @@ Decisões do usuário. PR #226.
 
 Testes em `tests/test_folha_valores_banco_42h.py`, com dados sintéticos. Pendente: validação na 5002.
 
+## 2026-12-31 — Turnos de cada funcionário e falta separada da hora extra (PR #229)
+
+Decisão do usuário: o CLT que falta em um turno e passa do horário no outro tem a falta descontada e a extra paga, sem uma abater a outra. Com turnos de 4h, 5h trabalhadas dão 4h de falta e 1h de extra. Como cada um tem o seu horário, os turnos ficam no cadastro.
+
+- **Dados:** `escalas_funcionarios` ganhou `saida1`, `entrada2` e `inicio` (migração 35). Cada conjunto vale a partir de `inicio`; o anterior continua guardado. Uma data que alcance mês fechado é recusada.
+- **Cálculo:** regra 4 em `REGRA_CALCULO_ATUAL`. Só muda o dia útil com um turno marcado FALTA e o outro trabalhado, para quem tem turnos cadastrados. Sem turnos, segue o total do dia. Atraso compensado não mudou.
+- **Tela Funcionários:** aviso e etiqueta "Sem turnos", conferência em lote com horários sugeridos pelas batidas completas dos últimos 60 dias e edição por pessoa, com horário diferente por dia da semana. Nada é gravado sem confirmação.
+- **Privacidade:** os horários entram na cópia que o funcionário baixa em Meus dados.
+- **Atrasos e painéis:** passam a usar o horário que valia na data. A tela de escalas do Analytics não altera quem já tem turnos.
+- **Caixas de marcar:** o estilo geral apagava a marca em todas as telas; agora ela aparece nos temas claro e escuro.
+
+Testes em `tests/test_turnos_funcionario.py`, com dados sintéticos. Pendente: validação na 5002.
+
 ## Folha de pagamento CLT, em conferência (2026-12-31)
 
 Pedido do usuário: folha CLT com INSS, imposto de renda, 13º, férias e rescisão. Decisões dele: o sistema calcula e gera o holerite; o contador confere e envia ao governo. PR #NUMERO.
@@ -378,7 +391,7 @@ Pedido do usuário: folha CLT com INSS, imposto de renda, 13º, férias e rescis
 - **Caso sem conta segura fica bloqueado com o motivo:** férias fora do prazo (dobro), mais de 15 dias de atestado em 60 dias, vale sem tipo, desconto maior que o valor a receber e reajuste no meio do mês.
 - **Retrato por versão:** cada cálculo gravado guarda linhas, regras e tabelas usadas. Correção cria outra versão. Se o ponto ou a ficha mudar, a tela avisa e impede a liberação.
 - **Privacidade:** salário, dependentes, lançamentos e resultados cifrados; consultas e downloads na auditoria, sem valores; permissões próprias `folha.manage` e `folha.approve`; dados na cópia do funcionário; exclusão definitiva recusada com folha dos últimos 5 anos; aviso de privacidade 1.1, que pede nova ciência.
-- **Também muda:** com a folha ligada, o total do relatório do CLT passa a se chamar "Estimativa sem INSS e imposto de renda". A marca das caixas de seleção, que não aparecia em nenhuma tela, voltou a aparecer.
+- **Também muda:** com a folha ligada, o total do relatório do CLT passa a se chamar "Estimativa sem INSS e imposto de renda".
 - **Não faz:** transmissão ao eSocial, DCTFWeb ou FGTS Digital, pagamento, afastamento pelo INSS, pensão calculada por percentual e rescisão antecipada de contrato por prazo.
 
 Testes em `tests/test_folha_pagamento_calculo.py` e `tests/test_folha_pagamento_telas.py`, com dados sintéticos. Pendente: respostas e casos do contador, dois meses em paralelo e validação na 5002.
