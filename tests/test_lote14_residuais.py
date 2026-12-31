@@ -183,6 +183,7 @@ def test_listar_saldos_jornada_lote_mensal(monkeypatch):
     r = listar_saldos_jornada_lote(1, 2026, limite_abs_min=1)
     assert isinstance(r, list)
     assert any(item["funcionario_id"] == fid for item in r)
+    assert listar_saldos_jornada_lote(1, 2026, limite_abs_min=100_000) == []
 
 
 def test_listar_saldos_jornada_lote_hora():
@@ -283,6 +284,24 @@ def test_get_horas_por_dia_portal_employee():
 
     r = get_horas_por_dia(1, 2026)
     assert isinstance(r, list)
+
+
+def test_dashboard_sem_funcionario_vinculado_nao_mostra_dados():
+    """Usuario comum sem funcionario associado nao enxerga horas nem valores."""
+    _db()
+    fid = _add_funcionario(nome="Ana Restrita", tipo_pagamento="hora", valor_hora=50)
+    from modelos.ponto_model import upsert_registro
+    from nucleo.database import set_current_session
+    from servicos.dashboard_service import get_horas_por_dia, get_resumo_mes
+
+    set_current_session("admin", "admin", None)
+    upsert_registro(fid, "2026-01-07", "08:00", "16:00", "", "", "", "", "Trabalho")
+    assert get_resumo_mes(1, 2026)
+    assert get_horas_por_dia(1, 2026)
+
+    set_current_session("comum", "padrao", None)
+    assert get_resumo_mes(1, 2026) == []
+    assert get_horas_por_dia(1, 2026) == []
 
 
 # ------------------------- fechamento_pacote_service -------------------------

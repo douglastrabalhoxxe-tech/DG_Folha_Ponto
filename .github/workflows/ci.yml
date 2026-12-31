@@ -123,9 +123,10 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 2
-      # PR que so troca imagem pula a suite (decisao do dono, 2026-12-29).
+      # PR que so troca imagem (decisao do dono, 2026-12-29) ou documentacao
+      # (2026-12-31) pula a suite.
       # O push em main/teste apos o merge sempre roda tudo.
-      - name: Verificar se o PR so troca imagens
+      - name: Verificar se o PR so troca imagens ou documentacao
         id: escopo
         run: |
           SO_IMAGEM=false
@@ -211,16 +212,15 @@ jobs:
           # antigos (medidos contra outra revisao) e poderia mascarar lacunas.
           rm -rf "$D"
           mkdir -p "$D"
-          # addopts do pyproject traz "-n auto" (xdist), mas a canonica de
-          # cobertura 100% (v30) foi medida SEQUENCIAL: sob xdist testes que
-          # dependem de estado de outro teste no mesmo processo perdem
-          # cobertura e o portao falha com lacunas falsas (51 linhas/42
-          # branches na run #234). Sobrescrevemos addopts para rodar
-          # sequencial, igual a medicao canonica.
+          # Um processo por nucleo do runner (xdist). A cobertura continua
+          # exigida em 100%: cada processo grava o proprio datafile e a etapa
+          # seguinte combina todos antes do portao. Um teste que so cobre linhas
+          # quando roda depois de outro, ou quando ha internet, faz o portao
+          # falhar: corrija o teste, nao volte para a fila unica.
           TMPDIR="$D" TMP="$D" COVERAGE_FILE="$D/coverage.data" \
           XDG_CACHE_HOME="$D/xdg" \
           .ci-venv/bin/python -m pytest -q \
-            -o addopts="-v --tb=short" \
+            -o addopts="--tb=short" -n auto --dist worksteal --durations=25 \
             --basetemp "$D/basetemp" \
             -o cache_dir="$D/pytest-cache" \
             --cov=app --cov=nucleo --cov=servicos --cov=modelos --cov=rotas \
