@@ -192,7 +192,7 @@ Pendente, depende de fora do código:
 
 Não coberto:
 
-- A importação de relógio não foi alterada para batidas depois da meia-noite.
+- A importação de relógio não foi alterada para batidas depois da meia-noite (resolvido em 2026-12-31, ver abaixo).
 - O SQL de custo de hora extra dos analytics não inclui o adicional noturno.
 - A permissão existente `portal/ponto self adjust` edita o ponto sem aprovação: não conceder.
 
@@ -230,14 +230,34 @@ Sem versão corrigida publicada (13.0.0 é a mais recente). A falha está no `Im
 
 ## 2026-12-29 — Ícone da DG Projetos (PRs #203, #204 e #205)
 
-Direto para a `main`, por decisão do usuário. O HyperOS recorta o ícone maskable em círculo e põe moldura preta; tirar o maskable não evitou isso (o corte vale para todos os apps, conforme print de 2026-12-29), então o desenho foi reduzido para caber no círculo, que mostra ~89% da imagem. O nome do app passou a "DG Projetos". Versão final: logo original sem alteração, com abertura branca, aprovada pelo usuário no celular; a logo não deve ser redesenhada. O `base.html` passou a trazer o manifest, porque o login e o painel instalavam o app com o logo cru. Produção na 3.3.27. O PR #202 foi fechado sem merge: apontava para arquivos que a rota `/branding` não entrega. Limitação: trocar o logo nas Configurações refaz os ícones e perde este desenho.
+Direto para a `main`, por decisão do usuário. O HyperOS recorta o ícone maskable em círculo e põe moldura preta; tirar o maskable não evitou isso (o corte vale para todos os apps, conforme print de 2026-12-29), então o desenho foi reduzido para caber no círculo, que mostra ~89% da imagem. O nome do app passou a "DG Projetos". Versão final: logo original sem alteração, com abertura branca, aprovada pelo usuário no celular; a logo não deve ser redesenhada. O `base.html` passou a trazer o manifest, porque o login e o painel instalavam o app com o logo cru. Produção na 3.3.27. O PR #202 foi fechado sem merge: apontava para arquivos que a rota `/branding` não entrega. Limitação: trocar o logo nas Configurações refaz os ícones e perde este desenho (resolvida em 2026-12-31, abaixo).
 
 ## 2026-12-29 — CI pula a suíte em PR só de imagem
 
 Decisão do usuário. Regra em `scripts/ci_so_imagem.py`, conferida nos PRs #203 (pula), #204 e #201 (rodam tudo). O mesmo PR iguala a `teste` à `main`.
 
-## 2026-12-31 — Pentest ARTEX na Empresa Teste + correção do rodapé do login (branch `fix/login-footer-info-disclosure-20261231`)
+## 2026-12-31 — Turno noturno na importação do relógio (PR #212)
 
-ARTEX (pentest autônomo por LLM) autoinstalado em Docker/WSL2 e executado contra a Empresa Teste (5002, alvo `172.31.0.1:5002`), com modelos NVIDIA Nemotron. Produção (5001) não foi tocada. A task fechou 1 de 4 objetivos: 1 achado **baixo** verificado — `/login` expunha versão + link do repositório GitHub a anônimos. Os outros 3 objetivos (auth, controle de acesso, injeção) ficaram inconclusivos (planejador sem próximo passo útil), não "aprovados". Relatório completo em `docs/PENTEST_ARTEX_EMPRESA_TESTE_2026-12-31.md`.
+Commit `2cda1ff`. A importação passou a usar a regra do terminal (`slot_jornada_anterior` e `_proximo_slot`): a saída depois da meia-noite fica no dia em que o turno começou. Vale para turnos que começam a partir das 18h ou que terminam depois da meia-noite. Registro que já existia por importação ou ajuste manual, ou de mês fechado, não é alterado: o resultado avisa para conferir à mão. Testado com dados sintéticos, comparando a importação com o terminal batida a batida.
 
-Correção: o link clicável do GitHub em `templates/login.html` agora só aparece para admin autenticado (condição `app_commit_short`/`detalhe_build`, já existente na política PT-01); anônimo vê só o texto `vX.Y.Z`, sem link. Teste PT-01 em `tests/test_build_info_versionamento.py` reforçado (link ausente p/ anônimo, presente p/ admin); 46 passed no arquivo, ruff OK. Pendente: commit + PR para `teste` e validação na 5002.
+Não coberto: turno diurno que começa à tarde e termina no mesmo dia continua no 2º turno na importação e no 1º no terminal; registros antigos já separados em dois dias não foram corrigidos.
+
+## 2026-12-31 — Troca de logo preserva o ícone aprovado (PR #211, commit `a60d056`)
+
+`static/branding/manifest.json` marca o desenho como aprovado (`"approved": true`). Com a marca, `servicos/branding_service.py` não sobrescreve os ícones quando o logo muda; só gera de novo um arquivo que sumiu. Imagens inalteradas. Empresas com `FOLHA_PONTO_BRANDING_DIR` próprio, sem a marca, continuam com o ícone gerado do seu logo. Testes em `tests/test_branding_icone_aprovado_20261231.py`. Para aprovar outro desenho, troque as imagens e mantenha a marca.
+
+## 2026-12-31 — Adicional noturno no custo do painel executivo (PR #213, `ba4ef19`)
+
+O custo do período, o histórico mensal e o ranking por funcionário agora somam o adicional noturno, calculado das marcações pela regra do fechamento (`servicos/analytics_adicional_noturno.py`): só CLT mensalista; PJ e horista não entram. Testes comparam o painel com o fechamento por pessoa e no total, com dados sintéticos. Atenção: a regra existente zera o adicional quando o mês é finalizado no fechamento guiado, tanto no pacote quanto no painel; falta o usuário decidir se isso deve continuar para meses com trabalho noturno.
+
+## 2026-12-31 — Finalizar o mês mantém o adicional noturno (PR #214, `2edee6d`)
+
+Decisão do usuário. O fechamento guiado passa a gravar com qual regra o mês foi finalizado (`regra_calculo`, migração 32). Mês finalizado a partir desta versão conserva turno que vira o dia, hora reduzida e adicional; mês que já estava fechado continua com os valores de então, e só muda se for reaberto e finalizado de novo. PJ e horista seguem sem adicional: o resumo da tela inicial, a lucratividade e a projeção de pagamento agora ignoram valor antigo que tenha ficado gravado para eles. Testado com dados sintéticos.
+
+## 2026-12-31 — Pentest ARTEX na Empresa Teste + reparos no login (PR #215, branch `fix/login-footer-info-disclosure-20261231`)
+
+ARTEX (pentest autônomo por LLM) autoinstalado em Docker/WSL2 e executado contra a Empresa Teste (5002, alvo `172.31.0.1:5002`), com modelos NVIDIA Nemotron. Produção (5001) não foi tocada. A task fechou os 5 objetivos: 1 achado **baixo** verificado (`/login` expunha versão + link do repositório GitHub a anônimos); a "fixação de sessão" (médio) foi confirmada **falso-positivo** na revisão de código (login faz `session.clear()` + cria `sid` novo; cookie sem `sid` é rejeitado); injeção e controle de acesso vieram limpos. Relatório completo em `docs/PENTEST_ARTEX_EMPRESA_TESTE_2026-12-31.md`.
+
+Auditoria `/ponytail-audit` do repo: saudável, sem "must fix"; único reparo o `last_activity` ingênuo no login.
+
+Reparos (PR #215): (1) o link do GitHub em `templates/login.html` só aparece para admin autenticado (condição `app_commit_short`/`detalhe_build`, política PT-01); anônimo vê só o texto `vX.Y.Z`. (2) `rotas/auth_rotas.py` grava `last_activity` com `utc_now_iso()` em vez de `datetime.now()` ingênuo. Testes: PT-01 reforçado em `tests/test_build_info_versionamento.py` e novo `test_login_grava_last_activity_em_utc` em `tests/test_auth_rotas_cobertura.py`; ruff OK. Pendente: CI e validação na 5002.

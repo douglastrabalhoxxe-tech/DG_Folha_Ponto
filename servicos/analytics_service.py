@@ -18,6 +18,7 @@ from nucleo.access_scope import can_access_employee, resolve_employee_scope
 from nucleo.database import get_db
 from nucleo.documentos_vinculo import registrar_vinculo
 from nucleo.field_crypto import decrypt_text
+from servicos.analytics_adicional_noturno import adicional_noturno_por_funcionario
 from servicos.analytics_anomalias_service import (
     AnalyticsServiceProtocol,
 )
@@ -863,7 +864,10 @@ _build_fato_filter_sql(
                 else 0.0
             )
             custo_vales = round(vales_por_periodo.get((ano, mes), 0), 2)
-            custo_total = round((custo_he or 0) + custo_vales, 2)
+            adicional_noturno = round(
+                sum(adicional_noturno_por_funcionario(mes, ano, filtros).values()), 2
+            )
+            custo_total = round((custo_he or 0) + adicional_noturno + custo_vales, 2)
             serie.append(
                 {
                     "ano": ano,
@@ -878,6 +882,7 @@ _build_fato_filter_sql(
                     "assiduidade": assiduidade,
                     "absenteismo": absenteismo,
                     "custo_horas_extras": round(custo_he or 0, 2),
+                    "adicional_noturno": adicional_noturno,
                     "custo_vales": custo_vales,
                     "impacto_absenteismo": round(impacto_absenteismo or 0, 2),
                     "custo_total": custo_total,
@@ -6415,17 +6420,20 @@ _build_fato_filter_sql(
             params,
         ).fetchall()
         vales = self._listar_vales_por_funcionario(mes, ano, filtros)
+        adicionais = adicional_noturno_por_funcionario(mes, ano, filtros)
         ranking: AnalyticsRows = []
         for row in rows:
+            adicional = adicionais.get(row["funcionario_id"], 0.0)
             vale = vales.get(row["funcionario_id"], {}).get("vales", 0.0)
             custo_he = row["custo_he"] or 0
-            custo_total = round(custo_he + vale, 2)
+            custo_total = round(custo_he + adicional + vale, 2)
             ranking.append(
                 {
                     "funcionario_id": row["funcionario_id"],
                     "nome": decrypt_text(row["nome"]),
                     "custo_total": custo_total,
                     "custo_horas_extras": round(custo_he, 2),
+                    "adicional_noturno": adicional,
                     "vales": round(vale, 2),
                     "horas_extras": round(row["horas_extras"] or 0, 2),
                     "faltas_dias": row["faltas_dias"] or 0,
