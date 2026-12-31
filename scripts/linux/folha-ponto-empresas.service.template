@@ -1,4 +1,4 @@
-# Serviço que cria as empresas pedidas na tela Empresas e as mantém no ar.
+# Serviço que mantém no ar o painel de empresas e as empresas criadas nele.
 # Troque @BASE_DIR@, @USUARIO@ e @PASTA_EMPRESAS@ e copie para
 # /etc/systemd/system/folha-ponto-empresas.service. Passo a passo em docs/EMPRESAS.md.
 

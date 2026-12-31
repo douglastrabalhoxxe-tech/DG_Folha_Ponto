@@ -114,7 +114,7 @@
   "/admin/empresas/codigo [POST] -> admin_empresas_codigo",
   "/admin/empresas/situacao [GET] -> admin_empresas_situacao",
   "/admin/security/alerts [GET] -> security_alerts",
-  "/admin/tenants [GET,POST] -> admin_empresas",
+  "/admin/tenants [GET] -> admin_tenants",
   "/analytics/estrategico [GET] -> analytics_estrategico",
   "/analytics/executivo [GET] -> analytics_executivo",
   "/analytics/financeiro [GET] -> analytics_financeiro",

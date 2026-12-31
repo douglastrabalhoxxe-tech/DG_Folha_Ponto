@@ -154,38 +154,6 @@ def test_novo_acesso_conforme_a_situacao(painel):
     assert pedidos.senha_guardada(999) == ""
 
 
-def _pedido_antigo(identificador, nome, situacao="pendente"):
-    with get_conn() as conn:
-        cursor = conn.execute(
-            """
-            INSERT INTO tenant_provisioning_requests (tenant, domain, port, status, empresa_nome)
-            VALUES (?, 'antigo.exemplo', 8080, ?, ?)
-            """,
-            (identificador, situacao, nome),
-        )
-        conn.commit()
-    return cursor.lastrowid
-
-
-def test_pedido_antigo_so_anda_se_o_dono_confirmar(sup):
-    com_nome = _pedido_antigo("velha_1", "Padaria Velha")
-    sem_nome = _pedido_antigo("outra", "", "processando")
-    repetida = _pedido_antigo("rep_1", "Padaria Velha")
-    sup.ciclo()
-    assert {item["status"] for item in pedidos.listar()} == set(pedidos.ANTIGOS)
-    assert sup.instancias == {}
-    pedidos.novo_acesso(com_nome, "admin")
-    pedidos.novo_acesso(sem_nome, "admin")
-    with pytest.raises(ValueError, match="Descarte este pedido"):
-        pedidos.novo_acesso(repetida, "admin")
-    linha = _linha(com_nome)
-    assert (linha["tenant"], linha["status"]) == ("padaria-velha", pedidos.PENDENTE)
-    assert linha["port"] >= configuracao.PORTA_INICIAL
-    assert _linha(sem_nome)["empresa_nome"] == "outra"
-    sup.ciclo()
-    assert _linha(com_nome)["status"] == pedidos.CONCLUIDO
-
-
 # --- instalação ---------------------------------------------------------------
 
 
@@ -203,6 +171,14 @@ def test_ambiente_nao_leva_nada_do_painel(painel, monkeypatch):
     env = instalacao.ambiente(empresa)
     assert "valor-do-painel" not in env.values()
     assert env["FOLHA_PONTO_HOME"] == str(painel / "empresas" / "azul")
+    assert not any(nome.startswith("FOLHA_PONTO_EMPRESAS_") for nome in env)
+    assert instalacao.painel_instalado() is False
+    instalacao.instalar_painel()
+    assert instalacao.painel_instalado() is True
+    do_painel = instalacao.ambiente(instalacao.PAINEL)
+    assert "valor-do-painel" not in do_painel.values()
+    assert do_painel["FOLHA_PONTO_EMPRESAS_DIR"] == str(painel / "empresas")
+    assert do_painel["FOLHA_PONTO_FIELD_KEY"] != env["FOLHA_PONTO_FIELD_KEY"]
     assert env["FOLHA_PONTO_HOST"] == "127.0.0.1"
     assert env["FOLHA_PONTO_COOKIE_SECURE"] == "0"
     monkeypatch.setenv("FOLHA_PONTO_EMPRESAS_DOMINIO", "exemplo.com.br")
@@ -426,6 +402,7 @@ def sup(painel, monkeypatch, relogio):
     )
     monkeypatch.setattr(supervisor, "respondendo", lambda _porta: True)
     monkeypatch.setattr(supervisor, "porta_ocupada", lambda _porta: False)
+    instalacao.instalar_painel()
     return supervisor.Supervisor()
 
 
@@ -841,6 +818,15 @@ def _csrf(pagina):
     return re.search(r'name="csrf_token" value="([^"]+)"', pagina).group(1)
 
 
+@pytest.fixture
+def no_painel(painel, monkeypatch):
+    """O processo do painel, com o banco sintético no lugar do dele."""
+    monkeypatch.setenv("FOLHA_PONTO_TENANT", configuracao.PAINEL)
+    monkeypatch.setenv("FOLHA_PONTO_HOME", str(painel / "empresas" / configuracao.PAINEL))
+    monkeypatch.setattr("app.conferir_identidade", lambda: None)
+    return painel
+
+
 def _cliente(usuario="admin", papel="admin"):
     from app import create_app
     from modelos import usuarios_model
@@ -871,10 +857,10 @@ def _cliente(usuario="admin", papel="admin"):
     return cliente
 
 
-def test_tela_cria_so_com_o_nome(painel, monkeypatch):
+def test_tela_cria_so_com_o_nome(no_painel, monkeypatch):
     monkeypatch.setattr("rotas.empresas_rotas.respondendo", lambda porta: porta != 0)
     cliente = _cliente()
-    vazia = cliente.get("/admin/tenants").get_data(as_text=True)
+    vazia = cliente.get("/", follow_redirects=True).get_data(as_text=True)
     assert "Nenhuma empresa criada" in vazia and "ainda não foi configurado" in vazia
     token = _csrf(vazia)
     resposta = cliente.post("/admin/empresas", data={"csrf_token": token, "nome": "Padaria do João"})
@@ -906,15 +892,16 @@ def test_tela_cria_so_com_o_nome(painel, monkeypatch):
     assert "não pode receber nova senha" in aviso.get_data(as_text=True)
 
 
-def test_tela_suspende_reativa_e_trata_pedido_antigo(painel, monkeypatch):
+def test_tela_suspende_reativa_e_descarta(no_painel, monkeypatch):
     ligada = []
     monkeypatch.setattr("rotas.empresas_rotas.respondendo", lambda _porta: bool(ligada))
     empresa_id, _ = pedidos.criar("Azul", "admin")
     pedidos.marcar(empresa_id, pedidos.CONCLUIDO)
-    antigo = _pedido_antigo("velha", "")
+    falhou, _ = pedidos.criar("Verde", "admin")
+    pedidos.marcar(falhou, pedidos.ERRO)
     cliente = _cliente()
     pagina = cliente.get("/admin/empresas").get_data(as_text=True)
-    assert "Pedido antigo" in pagina and "Ainda sem backup" in pagina
+    assert "Não foi criada" in pagina and "Ainda sem backup" in pagina
     token = _csrf(pagina)
 
     def _acao(numero, acao):
@@ -935,11 +922,11 @@ def test_tela_suspende_reativa_e_trata_pedido_antigo(painel, monkeypatch):
     assert "Empresa reativada" in _acao(empresa_id, "reativar")
     assert "não está suspensa" in _acao(empresa_id, "reativar")
     assert "Só dá para descartar" in _acao(empresa_id, "descartar")
-    assert "Pedido descartado" in _acao(antigo, "descartar")
+    assert "Pedido descartado" in _acao(falhou, "descartar")
     assert [item["id"] for item in pedidos.listar()] == [empresa_id]
 
 
-def test_tela_avisa_erro_e_servico_desligado(painel, monkeypatch):
+def test_tela_avisa_erro_e_servico_desligado(no_painel, monkeypatch):
     cliente = _cliente()
     token = _csrf(cliente.get("/admin/empresas").get_data(as_text=True))
     resposta = cliente.post(
@@ -952,16 +939,32 @@ def test_tela_avisa_erro_e_servico_desligado(painel, monkeypatch):
     assert pedidos.listar() == []
 
 
-def test_tela_so_para_o_dono_do_sistema(painel):
-    for usuario, papel in (("leitor", "padrao"), ("outra.admin", "admin")):
-        cliente = _cliente(usuario, papel)
-        assert cliente.get("/admin/empresas").status_code == 403
-        assert cliente.get("/admin/empresas/situacao").status_code == 403
-    # O outro administrador entra em Configurações, mas não vê Empresas no menu.
-    menu = cliente.get("/configuracoes").get_data(as_text=True)
-    assert "/admin/empresas" not in menu and "/admin/tenants" not in menu
+def test_painel_so_tem_as_telas_de_empresas(no_painel):
+    outro = _cliente("outra.admin", "admin")
+    assert outro.get("/admin/empresas").status_code == 403
     dono = _cliente()
-    assert "/admin/empresas" in dono.get("/configuracoes").get_data(as_text=True)
+    assert dono.get("/dashboard").location == "/admin/empresas"
+    for url in ("/ponto", "/funcionarios", "/configuracoes", "/usuarios", "/api/usuarios_list",
+                "/admin/tenants", "/tablet/ponto", "/nao-existe"):
+        assert dono.get(url).status_code == 404, url
+    conta = dono.get("/conta/seguranca").get_data(as_text=True)
+    assert "Painel de empresas" in conta and "/ponto" not in conta
+    assert dono.get("/health").status_code in (200, 503)
+
+
+def test_sistema_principal_so_aponta_para_o_painel(painel, monkeypatch):
+    dono = _cliente()
+    assert dono.get("/admin/empresas").status_code == 404
+    assert dono.get("/admin/tenants").status_code == 404
+    endereco = "http://painel.localhost:5098"
+    assert endereco not in dono.get("/configuracoes").get_data(as_text=True)
+    monkeypatch.setattr(instalacao, "preparar", lambda *args: None)
+    instalacao.instalar_painel()
+    assert endereco in dono.get("/configuracoes").get_data(as_text=True)
+    assert dono.get("/admin/tenants").location == endereco
+    outro = _cliente("outra.admin", "admin")
+    assert outro.get("/admin/tenants").status_code == 403
+    assert endereco not in outro.get("/configuracoes").get_data(as_text=True)
 
 
 def test_empresa_nao_cria_empresas_nem_mexe_no_servidor(painel, monkeypatch):
@@ -971,8 +974,9 @@ def test_empresa_nao_cria_empresas_nem_mexe_no_servidor(painel, monkeypatch):
     monkeypatch.setattr("app.conferir_identidade", lambda: None)
     cliente = _cliente()
     assert cliente.get("/admin/empresas").status_code == 404
-    pagina = cliente.get("/configuracoes").get_data(as_text=True)
-    assert "/admin/empresas" not in pagina and "/admin/tenants" not in pagina
+    assert cliente.get("/admin/tenants").status_code == 404
+    (painel / "empresas" / configuracao.PAINEL).mkdir(parents=True)
+    assert "painel.localhost" not in cliente.get("/configuracoes").get_data(as_text=True)
     monkeypatch.setitem(cliente.application.config, "WTF_CSRF_ENABLED", False)
     for url in ("/api/v1/configuracao/full-backup/create", "/api/v1/configuracao/full-backup/restore"):
         resposta = cliente.post(url, json={})
@@ -1007,9 +1011,10 @@ print("foto de exemplo")
 
 
 def test_empresa_real_criada_restaurada_e_no_ar(painel, monkeypatch):
-    with socket.socket() as livre:
+    with socket.socket() as livre, socket.socket() as outra_livre:
         livre.bind(("127.0.0.1", 0))
-        porta = livre.getsockname()[1]
+        outra_livre.bind(("127.0.0.1", 0))
+        porta, porta_do_painel = livre.getsockname()[1], outra_livre.getsockname()[1]
     monkeypatch.setattr(configuracao, "PORTA_INICIAL", porta)
     monkeypatch.setattr(configuracao, "PORTA_FINAL", porta)
     empresa, _ = _empresa("Padaria do João LTDA")
@@ -1052,14 +1057,21 @@ def test_empresa_real_criada_restaurada_e_no_ar(painel, monkeypatch):
 
     # Servidor novo: outra pasta, outro painel, só os dois arquivos e o código.
     script = str(paths.project_root() / "scripts" / "empresas.py")
-    painel_novo = painel / "painel_novo"
-    env_novo = {
-        **os.environ,
-        "FOLHA_PONTO_HOME": str(painel_novo),
-        "FOLHA_PONTO_DB": str(painel_novo / "dados" / "folha_ponto.db"),
-        "FOLHA_PONTO_EMPRESAS_DIR": str(painel / "servidor_novo"),
-    }
-    (painel_novo / "dados").mkdir(parents=True)
+    env_novo = {**os.environ, "FOLHA_PONTO_EMPRESAS_DIR": str(painel / "servidor_novo")}
+
+    def _comando(*partes):
+        return subprocess.run(
+            [sys.executable, script, *partes], env=env_novo, capture_output=True,
+            text=True, errors="replace", timeout=120, check=False,
+        )
+
+    assert "ainda não foi instalado" in _comando("listar").stderr
+    instalado = _comando("painel")
+    assert instalado.returncode == 0, instalado.stderr
+    primeira = re.search(r"Senha: +(\S+)", instalado.stdout).group(1)
+    assert "já está instalado" in _comando("painel").stdout
+    trocada = re.search(r"Senha: +(\S+)", _comando("nova-senha").stdout).group(1)
+    assert trocada != primeira
 
     def _restaurar(tentativa):
         return subprocess.run(
@@ -1074,14 +1086,23 @@ def test_empresa_real_criada_restaurada_e_no_ar(painel, monkeypatch):
     assert "está suspensa" in certo.stdout
 
     monkeypatch.setenv("FOLHA_PONTO_EMPRESAS_DIR", str(painel / "servidor_novo"))
-    set_db_path_for_testing(env_novo["FOLHA_PONTO_DB"])
+    ambiente_do_painel = instalacao.ambiente(instalacao.PAINEL)
+    monkeypatch.setenv("FOLHA_PONTO_FIELD_KEY", ambiente_do_painel["FOLHA_PONTO_FIELD_KEY"])
+    monkeypatch.setenv("FOLHA_PONTO_AUDIT_KEY", ambiente_do_painel["FOLHA_PONTO_AUDIT_KEY"])
+    set_db_path_for_testing(
+        str(painel / "servidor_novo" / configuracao.PAINEL / "dados" / "folha_ponto.db")
+    )
     (voltou,) = pedidos.listar()
     assert (voltou["tenant"], voltou["status"]) == ("padaria-do-joao", pedidos.SUSPENSA)
     pedidos.reativar(voltou["id"], "admin")
+    monkeypatch.setitem(instalacao.PAINEL, "port", porta_do_painel)
     sup = supervisor.Supervisor()
     try:
         sup.ciclo()
         sup.aguardar(voltou)
+        sup.aguardar(instalacao.PAINEL)
+        with urllib.request.urlopen(f"http://127.0.0.1:{porta_do_painel}/login", timeout=10) as resposta:
+            assert "PAINEL DE EMPRESAS" in resposta.read().decode()
         lida = _na_empresa(_LER_FOTO, voltou)
         assert lida.returncode == 0, lida.stderr
         assert "foto de exemplo" in lida.stdout

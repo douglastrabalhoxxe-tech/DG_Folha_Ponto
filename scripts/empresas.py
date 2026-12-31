@@ -1,5 +1,7 @@
-"""Empresas criadas pelo painel.
+"""Painel de empresas e as empresas criadas por ele.
 
+    python scripts/empresas.py painel     instala o painel e mostra o primeiro acesso
+    python scripts/empresas.py nova-senha gera outra senha para o admin do painel
     python scripts/empresas.py servir     liga o supervisor (é o que o serviço roda)
     python scripts/empresas.py listar     mostra as empresas e a situação de cada uma
     python scripts/empresas.py restaurar ARQUIVO.dados ARQUIVO.chaves
@@ -27,17 +29,44 @@ INTERVALO = 3
 PORTA_DA_TRAVA = 5099
 
 
-def _carregar_env_do_painel() -> None:
-    """Mesma regra do app.py: o ambiente já definido vence o arquivo."""
+def _carregar_ajustes() -> None:
+    """Lê do ``.env`` do servidor só o que é das empresas, nunca as chaves dele."""
     try:
         linhas = (RAIZ / ".env").read_text(encoding="utf-8").splitlines()
     except OSError:
         return
     for linha in linhas:
-        linha = linha.strip()
-        if linha and not linha.startswith("#") and "=" in linha:
-            nome, valor = linha.split("=", 1)
+        nome, igual, valor = linha.strip().partition("=")
+        if igual and nome.strip().startswith(("FOLHA_PONTO_EMPRESAS_", "FOLHA_PONTO_FACE_MODELS_DIR")):
             os.environ.setdefault(nome.strip(), valor.strip().strip('"').strip("'"))
+
+
+def _entrar_no_painel() -> None:
+    """Passa a usar o banco e as chaves do painel. Antes de importar o banco."""
+    from servicos.empresas import instalacao
+
+    if not instalacao.painel_instalado():
+        raise SystemExit("O painel ainda não foi instalado. Rode: python scripts/empresas.py painel")
+    novo = instalacao.ambiente(instalacao.PAINEL)
+    os.environ.clear()
+    os.environ.update(novo)
+
+
+def painel(nova_senha: bool) -> int:
+    from servicos.empresas import configuracao, instalacao
+
+    endereco = configuracao.endereco(configuracao.PAINEL, configuracao.PORTA_DO_PAINEL)
+    if not instalacao.painel_instalado():
+        senha = instalacao.instalar_painel()
+    elif nova_senha:
+        senha = instalacao.senha_provisoria()
+        instalacao.preparar(instalacao.PAINEL, senha, "senha")
+    else:
+        print(f"O painel já está instalado: {endereco}")
+        return 0
+    print(f"Endereço: {endereco}\nUsuário:  admin\nSenha:    {senha}")
+    print("Anote agora: a senha aparece só esta vez e será trocada no primeiro acesso.")
+    return 0
 
 
 def _encerrar(_sinal: int, _quadro: object) -> None:
@@ -105,7 +134,7 @@ def restaurar(dados: Path, chaves: Path) -> int:
     except (InvalidTag, OSError, RuntimeError, ValueError) as exc:
         print(f"Nada foi alterado. {exc}", file=sys.stderr)
         return 1
-    print(f"{lida['nome']} foi restaurada e está suspensa. Clique em Reativar na tela Empresas.")
+    print(f"{lida['nome']} foi restaurada e está suspensa. Clique em Reativar no painel.")
     if anterior is not None:
         print(f"A pasta que existia foi guardada em {anterior}")
     return 0
@@ -127,10 +156,13 @@ def main() -> int:
     restauracao = len(sys.argv) == 4 and sys.argv[1] == "restaurar"
     if comando == "preparar":
         return preparar()
-    if comando not in {"servir", "listar"} and not restauracao:
+    if comando not in {"servir", "listar", "painel", "nova-senha"} and not restauracao:
         print(__doc__)
         return 2
-    _carregar_env_do_painel()
+    _carregar_ajustes()
+    if comando in {"painel", "nova-senha"}:
+        return painel(comando == "nova-senha")
+    _entrar_no_painel()
     if restauracao:
         return restaurar(Path(sys.argv[2]), Path(sys.argv[3]))
     return servir() if comando == "servir" else listar()

@@ -1,12 +1,11 @@
 """Lista das empresas e fila de trabalho do supervisor.
 
-Usa a tabela ``tenant_provisioning_requests``. A senha provisória fica cifrada
+Fica no banco do painel, na tabela ``tenant_provisioning_requests``. A senha provisória fica cifrada
 só até o supervisor usá-la; depois é apagada.
 """
 
 from __future__ import annotations
 
-import secrets
 import socket
 import sqlite3
 from typing import Any
@@ -16,6 +15,7 @@ from nucleo.database import get_conn
 from nucleo.field_crypto import decrypt_text, encrypt_text
 from nucleo.time_utils import utc_now_iso
 from servicos.empresas import configuracao
+from servicos.empresas.instalacao import senha_provisoria
 
 PENDENTE = "na_fila"
 PROCESSANDO = "preparando"
@@ -24,20 +24,8 @@ ERRO = "erro"
 NOVA_SENHA = "nova_senha"
 SUSPENSA = "suspensa"
 INSTALADAS = (CONCLUIDO, NOVA_SENHA)
-# Pedidos da tela antiga: só viram empresa se o dono confirmar.
-ANTIGOS = ("pendente", "processando")
 
 NOME_MAXIMO = 120
-_LETRAS = "abcdefghjkmnpqrstuvwxyz"
-_NUMEROS = "23456789"
-
-
-def _senha_provisoria() -> str:
-    """Senha fácil de ditar: sem letras parecidas, como 'kfwt-7392-hmqa'."""
-    def grupo(simbolos: str) -> str:
-        return "".join(secrets.choice(simbolos) for _ in range(4))
-
-    return f"{grupo(_LETRAS)}-{grupo(_NUMEROS)}-{grupo(_LETRAS)}"
 
 
 def _porta_livre(conn: sqlite3.Connection) -> int:
@@ -61,7 +49,7 @@ def criar(nome: str, usuario: str) -> tuple[int, str]:
         raise ValueError(f"Use no máximo {NOME_MAXIMO} letras no nome.")
     identificador = configuracao.identificador_do_nome(nome)
     host = configuracao.host(identificador)
-    senha = _senha_provisoria()
+    senha = senha_provisoria()
     agora = utc_now_iso()
     with get_conn() as conn:
         conn.execute("BEGIN IMMEDIATE")
@@ -97,40 +85,13 @@ def _situacao(conn: sqlite3.Connection, empresa_id: int) -> str:
     return str(linha["status"]) if linha else ""
 
 
-def _confirmar_antigo(conn: sqlite3.Connection, empresa_id: int) -> None:
-    """Refaz nome, endereço e porta do pedido antigo pelas regras de hoje."""
-    linha = conn.execute(
-        "SELECT tenant, empresa_nome FROM tenant_provisioning_requests WHERE id = ?", (empresa_id,)
-    ).fetchone()
-    nome = str(linha["empresa_nome"]).strip() or str(linha["tenant"])
-    identificador = configuracao.identificador_do_nome(nome)
-    if conn.execute(
-        "SELECT 1 FROM tenant_provisioning_requests WHERE tenant = ? AND id <> ?",
-        (identificador, empresa_id),
-    ).fetchone():
-        raise ValueError("Já existe uma empresa com esse nome. Descarte este pedido.")
-    conn.execute(
-        """
-        UPDATE tenant_provisioning_requests
-        SET tenant = ?, domain = ?, port = ?, empresa_nome = ? WHERE id = ?
-        """,
-        (identificador, configuracao.host(identificador), _porta_livre(conn), nome, empresa_id),
-    )
-
-
 def novo_acesso(empresa_id: int, usuario: str) -> str:
-    """Gera outra senha provisória.
-
-    Também tenta de novo a criação que falhou e confirma o pedido antigo.
-    """
-    senha = _senha_provisoria()
+    """Gera outra senha provisória; se a criação falhou, também tenta de novo."""
+    senha = senha_provisoria()
     with get_conn() as conn:
         conn.execute("BEGIN IMMEDIATE")
         situacao = _situacao(conn, empresa_id)
-        if situacao in ANTIGOS:
-            _confirmar_antigo(conn, empresa_id)
-            proximo = PENDENTE
-        elif situacao in (ERRO, CONCLUIDO):
+        if situacao in (ERRO, CONCLUIDO):
             proximo = PENDENTE if situacao == ERRO else NOVA_SENHA
         else:
             raise ValueError("Esta empresa não pode receber nova senha agora.")
@@ -188,7 +149,7 @@ def reativar(empresa_id: int, usuario: str) -> None:
 def descartar(empresa_id: int, usuario: str) -> None:
     """Tira da lista um pedido que nunca virou empresa."""
     _mudar(
-        empresa_id, usuario, (*ANTIGOS, ERRO), "", "DESCARTAR_PEDIDO_EMPRESA",
+        empresa_id, usuario, (ERRO,), "", "DESCARTAR_PEDIDO_EMPRESA",
         "Só dá para descartar um pedido que não virou empresa.",
     )
 

@@ -30,7 +30,22 @@ _CHAVES = (
 # Ambiente da instalação principal que nunca passa para outra empresa.
 _PREFIXOS_DO_PAINEL = ("FOLHA_PONTO_", "RATELIMIT_", "EXTERNAL_HEALTHCHECK_")
 _NOMES_DO_PAINEL = {"REDIS_URL", "FLASK_ENV", "WAITRESS_THREADS", "NOTIFY_SOCKET"}
+_AJUSTES = "FOLHA_PONTO_EMPRESAS_"
 _EM_INSTALACAO = ".em_instalacao"
+PAINEL = {
+    "tenant": configuracao.PAINEL,
+    "port": configuracao.PORTA_DO_PAINEL,
+    "empresa_nome": "Painel de empresas",
+}
+
+
+def senha_provisoria() -> str:
+    """Senha fácil de ditar: sem letras parecidas, como 'kfwt-7392-hmqa'."""
+    def grupo(simbolos: str) -> str:
+        return "".join(secrets.choice(simbolos) for _ in range(4))
+
+    letras, numeros = "abcdefghjkmnpqrstuvwxyz", "23456789"
+    return f"{grupo(letras)}-{grupo(numeros)}-{grupo(letras)}"
 
 
 class InstalacaoError(RuntimeError):
@@ -59,7 +74,7 @@ def ambiente_limpo() -> dict[str, str]:
 
 
 def ambiente(empresa: dict[str, Any]) -> dict[str, str]:
-    """Ambiente completo do processo da empresa, sem nada da instalação principal."""
+    """Ambiente completo do processo da empresa, sem nada do sistema principal."""
     home = pasta(empresa["tenant"])
     chaves = json.loads(_arquivo_de_chaves(home).read_text(encoding="utf-8"))
     com_site = bool(configuracao.dominio())
@@ -94,6 +109,10 @@ def ambiente(empresa: dict[str, Any]) -> dict[str, str]:
         }
     )
     env.update({nome: str(chaves[nome]) for nome in _CHAVES})
+    if empresa["tenant"] == configuracao.PAINEL:
+        # Só o painel conhece as outras empresas.
+        env.update({nome: os.environ[nome] for nome in os.environ if nome.startswith(_AJUSTES)})
+        env["FOLHA_PONTO_EMPRESAS_DIR"] = str(configuracao.pasta_das_empresas())
     return env
 
 
@@ -157,6 +176,19 @@ def instalar(empresa: dict[str, Any], senha: str) -> None:
 def confirmar(empresa: dict[str, Any]) -> None:
     """A partir daqui a pasta tem dados da empresa e não é mais desfeita."""
     (pasta(empresa["tenant"]) / _EM_INSTALACAO).unlink()
+
+
+def painel_instalado() -> bool:
+    home = pasta(configuracao.PAINEL)
+    return home.is_dir() and not (home / _EM_INSTALACAO).exists()
+
+
+def instalar_painel() -> str:
+    """Cria o painel e devolve a senha provisória do ``admin`` dele."""
+    senha = senha_provisoria()
+    instalar(PAINEL, senha)
+    confirmar(PAINEL)
+    return senha
 
 
 def desfazer(empresa: dict[str, Any]) -> None:

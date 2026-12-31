@@ -1,6 +1,6 @@
 """Configuração das empresas, igual no Windows e no Linux.
 
-Variáveis do ``.env`` da instalação principal (todas opcionais):
+Variáveis do ``.env`` do servidor (todas opcionais):
 
 - ``FOLHA_PONTO_EMPRESAS_DIR``: pasta das empresas, fora do repositório.
 - ``FOLHA_PONTO_EMPRESAS_DOMINIO``: site próprio; cada empresa vira
@@ -24,6 +24,10 @@ from nucleo import paths
 PORTA_INICIAL = 5101
 PORTA_FINAL = 5999
 PORTA_DO_TUNEL = 5100
+# O painel é um sistema à parte, com pasta, banco, chaves e login próprios.
+# "_" no começo nunca é nome de empresa.
+PAINEL = "_painel"
+PORTA_DO_PAINEL = 5098
 SINAL_VALIDO_SEGUNDOS = 180
 
 _DOMINIO_RE = re.compile(r"(?=.{4,200}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}")
@@ -55,13 +59,20 @@ def dominio() -> str:
 
 
 def host(identificador: str) -> str:
-    return f"{identificador}.{dominio() or 'localhost'}"
+    return f"{identificador.lstrip('_')}.{dominio() or 'localhost'}"
 
 
 def endereco(identificador: str, porta: int) -> str:
     if dominio():
         return f"https://{host(identificador)}"
     return f"http://{host(identificador)}:{porta}"
+
+
+def endereco_do_painel() -> str:
+    """Vazio enquanto o painel não foi instalado neste servidor."""
+    if not (pasta_das_empresas() / PAINEL).is_dir():
+        return ""
+    return endereco(PAINEL, PORTA_DO_PAINEL)
 
 
 def identificador_do_nome(nome: str) -> str:

@@ -14,7 +14,7 @@
                 </div>
                 <h4 class="login-title">{{ (empresa.nome if empresa and empresa.nome else 'Folha de Ponto') | upper }}</h4>
             {% endif %}
-            <p class="login-subtitle">Sistema de Controle de Jornada</p>
+            <p class="login-subtitle">{{ 'Criar e acompanhar empresas' if painel_de_empresas else 'Sistema de Controle de Jornada' }}</p>
         </div>
 
         {% if error %}
@@ -60,7 +60,7 @@
                     rel="noopener noreferrer"
                     title="Abrir a versão v{{ app_version }} no GitHub"
                 >v{{ app_version }}</a>{% else %}v{{ app_version }}{% endif %}{% if app_branch %} · {{ app_branch }}{% endif %}{% if app_commit_short %} · commit {{ app_commit_short }}{% endif %}{% if app_worktree_state == 'dirty' %} · alterações locais{% endif %}{% if app_started_at %} · iniciado {{ app_started_at[:16]|replace('T', ' ') }}{% endif %} · Seguro
-                · <a href="{{ url_for('aviso_privacidade') }}" class="text-muted">Aviso de privacidade</a>
+                {% if not painel_de_empresas %}· <a href="{{ url_for('aviso_privacidade') }}" class="text-muted">Aviso de privacidade</a>{% endif %}
             </small>
         </div>
     </div>
