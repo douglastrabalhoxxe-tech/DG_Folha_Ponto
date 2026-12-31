@@ -296,6 +296,8 @@ Na 5002, com a 3.3.36, a ativação no celular do usuário começou duas vezes, 
 
 O ajuste entra antes na `teste` pelo PR #221 e segue para a `main` pelo #218, no mesmo commit.
 
+Na 5002, com a versão seguinte, o celular do usuário respondeu `AbortError: Registration failed - push service error`: o Chrome não conseguiu se registrar no serviço de push do Google, com permissão, service worker e chave corretos. A causa no aparelho não está provada. Para não depender disso, sem inscrição de push o portal mostra os avisos novos como notificação ao ser aberto ou retomado (e pelo `periodicsync`, onde o Chrome permitir), cada um uma vez. A nova tentativa automática ocorre no máximo a cada 15 minutos. Com o app fechado e sem push, o aviso na hora não é garantido. O usuário decidiu em 31/12 que a produção espera essa mudança.
+
 ## Verificação automática mais rápida (2026-12-31, PR #220)
 
 Pedido do usuário. Medido antes: a suíte levava de 12 a 17 min na CI, cerca de 95% do tempo total, em um processo só.
