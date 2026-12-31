@@ -1,3 +1,7 @@
+## 3.3.31 - 2026-12-31 (PR #213)
+
+- fix(painel): soma o adicional noturno no custo do painel executivo
+
 ## 3.3.30 - 2026-12-30 (PR #210)
 
 - fix(icones): logo original da DG Projetos e abertura branca
