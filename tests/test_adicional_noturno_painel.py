@@ -144,6 +144,36 @@ def test_finalizar_o_mes_mantem_o_calculo(app, equipe):
         assert valores(equipe["clt"]) == antes[equipe["clt"]]
 
 
+def test_turno_com_falta_desconta_sem_mudar_mes_ja_fechado(app, equipe):
+    from servicos import fechamento_guiado_service as guiado
+
+    clt = equipe["clt"]
+
+    def valores():
+        func = dict(get_funcionario(clt, system_access=True))
+        dados = _calcular_financeiro_funcionario(func, MES, ANO, force_all=True)
+        return dados["faltas_min"], dados["valor_bruto"]
+
+    def gravar_regra(regra):
+        with get_conn() as conn:
+            conn.execute("UPDATE fechamento_mensal_guiado SET regra_calculo=?", (regra,))
+            conn.commit()
+        esquecer_valores_da_requisicao()  # mudou direto no banco: vale como outra requisicao
+
+    with app.test_request_context():
+        faltas, bruto = valores()
+        upsert_registro(clt, "2026-03-05", "08:00", "12:00", "FALTA", "FALTA", "", "")
+        esperado = (faltas + 240, pytest.approx(bruto - 4 * 2200 / 220, abs=0.01))
+        assert valores() == esperado
+        for etapa in guiado.ETAPAS_FECHAMENTO:
+            guiado.atualizar_etapa_fechamento(MES, ANO, etapa["key"], "conferido", "ok", "admin")
+        guiado.finalizar_fechamento_guiado(MES, ANO, "admin", "fechamento sintetico")
+        assert valores() == esperado
+
+        gravar_regra(1)  # finalizado na versao anterior: sem desconto, com o adicional noturno
+        assert valores() == (faltas, bruto)
+
+
 def test_pj_e_horista_sem_adicional_mesmo_com_valor_antigo_gravado(app, equipe):
     from servicos.analytics_profitability import _itens_custo
     from servicos.analytics_projecao_pagamento import carregar_historico_pagamento
