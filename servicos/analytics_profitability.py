@@ -415,7 +415,9 @@ def _itens_custo(
                SUM(COALESCE(rp.total_horas, 0)) AS horas,
                SUM(COALESCE(rp.horas_extras, 0)) AS extras_50,
                SUM(COALESCE(rp.horas_extras_100, 0)) AS extras_100,
-               SUM(COALESCE(rp.adicional_noturno_min, 0)) AS noturno_min,
+               SUM(CASE WHEN f.tipo_pagamento='mensal'
+                         AND COALESCE(f.cnpj_terceirizado_hash, '')=''
+                        THEN COALESCE(rp.adicional_noturno_min, 0) ELSE 0 END) AS noturno_min,
                SUM(CASE WHEN f.tipo_pagamento='mensal'
                          AND rp.id IS NOT NULL
                          AND COALESCE(rp.total_horas, 0) <= 0

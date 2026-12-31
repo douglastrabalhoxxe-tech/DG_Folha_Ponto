@@ -15,7 +15,7 @@ FIM_NOTURNO = 5 * 60
 FATOR_HORA_REDUZIDA = 60 / 52.5
 # Jornada que comeca entre 18h e 22h05 cumpre o periodo noturno por inteiro e,
 # se passar das 5h, a prorrogacao continua noturna (TST, Sumula 60, II).
-_PRORROGA_DE = 18 * 60
+INICIO_JORNADA_NOTURNA = 18 * 60
 _PRORROGA_ATE = INICIO_NOTURNO + 5
 
 
@@ -34,10 +34,10 @@ def segmentos(pares: Iterable[tuple[object, object]]) -> list[tuple[int, int]]:
         inicio = time_to_min(entrada)
         if primeira is None:
             primeira = inicio
-        elif inicio < primeira and primeira >= _PRORROGA_DE:
+        elif inicio < primeira and primeira >= INICIO_JORNADA_NOTURNA:
             inicio += DIA
         fim = inicio + duracao
-        if _PRORROGA_DE <= primeira <= _PRORROGA_ATE:
+        if INICIO_JORNADA_NOTURNA <= primeira <= _PRORROGA_ATE:
             janelas = [(INICIO_NOTURNO, 3 * DIA)]
         else:
             janelas = [
@@ -99,7 +99,7 @@ def slot_jornada_anterior(slots: list[str], minuto: int) -> int | None:
     if agora - primeira > _JORNADA_MAX or agora < ultima:
         return None
     aberta = usados[-1] % 2 == 0
-    noturna = primeira >= _PRORROGA_DE
+    noturna = primeira >= INICIO_JORNADA_NOTURNA
     pausa_curta = agora - ultima <= _PAUSA_MAX
     cabe = (noturna or minuto <= FIM_NOTURNO) if aberta else (noturna and pausa_curta)
     return usados[-1] + 1 if cabe else None

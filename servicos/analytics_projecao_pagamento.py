@@ -252,7 +252,11 @@ def carregar_historico_pagamento(
             ROUND(SUM(COALESCE(rp.horas_extras, 0)), 2) AS extras_50,
             ROUND(SUM(COALESCE(rp.horas_extras_100, 0)), 2) AS extras_100,
             ROUND(SUM(COALESCE(rp.horas_falta, 0)), 2) AS faltas,
-            SUM(COALESCE(rp.adicional_noturno_min, 0)) AS noturno_min
+            SUM(CASE WHEN rp.funcionario_id IN (
+                    SELECT id FROM funcionarios
+                    WHERE tipo_pagamento = 'mensal'
+                      AND COALESCE(cnpj_terceirizado_hash, '') = ''
+                ) THEN COALESCE(rp.adicional_noturno_min, 0) ELSE 0 END) AS noturno_min
         FROM registros_ponto rp
         WHERE (
                 CAST(strftime('%Y', rp.data) AS INTEGER) < ?

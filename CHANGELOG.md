@@ -1,3 +1,23 @@
+## 3.3.35 - 2026-12-31 (PR #215)
+
+- fix(login): rodapé só para admin e last_activity em UTC
+
+## 3.3.34 - 2026-12-31 (PR #214)
+
+- fix(fechamento): finalizar o mês mantém o adicional noturno
+
+## 3.3.33 - 2026-12-31 (PR #213)
+
+- fix(painel): soma o adicional noturno no custo do painel executivo
+
+## 3.3.32 - 2026-12-31 (PR #212)
+
+- fix(ponto): importação do relógio junta o turno que passa da meia-noite
+
+## 3.3.31 - 2026-12-31 (PR #211)
+
+- fix(icones): troca de logo preserva o ícone aprovado
+
 ## 3.3.30 - 2026-12-30 (PR #210)
 
 - fix(icones): logo original da DG Projetos e abertura branca

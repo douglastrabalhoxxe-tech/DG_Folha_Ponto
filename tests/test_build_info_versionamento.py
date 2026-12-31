@@ -377,11 +377,13 @@ def test_login_mostra_versao_e_detalhe_de_build_so_para_admin(monkeypatch):
     assert "v9.9.9" in html
     assert "teste-sintetico" not in html
     assert "commit abc1234" not in html
+    assert "github.com" not in html
     with app.test_request_context("/login"):
         session.update(logged_in=True, role="admin")
         html = render_template("login.html", error=None)
     assert "teste-sintetico" in html
     assert "commit abc1234" in html
+    assert "github.com" in html
 
 
 def test_login_sem_branch_nao_quebra(monkeypatch):

@@ -4,6 +4,7 @@ from typing import Protocol, cast
 
 from nucleo import field_crypto
 from nucleo.database import get_db
+from servicos.analytics_adicional_noturno import adicional_noturno_por_funcionario
 from servicos.kpi_service import KPIService
 
 FilterValue = int | str
@@ -194,7 +195,10 @@ def obter_dashboard_financeiro(
     """, jornada_params)
     impacto_absenteismo = cursor.fetchone()[0] or 0
 
-    custo_total_periodo = round(custo_he + vales["utilizado"], 2)
+    adicional_noturno = round(
+        sum(adicional_noturno_por_funcionario(mes, ano, filtros).values()), 2
+    )
+    custo_total_periodo = round(custo_he + adicional_noturno + vales["utilizado"], 2)
     custo_total_ampliado = round(custo_total_periodo + impacto_absenteismo, 2)
     indice_utilizacao_vales = round(
         (vales["utilizado"] / vales["concedido"] * 100) if vales["concedido"] else 0,
@@ -228,6 +232,7 @@ def obter_dashboard_financeiro(
             "top_funcionarios": top_he,
             "por_departamento": he_por_departamento,
         },
+        "adicional_noturno": adicional_noturno,
         "vales": vales,
         "projecao_pagamento": projecao_pagamento,
         "indicadores": {
