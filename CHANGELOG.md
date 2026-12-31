@@ -1,3 +1,7 @@
+## 3.3.31 - 2026-12-31 (PR #212)
+
+- fix(ponto): importação do relógio junta o turno que passa da meia-noite
+
 ## 3.3.30 - 2026-12-30 (PR #210)
 
 - fix(icones): logo original da DG Projetos e abertura branca
