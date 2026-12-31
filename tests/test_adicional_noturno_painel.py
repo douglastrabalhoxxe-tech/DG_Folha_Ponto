@@ -17,6 +17,7 @@ from servicos.analytics_adicional_noturno import adicional_noturno_por_funcionar
 from servicos.analytics_service import AnalyticsService
 from servicos.cache_service import CacheManager
 from servicos.fechamento_pacote_service import _calcular_financeiro_funcionario
+from servicos.ponto_service import esquecer_valores_da_requisicao
 
 MES, ANO = 3, 2026
 NOITES = {
@@ -104,6 +105,7 @@ def test_dia_antigo_sem_coluna_preenchida_e_mes_fechado(app, equipe):
                 (MES, ANO),
             )
             conn.commit()
+        esquecer_valores_da_requisicao()  # mudou direto no banco: vale como outra requisicao
         assert adicional_noturno_por_funcionario(MES, ANO) == {}
         assert _fechamento(equipe["clt"]) == 0
 
@@ -133,6 +135,7 @@ def test_finalizar_o_mes_mantem_o_calculo(app, equipe):
         with get_conn() as conn:
             conn.execute("UPDATE fechamento_mensal_guiado SET regra_calculo=0")
             conn.commit()
+        esquecer_valores_da_requisicao()  # mudou direto no banco: vale como outra requisicao
         assert valores(equipe["clt"])["adicional_noturno"] == 0
 
         # reaberto e finalizado de novo, passa a valer a regra atual

@@ -13,6 +13,7 @@ from flask import Flask, g
 from modelos import ponto_model
 from modelos.funcionarios_model import add_funcionario
 from nucleo import database
+from nucleo.migrations import _migration_021_composite_indexes
 from nucleo.utils import calc_turn_min
 from servicos import fechamento_guiado_service as guiado
 from servicos import ponto_import_service as imp
@@ -185,6 +186,16 @@ def test_todo_indice_composto_declarado_existe_no_banco():
         existentes = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='index'")}
     assert declarados
     assert declarados <= existentes
+
+
+def test_indices_compostos_toleram_base_incompleta(caplog):
+    """Tabela ausente e pulada; tabela sem uma das colunas so gera aviso."""
+    conn = sqlite3.connect(":memory:")
+    conn.execute("CREATE TABLE registros_ponto (funcionario_id INTEGER)")
+    _migration_021_composite_indexes(conn)
+    assert conn.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='index'").fetchone()[0] == 0
+    conn.close()
+    assert "Indice nao criado" in caplog.text
 
 
 def test_hora_absurda_nao_gera_total_negativo():
