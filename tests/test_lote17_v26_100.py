@@ -15,6 +15,8 @@ import sys
 
 import pytest
 
+from tests._partes import trocar_nas_partes
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -125,8 +127,8 @@ def test_resolve_fid_none_redireciona_login(monkeypatch, endpoint):
     fid = _novo_func(app, "Fid None " + endpoint[-4:], _CPFS[endpoint][0])
     _novo_user(app, "fid.none." + endpoint[-4:], "padrao", fid)
 
-    monkeypatch.setattr(
-        fr, "_resolve_funcionario_app_fid", lambda requested=None: (None, None)
+    trocar_nas_partes(
+        monkeypatch, fr, "_resolve_funcionario_app_fid", lambda requested=None: (None, None)
     )
     with _view(app, endpoint, _CPFS[endpoint][1], role="padrao", fid=fid,
                username="fid.none." + endpoint[-4:]) as resp:
