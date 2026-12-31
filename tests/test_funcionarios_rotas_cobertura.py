@@ -311,28 +311,6 @@ def test_api_funcionarios_list_admin_200():
 # B) Helpers puros — lote 2
 # ============================================================================
 
-def test_portal_login_limit_sem_limiter():
-    from rotas.funcionarios import comum as funcionarios_rotas
-
-    original = funcionarios_rotas.get_limiter
-    funcionarios_rotas.get_limiter = lambda: None
-    try:
-        def _view():
-            return "ok"
-
-        assert funcionarios_rotas._portal_login_limit(_view) is _view
-
-        class _FakeLimiter:
-            def limit(self, rate):
-                assert rate
-                return lambda func: func
-
-        funcionarios_rotas.get_limiter = lambda: _FakeLimiter()
-        assert funcionarios_rotas._portal_login_limit(_view) is _view
-    finally:
-        funcionarios_rotas.get_limiter = original
-
-
 def test_portal_apk_preference_status_codigo_invalido():
     from rotas.funcionarios_rotas import _portal_apk_preference_status
 

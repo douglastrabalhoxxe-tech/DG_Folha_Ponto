@@ -326,7 +326,6 @@ Aprovado pelo usuário. Nada do que saiu era chamado pelo sistema.
 - **Mantidos de propósito:** migrações de fotos e de dados do tablet, jornada 5x2, prova de vida e funções que os testes usam como apoio.
 - **Pendente:** sobras em `analytics_service.py`, `funcionarios_rotas.py`, `tablet_piloto_service.py` e `app.py`, depois da divisão em módulos.
 
-
 ## Sistema dividido em módulos (2026-12-31, PR #223)
 
 Pedido do usuário: voltar à ideia modular, com cada funcionalidade em seu lugar. Só reorganização; nenhuma regra, endereço, tela ou tabela muda.
@@ -335,17 +334,32 @@ Pedido do usuário: voltar à ideia modular, com cada funcionalidade em seu luga
 - **Conferência:** cada função movida foi comparada com a original. Mudaram só o caminho até a pasta do projeto, nos seis pontos que o calculam pela posição do arquivo, e os espaços de um SQL. Os 340 endereços do sistema são os mesmos.
 - **Testes:** as trocas de nomes passaram a valer em todas as partes (`tests/_partes.py`).
 - **Não divididos:** `app.py` (inicialização), `nucleo/database.py`, `nucleo/migrations.py`, `nucleo/auth.py`, `servicos/kiosk_offline_facial_service.py`, `servicos/monitoring_service.py`, `servicos/assinatura_foto_migration_service.py`, `servicos/kpi_service.py`, `servicos/funcionario_timeline_service.py`, `modelos/analytics_model.py` e as rotas de ponto, relatórios, acesso e tablet: tratam de um assunto só ou são sensíveis demais para mover sem necessidade.
+- **Sobras removidas (PR #228):** quatro funções que nada chamava, que estavam nos arquivos divididos, e a variável `FOLHA_PONTO_PORTAL_LOGIN_RATE`.
 
+## 2026-12-31 — Privacidade e proteção de dados (PR #225)
+
+Pedido do usuário: adequar o sistema à LGPD.
+
+- **Aviso de privacidade:** página `/privacidade`, com link no login, no Perfil do Portal e no quiosque. O funcionário confirma a leitura no Portal (migração 33, `privacidade_ciencias`). Mudou o texto, aumente `AVISO_VERSAO` em `servicos/privacidade_service.py`.
+- **Meus dados:** o funcionário baixa uma cópia dos próprios dados e abre um pedido sobre eles. A cópia exige o modo privacidade desbloqueado com senha.
+- **Atestados:** o anexo da justificativa é cifrado ao ser enviado, e o download pela gestão fica na auditoria. Os antigos continuam abrindo; para cifrá-los, rode `python scripts/ops/cifrar_anexos_antigos.py`.
+- **Exclusão definitiva:** recusada quando há ponto ou vale dos últimos 5 anos; o caminho é inativar. Quando permitida, apaga também o cadastro facial.
+- **Pacote facial sem internet:** a cópia do rosto sai 30 dias depois que o pacote do aparelho vence ou é substituído.
+- **Mapa:** as coordenadas só vão ao Google se a pessoa tocar no link. No quiosque instalado, vale a partir do próximo APK.
+- **Notificações:** a tela bloqueada não mostra valor de vale nem o texto da resposta.
+- **Troca de chaves:** `scripts/ops/trocar_chaves.py` ensaia, aplica e volta atrás. `FOLHA_PONTO_SECRET_ANTERIOR` mantém os aparelhos autorizados durante a troca; retire-a depois de 30 dias.
+
+Depende da empresa: base legal da biometria, encarregado, prazos de guarda e aprovação dos textos. Testes em `tests/test_lgpd_privacidade.py` e `tests/test_trocar_chaves.py`, com dados sintéticos. Pendente: validação na 5002.
 
 ## Hora da CLT pelas 42 horas e banco de horas sem contar em dobro (2026-12-31)
 
-Decisões do usuário. Entra depois dos PRs #219 e #223.
+Decisões do usuário. PR #226.
 
 - **Valor da hora:** para CLT mensalista, desde 16/12/2026, o salário é dividido por no máximo 210 (EC 141/2026 e Decreto 13.173/2026); desde 16/12/2027, por no máximo 200. Carga menor no cadastro continua valendo. Cada dia usa o divisor da sua data, então dezembro/2026 tem os dois. PJ mensal e horista não mudam.
 - **Banco ativo, desde 12/2026:** a extra só entra no banco e a falta só sai dele; nenhuma das duas mexe no salário. Crédito que vence sem uso é pago como extra na folha do mês do vencimento, em linha própria. O uso consome primeiro as horas de 50%.
 - **Domingo e feriado:** ficam fora do banco e são pagos em dobro no mês. Configurações > Banco de horas tem a opção de guardá-los, que só pode ser ligada com acordo coletivo.
 - **Meses anteriores a 12/2026:** ficam como estavam. A extra já foi paga na época; o crédito pode virar folga, mas não é pago de novo ao vencer.
-- **Mês finalizado não muda:** `REGRA_CALCULO_ATUAL` passa a 3 e a tabela `banco_horas_fechamento` (migração 33) guarda quem tinha banco e o prazo. Ajuste de banco em mês fechado é recusado.
+- **Mês finalizado não muda:** `REGRA_CALCULO_ATUAL` passa a 3 e a tabela `banco_horas_fechamento` (migração 34) guarda quem tinha banco e o prazo. Ajuste de banco em mês fechado é recusado.
 - **Uma conta só:** `servicos/folha_valores_service.py` atende o espelho, o pacote e o resumo do mês. Os custos dos painéis usam o mesmo divisor e deixam de fora a extra guardada.
 - **Exportação contábil:** duas colunas novas no fim, `extras_e_faltas_no_banco` e `valor_banco_vencido`.
 - **Fora desta entrega:** pagamento do saldo na saída do funcionário (próxima entrega), desconto de saldo devedor, troca automática do domingo pago por folga na mesma semana e prazo do acordo, que continua o configurado.
@@ -360,6 +374,7 @@ Decisão do usuário: o CLT que falta em um turno e passa do horário no outro t
 - **Dados:** `escalas_funcionarios` ganhou `saida1`, `entrada2` e `inicio` (migração 35). Cada conjunto vale a partir de `inicio`; o anterior continua guardado. Uma data que alcance mês fechado é recusada.
 - **Cálculo:** regra 4 em `REGRA_CALCULO_ATUAL`. Só muda o dia útil com um turno marcado FALTA e o outro trabalhado, para quem tem turnos cadastrados. Sem turnos, segue o total do dia. Atraso compensado não mudou.
 - **Tela Funcionários:** aviso e etiqueta "Sem turnos", conferência em lote com horários sugeridos pelas batidas completas dos últimos 60 dias e edição por pessoa, com horário diferente por dia da semana. Nada é gravado sem confirmação.
+- **Privacidade:** os horários entram na cópia que o funcionário baixa em Meus dados.
 - **Atrasos e painéis:** passam a usar o horário que valia na data. A tela de escalas do Analytics não altera quem já tem turnos.
 - **Caixas de marcar:** o estilo geral apagava a marca em todas as telas; agora ela aparece nos temas claro e escuro.
 

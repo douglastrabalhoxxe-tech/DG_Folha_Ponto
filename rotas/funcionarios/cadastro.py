@@ -566,7 +566,10 @@ def registrar_cadastro(
         if not _can_manage_funcionarios():
             return access_denied()
         fid = _to_int(_record(cast(object, request.json)).get("id"))
-        delete_funcionario(fid)
+        try:
+            delete_funcionario(fid)
+        except ValueError as exc:
+            return jsonify({"error": str(exc)}), 409
         log_acao(
             session.get("username", "desconhecido"),
             "DELETE",

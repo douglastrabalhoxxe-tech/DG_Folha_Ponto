@@ -374,8 +374,20 @@ def _init_tablet_piloto_db_uncached(db_path: Any=None):
                 SELECT RAISE(ABORT, 'snapshot facial offline imutavel');
             END;
 
-            CREATE TRIGGER IF NOT EXISTS trg_tablet_offline_snapshot_immutable_delete
+            DROP TRIGGER IF EXISTS trg_tablet_offline_snapshot_immutable_delete;
+            CREATE TRIGGER trg_tablet_offline_snapshot_immutable_delete
             BEFORE DELETE ON tablet_offline_referencias_snapshot
+            WHEN NOT EXISTS (
+                SELECT 1 FROM tablet_offline_provisionamentos p
+                WHERE p.provision_id=OLD.provision_id AND (
+                    datetime(p.expira_em) < datetime('now', '-30 days')
+                    OR EXISTS (
+                        SELECT 1 FROM tablet_offline_provisionamentos n
+                        WHERE n.dispositivo_id=p.dispositivo_id AND n.id > p.id
+                          AND datetime(n.emitido_em) < datetime('now', '-30 days')
+                    )
+                )
+            )
             BEGIN
                 SELECT RAISE(ABORT, 'snapshot facial offline retido');
             END;

@@ -16,6 +16,7 @@ ALLOWED_FIELDS = {
     "endereco": "Endereço",
     "pix": "PIX",
     "contato_emergencia": "Contato de emergência",
+    "privacidade": "Pedido sobre meus dados (LGPD)",
 }
 ACTIVE_STATUSES = {"pendente", "em_analise"}
 FINAL_STATUSES = {"aprovada", "recusada", "cancelada"}
@@ -221,6 +222,8 @@ def _apply_approved_profile_value(conn: Any, row: Any, *, actor: str, now: str) 
     field = str(row["campo"])
     value = decrypt_text(row["valor_solicitado"])
     funcionario_id = int(row["funcionario_id"])
+    if field == "privacidade":
+        return  # Atendido fora do cadastro; aqui so se registra a decisao.
     if field == "pix":
         conn.execute(
             "UPDATE funcionarios SET pix=?, pix_hash=? WHERE id=?",
