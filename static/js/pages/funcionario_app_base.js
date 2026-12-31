@@ -316,19 +316,27 @@ window.addEventListener('pagehide', () => {
 });
 
 // O app tenta de novo sozinho quando o servico de push falha, mas nao a cada
-// troca de tela: isso atrasaria o portal e insistiria demais no servico.
+// troca de tela: isso atrasaria o portal e insistiria demais no servico. A
+// espera cresce a cada falha seguida: 15 min, 1 h, 4 h, 16 h e depois 24 h.
 const PORTAL_PUSH_FALHA_KEY = 'folhaPonto:pushFalhouEm';
 
-function pushFalhouHaPouco() {
-    try {
-        return Date.now() - Number(localStorage.getItem(PORTAL_PUSH_FALHA_KEY) || 0) < 15 * 60 * 1000;
-    } catch (_e) {
-        return false;
-    }
+function falhasDoPush() {
+    // Guardado como "<quando>:<falhas seguidas>".
+    let guardado = null;
+    try { guardado = localStorage.getItem(PORTAL_PUSH_FALHA_KEY); } catch (_e) { /* ignore */ }
+    const [quando, seguidas] = String(guardado || '0:0').split(':').map(Number);
+    return {quando, seguidas: seguidas || 0};
 }
 
-function lembrarFalhaDoPush(quando) {
-    try { localStorage.setItem(PORTAL_PUSH_FALHA_KEY, String(quando)); } catch (_e) { /* ignore */ }
+function pushFalhouHaPouco() {
+    const {quando, seguidas} = falhasDoPush();
+    const espera = Math.min(15 * 4 ** Math.max(seguidas - 1, 0), 24 * 60) * 60 * 1000;
+    return Date.now() - quando < espera;
+}
+
+function lembrarFalhaDoPush(falhou) {
+    const valor = falhou ? `${Date.now()}:${falhasDoPush().seguidas + 1}` : '0:0';
+    try { localStorage.setItem(PORTAL_PUSH_FALHA_KEY, valor); } catch (_e) { /* ignore */ }
 }
 
 async function mostrarAvisosSemPush(itens) {
@@ -468,9 +476,10 @@ async function ativarWebPushPortal(forcePrompt) {
     portalPushEtapa = 'navegador';
     let sub = null;
     try {
-        sub = await inscreverPushNoNavegador(registration, publicKey);
+        // Sozinho, o app tenta uma vez so; as repeticoes ficam para o toque.
+        sub = await inscreverPushNoNavegador(registration, publicKey, forcePrompt ? undefined : [0]);
     } catch (err) {
-        lembrarFalhaDoPush(Date.now());
+        lembrarFalhaDoPush(true);
         showPortalPushBanner(isIosDevice() ? 'ios-install' : 'permission');
         return {
             sub: null,
@@ -506,7 +515,7 @@ async function ativarWebPushPortal(forcePrompt) {
         return {sub: null, motivo: `servidor-recuso-${saved?.status || 'rede'}`};
     }
     hidePortalPushBanner();
-    lembrarFalhaDoPush(0);
+    lembrarFalhaDoPush(false);
     lembrarPushConfirmado(sub);
     return {sub, motivo: 'ok'};
 }

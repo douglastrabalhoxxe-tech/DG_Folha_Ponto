@@ -699,6 +699,19 @@ def notify_funcionario(
             "Sem inscricao push para funcionario_id=%s (usuario precisa abrir o portal e ativar notificacoes).",
             funcionario_id,
         )
+    else:
+        # Login dono do aparelho, tipo e contagem: sem texto do aviso ou endpoint.
+        from nucleo.structured_logger import structured_logger
+
+        structured_logger.log_event(
+            str(subs[0].get("username") or username),
+            "CONFIG",
+            "portal_push",
+            "envio",
+            details={"tipo": tipo, "notif_id": nid, "aparelhos": len(subs), "aceitos": sent},
+            status="success" if sent else "warning",
+            error=None if sent == len(subs) else f"push aceito em {sent} de {len(subs)}",
+        )
     return {"notif_id": nid, "push_sent": sent, "subscriptions": len(subs)}
 
 

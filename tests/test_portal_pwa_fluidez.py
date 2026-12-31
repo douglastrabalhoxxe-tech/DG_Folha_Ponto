@@ -90,7 +90,10 @@ def test_service_worker_e_leve_e_reaproveita_o_que_ja_baixou():
 
 
 def test_falha_automatica_nao_insiste_a_cada_tela_mas_o_toque_tenta_na_hora():
+    # Aberturas em 0, 0, +16, +16 e +61 min: uma tentativa por vez, e a espera
+    # cresce de 15 min para 1 h e 4 h.
     r = _ativar(falhaAutomatica=True, erros=["AbortError"] * 3)
+    assert r["automaticas"] == [1, 1, 2, 2, 3]
     assert r["subscribe"] == 4
     assert r["toasts"][0].startswith("Notificações ativadas")
 
