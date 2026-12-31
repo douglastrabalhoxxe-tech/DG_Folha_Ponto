@@ -291,3 +291,5 @@ Relato do usuário: erro ao ativar notificações no Android e telas mais lentas
 Medido com dados sintéticos, da 3.3.35 para esta versão: Home 41 → 19 ms, Perfil 234 → 91 ms no servidor; em 9 trocas de tela, 224 → 95 pedidos e 10 → 1 download do arquivo de 13 MB. Testes em `tests/test_portal_pwa_fluidez.py`.
 
 O PR #217 entrou na `teste` em 31/12 (merge `5a9be17`, 3.3.36). O PR #218 leva o mesmo código para a `main`, com autorização do usuário para atualizar a 5002 e a 5001 no mesmo dia; o robô sobe a versão para 3.3.37 sem mudança de código.
+
+Na 5002, com a 3.3.36, a ativação no celular do usuário começou duas vezes, com permissão concedida e service worker ativo, e a tela foi trocada antes do resultado. O botão agora mostra que está ativando, cada etapa tem prazo, sair da tela registra onde parou (`interrompido:<etapa>`) e a tela seguinte retoma. Aviso de batida repetida mostra "2 min 30 s" e a hora da batida.
