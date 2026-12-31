@@ -1,7 +1,7 @@
 import configparser
 import re
 import unicodedata
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any, cast
 
@@ -9,6 +9,7 @@ from modelos.funcionarios_model import get_funcionario, get_funcionarios
 from modelos.ponto_model import upsert_registro
 from nucleo import paths
 from nucleo.database import get_conn
+from nucleo.noturno import INICIO_JORNADA_NOTURNA, slot_jornada_anterior
 from nucleo.ponto_integrity import decrypt_ponto_row
 from nucleo.utils import row_to_dict, rows_to_list
 from servicos import ponto_service
@@ -265,9 +266,15 @@ def apply_import_items(items: Any, usuario: Any = "import") -> dict[str, Any]:
         "items": [],
         "turnos_incompletos": [],
     }
-    for item in items:
+    # A saída depois da meia-noite depende do dia anterior já estar gravado.
+    ordenados = sorted(
+        items, key=lambda item: str(item.get("data") or "") if isinstance(item, dict) else ""
+    )
+    validos = [item for item in ordenados if isinstance(item, dict)]
+    importados: dict[tuple[int, str], dict[str, Any]] = {}
+    for item in ordenados:
         try:
-            _apply_import_item(item, valid_ids, results, usuario)
+            _apply_import_item(item, valid_ids, results, usuario, validos, importados)
         except Exception as exc:
             results["errors"].append({"item": item, "error": str(exc)})
     return results
@@ -308,6 +315,8 @@ def _apply_import_item(
     valid_ids: set[int],
     results: dict[str, Any],
     usuario: Any,
+    items: list[dict[str, Any]],
+    importados: dict[tuple[int, str], dict[str, Any]],
 ) -> None:
     fid_raw = item.get("funcionario_id")
     if not fid_raw:
@@ -326,38 +335,21 @@ def _apply_import_item(
 
     iso_date = str(item.get("data") or "")
     datetime.strptime(iso_date, "%Y-%m-%d")
-    raw_times = cast(list[Any], item.get("times") or [])
-    raw_tipos = cast(list[Any], item.get("tipos") or [])
-    # Preserve order and pair times with tipos - don't sort!
-    seen_times = set()
-    times = []
-    tipos = []
-    for idx, time_value in enumerate(raw_times):
-        t = str(time_value).strip()[:8]
-        tipo = raw_tipos[idx] if idx < len(raw_tipos) else ""
-        tp = str(tipo).strip().upper()
-        if t and t not in seen_times:
-            seen_times.add(t)
-            times.append(t)
-            tipos.append(tp if tp in ("E", "S") else "")
+    times, tipos = _batidas_do_item(item)
     for time_value in times:
         if not TIME_RE.match(time_value):
             raise ValueError(f"Horário inválido: {time_value}")
 
-    with get_conn() as conn:
-        existing_row_raw = conn.execute(
-            "SELECT * FROM registros_ponto WHERE funcionario_id=? AND data=?",
-            (fid, iso_date),
-        ).fetchone()
-    existed = existing_row_raw is not None
-    existing_row = decrypt_ponto_row(existing_row_raw) if existing_row_raw else None
-    existing_observation = str((existing_row or {}).get("observacao") or "")
-    facial_record = (
-        "Ponto por facial" in existing_observation
-        or "Ponto móvel" in existing_observation
-        or "Ponto movel" in existing_observation
-    )
-    if existed and not facial_record:
+    existing_row = _registro_do_dia(fid, iso_date)
+    existed = existing_row is not None
+    if not any(_existing_slots(existing_row)):
+        restantes, tipos = _juntar_ao_dia_anterior(
+            item, fid, iso_date, times, tipos, results, usuario, importados
+        )
+        if times and not restantes:
+            return
+        times = restantes
+    if existed and not _registro_do_terminal(existing_row):
         incompletos = _turnos_incompletos_from_slots(
             fid,
             item.get("funcionario_nome", ""),
@@ -377,7 +369,10 @@ def _apply_import_item(
         })
         return
 
-    slots = _merge_import_slots(existing_row, times, tipos)
+    if _segue_ordem_do_terminal(existing_row, fid, iso_date, times, items):
+        slots = _slots_em_ordem(_existing_slots(existing_row), times)
+    else:
+        slots = _merge_import_slots(existing_row, times, tipos)
     incompletos = _turnos_incompletos_from_slots(
         fid,
         item.get("funcionario_nome", ""),
@@ -386,6 +381,223 @@ def _apply_import_item(
     )
     results["turnos_incompletos"].extend(incompletos)
 
+    _gravar_slots(fid, iso_date, existing_row, slots, item, usuario)
+    results["processed"] += 1
+    resultado = {
+        "status": "merged_facial" if existed else "created",
+        "funcionario_id": fid,
+        "funcionario_nome": item.get("funcionario_nome", ""),
+        "data": iso_date,
+        "marcacoes": times,
+        "marcacoes_salvas": [value for value in slots if value],
+        "turnos_incompletos": incompletos,
+    }
+    results["items"].append(resultado)
+    importados[(fid, iso_date)] = resultado
+
+
+def _batidas_do_item(item: dict[str, Any]) -> tuple[list[str], list[str]]:
+    """Horários e tipos (E/S) do item, sem repetição e na ordem do arquivo."""
+    raw_times = cast(list[Any], item.get("times") or [])
+    raw_tipos = cast(list[Any], item.get("tipos") or [])
+    # Preserve order and pair times with tipos - don't sort!
+    seen_times: set[str] = set()
+    times: list[str] = []
+    tipos: list[str] = []
+    for idx, time_value in enumerate(raw_times):
+        t = str(time_value).strip()[:8]
+        tipo = raw_tipos[idx] if idx < len(raw_tipos) else ""
+        tp = str(tipo).strip().upper()
+        if t and t not in seen_times:
+            seen_times.add(t)
+            times.append(t)
+            tipos.append(tp if tp in ("E", "S") else "")
+    return times, tipos
+
+
+def _registro_do_dia(fid: int, iso_date: str) -> dict[str, Any] | None:
+    with get_conn() as conn:
+        raw = conn.execute(
+            "SELECT * FROM registros_ponto WHERE funcionario_id=? AND data=?",
+            (fid, iso_date),
+        ).fetchone()
+    return cast(dict[str, Any], decrypt_ponto_row(raw)) if raw else None
+
+
+def _registro_do_terminal(registro: dict[str, Any] | None) -> bool:
+    observacao = str((registro or {}).get("observacao") or "")
+    return any(
+        marca in observacao for marca in ("Ponto por facial", "Ponto móvel", "Ponto movel")
+    )
+
+
+def _batidas_da_vespera(slots: list[str], times: list[str]) -> tuple[list[str], list[str]]:
+    """Completa os horários do dia anterior com as batidas que pertencem a ele.
+
+    Mesma regra do terminal: só as primeiras batidas do dia podem voltar, uma a
+    uma. Devolve os horários completados e as batidas usadas (ou repetidas).
+    """
+    completos = slots[:]
+    usadas: list[str] = []
+    for mark in sorted(times):
+        slot = slot_jornada_anterior(completos, int(mark[:2]) * 60 + int(mark[3:5]))
+        if slot is None:
+            break
+        completos[slot] = completos[slot] or mark
+        usadas.append(mark)
+    return completos, usadas
+
+
+def _compactar(slots: list[str]) -> list[str]:
+    usados = [valor for valor in slots if valor and valor != "FALTA"]
+    return usados + [""] * (len(slots) - len(usados))
+
+
+def _juntar_ao_dia_anterior(
+    item: dict[str, Any],
+    fid: int,
+    iso_date: str,
+    times: list[str],
+    tipos: list[str],
+    results: dict[str, Any],
+    usuario: Any,
+    importados: dict[tuple[int, str], dict[str, Any]],
+) -> tuple[list[str], list[str]]:
+    """Leva a saída de depois da meia-noite para o dia em que o turno começou.
+
+    Devolve as batidas que ficam no próprio dia. Um registro anterior que não
+    veio desta importação nem do terminal, ou de mês fechado, é preservado: a
+    batida só é avisada.
+    """
+    anterior = (date.fromisoformat(iso_date) - timedelta(days=1)).isoformat()
+    registro = _registro_do_dia(fid, anterior)
+    resultado = importados.get((fid, anterior))
+    editavel = resultado is not None or (
+        _registro_do_terminal(registro)
+        and not ponto_service.periodo_esta_fechado(int(anterior[5:7]), int(anterior[:4]))
+    )
+    antes = _existing_slots(registro)
+    if not editavel:
+        antes = _compactar(antes)
+    slots, usadas = _batidas_da_vespera(antes, times)
+    if not usadas:
+        return times, tipos
+
+    nome = item.get("funcionario_nome", "")
+    novas = [mark for mark in usadas if mark in slots and mark not in antes]
+    lista = ", ".join(usadas)
+    status = "turno_noturno"
+    if not novas:
+        motivo = f"Batida {lista} já registrada no turno de {anterior}."
+    elif editavel:
+        motivo = f"Batida {lista} gravada em {anterior}, dia em que o turno começou."
+        _gravar_slots(fid, anterior, registro, slots, item, usuario)
+        incompletos = _turnos_incompletos_from_slots(fid, nome, anterior, slots)
+        results["turnos_incompletos"] = [
+            pendente
+            for pendente in results["turnos_incompletos"]
+            if (pendente["funcionario_id"], pendente["data"]) != (fid, anterior)
+        ] + incompletos
+        if resultado is None:
+            resultado = {
+                "status": "merged_facial",
+                "funcionario_id": fid,
+                "funcionario_nome": nome,
+                "data": anterior,
+                "marcacoes": [],
+            }
+            results["processed"] += 1
+            results["items"].append(resultado)
+            importados[(fid, anterior)] = resultado
+        resultado["marcacoes"] = [*resultado["marcacoes"], *usadas]
+        resultado["marcacoes_salvas"] = [value for value in slots if value]
+        resultado["turnos_incompletos"] = incompletos
+    else:
+        status = "existing_skipped"
+        motivo = (
+            f"Batida {lista} pertence ao turno de {anterior}, que já estava registrado e foi "
+            "preservado. Confira e complete esse dia manualmente."
+        )
+        results["skipped"] += 1
+        results["turnos_incompletos"].extend(
+            _turnos_incompletos_from_slots(fid, nome, anterior, _existing_slots(registro))
+        )
+    results["items"].append({
+        "status": status,
+        "funcionario_id": fid,
+        "funcionario_nome": nome,
+        "data": iso_date,
+        "marcacoes": usadas,
+        "motivo": motivo,
+    })
+    restantes = [
+        (mark, tipo) for mark, tipo in zip(times, tipos, strict=True) if mark not in usadas
+    ]
+    return [mark for mark, _ in restantes], [tipo for _, tipo in restantes]
+
+
+def _segue_ordem_do_terminal(
+    existing_row: dict[str, Any] | None,
+    fid: int,
+    iso_date: str,
+    times: list[str],
+    items: list[dict[str, Any]],
+) -> bool:
+    """Jornada noturna ou que termina depois da meia-noite no mesmo arquivo."""
+    atuais = _existing_slots(existing_row)
+    segundos = [_time_to_seconds(mark) for mark in [*atuais, *times]]
+    if min((s for s in segundos if s is not None), default=0) >= INICIO_JORNADA_NOTURNA * 60:
+        return True
+    seguinte = (date.fromisoformat(iso_date) + timedelta(days=1)).isoformat()
+    slots = _slots_em_ordem(atuais, times)
+    return any(
+        _batidas_da_vespera(
+            slots, [mark for mark in _batidas_do_item(outro)[0] if TIME_RE.match(mark)]
+        )[1]
+        for outro in items
+        if str(outro.get("funcionario_id") or "") == str(fid) and outro.get("data") == seguinte
+    )
+
+
+def _slots_em_ordem(slots: list[str], times: list[str]) -> list[str]:
+    """Encaixa as batidas uma a uma, como o terminal faz."""
+    atuais = slots[:]
+    for mark in sorted(times):
+        segundos = _time_to_seconds(mark)
+        repetida = any(
+            usado is not None
+            and segundos is not None
+            and abs(segundos - usado) <= PONTO_DUPLICATE_TOLERANCE_SECONDS
+            for usado in map(_time_to_seconds, atuais)
+        )
+        destino = None if repetida else _proximo_slot(atuais, mark)
+        if destino is None:
+            atuais = _merge_import_slots(dict(zip(PONTO_SLOT_FIELDS, atuais, strict=True)), [mark])
+        else:
+            atuais[destino] = mark
+    return atuais
+
+
+def _proximo_slot(slots: list[str], mark: str) -> int | None:
+    """Batida posterior a tudo o que ha no dia vai para o campo seguinte."""
+    usados = [i for i, valor in enumerate(slots) if valor]
+    if not usados:
+        return 0
+    ultimo = _time_to_seconds(slots[usados[-1]])
+    atual = _time_to_seconds(mark)
+    if usados[-1] >= 5 or ultimo is None or atual is None or atual <= ultimo:
+        return None
+    return usados[-1] + 1
+
+
+def _gravar_slots(
+    fid: int,
+    iso_date: str,
+    existing_row: dict[str, Any] | None,
+    slots: list[str],
+    item: dict[str, Any],
+    usuario: Any,
+) -> None:
     e1, s1, e2, s2, e3, s3 = slots
     status_dia = str((existing_row or {}).get("status_dia") or "Trabalho")
     h50, h100, hf = _calculate_import_extras(fid, iso_date, slots, status_dia)
@@ -394,7 +606,7 @@ def _apply_import_item(
         f"ID relógio: {item.get('relogio_id', '')}; "
         f"Nome relógio: {item.get('nome_relogio', '')}"
     )
-    observacao = _merge_observacao(existing_row, existed, import_note)
+    observacao = _merge_observacao(existing_row, existing_row is not None, import_note)
     upsert_registro(
         fid,
         iso_date,
@@ -430,16 +642,6 @@ def _apply_import_item(
             evento="importacao",
             usuario=usuario,
         )
-    results["processed"] += 1
-    results["items"].append({
-        "status": "merged_facial" if existed else "created",
-        "funcionario_id": fid,
-        "funcionario_nome": item.get("funcionario_nome", ""),
-        "data": iso_date,
-        "marcacoes": times,
-        "marcacoes_salvas": [value for value in slots if value],
-        "turnos_incompletos": incompletos,
-    })
 
 
 def _normalize_name(value: Any) -> str:
