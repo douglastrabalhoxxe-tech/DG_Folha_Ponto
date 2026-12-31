@@ -48,7 +48,6 @@ $env:FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD="<senha-admin-de-teste>"
 $env:FOLHA_PONTO_AUDIT_KEY="test-audit-key-32-chars-minimum!!"
 $env:FOLHA_PONTO_ALLOW_PLAINTEXT_BACKUP="1"
 $env:FOLHA_PONTO_LOGIN_RATE="100000 per minute"
-$env:FOLHA_PONTO_PORTAL_LOGIN_RATE="100000 per minute"
 $env:FOLHA_PONTO_API_LOGIN_RATE="100000 per minute"
 ```
 

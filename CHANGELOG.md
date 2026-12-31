@@ -1,3 +1,7 @@
+## 3.3.43 - 2026-12-31 (PR #228)
+
+- refactor: remove quatro funções que nada chama
+
 ## 3.3.42 - 2026-12-31 (PR #223)
 
 - refactor: divide o sistema em módulos por assunto
