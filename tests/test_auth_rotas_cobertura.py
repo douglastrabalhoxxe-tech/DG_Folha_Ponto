@@ -151,6 +151,26 @@ def test_login_conta_bloqueada_por_integridade():
         assert not sess.get("logged_in")
 
 
+def test_login_grava_last_activity_em_utc():
+    """Regressao: o login grava last_activity em UTC (sufixo Z), nao hora local ingenua.
+
+    O codigo antigo usava datetime.now().isoformat() (sem fuso); parse_stored_datetime
+    trata timestamp sem fuso como Sao Paulo, deslocando a 1a checagem de inatividade
+    num servidor fora desse fuso. Agora deve usar utc_now_iso().
+    """
+    from nucleo.time_utils import parse_stored_datetime, utc_now
+
+    app = _app()
+    c = app.test_client()
+    _login(c)
+    with c.session_transaction() as sess:
+        assert sess.get("logged_in")
+        raw = sess.get("last_activity")
+    assert isinstance(raw, str) and raw.endswith("Z"), raw
+    gravado = parse_stored_datetime(raw)
+    assert abs((utc_now() - gravado).total_seconds()) < 120
+
+
 def test_logout_com_falha_no_repositorio_sessoes_redireciona():
     from unittest import mock
 
