@@ -1,3 +1,7 @@
+## 3.3.38 - 2026-12-31 (PR #222)
+
+- refactor: remove o que não está em uso e a instalação em nuvem
+
 ## 3.3.37 - 2026-12-31 (PR #220)
 
 - ci: verificação automática mais rápida, sem remover testes
