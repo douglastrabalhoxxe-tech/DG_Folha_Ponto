@@ -1,3 +1,7 @@
+## 3.3.45 - 2026-12-31 (PR #226)
+
+- fix(folha): hora da CLT pelas 42 horas e banco de horas sem pagar em dobro
+
 ## 3.3.44 - 2026-12-31 (PR #225)
 
 - feat(privacidade): adequações à LGPD e troca de chaves

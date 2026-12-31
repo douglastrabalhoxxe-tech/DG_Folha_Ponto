@@ -58,7 +58,7 @@ def test_calculo_existente_nos_limites(monkeypatch, day, status, times, total, e
 )
 def test_mes_ja_fechado_conserva_o_turno_com_falta_de_entao(monkeypatch, regra, times, extra50, falta):
     monkeypatch.setattr(ponto, "is_feriado", lambda _day: False)
-    monkeypatch.setattr(ponto, "_regra_do_mes", lambda _mes, _ano: regra)
+    monkeypatch.setattr(ponto, "regra_do_mes", lambda _mes, _ano: regra)
     clt = {"carga_horaria": 8, "tipo_pagamento": "mensal"}
     dia = ponto.calcular_mensalista_dia(clt, "2026-01-05", *times, "Trabalho")
     assert (dia["extras_50_min"], dia["faltas_min"]) == (extra50, falta)

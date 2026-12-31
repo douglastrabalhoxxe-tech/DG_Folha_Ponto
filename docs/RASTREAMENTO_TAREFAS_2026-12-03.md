@@ -350,3 +350,19 @@ Pedido do usuário: adequar o sistema à LGPD.
 - **Troca de chaves:** `scripts/ops/trocar_chaves.py` ensaia, aplica e volta atrás. `FOLHA_PONTO_SECRET_ANTERIOR` mantém os aparelhos autorizados durante a troca; retire-a depois de 30 dias.
 
 Depende da empresa: base legal da biometria, encarregado, prazos de guarda e aprovação dos textos. Testes em `tests/test_lgpd_privacidade.py` e `tests/test_trocar_chaves.py`, com dados sintéticos. Pendente: validação na 5002.
+
+## Hora da CLT pelas 42 horas e banco de horas sem contar em dobro (2026-12-31)
+
+Decisões do usuário. PR #226.
+
+- **Valor da hora:** para CLT mensalista, desde 16/12/2026, o salário é dividido por no máximo 210 (EC 141/2026 e Decreto 13.173/2026); desde 16/12/2027, por no máximo 200. Carga menor no cadastro continua valendo. Cada dia usa o divisor da sua data, então dezembro/2026 tem os dois. PJ mensal e horista não mudam.
+- **Banco ativo, desde 12/2026:** a extra só entra no banco e a falta só sai dele; nenhuma das duas mexe no salário. Crédito que vence sem uso é pago como extra na folha do mês do vencimento, em linha própria. O uso consome primeiro as horas de 50%.
+- **Domingo e feriado:** ficam fora do banco e são pagos em dobro no mês. Configurações > Banco de horas tem a opção de guardá-los, que só pode ser ligada com acordo coletivo.
+- **Meses anteriores a 12/2026:** ficam como estavam. A extra já foi paga na época; o crédito pode virar folga, mas não é pago de novo ao vencer.
+- **Mês finalizado não muda:** `REGRA_CALCULO_ATUAL` passa a 3 e a tabela `banco_horas_fechamento` (migração 34) guarda quem tinha banco e o prazo. Ajuste de banco em mês fechado é recusado.
+- **Uma conta só:** `servicos/folha_valores_service.py` atende o espelho, o pacote e o resumo do mês. Os custos dos painéis usam o mesmo divisor e deixam de fora a extra guardada.
+- **Exportação contábil:** duas colunas novas no fim, `extras_e_faltas_no_banco` e `valor_banco_vencido`.
+- **Fora desta entrega:** pagamento do saldo na saída do funcionário (próxima entrega), desconto de saldo devedor, troca automática do domingo pago por folga na mesma semana e prazo do acordo, que continua o configurado.
+- **Limite:** os painéis usam o cadastro atual, inclusive em mês fechado; o valor oficial é o do espelho e do pacote.
+
+Testes em `tests/test_folha_valores_banco_42h.py`, com dados sintéticos. Pendente: validação na 5002.

@@ -1290,6 +1290,24 @@ def _migration_033_privacidade_ciencias(conn: sqlite3.Connection) -> None:
     )
 
 
+def _migration_034_banco_horas_fechamento(conn: sqlite3.Connection) -> None:
+    # Quem tinha banco de horas, e com que prazo, quando o mes foi finalizado:
+    # mudar o cadastro depois nao pode mudar o valor de um mes fechado.
+    # Domingo e feriado so entram no banco se o acordo coletivo permitir.
+    _add_column(conn, "banco_horas_config", "domingo_no_banco", "INTEGER NOT NULL DEFAULT 0")
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS banco_horas_fechamento (
+            funcionario_id INTEGER NOT NULL,
+            mes INTEGER NOT NULL,
+            ano INTEGER NOT NULL,
+            validade_meses INTEGER NOT NULL,
+            domingo_no_banco INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (funcionario_id, ano, mes),
+            FOREIGN KEY (funcionario_id) REFERENCES funcionarios(id) ON DELETE CASCADE
+        )
+        """)
+
+
 MIGRATIONS = (
     Migration(1, "operational_core", _migration_001_operational_core),
     Migration(2, "audit_outbox_telemetry", _migration_002_audit_outbox_telemetry),
@@ -1388,6 +1406,7 @@ MIGRATIONS = (
     Migration(31, "rh_modulos", _migration_031_rh_modulos),
     Migration(32, "fechamento_regra_calculo", _migration_032_fechamento_regra_calculo),
     Migration(33, "privacidade_ciencias", _migration_033_privacidade_ciencias),
+    Migration(34, "banco_horas_fechamento", _migration_034_banco_horas_fechamento),
 )
 
 
