@@ -1,3 +1,7 @@
+## 3.3.39 - 2026-12-31 (PR #225)
+
+- feat(privacidade): adequações à LGPD e troca de chaves
+
 ## 3.3.38 - 2026-12-31 (PR #221)
 
 - fix(portal): andamento e retomada na ativação de notificações
