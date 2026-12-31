@@ -9,6 +9,8 @@ import os
 import sys
 from datetime import date, datetime
 
+from tests._partes import trocar_nas_partes
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
@@ -2212,7 +2214,7 @@ def test_registrar_batida_retry_concorrente_devolve_recibo(monkeypatch):
             "status_aplicacao": "pendente",
         }
 
-    monkeypatch.setattr(svc, "_resolver_batida_idempotente", _fake)
+    trocar_nas_partes(monkeypatch, svc, "_resolver_batida_idempotente", _fake)
     out = svc.registrar_batida(payload, origem_confiavel="tablet")
     assert calls["n"] >= 2
     assert out.get("uuid_batida") == "uuid-retry-547"

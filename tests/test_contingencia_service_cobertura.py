@@ -210,6 +210,7 @@ def test_escopo_fail_closed_para_usuario_padrao(tmp_path):
     from servicos import contingencia_service as svc
 
     with app.app_context():
+        set_current_session("admin", "admin", None)
         item = svc.criar_contingencia(
             {
                 "cenario": next(iter(svc.CENARIOS_CONTINGENCIA))["key"],
@@ -297,3 +298,24 @@ def test_revisar_update_zera_rowcount(tmp_path, monkeypatch):
             raise AssertionError()
         except ValueError as exc:
             assert "nao encontrada" in str(exc)
+
+
+def test_listar_contingencias_respeita_escopo_de_funcionarios(tmp_path, monkeypatch):
+    """Escopo restrito filtra a lista, seja qual for a ordem dos testes."""
+    app = _db(tmp_path)
+    from nucleo.database import set_current_session
+    from servicos import contingencia_service as svc
+
+    set_current_session("admin", "admin", None)
+    with app.app_context():
+        fid = _funcionario(app)
+        base = {
+            "cenario": svc.CENARIOS_CONTINGENCIA[0]["key"],
+            "descricao": "Descricao sintetica longa o bastante",
+            "data_ocorrencia": "2026-01-05",
+        }
+        do_escopo = svc.criar_contingencia({**base, "funcionario_id": fid}, "t")
+        svc.criar_contingencia(base, "t")
+        assert len(svc.listar_contingencias()) == 2
+        monkeypatch.setattr(svc, "employee_scope_clause", lambda *a, **k: (" AND c.funcionario_id=?", [fid]))
+        assert [item["id"] for item in svc.listar_contingencias()] == [do_escopo["id"]]

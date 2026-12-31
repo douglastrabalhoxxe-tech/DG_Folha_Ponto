@@ -289,3 +289,23 @@ Relato do usuário: erro ao ativar notificações no Android e telas mais lentas
 - **Link:** `/app/funcionario/`, usado em avisos, respondia 404.
 
 Medido com dados sintéticos, da 3.3.35 para esta versão: Home 41 → 19 ms, Perfil 234 → 91 ms no servidor; em 9 trocas de tela, 224 → 95 pedidos e 10 → 1 download do arquivo de 13 MB. Testes em `tests/test_portal_pwa_fluidez.py`.
+
+## Verificação automática mais rápida (2026-12-31, PR #220)
+
+Pedido do usuário. Medido antes: a suíte levava de 12 a 17 min na CI, cerca de 95% do tempo total, em um processo só.
+
+- **Paralelo:** a CI usa um processo por núcleo (`-n auto --dist worksteal`) e mantém o portão de 100% de linhas e ramos.
+- **Preparação:** `tests/_route_cache.py` reaproveita a compilação das regras de URL entre os apps de teste. O sistema não muda.
+- **Cobertura fixa:** linhas que só eram cobertas com internet, com IPv6 na máquina ou conforme a ordem ganharam testes próprios (feriados, rede local, cache, contingência e painel).
+- **Documentação:** PR só de documentação pula a suíte, como já ocorria com imagens.
+
+Nenhum teste foi removido.
+
+## Sistema dividido em módulos (2026-12-31)
+
+Pedido do usuário: voltar à ideia modular, com cada funcionalidade em seu lugar. Só reorganização; nenhuma regra, endereço, tela ou tabela muda.
+
+- **Divididos:** analytics (serviço e rotas), funcionários e portal, configuração, quiosque, estilo geral e tela do ponto. O mapa está em `docs/ESTRUTURA_SISTEMA.md`, seção "Onde fica cada parte".
+- **Conferência:** cada função movida foi comparada com a original. Mudaram só o caminho até a pasta do projeto, nos seis pontos que o calculam pela posição do arquivo, e os espaços de um SQL. Os 340 endereços do sistema são os mesmos.
+- **Testes:** as trocas de nomes passaram a valer em todas as partes (`tests/_partes.py`).
+- **Não divididos:** `app.py` (inicialização), `nucleo/database.py`, `nucleo/migrations.py`, `nucleo/auth.py`, `servicos/kiosk_offline_facial_service.py`, `servicos/monitoring_service.py`, `servicos/assinatura_foto_migration_service.py`, `servicos/kpi_service.py`, `servicos/funcionario_timeline_service.py`, `modelos/analytics_model.py` e as rotas de ponto, relatórios, acesso e tablet: tratam de um assunto só ou são sensíveis demais para mover sem necessidade.

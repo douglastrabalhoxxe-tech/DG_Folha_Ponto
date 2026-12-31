@@ -17,7 +17,9 @@ from pathlib import Path
 import pytest
 
 from tests import _model_db as _model_db_module
+from tests import _route_cache
 from tests import _sqlite_safety as _sqlite_safety_module
+from tests._partes import trocar_nas_partes
 from tests._sqlite_safety import SQLiteTestBoundary
 
 # Garantir que os modelos faciais ONNX (YuNet/SFace) sejam encontrados.
@@ -221,6 +223,7 @@ for _name, _value in {
 # set_db_path_for_testing + init_db e banco proprio. Instalado antes dos
 # imports de servicos para alcancar tambem `from nucleo.database import init_db`.
 _model_db_module.install(_sqlite_boundary, _root)
+_route_cache.install()
 
 # O serviço resolve o arquivo VAPID no import. Fixar também antes da coleta,
 # sem inspecionar existência/conteúdo da chave operacional padrão.
@@ -276,17 +279,21 @@ def caminhos_sinteticos(tmp_path, monkeypatch):
     import servicos.tablet_piloto_db as tablet_db
     import servicos.tablet_piloto_service as tablet
 
+    # A sessao corrente e por thread: sem isto, o usuario deixado por um teste
+    # valeria no seguinte e o resultado dependeria da ordem de execucao.
+    database.set_current_session(None, None, None)
+
     cfg = tmp_path / "config.ini"
     cfg.write_text("[server]\nsecret_key=synthetic-test-config-secret\n", encoding="utf-8")
     monkeypatch.setattr(app, "_CONFIG_PATH", str(cfg))
     monkeypatch.setattr(database, "_CONFIG_PATH", str(cfg))
     monkeypatch.setattr(field_crypto, "_CONFIG_PATH", str(cfg))
-    monkeypatch.setattr(config, "CONFIG_PATH", cfg)
+    trocar_nas_partes(monkeypatch, config, "CONFIG_PATH", cfg)
     monkeypatch.setattr(ponto_import, "CONFIG_PATH", cfg)
     monkeypatch.setattr(monitoring, "CONFIG_PATH", cfg)
     monkeypatch.setattr(funcionarios, "BASE_DIR", tmp_path)
     monkeypatch.setattr(funcionarios, "FUNCIONARIO_FOTO_DIR", tmp_path / "fotos")
-    monkeypatch.setattr(tablet, "BIOMETRIA_DIR", tmp_path / "biometria")
+    trocar_nas_partes(monkeypatch, tablet, "BIOMETRIA_DIR", tmp_path / "biometria")
     monkeypatch.setattr(tablet_db, "BASE_DIR", tmp_path)
     monkeypatch.setattr(tablet_db, "LEGACY_TABLET_DB_PATH", tmp_path / "legacy-tablet-synthetic.db")
     monkeypatch.setattr(push, "_VAPID_PATH", tmp_path / "vapid-keys.json")

@@ -4,6 +4,8 @@ import os
 import sys
 import tempfile
 
+from tests._partes import trocar_nas_partes
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "synthetic-pytest-audit-key-32-characters")
@@ -373,8 +375,8 @@ def test_biometria_foto_mime_invalido(monkeypatch):
         )
         conn.commit()
 
-    monkeypatch.setattr(
-        svc,
+    trocar_nas_partes(
+        monkeypatch, svc,
         "ler_foto_funcionario",
         lambda fid: {"data": b"foto-bruta", "mimetype": "text/plain"},
     )
@@ -432,7 +434,7 @@ def test_listar_funcionarios_terminal_com_foto(monkeypatch):
     def _meta(fid):
         return {"tem_foto": True, "foto_hash": "hash-x"}
 
-    monkeypatch.setattr(_svc, "obter_foto_funcionario_meta", _meta)
+    trocar_nas_partes(monkeypatch, _svc, "obter_foto_funcionario_meta", _meta)
     r = svc.listar_funcionarios_terminal()
     assert any(str(item.get("foto_url", "")).endswith("/foto") for item in r)
 

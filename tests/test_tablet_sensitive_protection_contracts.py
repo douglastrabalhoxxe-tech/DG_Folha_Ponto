@@ -26,6 +26,7 @@ from nucleo.tablet_data_crypto import (
 from servicos import tablet_piloto_service as tablet
 from servicos.tablet_data_migration_service import migrate_tablet_data_schema15, tablet_data_schema_ready
 from servicos.tablet_piloto_db import init_tablet_piloto_db
+from tests._partes import trocar_nas_partes
 
 DEVICE = {"local_instalacao": "Local sintetico", "gps_latitude_fixa": 0.0,
           "gps_longitude_fixa": -46.0, "gps_precisao_fixa": 5.0}
@@ -63,7 +64,7 @@ def protection_seed(tmp_path_factory, sqlite_test_directory):
             patch.setattr(module, "_CONFIG_PATH", str(config))
         patch.setattr(tablet_db, "BASE_DIR", root)
         patch.setattr(tablet_db, "LEGACY_TABLET_DB_PATH", root / "absent-legacy-synthetic.db")
-        patch.setattr(tablet, "BIOMETRIA_DIR", root / "synthetic-biometria")
+        trocar_nas_partes(patch, tablet, "BIOMETRIA_DIR", root / "synthetic-biometria")
         set_db_path_for_testing(str(source))
         init_db()
         init_tablet_piloto_db()

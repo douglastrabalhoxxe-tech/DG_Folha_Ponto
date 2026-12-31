@@ -6,6 +6,8 @@ import re
 import sys
 import tempfile
 
+from tests._partes import trocar_nas_partes
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
@@ -75,8 +77,8 @@ def test_empresa_logo_valido_e_invalido(monkeypatch):
 
 def test_config_paths_jornada_feriados_e_backup_policy(monkeypatch, tmp_path):
     app, root = _app()
-    monkeypatch.setattr(
-        "rotas.config_rotas.CONFIG_PATH",
+    trocar_nas_partes(
+        monkeypatch, "rotas.config_rotas", "CONFIG_PATH",
         str(tmp_path / "config.ini"),
     )
     c = app.test_client()
@@ -108,8 +110,8 @@ def test_backup_restore_fake_e_jobs(monkeypatch, tmp_path):
     backup = tmp_path / "backup-fake.db"
     backup.write_bytes(b"sqlite-fake")
 
-    monkeypatch.setattr(
-        "rotas.config_rotas.list_backups",
+    trocar_nas_partes(
+        monkeypatch, "rotas.config_rotas", "list_backups",
         lambda: [{
             "filename": backup.name,
             "filepath": str(backup),
@@ -118,8 +120,8 @@ def test_backup_restore_fake_e_jobs(monkeypatch, tmp_path):
             "encrypted": False,
         }],
     )
-    monkeypatch.setattr("rotas.config_rotas.get_current_backup_dir", lambda: str(tmp_path))
-    monkeypatch.setattr("rotas.config_rotas.restore_db", lambda *_a, **_k: ("backup-anterior.db", {"ok": True}))
+    trocar_nas_partes(monkeypatch, "rotas.config_rotas", "get_current_backup_dir", lambda: str(tmp_path))
+    trocar_nas_partes(monkeypatch, "rotas.config_rotas", "restore_db", lambda *_a, **_k: ("backup-anterior.db", {"ok": True}))
     monkeypatch.setattr(
         "rotas.config_rotas.jobs_service.get_stats",
         lambda: {"worker_alive": False, "pending": 0, "failed": 0},

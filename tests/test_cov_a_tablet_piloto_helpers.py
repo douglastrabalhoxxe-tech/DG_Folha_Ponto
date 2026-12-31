@@ -8,6 +8,8 @@ import sys
 import tempfile
 from datetime import datetime, timedelta
 
+from tests._partes import trocar_nas_partes
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
@@ -278,7 +280,7 @@ def test_validar_token_expirado_e_emissao_invalida(monkeypatch):
             return "token"
 
     with app.app_context():
-        monkeypatch.setattr(svc, "_reconhecimento_serializer", lambda: SerializerExpirado())
+        trocar_nas_partes(monkeypatch, svc, "_reconhecimento_serializer", lambda: SerializerExpirado())
         with pytest.raises(ValueError, match="expirada"):
             svc._validar_token_reconhecimento("token", "dev-1", 7)
 
@@ -287,8 +289,8 @@ def test_validar_token_expirado_e_emissao_invalida(monkeypatch):
             return ({"identificador_unico": "dev-1", "funcionario_id_sistema": 7}, "agora")
 
     with app.app_context():
-        monkeypatch.setattr(
-            svc, "_reconhecimento_serializer", lambda: SerializerEmissaoInvalida()
+        trocar_nas_partes(
+            monkeypatch, svc, "_reconhecimento_serializer", lambda: SerializerEmissaoInvalida()
         )
         with pytest.raises(ValueError, match="Data de emissao"):
             svc._validar_token_reconhecimento("token", "dev-1", 7)
@@ -602,7 +604,7 @@ def test_apk_publicado_info_trata_tipo_invalido(monkeypatch):
             return {"version": "1.0"}
         raise ValueError("tipo invalido")
 
-    monkeypatch.setattr(svc, "android_apk_info", fake_info)
+    trocar_nas_partes(monkeypatch, svc, "android_apk_info", fake_info)
     assert svc._apk_publicado_info("inexistente") == {"version": "1.0"}
     assert chamadas == ["ponto"]
 
@@ -610,8 +612,8 @@ def test_apk_publicado_info_trata_tipo_invalido(monkeypatch):
 def test_apk_status_dispositivo_status_possiveis(monkeypatch):
     import servicos.tablet_piloto_service as svc
 
-    monkeypatch.setattr(
-        svc,
+    trocar_nas_partes(
+        monkeypatch, svc,
         "_apk_publicado_info",
         lambda tipo: {
             "version": "2.0",
@@ -625,8 +627,8 @@ def test_apk_status_dispositivo_status_possiveis(monkeypatch):
     assert svc._apk_status_dispositivo("ponto", "1.0")["status"] == "desatualizado"
     assert svc._apk_status_dispositivo("ponto", "2.0")["status"] == "atualizado"
 
-    monkeypatch.setattr(
-        svc, "_apk_publicado_info", lambda tipo: {"version": "", "available": False}
+    trocar_nas_partes(
+        monkeypatch, svc, "_apk_publicado_info", lambda tipo: {"version": "", "available": False}
     )
     assert svc._apk_status_dispositivo("ponto", "")["status"] == "nao_informado"
     assert (
