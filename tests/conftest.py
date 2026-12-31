@@ -288,7 +288,7 @@ def caminhos_sinteticos(tmp_path, monkeypatch):
     monkeypatch.setattr(app, "_CONFIG_PATH", str(cfg))
     monkeypatch.setattr(database, "_CONFIG_PATH", str(cfg))
     monkeypatch.setattr(field_crypto, "_CONFIG_PATH", str(cfg))
-    monkeypatch.setattr(config, "CONFIG_PATH", cfg)
+    trocar_nas_partes(monkeypatch, config, "CONFIG_PATH", cfg)
     monkeypatch.setattr(ponto_import, "CONFIG_PATH", cfg)
     monkeypatch.setattr(monitoring, "CONFIG_PATH", cfg)
     monkeypatch.setattr(funcionarios, "BASE_DIR", tmp_path)

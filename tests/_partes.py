@@ -11,6 +11,7 @@ import pkgutil
 
 PACOTES = {
     "rotas.analytics_rotas": "rotas.analytics",
+    "rotas.config_rotas": "rotas.config",
     "rotas.funcionarios_rotas": "rotas.funcionarios",
     "servicos.tablet_piloto_service": "servicos.tablet",
 }
