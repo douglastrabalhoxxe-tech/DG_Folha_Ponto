@@ -66,6 +66,11 @@ _GET_CONN = cast(Callable[[], sqlite3.Connection], database.get_conn)
 _DECRYPT_TEXT = cast(Callable[[object], str], field_crypto.decrypt_text)
 _LOG_ACAO = cast(LogAcaoProtocol, auditoria_model.log_acao)
 
+# Gravada ao finalizar o mes, para ele nunca mudar de valor depois. Ao mudar a
+# regra de calculo, some 1 aqui e mantenha a anterior em calcular_mensalista_dia.
+# 0 = antes do adicional noturno; 1 = com ele; 2 = turno com FALTA e descontado.
+REGRA_CALCULO_ATUAL = 2
+
 ETAPAS_FECHAMENTO: list[EtapaDefinicao] = [
     {
         "key": "ponto_incompleto",
@@ -468,14 +473,14 @@ def periodo_esta_fechado(mes: object, ano: object) -> bool:
     return bool(row and str(row["status"] or "") == "fechado")
 
 
-def finalizado_com_regra_atual(mes: int, ano: int) -> bool:
-    """False para mes finalizado antes de o calculo noturno valer no fechamento."""
+def regra_da_finalizacao(mes: int, ano: int) -> int:
+    """Regra de calculo gravada quando o mes foi finalizado (ver REGRA_CALCULO_ATUAL)."""
     with _GET_CONN() as conn:
         row = conn.execute(
             "SELECT regra_calculo FROM fechamento_mensal_guiado WHERE mes=? AND ano=?",
             (mes, ano),
         ).fetchone()
-    return bool(row and row["regra_calculo"])
+    return int(row["regra_calculo"]) if row else 0
 
 
 def assert_periodo_editavel(
@@ -722,14 +727,14 @@ def finalizar_fechamento_guiado(
             """
             UPDATE fechamento_mensal_guiado
             SET status='fechado',
-                regra_calculo=1,
+                regra_calculo=?,
                 observacao=?,
                 fechado_por=?,
                 fechado_em=?,
                 atualizado_em=?
             WHERE mes=? AND ano=?
             """,
-            (str(observacao or "")[:1200], usuario or "system", now, now, mes, ano),
+            (REGRA_CALCULO_ATUAL, str(observacao or "")[:1200], usuario or "system", now, now, mes, ano),
         )
         # Funcionarios com ciencia digital ativa: notificar espelho disponivel
         try:

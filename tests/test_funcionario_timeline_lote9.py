@@ -53,30 +53,13 @@ def _set_admin(d):
 # ------------------------- helpers puros -------------------------
 
 
-def test_table_exists_e_erro_de_prigma():
+def test_table_exists_inexistente():
     from nucleo.database import get_conn
     from servicos.funcionario_timeline_service import FuncionarioTimelineService
 
     d, db = _db()
     with get_conn() as conn:
         assert FuncionarioTimelineService._table_exists(conn, "tabela_que_nao_existe") is False
-
-    class _Boom:
-        def execute(self, *args, **kwargs):
-            raise RuntimeError("prigma quebrado")
-
-    assert FuncionarioTimelineService._column_exists(_Boom(), "qualquer_tabela", "x") is False
-
-
-def test_column_exists_e_inexistente():
-    d, db = _db()
-    from nucleo.database import get_conn
-    from servicos.funcionario_timeline_service import FuncionarioTimelineService
-
-    with get_conn() as conn:
-        assert FuncionarioTimelineService._column_exists(conn, "funcionarios", "nome") is True
-        assert FuncionarioTimelineService._column_exists(conn, "funcionarios", "coluna_inexistente_x") is False
-        assert FuncionarioTimelineService._column_exists(conn, "tabela_que_nao_existe", "x") is False
 
 
 def test_formatar_data_br_fallbacks():
@@ -469,4 +452,3 @@ def test_table_exists_real():
 
     with get_conn() as conn:
         assert FuncionarioTimelineService._table_exists(conn, "funcionarios") is True
-        assert FuncionarioTimelineService._column_exists(conn, "funcionarios", "nome") is True

@@ -1,10 +1,18 @@
-## 3.3.41 - 2026-12-31 (PR #225)
+## 3.3.43 - 2026-12-31 (PR #225)
 
 - feat(privacidade): adequações à LGPD e troca de chaves
 
-## 3.3.40 - 2026-12-31 (PR #223)
+## 3.3.42 - 2026-12-31 (PR #223)
 
 - refactor: divide o sistema em módulos por assunto
+
+## 3.3.41 - 2026-12-31 (PR #219)
+
+- fix(ponto): desconta o turno marcado como FALTA
+
+## 3.3.40 - 2026-12-31 (PR #222)
+
+- refactor: remove código e telas que não estão em uso
 
 ## 3.3.39 - 2026-12-31 (PR #224)
 

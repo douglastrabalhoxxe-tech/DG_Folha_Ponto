@@ -1021,9 +1021,3 @@ def admin_required[**P](
         )
 
     return decorated
-
-
-def update_activity() -> None:
-    if "logged_in" in session:
-        # `last_activity` gravada em UTC; lida com `parse_stored_datetime`.
-        session["last_activity"] = utc_now_iso()

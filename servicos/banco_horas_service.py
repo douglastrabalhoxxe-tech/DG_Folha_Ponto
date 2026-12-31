@@ -213,23 +213,6 @@ def save_politica_banco_horas(
     return get_politica_banco_horas()
 
 
-def listar_ajustes(
-    funcionario_id: int, mes: int | None = None, ano: int | None = None
-):
-    q = "SELECT * FROM banco_horas_ajustes WHERE funcionario_id=?"
-    params: list[Any] = [int(funcionario_id)]
-    if mes is not None:
-        q += " AND mes=?"
-        params.append(int(mes))
-    if ano is not None:
-        q += " AND ano=?"
-        params.append(int(ano))
-    q += " ORDER BY ano, mes, id"
-    with get_conn() as conn:
-        rows = conn.execute(q, params).fetchall()
-    return [dict(r) for r in rows]
-
-
 def add_ajuste(
     funcionario_id: int,
     *,

@@ -966,16 +966,3 @@ def migrate_legacy_tablet_db(
         result["legacy_removed"] = not source_path.exists()
 
     return result
-
-
-def tablet_schema_tables(db_path: Any=None):
-    with get_tablet_conn(db_path) as conn:
-        rows = conn.execute(
-            """
-            SELECT name
-            FROM sqlite_master
-            WHERE type='table' AND name LIKE 'tablet_%'
-            ORDER BY name
-            """
-        ).fetchall()
-        return [row["name"] for row in rows]
