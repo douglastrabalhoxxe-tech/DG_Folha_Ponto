@@ -296,6 +296,8 @@ Na 5002, com a 3.3.36, a ativação no celular do usuário começou duas vezes, 
 
 O ajuste entra antes na `teste` pelo PR #221 e segue para a `main` pelo #218, no mesmo commit.
 
+Na 5002, com a versão seguinte, o celular do usuário respondeu `AbortError: Registration failed - push service error`: o Chrome não conseguiu se registrar no serviço de push do Google, com permissão, service worker e chave corretos. A causa no aparelho não está provada. Para não depender disso, sem inscrição de push o portal mostra os avisos novos como notificação ao ser aberto ou retomado (e pelo `periodicsync`, onde o Chrome permitir), cada um uma vez. A nova tentativa automática ocorre no máximo a cada 15 minutos. Com o app fechado e sem push, o aviso na hora não é garantido. O usuário decidiu em 31/12 que a produção espera essa mudança, que entra na `teste` pelo PR #224 e segue para a `main` pelo #218.
+
 ## Verificação automática mais rápida (2026-12-31, PR #220)
 
 Pedido do usuário. Medido antes: a suíte levava de 12 a 17 min na CI, cerca de 95% do tempo total, em um processo só.
@@ -306,6 +308,23 @@ Pedido do usuário. Medido antes: a suíte levava de 12 a 17 min na CI, cerca de
 - **Documentação:** PR só de documentação pula a suíte, como já ocorria com imagens.
 
 Nenhum teste foi removido.
+
+## 2026-12-31 — Turno marcado como FALTA passa a ser descontado (PR #219, branch `claude/project-thread-xin6tk`)
+
+Decisão do usuário, só para CLT mensalista. Em dia útil, o turno com FALTA contava como cumprido quando o outro turno era trabalhado: com carga de 8h, trabalhar 4h dava 0 de falta, 5h dava 1h de extra, e os dois turnos com FALTA davam 0. Agora a falta é a carga do dia menos o total trabalhado, e só há extra quando o total passa da carga: 4h trabalhadas dão 4h de falta e 5h dão 3h. O usuário escolheu contar a falta do turno e a extra em separado (4h de falta e 1h de extra); como cada funcionário tem o seu horário, isso vem em outro PR, com os turnos no cadastro, e até lá vale o total do dia. PJ mensal não tem o desconto do turno: só o que faltar do turno trabalhado conta como falta.
+
+Mês já finalizado no fechamento guiado não muda. `regra_calculo` passa a gravar 2 (`REGRA_CALCULO_ATUAL`); 0 e 1 conservam o resultado de então e só mudam se o mês for reaberto e finalizado de novo. Mês nunca finalizado usa a regra nova. Horas de falta e extra já gravadas em dias de meses abertos, usadas em alguns painéis, só se atualizam quando o dia é salvo de novo; espelho, pacote e folha calculam na hora.
+
+Testes em `tests/test_ponto_calculo_limites.py` e `tests/test_adicional_noturno_painel.py`, com dados sintéticos. Pendente: validação na 5002.
+
+## Remoção do que não está em uso (2026-12-31, PR #222)
+
+Aprovado pelo usuário. Nada do que saiu era chamado pelo sistema.
+
+- **Código:** funções sem chamador, `nucleo/swagger_specs.py`, `servicos/analytics_forecast_service.py`, três telas antigas do portal e scripts avulsos, com os testes que só existiam para eles. Saiu também a dependência `python-json-logger`.
+- **Nuvem:** `k8s/`, `deploy/oracle/`, Docker e os guias ficam. O usuário vai criar empresas pelo nome e levar o sistema para a nuvem; o destino desses arquivos é decidido naquele trabalho.
+- **Mantidos de propósito:** migrações de fotos e de dados do tablet, jornada 5x2, prova de vida e funções que os testes usam como apoio.
+- **Pendente:** sobras em `analytics_service.py`, `funcionarios_rotas.py`, `tablet_piloto_service.py` e `app.py`, depois da divisão em módulos.
 
 ## Sistema dividido em módulos (2026-12-31, PR #223)
 

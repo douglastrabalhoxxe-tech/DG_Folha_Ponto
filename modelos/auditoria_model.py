@@ -47,10 +47,6 @@ def _audit_key_state() -> tuple[bytes, str | None, str]:
     return raw.encode("utf-8"), None, ""
 
 
-def _audit_secret() -> bytes:
-    return _audit_key_state()[0]
-
-
 def audit_key_configured() -> bool:
     """Indica se a chave de auditoria existe e atende ao tamanho minimo."""
     return _audit_key_state()[1] is None

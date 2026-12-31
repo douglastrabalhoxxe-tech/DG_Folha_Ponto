@@ -40,14 +40,6 @@ def public_probe_paths() -> frozenset[str]:
     return _PUBLIC
 
 
-def is_public_runtime_path(path: str) -> bool:
-    """Verifica allowlist pública respeitando a lista veto."""
-    normalized = str(path or "")
-    if normalized in _NEVER_PUBLIC:
-        return False
-    return normalized in _PUBLIC
-
-
 def is_retired_api_path(path: str) -> bool:
     normalized = str(path or "")
     if normalized in _PUBLIC:

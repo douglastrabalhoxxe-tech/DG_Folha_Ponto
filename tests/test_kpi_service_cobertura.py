@@ -133,7 +133,6 @@ def test_funcionario_aplica_calculo_mensal(tmp_path):
     with app.app_context():
         assert KPIService._funcionario_aplica_calculo_mensal(fid) is True
         assert KPIService._funcionario_aplica_calculo_mensal(fid_pj) is False
-        assert KPIService._funcionario_aplica_horario_fixo(fid) is True
 
 
 def test_calcular_dias_uteis_com_feriados(tmp_path):
@@ -280,30 +279,6 @@ def test_calcular_absenteismo_pj(tmp_path):
         assert result["aplicavel"] is False
 
 
-def test_calcular_pontualidade(tmp_path):
-    app = _db(tmp_path)
-    fid = _funcionario(app, "CLA", tipo="mensal")
-    _seed_fato(app, fid, 11, 2026, presencas=10, atrasos=12)
-
-    from servicos.kpi_service import KPIService
-
-    with app.app_context():
-        result = KPIService.calcular_pontualidade(fid, 11, 2026, as_of_date=date(2026, 11, 30))
-        assert result["funcionario_id"] == fid
-        assert "taxa_pontualidade" in result
-
-
-def test_calcular_pontualidade_pj(tmp_path):
-    app = _db(tmp_path)
-    fid_pj = _funcionario(app, "PJ", tipo="hora")
-
-    from servicos.kpi_service import KPIService
-
-    with app.app_context():
-        result = KPIService.calcular_pontualidade(fid_pj, 11, 2026, as_of_date=date(2026, 11, 30))
-        assert result["aplicavel"] is False
-
-
 def test_calcular_horas_extras(tmp_path):
     app = _db(tmp_path)
     fid = _funcionario(app, "CLA", tipo="mensal")
@@ -402,20 +377,6 @@ def test_data_limite_referencia_datetime():
     from servicos.kpi_service import KPIService
 
     assert KPIService.data_limite_referencia(11, 2026, as_of_date=datetime(2026, 11, 30, 12, 0)) == date(2026, 11, 29)
-
-
-def test_pontualidade_sem_limite(tmp_path):
-    app = _db(tmp_path)
-    fid = _funcionario(app, "CLA", tipo="mensal")
-
-    from servicos.kpi_service import KPIService
-
-    with app.app_context():
-        result = KPIService.calcular_pontualidade(
-            fid, 1, 2500, as_of_date=date(2026, 11, 13)
-        )
-        assert result["funcionario_id"] == fid
-        assert result["dias_no_horario"] == 0
 
 
 def test_horas_extras_sem_limite(tmp_path):

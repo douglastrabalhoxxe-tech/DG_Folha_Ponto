@@ -20,7 +20,6 @@ redis==5.0.1
 pywin32==311; platform_system == "Windows"
 
 # Logging e Monitoring (Fase 2)
-python-json-logger==2.0.7
 tzdata==2026.3
 
 # Observabilidade / Prometheus

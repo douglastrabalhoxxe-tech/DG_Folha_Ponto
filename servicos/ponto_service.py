@@ -47,13 +47,13 @@ def periodo_esta_fechado(mes: int, ano: int) -> bool:
         return False
 
 
-def _usa_calculo_antigo(mes: int, ano: int) -> bool:
-    """Mes ja fechado antes da regra noturna conserva os valores de entao."""
-    from servicos.fechamento_guiado_service import finalizado_com_regra_atual
+def _regra_do_mes(mes: int, ano: int) -> int:
+    """Mes fechado conserva a regra com que foi finalizado; mes aberto usa a atual."""
+    from servicos.fechamento_guiado_service import REGRA_CALCULO_ATUAL, regra_da_finalizacao
 
     return _uma_vez_por_requisicao(
-        ("calculo_antigo", mes, ano),
-        lambda: periodo_esta_fechado(mes, ano) and not finalizado_com_regra_atual(mes, ano),
+        ("regra_do_mes", mes, ano),
+        lambda: regra_da_finalizacao(mes, ano) if periodo_esta_fechado(mes, ano) else REGRA_CALCULO_ATUAL,
     )
 
 
@@ -178,7 +178,8 @@ def calcular_mensalista_dia(
     s3 = "" if falta_t3 else (s3_raw or "")
 
     # So o mes finalizado antes da regra noturna fica sem virada de dia nem noturno.
-    regra_atual = not _usa_calculo_antigo(dt.month, dt.year)
+    regra = _regra_do_mes(dt.month, dt.year)
+    regra_atual = regra >= 1
     t1 = calc_day_total_min(e1, s1, "", "", "", "", regra_atual)
     t2 = calc_day_total_min("", "", e2, s2, "", "", regra_atual)
     t3 = calc_day_total_min("", "", "", "", e3, s3, regra_atual)
@@ -218,7 +219,10 @@ def calcular_mensalista_dia(
         elif status_key == "trabalho":
             tem_registro = any([e1, s1, e2, s2, e3, s3])
             turno_falta_min = 0
-            if falta_t1 or falta_t2 or falta_t3:
+            # Desde a regra 2 o turno com falta e descontado, so para CLT mensalista.
+            # Para PJ, e em mes ja fechado, ele segue contando como cumprido.
+            desconta_turno = regra >= 2 and aplica_horario_fixo(func)
+            if not desconta_turno and (falta_t1 or falta_t2 or falta_t3):
                 num_faltas = sum([falta_t1, falta_t2, falta_t3])
                 num_turnos = max(
                     1,
@@ -230,12 +234,8 @@ def calcular_mensalista_dia(
                 if total_efetivo > carga_horaria_min:
                     extras_50_min = total_efetivo - carga_horaria_min
                 elif total_efetivo < carga_horaria_min:
-                    faltas_min = (
-                        carga_horaria_min - total
-                        if not (falta_t1 or falta_t2 or falta_t3)
-                        else turno_falta_min
-                        + max(0, carga_horaria_min - turno_falta_min - total)
-                    )
+                    # Antes da regra 2, um minuto a menos descontava o turno inteiro.
+                    faltas_min = carga_horaria_min - (total_efetivo if regra >= 2 else total)
 
             marcacoes = [str(v) for v in [e1, s1, e2, s2, e3, s3] if v]
             if regra_atual:

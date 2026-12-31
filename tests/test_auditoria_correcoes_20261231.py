@@ -279,13 +279,13 @@ def test_mes_e_percentual_sao_lidos_uma_vez_por_requisicao(monkeypatch):
     for _ in range(2):
         with app.test_request_context():
             for _dia in range(31):
-                assert ponto_service._usa_calculo_antigo(1, 2026) is False
+                assert ponto_service._regra_do_mes(1, 2026) == guiado.REGRA_CALCULO_ATUAL
                 assert ponto_service.percentual_noturno() == 20.0
     assert lidos == [(1, 2026), "cfg"] * 2
     # Job de fundo pode manter o contexto da aplicacao aberto: nada e guardado.
     with app.app_context():
-        ponto_service._usa_calculo_antigo(1, 2026)
-        ponto_service._usa_calculo_antigo(1, 2026)
+        ponto_service._regra_do_mes(1, 2026)
+        ponto_service._regra_do_mes(1, 2026)
     assert len(lidos) == 6
 
 
@@ -294,10 +294,10 @@ def test_finalizar_e_reabrir_descartam_o_valor_da_requisicao(monkeypatch):
         "bloqueios": [], "fechamento": {}, "periodo": {"mes": mes, "ano": ano},
     })
     with Flask(__name__).test_request_context():
-        g._ponto_service = {"calculo_antigo": True}
+        g._ponto_service = {"regra_do_mes": 1}
         guiado.finalizar_fechamento_guiado(1, 2026, "admin")
         assert "_ponto_service" not in g
-        g._ponto_service = {"calculo_antigo": True}
+        g._ponto_service = {"regra_do_mes": 1}
         guiado.reabrir_fechamento_guiado(1, 2026, "admin", "motivo sintetico")
         assert "_ponto_service" not in g
 

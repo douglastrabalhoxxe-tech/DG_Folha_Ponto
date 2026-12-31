@@ -123,16 +123,13 @@ def test_helper_administrativo_sem_escopo_e_exclusao_por_titulo(portal_db):
      "Seu espelho de 02/2026 esta disponivel para conferencia."),
     ("contestacao", "/app/funcionario/contestacoes?ano=2026", "Contestacao do espelho: aprovada",
      "Sua contestacao de 02/2026 foi atualizada."),
-    ("pendencia", "/app/funcionario/ponto", "Pendencia de ponto", "Ha pendencias no seu ponto. Procure o RH."),
 ])
 def test_facades_persistem_texto_e_link_sem_aceites_ou_batidas(portal_db, kind, expected_url, title, body):
     _app, fid, _other = portal_db
     if kind == "espelho":
         push.notify_espelho_disponivel(fid, 2, 2026)
-    elif kind == "contestacao":
-        push.notify_contestacao_atualizada(fid, 2, 2026, "aprovada")
     else:
-        push.notify_pendencia_ponto(fid, "")
+        push.notify_contestacao_atualizada(fid, 2, 2026, "aprovada")
     rows = list(notices().values())
     assert len(rows) == 1
     assert (rows[0]["url"], rows[0]["titulo"], rows[0]["corpo"]) == (expected_url, title, body)
