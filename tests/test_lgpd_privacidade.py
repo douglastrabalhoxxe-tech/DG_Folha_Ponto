@@ -5,12 +5,13 @@ from __future__ import annotations
 import pytest
 from werkzeug.security import generate_password_hash
 
-from modelos.funcionarios_model import delete_funcionario
+from modelos.funcionarios_model import delete_funcionario, excluir_foto_funcionario
 from modelos.ponto_model import upsert_registro
 from modelos.vales_model import add_vale
 from nucleo import anexos_seguranca
 from nucleo.database import get_conn, set_current_session
 from nucleo.security_integrity import sign_user
+from rotas import auditoria_rotas, tablet_rotas
 from servicos import privacidade_service as privacidade
 from servicos import push_notification_service as push
 from servicos.tablet_piloto_db import get_tablet_conn, init_tablet_piloto_db
@@ -159,3 +160,40 @@ def test_pedido_lgpd_aprovado_nao_mexe_no_cadastro(portal_db):
     decidido = solicitacoes.decide_profile_request(pedido["id"], "aprovada", actor="admin")
     assert decidido["status"] == "aprovada"
     assert solicitacoes.get_employee_contact_data(fid) == antes
+
+
+def test_funcionario_inexistente_responde_404(portal_db):
+    """A exclusao agora e bloqueada; o 404 precisa de prova propria."""
+    app, _fid, _outro = portal_db
+    client, headers = login(app, "admin", _senha_admin())
+    fechamento = "/api/v1/relatorios/987654/1/2026/fechamento"
+    for url in (
+        f"{fechamento}/pago",
+        f"{fechamento}/liberacao-aceite",
+        f"{fechamento}/revogacao-aceite",
+        f"{fechamento}/transferencia",
+    ):
+        assert client.post(url, json={}, headers=headers).status_code == 404, url
+    assert client.delete("/api/v1/funcionarios/987654/foto", headers=headers).status_code == 404
+    for url in ("/relatorio/imprimir/987654/1/2026", "/api/v1/relatorios/987654/1/2026/jornada"):
+        assert client.get(url).status_code == 404, url
+    assert excluir_foto_funcionario(987654) is False
+    delete_funcionario(987654)
+    assert "DELETE" not in _acoes()
+    log = {"id": 1, "detalhes": '{"funcionario_id": 987654}'}
+    assert auditoria_rotas._enriquecer_logs_com_funcionario([log])[0]["id"] == 1
+
+
+def test_foto_facial_audita_a_pessoa_e_nao_o_aparelho(portal_db, monkeypatch):
+    app, fid, _outro = portal_db
+    monkeypatch.setattr(tablet_rotas, "validar_dispositivo_pareado", lambda *_a: True)
+    monkeypatch.setattr(
+        tablet_rotas, "ler_foto_biometria", lambda _fid: {"data": b"x", "mimetype": "image/jpeg"}
+    )
+    url = f"/api/v1/dispositivos/biometrias/{fid}/foto"
+    aparelho = {"X-Device-Id": "sintetico", "X-Device-Credential": "sintetica"}
+    assert app.test_client().get(url, headers=aparelho).status_code == 200
+    assert "VISUALIZACAO_FOTO_FACIAL" not in _acoes()
+    client, _headers = login(app, "admin", _senha_admin())
+    assert client.get(url).status_code == 200
+    assert _acoes().count("VISUALIZACAO_FOTO_FACIAL") == 1
