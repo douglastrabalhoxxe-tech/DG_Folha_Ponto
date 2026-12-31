@@ -107,12 +107,17 @@ def copia_dos_dados(funcionario_id: int) -> dict[str, Any]:
             "SELECT created_at, last_seen_at, ip, user_agent, channel FROM sessoes_ativas "
             "WHERE funcionario_id=? ORDER BY created_at"
         )
+        horarios = linhas(
+            "SELECT inicio, dias_semana, hora_entrada, saida1, entrada2, hora_saida, ativo "
+            "FROM escalas_funcionarios WHERE funcionario_id=? ORDER BY inicio, id"
+        )
     contatos = get_employee_contact_data(fid)
     return {
         "gerado_em": utc_now_iso(),
         "aviso_privacidade_versao": AVISO_VERSAO,
         "cadastro": cadastro,
         "contatos": {c: contatos[c] for c in ("telefone", "email", "endereco", "contato_emergencia")},
+        "horarios": horarios,
         "ponto": ponto,
         "vales": vales,
         "justificativas": justificativas,

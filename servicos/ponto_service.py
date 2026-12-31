@@ -219,6 +219,8 @@ def calcular_mensalista_dia(
         elif status_key == "trabalho":
             tem_registro = any([e1, s1, e2, s2, e3, s3])
             turno_falta_min = 0
+            turno_descontado_min = 0
+            turnos = [0, 0]
             # Desde a regra 2 o turno com falta e descontado, so para CLT mensalista.
             # Para PJ, e em mes ja fechado, ele segue contando como cumprido.
             desconta_turno = regra >= 2 and aplica_horario_fixo(func)
@@ -229,7 +231,18 @@ def calcular_mensalista_dia(
                     sum([bool(e1 or s1), bool(e2 or s2), bool(e3 or s3)]) + num_faltas,
                 )
                 turno_falta_min = int(carga_horaria_min * num_faltas / num_turnos)
-            if tem_registro or falta_t1 or falta_t2 or falta_t3:
+            elif regra >= 4 and total > 0 and func.get("id") and (falta_t1 or falta_t2):
+                from servicos.turnos_funcionario_service import duracoes_previstas
+
+                # Falta e extra nao se abatem: o turno trabalhado e comparado so com
+                # o horario dele. Sem turnos cadastrados, vale o total do dia.
+                turnos = duracoes_previstas(int(func["id"]), data_str, carga_horaria_min) or turnos
+                turno_descontado_min = falta_t1 * turnos[0] + falta_t2 * turnos[1]
+            if turno_descontado_min:
+                previsto = sum(turnos) - turno_descontado_min
+                extras_50_min = max(0, total - previsto)
+                faltas_min = max(0, previsto - total)
+            elif tem_registro or falta_t1 or falta_t2 or falta_t3:
                 total_efetivo = total + turno_falta_min
                 if total_efetivo > carga_horaria_min:
                     extras_50_min = total_efetivo - carga_horaria_min
@@ -245,6 +258,7 @@ def calcular_mensalista_dia(
                 faltas_min, tolerancia_faltas_min = aplicar_tolerancia(
                     faltas_min, marcacoes, carga_horaria_min
                 )
+                faltas_min += turno_descontado_min
             else:  # regra antiga, so para nao alterar mes ja fechado
                 limite = min(len(marcacoes) * 5, 10)
                 if 0 < extras_50_min <= limite:

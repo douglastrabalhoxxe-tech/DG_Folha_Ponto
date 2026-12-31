@@ -43,6 +43,9 @@ def test_aviso_publico_ciencia_e_copia_dos_dados(portal_db):
     set_current_session("admin", "admin", None)
     upsert_registro(fid, "2026-01-05", "08:00", "12:00", "", "", "", "")
     add_vale(fid, "2026-01-05", 50, "vale sintetico", 1, 2026)
+    with get_conn() as conn:
+        conn.execute("INSERT INTO escalas_funcionarios(funcionario_id,saida1,inicio) VALUES(?,'12:00','2026-02-01')", (fid,))
+        conn.commit()
 
     client, headers = login(app)
     assert 'id="privacidade-ciente"' in client.get("/privacidade").get_data(as_text=True)
@@ -59,6 +62,7 @@ def test_aviso_publico_ciencia_e_copia_dos_dados(portal_db):
     dados = resposta.get_json()
     assert dados["cadastro"]["nome"] and not dados["cadastro"]["nome"].startswith("enc:")
     assert [r["data"] for r in dados["ponto"]] == ["2026-01-05"]
+    assert [(h["inicio"], h["saida1"]) for h in dados["horarios"]] == [("2026-02-01", "12:00")]
     assert dados["vales"][0]["valor"] == 50.0 and dados["vales"][0]["descricao"] == "vale sintetico"
     assert "COPIA_MEUS_DADOS" in _acoes()
 

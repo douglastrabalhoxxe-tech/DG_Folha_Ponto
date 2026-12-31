@@ -1,6 +1,10 @@
-## 3.3.46 - 2026-12-31 (PR #231)
+## 3.3.47 - 2026-12-31 (PR #231)
 
 - feat(privacidade): cifra salários e textos de justificativa
+
+## 3.3.46 - 2026-12-31 (PR #229)
+
+- feat(ponto): turnos de cada funcionário e falta separada da hora extra
 
 ## 3.3.45 - 2026-12-31 (PR #226)
 
