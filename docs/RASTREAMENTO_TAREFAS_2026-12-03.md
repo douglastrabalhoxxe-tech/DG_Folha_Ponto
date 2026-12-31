@@ -192,7 +192,7 @@ Pendente, depende de fora do código:
 
 Não coberto:
 
-- A importação de relógio não foi alterada para batidas depois da meia-noite.
+- A importação de relógio não foi alterada para batidas depois da meia-noite (resolvido em 2026-12-31, ver abaixo).
 - O SQL de custo de hora extra dos analytics não inclui o adicional noturno.
 - A permissão existente `portal/ponto self adjust` edita o ponto sem aprovação: não conceder.
 
@@ -235,3 +235,9 @@ Direto para a `main`, por decisão do usuário. O HyperOS recorta o ícone maska
 ## 2026-12-29 — CI pula a suíte em PR só de imagem
 
 Decisão do usuário. Regra em `scripts/ci_so_imagem.py`, conferida nos PRs #203 (pula), #204 e #201 (rodam tudo). O mesmo PR iguala a `teste` à `main`.
+
+## 2026-12-31 — Turno noturno na importação do relógio
+
+A importação passou a usar a regra do terminal (`slot_jornada_anterior` e `_proximo_slot`): a saída depois da meia-noite fica no dia em que o turno começou. Vale para turnos que começam a partir das 18h ou que terminam depois da meia-noite. Registro que já existia por importação ou ajuste manual, ou de mês fechado, não é alterado: o resultado avisa para conferir à mão. Testado com dados sintéticos, comparando a importação com o terminal batida a batida.
+
+Não coberto: turno diurno que começa à tarde e termina no mesmo dia continua no 2º turno na importação e no 1º no terminal; registros antigos já separados em dois dias não foram corrigidos.

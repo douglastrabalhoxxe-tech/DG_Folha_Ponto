@@ -228,7 +228,9 @@ function importStatusLabel(status) {
     const labels = {
         created: 'Gravado',
         skipped: 'Ignorado',
-        existing_skipped: 'Já existia'
+        existing_skipped: 'Já existia',
+        merged_facial: 'Complementado',
+        turno_noturno: 'Turno noturno'
     };
     return labels[status] || status || '-';
 }
