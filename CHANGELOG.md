@@ -1,9 +1,14 @@
-## 3.3.40 - 2026-12-31 (PR #225)
+## 3.3.41 - 2026-12-31 (PR #225)
 
 - feat(privacidade): adequações à LGPD e troca de chaves
-## 3.3.39 - 2026-12-31 (PR #223)
+
+## 3.3.40 - 2026-12-31 (PR #223)
 
 - refactor: divide o sistema em módulos por assunto
+
+## 3.3.39 - 2026-12-31 (PR #224)
+
+- feat(portal): avisos novos mesmo sem o serviço de push do celular
 
 ## 3.3.38 - 2026-12-31 (PR #221)
 
