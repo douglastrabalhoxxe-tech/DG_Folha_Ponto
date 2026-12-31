@@ -1,3 +1,11 @@
+## 3.3.38 - 2026-12-31 (PR #221)
+
+- fix(portal): andamento e retomada na ativação de notificações
+
+## 3.3.37 - 2026-12-31 (PR #218)
+
+- release: auditoria, batida repetida, notificações e fluidez do Portal
+
 ## 3.3.37 - 2026-12-31 (PR #220)
 
 - ci: verificação automática mais rápida, sem remover testes
