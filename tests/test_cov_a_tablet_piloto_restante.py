@@ -5,6 +5,8 @@ import sys
 import uuid
 from datetime import datetime
 
+from tests._partes import trocar_nas_partes
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
@@ -240,9 +242,9 @@ def test_regularizacao_consumo_com_sucesso(monkeypatch, tmp_path, request):
         registro_ponto_id=registro_id,
         campo_ponto="entrada1",
     )
-    monkeypatch.setattr(svc, "reservar_nonce_offline", lambda *a, **k: None)
-    monkeypatch.setattr(
-        svc,
+    trocar_nas_partes(monkeypatch, svc, "reservar_nonce_offline", lambda *a, **k: None)
+    trocar_nas_partes(
+        monkeypatch, svc,
         "validar_batida_kiosk_offline",
         lambda payload, dispositivo: {
             "nonce": "nonce-1",
@@ -297,12 +299,12 @@ def test_regularizacao_override_manual_de_rosto(monkeypatch, tmp_path, request):
         registro_ponto_id=registro_id,
         campo_ponto="entrada1",
     )
-    monkeypatch.setattr(svc, "reservar_nonce_offline", lambda *a, **k: None)
+    trocar_nas_partes(monkeypatch, svc, "reservar_nonce_offline", lambda *a, **k: None)
 
     def _nao_detectado(payload, dispositivo):
         raise PermissionError("motivo=rosto_nao_detectado")
 
-    monkeypatch.setattr(svc, "validar_batida_kiosk_offline", _nao_detectado)
+    trocar_nas_partes(monkeypatch, svc, "validar_batida_kiosk_offline", _nao_detectado)
     payload = _payload_regularizacao(uid, f"{dia}T{hora}", confianca=0.75)
     with app.app_context():
         item = {
@@ -325,7 +327,7 @@ def test_regularizacao_override_manual_de_rosto(monkeypatch, tmp_path, request):
         def _outro_motivo(payload, dispositivo):
             raise PermissionError("motivo=assinatura_invalida")
 
-        monkeypatch.setattr(svc, "validar_batida_kiosk_offline", _outro_motivo)
+        trocar_nas_partes(monkeypatch, svc, "validar_batida_kiosk_offline", _outro_motivo)
         with pytest.raises(PermissionError, match="assinatura_invalida"):
             svc._consumir_regularizacao_manual_fila(other, item2, disp)
 

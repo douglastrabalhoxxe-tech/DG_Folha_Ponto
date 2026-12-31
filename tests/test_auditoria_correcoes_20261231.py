@@ -21,6 +21,7 @@ from servicos import fechamento_guiado_service as guiado
 from servicos import ponto_import_service as imp
 from servicos import ponto_service
 from servicos import tablet_piloto_service as tablet
+from tests._partes import trocar_nas_partes
 
 DIA = "2026-01-05"
 
@@ -58,7 +59,7 @@ def _concorrente(monkeypatch, modulo, gravar_no_meio, vezes=1):
             gravar_no_meio(len(chamadas))
         return original(*args, **kwargs)
 
-    monkeypatch.setattr(modulo, "upsert_registro", upsert)
+    trocar_nas_partes(monkeypatch, modulo, "upsert_registro", upsert)
     return chamadas
 
 
@@ -97,7 +98,7 @@ def test_threads_reais_nao_perdem_batida(pessoa, monkeypatch):
             largada.wait(timeout=20)
         return original(*args, **kwargs)
 
-    monkeypatch.setattr(tablet, "upsert_registro", upsert)
+    trocar_nas_partes(monkeypatch, tablet, "upsert_registro", upsert)
 
     def bater(hora):
         try:
@@ -189,7 +190,7 @@ def test_quiosque_e_portal_no_mesmo_instante_so_um_registra(aparelhos, monkeypat
             largada.wait(timeout=1)  # sem a trava, os dois passariam daqui
         return recente
 
-    monkeypatch.setattr(tablet, "_batida_recente_funcionario", conferir)
+    trocar_nas_partes(monkeypatch, tablet, "_batida_recente_funcionario", conferir)
     resultados = []
 
     def bater(nome, hora):
@@ -210,7 +211,7 @@ def test_quiosque_e_portal_no_mesmo_instante_so_um_registra(aparelhos, monkeypat
 
 
 def test_aviso_do_aparelho_usa_o_mesmo_prazo_do_servidor():
-    script = (Path(tablet.__file__).parents[1] / "static/js/pages/tablet_ponto__context1_v26.js").read_text(encoding="utf-8")
+    script = (Path(__file__).parents[1] / "static/js/pages/tablet_ponto__context1_v26.js").read_text(encoding="utf-8")
     assert f"LOCAL_PUNCH_COOLDOWN_MS = {tablet.BATIDA_MIN_INTERVAL_MINUTES} * 60 * 1000" in script
     assert "ou dirija-se ao RH para informar o motivo de bater novamente." in script
 

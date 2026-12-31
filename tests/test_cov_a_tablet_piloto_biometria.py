@@ -9,6 +9,8 @@ import os
 import sys
 import tempfile
 
+from tests._partes import trocar_nas_partes
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
@@ -42,8 +44,8 @@ def _dirs(tmp_path, monkeypatch):
     base = tmp_path
     monkeypatch.setattr(fm, "BASE_DIR", base)
     monkeypatch.setattr(fm, "FUNCIONARIO_FOTO_DIR", base / "fotos")
-    monkeypatch.setattr(svc, "BASE_DIR", base)
-    monkeypatch.setattr(svc, "BIOMETRIA_DIR", base / "biometria")
+    trocar_nas_partes(monkeypatch, svc, "BASE_DIR", base)
+    trocar_nas_partes(monkeypatch, svc, "BIOMETRIA_DIR", base / "biometria")
     return base
 
 
@@ -58,7 +60,7 @@ def test_cadastro_biometria_ciclo_completo(tmp_path, monkeypatch):
 
     app = _ctx()
     _dirs(tmp_path, monkeypatch)
-    monkeypatch.setattr(svc, "validar_foto_cadastro", _fake_embedding)
+    trocar_nas_partes(monkeypatch, svc, "validar_foto_cadastro", _fake_embedding)
     data_url = f"data:image/png;base64,{PNG_1x1}"
 
     with app.app_context():
@@ -108,7 +110,7 @@ def test_sincronizar_biometria_com_foto_funcionario(tmp_path, monkeypatch):
 
     app = _ctx()
     _dirs(tmp_path, monkeypatch)
-    monkeypatch.setattr(svc, "validar_foto_cadastro", _fake_embedding)
+    trocar_nas_partes(monkeypatch, svc, "validar_foto_cadastro", _fake_embedding)
     data_url = f"data:image/png;base64,{PNG_1x1}"
 
     with app.app_context():
@@ -263,7 +265,7 @@ def test_cadastro_biometria_motor_indisponivel(tmp_path, monkeypatch):
     def indisponivel(data):
         raise svc.MotorFacialIndisponivel("motor fora do ar")
 
-    monkeypatch.setattr(svc, "validar_foto_cadastro", indisponivel)
+    trocar_nas_partes(monkeypatch, svc, "validar_foto_cadastro", indisponivel)
     with app.app_context():
         svc.autorizar_funcionario(1)
         with pytest.raises(ValueError, match="motor fora do ar"):

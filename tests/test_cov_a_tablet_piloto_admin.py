@@ -7,6 +7,8 @@ import tempfile
 import uuid
 from datetime import datetime, timedelta
 
+from tests._partes import trocar_nas_partes
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
@@ -242,8 +244,8 @@ def test_reconhecimento_rosto_ramos(monkeypatch):
         assert invalida["aprovado"] is False
         assert invalida["motivo"] == "foto_invalida"
 
-        monkeypatch.setattr(
-            svc,
+        trocar_nas_partes(
+            monkeypatch, svc,
             "comparar_rosto",
             lambda foto, refs: {
                 "aprovado": True,
@@ -264,8 +266,8 @@ def test_reconhecimento_rosto_ramos(monkeypatch):
         assert aprovada["funcionario_id_sistema"] == 1
         assert aprovada["reconhecimento_token"]
 
-        monkeypatch.setattr(
-            svc,
+        trocar_nas_partes(
+            monkeypatch, svc,
             "comparar_rosto",
             lambda foto, refs: {
                 "aprovado": True,

@@ -858,8 +858,8 @@ def test_api_funcionarios_post_foto_remover_e_foto_info(monkeypatch):
         monkeypatch, "rotas.funcionarios_rotas", "salvar_foto_funcionario",
         lambda fid, foto: {"path": "/tmp/sintetico.png", "mimetype": "image/png"},
     )
-    monkeypatch.setattr(
-        "servicos.tablet_piloto_service.sincronizar_biometria_com_foto_funcionario",
+    trocar_nas_partes(
+        monkeypatch, "servicos.tablet_piloto_service", "sincronizar_biometria_com_foto_funcionario",
         lambda *a, **kw: None,
     )
     r = c.post("/api/funcionarios", json={"nome": "Foto Func", "cpf": "", "foto_data_url": "data:image/png;base64,AAAA"})

@@ -13,6 +13,8 @@ import tempfile
 
 import pytest
 
+from tests._partes import trocar_nas_partes
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
@@ -3934,7 +3936,7 @@ def test_apk_publicado_info_fallback(monkeypatch):
             return preserved(*args, **kwargs)
         raise ValueError("value error sintetico")
 
-    monkeypatch.setattr(tablet_service, "android_apk_info", _raise)
+    trocar_nas_partes(monkeypatch, tablet_service, "android_apk_info", _raise)
     out = tablet_service._apk_publicado_info("ponto")
     assert out is not None
 
