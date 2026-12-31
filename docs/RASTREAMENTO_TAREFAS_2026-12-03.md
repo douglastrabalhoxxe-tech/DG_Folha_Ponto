@@ -290,6 +290,17 @@ Relato do usuário: erro ao ativar notificações no Android e telas mais lentas
 
 Medido com dados sintéticos, da 3.3.35 para esta versão: Home 41 → 19 ms, Perfil 234 → 91 ms no servidor; em 9 trocas de tela, 224 → 95 pedidos e 10 → 1 download do arquivo de 13 MB. Testes em `tests/test_portal_pwa_fluidez.py`.
 
+## Verificação automática mais rápida (2026-12-31, PR #220)
+
+Pedido do usuário. Medido antes: a suíte levava de 12 a 17 min na CI, cerca de 95% do tempo total, em um processo só.
+
+- **Paralelo:** a CI usa um processo por núcleo (`-n auto --dist worksteal`) e mantém o portão de 100% de linhas e ramos.
+- **Preparação:** `tests/_route_cache.py` reaproveita a compilação das regras de URL entre os apps de teste. O sistema não muda.
+- **Cobertura fixa:** linhas que só eram cobertas com internet, com IPv6 na máquina ou conforme a ordem ganharam testes próprios (feriados, rede local, cache, contingência e painel).
+- **Documentação:** PR só de documentação pula a suíte, como já ocorria com imagens.
+
+Nenhum teste foi removido.
+
 ## 2026-12-31 — Turno marcado como FALTA passa a ser descontado (PR #219, branch `claude/project-thread-xin6tk`)
 
 Decisão do usuário, só para CLT mensalista. Em dia útil, o turno com FALTA contava como cumprido quando o outro turno era trabalhado: com carga de 8h, trabalhar 4h dava 0 de falta, 5h dava 1h de extra, e os dois turnos com FALTA davam 0. Agora a falta é a carga do dia menos o total trabalhado, e só há extra quando o total passa da carga: 4h trabalhadas dão 4h de falta e 5h dão 3h, igual ao dia sem a marcação FALTA. O caso das 5h foi deduzido do código. PJ mensal não tem o desconto do turno: só o que faltar do turno trabalhado conta como falta.
