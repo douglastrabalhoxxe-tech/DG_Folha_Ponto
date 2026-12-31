@@ -1,0 +1,31 @@
+/* ── PRINT STYLES ────────────────────────────────────────────────────────── */
+.print-header { display: none; }
+
+@media print {
+    .sidebar, .main-header, .filter-card, .btn-falta-turno,
+    .status-sel, .save-badge, #total-footer, .modal, .toast,
+    .custom-toast, .floating-save-btn { display: none !important; }
+
+    .main-content { margin-left: 0 !important; }
+    .main-body { padding: 0 !important; }
+    .ponto-wrap { padding: 0 !important; background: #fff !important; }
+    .table-card { box-shadow: none !important; border: 1px solid #ddd; }
+    table.pt { font-size: 10px !important; }
+    table.pt th, table.pt td { padding: 2px 4px !important; }
+    .time-inp { display: none !important; }
+    .time-val { display: block !important; background: transparent !important; }
+
+    .print-header {
+        display: block !important;
+        text-align: center;
+        margin-bottom: 15px;
+        padding-bottom: 10px;
+        border-bottom: 2px solid #333;
+    }
+    .print-header h2 { margin: 0; font-size: 18px; }
+    .print-header p { margin: 5px 0 0; font-size: 12px; color: #666; }
+
+    body, table.pt th, table.pt td, .time-val, .td-day .dn, .td-day .ds {
+        color: #000 !important;
+    }
+}
