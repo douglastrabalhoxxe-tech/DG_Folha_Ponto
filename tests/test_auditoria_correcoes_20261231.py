@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextlib
 import re
 import sqlite3
+import subprocess
 import threading
 import uuid
 from pathlib import Path
@@ -213,6 +214,18 @@ def test_aviso_do_aparelho_usa_o_mesmo_prazo_do_servidor():
     script = (Path(tablet.__file__).parents[1] / "static/js/pages/tablet_ponto__context1_v26.js").read_text(encoding="utf-8")
     assert f"LOCAL_PUNCH_COOLDOWN_MS = {tablet.BATIDA_MIN_INTERVAL_MINUTES} * 60 * 1000" in script
     assert "ou dirija-se ao RH para informar o motivo de bater novamente." in script
+
+
+@pytest.mark.parametrize(("restante", "texto"), [(150_000, "2 min 30 s"), (120_000, "2 min"), (45_000, "45 s")])
+def test_tempo_de_espera_nao_parece_horario(restante, texto):
+    script = (Path(tablet.__file__).parents[1] / "static/js/pages/tablet_ponto__context1_v26.js").read_text(encoding="utf-8")
+    inicio = script.index("function formatCooldown(")
+    funcao = script[inicio:script.index("function cooldownMessage(")]
+    saida = subprocess.run(
+        ["node", "-e", f"{funcao}; process.stdout.write(formatCooldown({restante}))"],
+        capture_output=True, text=True, encoding="utf-8", check=True, timeout=30,
+    )
+    assert saida.stdout == texto
 
 
 @pytest.mark.parametrize(

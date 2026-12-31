@@ -290,6 +290,12 @@ Relato do usuário: erro ao ativar notificações no Android e telas mais lentas
 
 Medido com dados sintéticos, da 3.3.35 para esta versão: Home 41 → 19 ms, Perfil 234 → 91 ms no servidor; em 9 trocas de tela, 224 → 95 pedidos e 10 → 1 download do arquivo de 13 MB. Testes em `tests/test_portal_pwa_fluidez.py`.
 
+O PR #217 entrou na `teste` em 31/12 (merge `5a9be17`, 3.3.36). O PR #218 leva o mesmo código para a `main`, com autorização do usuário para atualizar a 5002 e a 5001 no mesmo dia; o robô sobe a versão para 3.3.37 sem mudança de código.
+
+Na 5002, com a 3.3.36, a ativação no celular do usuário começou duas vezes, com permissão concedida e service worker ativo, e a tela foi trocada antes do resultado. O botão agora mostra que está ativando, cada etapa tem prazo, sair da tela registra onde parou (`interrompido:<etapa>`) e a tela seguinte retoma. Aviso de batida repetida mostra "2 min 30 s" e a hora da batida.
+
+O ajuste entra antes na `teste` pelo PR #221 e segue para a `main` pelo #218, no mesmo commit.
+
 ## Verificação automática mais rápida (2026-12-31, PR #220)
 
 Pedido do usuário. Medido antes: a suíte levava de 12 a 17 min na CI, cerca de 95% do tempo total, em um processo só.
@@ -303,7 +309,7 @@ Nenhum teste foi removido.
 
 ## 2026-12-31 — Turno marcado como FALTA passa a ser descontado (PR #219, branch `claude/project-thread-xin6tk`)
 
-Decisão do usuário, só para CLT mensalista. Em dia útil, o turno com FALTA contava como cumprido quando o outro turno era trabalhado: com carga de 8h, trabalhar 4h dava 0 de falta, 5h dava 1h de extra, e os dois turnos com FALTA davam 0. Agora a falta é a carga do dia menos o total trabalhado, e só há extra quando o total passa da carga: 4h trabalhadas dão 4h de falta e 5h dão 3h, igual ao dia sem a marcação FALTA. O caso das 5h foi deduzido do código. PJ mensal não tem o desconto do turno: só o que faltar do turno trabalhado conta como falta.
+Decisão do usuário, só para CLT mensalista. Em dia útil, o turno com FALTA contava como cumprido quando o outro turno era trabalhado: com carga de 8h, trabalhar 4h dava 0 de falta, 5h dava 1h de extra, e os dois turnos com FALTA davam 0. Agora o turno que faltou é descontado e não se abate com a hora extra do turno trabalhado (decisão do usuário, mais favorável do que a lei exige): com turnos de 4h, 4h trabalhadas dão 4h de falta e 5h dão 4h de falta e 1h de extra. A duração do turno vem do horário esperado das Configurações. Se a soma dele não for igual à carga do funcionário, vale o total do dia (5h dão 3h de falta). Atraso compensado no mesmo dia não mudou. PJ mensal não tem o desconto do turno: só o que faltar do turno trabalhado conta como falta.
 
 Mês já finalizado no fechamento guiado não muda. `regra_calculo` passa a gravar 2 (`REGRA_CALCULO_ATUAL`); 0 e 1 conservam o resultado de então e só mudam se o mês for reaberto e finalizado de novo. Mês nunca finalizado usa a regra nova. Horas de falta e extra já gravadas em dias de meses abertos, usadas em alguns painéis, só se atualizam quando o dia é salvo de novo; espelho, pacote e folha calculam na hora.
 

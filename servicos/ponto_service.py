@@ -57,16 +57,30 @@ def _regra_do_mes(mes: int, ano: int) -> int:
     )
 
 
-def _desvios_por_marcacao(
-    marcacoes: list[str], carga_min: int
-) -> list[int] | None:
-    """Desvio de cada batida contra o horario esperado; None se nao se aplica."""
+def _horario_previsto(carga_min: int) -> list[int] | None:
+    """Batidas do horario cadastrado, em minutos; None se nao soma a carga do dia."""
     from servicos.ponto_import_service import expected_schedule_config
 
     horario = _uma_vez_por_requisicao("horario_esperado", expected_schedule_config)
     previstos = [time_to_min(horario[k]) for k in ("entrada1", "saida1", "entrada2", "saida2")]
     jornada = previstos[1] - previstos[0] + previstos[3] - previstos[2]
-    if len(marcacoes) != 4 or jornada != carga_min:
+    return previstos if jornada == carga_min else None
+
+
+def _turno_previsto_min(falta_t1: bool, falta_t2: bool, carga_min: int) -> int:
+    """Duracao cadastrada dos turnos com FALTA; 0 quando nao ha como medir."""
+    previstos = _horario_previsto(carga_min)
+    if previstos is None:
+        return 0
+    return falta_t1 * (previstos[1] - previstos[0]) + falta_t2 * (previstos[3] - previstos[2])
+
+
+def _desvios_por_marcacao(
+    marcacoes: list[str], carga_min: int
+) -> list[int] | None:
+    """Desvio de cada batida contra o horario esperado; None se nao se aplica."""
+    previstos = _horario_previsto(carga_min)
+    if len(marcacoes) != 4 or previstos is None:
         return None
     return [abs(time_to_min(m) - p) for m, p in zip(marcacoes, previstos, strict=True)]
 
@@ -219,10 +233,16 @@ def calcular_mensalista_dia(
         elif status_key == "trabalho":
             tem_registro = any([e1, s1, e2, s2, e3, s3])
             turno_falta_min = 0
+            turno_descontado_min = 0
             # Desde a regra 2 o turno com falta e descontado, so para CLT mensalista.
             # Para PJ, e em mes ja fechado, ele segue contando como cumprido.
             desconta_turno = regra >= 2 and aplica_horario_fixo(func)
-            if not desconta_turno and (falta_t1 or falta_t2 or falta_t3):
+            if desconta_turno:
+                # Falta e extra nao se abatem: o turno trabalhado e comparado so com
+                # o horario dele. Sem horario compativel, vale o total do dia.
+                turno_descontado_min = _turno_previsto_min(falta_t1, falta_t2, carga_horaria_min)
+                turno_falta_min = turno_descontado_min
+            elif falta_t1 or falta_t2 or falta_t3:
                 num_faltas = sum([falta_t1, falta_t2, falta_t3])
                 num_turnos = max(
                     1,
@@ -245,6 +265,7 @@ def calcular_mensalista_dia(
                 faltas_min, tolerancia_faltas_min = aplicar_tolerancia(
                     faltas_min, marcacoes, carga_horaria_min
                 )
+                faltas_min += turno_descontado_min
             else:  # regra antiga, so para nao alterar mes ja fechado
                 limite = min(len(marcacoes) * 5, 10)
                 if 0 < extras_50_min <= limite:
