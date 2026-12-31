@@ -93,18 +93,6 @@ def _decorate_funcionario(data: Any):
     data["foto_cadastrada"] = 1 if tem_foto else 0
     data.pop("foto_path", None)
     data.pop("foto_hash", None)
-    from nucleo.money import legacy_real
-
-    if "valor_hora_centavos" in data and (
-        int(data.get("valor_hora_centavos") or 0) != 0
-        or float(data.get("valor_hora") or 0) == 0
-    ):
-        data["valor_hora"] = legacy_real(data["valor_hora_centavos"])
-    if "salario_mensal_centavos" in data and (
-        int(data.get("salario_mensal_centavos") or 0) != 0
-        or float(data.get("salario_mensal") or 0) == 0
-    ):
-        data["salario_mensal"] = legacy_real(data["salario_mensal_centavos"])
     return data
 
 

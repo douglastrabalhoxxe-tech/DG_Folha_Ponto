@@ -239,6 +239,8 @@ def test_migracao_cifra_salario_e_textos_sem_mudar_o_valor(portal_db):
         ).fetchone()[0] == pytest.approx(3229.45)
         with pytest.raises(sqlite3.IntegrityError):
             conn.execute("UPDATE funcionarios SET salario_mensal=-1 WHERE id=?", (fid,))
+        parcial = conn.execute("SELECT salario_mensal FROM funcionarios WHERE id=?", (fid,)).fetchone()
+        assert field_crypto.decrypt_funcionario(parcial) == {"salario_mensal": 3210.55}
         guardada = conn.execute("SELECT * FROM justificativas_ponto").fetchone()
         assert guardada["descricao"].startswith("enc:v1:") and guardada["longitude"] == ""
         aberta = field_crypto.abrir_textos("justificativas_ponto", guardada)
