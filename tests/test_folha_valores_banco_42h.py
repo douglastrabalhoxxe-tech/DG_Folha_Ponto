@@ -6,16 +6,21 @@ from datetime import date
 
 import pytest
 
+from modelos.analytics_model import AnalyticsModel
 from modelos.funcionarios_model import add_funcionario, get_funcionario
 from modelos.ponto_model import upsert_registro
 from nucleo import database
 from nucleo.database import get_conn, set_current_session
 from nucleo.jornada import divisor_da_hora
+from servicos.analytics_dashboard_financeiro import _sql_custo_horas_extras
+from servicos.analytics_profitability import _itens_custo
 from servicos.analytics_projecao_pagamento import calcular_valor_bruto_mensalista
+from servicos.analytics_service import AnalyticsService
 from servicos.banco_horas_service import add_ajuste, calcular_banco_horas, save_politica_banco_horas
 from servicos.dashboard_service import get_resumo_mes
 from servicos.fechamento_guiado_service import finalizar_fechamento_guiado, reabrir_fechamento_guiado
 from servicos.fechamento_pacote_service import _calcular_financeiro_funcionario
+from servicos.jornada_service import resumo_jornada_funcionario
 from servicos.ponto_service import esquecer_valores_da_requisicao
 
 DEZ_HORAS = ("08:00", "12:00", "13:00", "19:00", "", "")  # carga de 8h: 2h extras
@@ -112,8 +117,65 @@ def test_sem_banco_paga_a_extra_e_desconta_a_falta(pessoa):
     assert valores["valor_bruto"] == get_resumo_mes(1, 2027)[0]["valor_bruto"] == 2110
 
 
+def _domingo_no_banco(ligado=True):
+    save_politica_banco_horas(
+        tipo_acordo="coletivo", validade_meses=6, atualizado_por="admin", domingo_no_banco=ligado
+    )
+
+
+def test_domingo_e_pago_em_dobro_mesmo_com_banco(pessoa):
+    fid = pessoa(salario=2100, banco_horas_ativo=1)
+    _ponto(fid, "2027-01-03", "2027-01-05")  # domingo de 10h e terca com 2h extras
+    assert _mes(fid, 1, 2027)["valor_bruto"] == get_resumo_mes(1, 2027)[0]["valor_bruto"] == 2300
+    assert calcular_banco_horas(fid, 1, 2027, force_all=True)["saldo_acumulado_min"] == 120
+    assert resumo_jornada_funcionario(fid, 1, 2027, force_all=True)["saldo_min"] == 120
+    func = {"tipo_pagamento": "mensal", "salario_mensal": 2100, "banco_horas_ativo": 1}
+    assert calcular_valor_bruto_mensalista(func, 2, 10, 0, referencia=date(2027, 1, 28)) == 2300
+    _domingo_no_banco()
+    assert _mes(fid, 1, 2027)["valor_bruto"] == 2100
+    assert resumo_jornada_funcionario(fid, 1, 2027, force_all=True)["saldo_min"] == 720
+    assert calcular_valor_bruto_mensalista(func, 2, 10, 0, referencia=date(2027, 1, 28)) == 2100
+
+
+def test_domingo_de_mes_fechado_segue_a_opcao_da_epoca(pessoa):
+    fid = pessoa(salario=2100, banco_horas_ativo=1)
+    _ponto(fid, "2027-01-03")
+    _fechar(1, 2027)
+    _domingo_no_banco()
+    assert _mes(fid, 1, 2027)["valor_bruto"] == 2300
+
+
+def test_opcao_do_domingo_exige_acordo_coletivo_e_e_mantida(pessoa):
+    with pytest.raises(ValueError, match="acordo coletivo"):
+        save_politica_banco_horas(tipo_acordo="individual", domingo_no_banco=True)
+    _domingo_no_banco()
+    assert save_politica_banco_horas(tipo_acordo="coletivo")["domingo_no_banco"] is True
+
+
+@pytest.mark.parametrize(("domingo", "custo"), [(False, 200), (True, 0)])
+def test_custo_do_painel_segue_o_divisor_e_o_banco(pessoa, domingo, custo):
+    com, sem = pessoa(salario=2100, banco_horas_ativo=1), pessoa("390.533.447-05", salario=2100)
+    for fid in (com, sem):
+        # Os paineis leem as extras gravadas no dia, como as telas de ponto fazem.
+        upsert_registro(fid, "2027-01-03", *DEZ_HORAS, "Trabalho", 0, 10)
+        upsert_registro(fid, "2027-01-05", *DEZ_HORAS, "Trabalho", 2, 0)
+        AnalyticsModel.sincronizar_funcionario_periodo(fid, 1, 2027)
+    if domingo:
+        _domingo_no_banco()
+    for sql in (_sql_custo_horas_extras(), AnalyticsService._sql_custo_horas_extras()):
+        with get_conn() as conn:
+            linhas = conn.execute(
+                f"SELECT f.id, SUM({sql}) FROM fato_ponto_dia fp "
+                "JOIN funcionarios f ON f.id=fp.funcionario_id GROUP BY f.id"
+            ).fetchall()
+        assert {linha[0]: round(linha[1], 2) for linha in linhas} == {com: custo, sem: 230}
+    itens = {item["funcionario_id"]: item["custo_total"] for item in _itens_custo(1, 2027)}
+    assert itens == {com: 2100 + custo, sem: 2330}
+
+
 def test_credito_vencido_sem_uso_e_pago_uma_vez_como_extra(pessoa):
-    fid = pessoa(salario=2100, banco_horas_ativo=1)  # prazo padrao: 6 meses
+    fid = pessoa(salario=2100, banco_horas_ativo=1)
+    _domingo_no_banco()
     _ponto(fid, "2027-01-05", "2027-01-06")  # 4h a 50%
     _ponto(fid, "2027-01-03")  # domingo: 10h a 100%
     _ponto(fid, "2027-03-02", batidas=SEIS_HORAS)  # usa 2h, primeiro das de 50%

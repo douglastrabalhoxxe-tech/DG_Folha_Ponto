@@ -102,13 +102,16 @@ class AnalyticsBase:
     ) -> str:
         valor_hora_base = cls._sql_valor_hora_base(funcionario_alias)
         horas_extras_50 = cls._sql_horas_extras_50(ponto_alias)
+        data = f"{ponto_alias}.data_registro"
+        no_banco = sql_extra_vai_para_o_banco(funcionario_alias, data)
+        domingo_no_banco = sql_extra_vai_para_o_banco(funcionario_alias, data, domingo=True)
         return f"""
         CASE
             WHEN {funcionario_alias}.tipo_pagamento = 'mensal'
-                 AND NOT {sql_extra_vai_para_o_banco(funcionario_alias, f'{ponto_alias}.data_registro')}
                 THEN (
-                        ({horas_extras_50}) * ({valor_hora_base}) * 1.5
-                        + COALESCE({ponto_alias}.horas_extras_100, 0) * ({valor_hora_base}) * 2.0
+                        (CASE WHEN {no_banco} THEN 0 ELSE {horas_extras_50} END) * ({valor_hora_base}) * 1.5
+                        + (CASE WHEN {domingo_no_banco} THEN 0 ELSE COALESCE({ponto_alias}.horas_extras_100, 0) END)
+                    * ({valor_hora_base}) * 2.0
                     )
                 ELSE 0
             END

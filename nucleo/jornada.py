@@ -70,6 +70,16 @@ def sql_divisor_da_hora(func: str = "f", data: str = "fp.data_registro") -> str:
         ELSE {carga} END)"""
 
 
-def sql_extra_vai_para_o_banco(func: str = "f", data: str = "fp.data_registro") -> str:
+def sql_extra_vai_para_o_banco(
+    func: str = "f", data: str = "fp.data_registro", domingo: bool = False
+) -> str:
     """Hora de quem tem banco ativo nao e custo do mes: fica guardada."""
-    return f"(COALESCE({func}.banco_horas_ativo, 0) = 1 AND {data} >= '{INICIO_BANCO_SEM_PAGAR}')"
+    acordo = (
+        " AND EXISTS (SELECT 1 FROM banco_horas_config WHERE domingo_no_banco = 1)"
+        if domingo
+        else ""
+    )
+    return (
+        f"(COALESCE({func}.banco_horas_ativo, 0) = 1 "
+        f"AND {data} >= '{INICIO_BANCO_SEM_PAGAR}'{acordo})"
+    )

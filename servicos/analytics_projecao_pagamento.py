@@ -15,6 +15,7 @@ from servicos.analytics_common import (
     normalizar_data_base,
     periodo_seguinte,
 )
+from servicos.banco_horas_service import get_politica_banco_horas
 from servicos.kpi_service import KPIService
 from servicos.ponto_service import valor_adicional_noturno
 
@@ -105,7 +106,9 @@ def calcular_valor_bruto_mensalista(
     divisor = divisor_da_hora(funcionario, dia)
     valor_hora = salario_base / divisor if divisor > 0 else 0
     if funcionario.get("banco_horas_ativo") and dia >= INICIO_BANCO_SEM_PAGAR:
-        extras_50 = extras_100 = faltas = 0  # ficam no banco, fora da folha
+        extras_50 = faltas = 0  # ficam no banco, fora da folha
+        if get_politica_banco_horas()["domingo_no_banco"]:
+            extras_100 = 0
     return (
         salario_base
         + (extras_50 * valor_hora * 1.5)

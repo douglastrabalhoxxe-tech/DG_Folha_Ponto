@@ -409,6 +409,8 @@ def _itens_custo(
     carga = "COALESCE(NULLIF(f.carga_horaria_mensal, 0), 220)"
     fator = f"({carga} * 1.0 / {sql_divisor_da_hora('f', 'rp.data')})"
     fator_extra = f"(CASE WHEN {sql_extra_vai_para_o_banco('f', 'rp.data')} THEN 0 ELSE {fator} END)"
+    domingo = sql_extra_vai_para_o_banco("f", "rp.data", domingo=True)
+    fator_domingo = f"(CASE WHEN {domingo} THEN 0 ELSE {fator} END)"
     rows = (
         get_db()
         .execute(
@@ -421,7 +423,7 @@ def _itens_custo(
                SUM(COALESCE(rp.horas_extras, 0)) AS extras_50,
                SUM(COALESCE(rp.horas_extras, 0) * {fator_extra}) AS extras_50_custo,
                SUM(COALESCE(rp.horas_extras_100, 0)) AS extras_100,
-               SUM(COALESCE(rp.horas_extras_100, 0) * {fator_extra}) AS extras_100_custo,
+               SUM(COALESCE(rp.horas_extras_100, 0) * {fator_domingo}) AS extras_100_custo,
                SUM(CASE WHEN f.tipo_pagamento='mensal'
                          AND COALESCE(f.cnpj_terceirizado_hash, '')=''
                         THEN COALESCE(rp.adicional_noturno_min, 0) * {fator} ELSE 0 END) AS noturno_min,

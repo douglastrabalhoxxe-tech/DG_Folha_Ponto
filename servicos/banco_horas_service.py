@@ -24,7 +24,7 @@ from __future__ import annotations
 
 import calendar
 from datetime import date, datetime, timedelta
-from typing import Any, cast
+from typing import Any, NamedTuple, cast
 
 from modelos.auditoria_model import log_acao
 from modelos.funcionarios_model import get_funcionario
@@ -40,6 +40,12 @@ from servicos.jornada_service import resumo_jornada_funcionario
 PAGO_NO_MES = "pago_no_mes"  # extra paga e tambem guardada (regra antiga) ou horista
 GUARDADO = "guardado"  # so no banco
 SEM_BANCO = "sem_banco"  # extra paga e falta descontada no salario
+
+
+class Destino(NamedTuple):
+    onde: str
+    validade_meses: int
+    domingo_no_banco: bool  # falso: domingo e feriado sao pagos em dobro no mes
 
 
 def _fmt_minutos(total_min: int) -> str:
@@ -114,12 +120,14 @@ def get_politica_banco_horas(data_referencia=None) -> dict[str, Any]:
         obs = ""
         atualizado_em = ""
         atualizado_por = ""
+        domingo = False
     else:
         tipo = str(row["tipo_acordo"] or "individual").strip().lower()
         if tipo not in ("individual", "coletivo"):
             tipo = "individual"
         validade = int(row["validade_meses"] or (6 if tipo == "individual" else 12))
         obs = str(row["observacao"] or "")
+        domingo = bool(row["domingo_no_banco"])
         atualizado_em = str(row["atualizado_em"] or "")
         atualizado_por = str(row["atualizado_por"] or "")
 
@@ -154,6 +162,7 @@ def get_politica_banco_horas(data_referencia=None) -> dict[str, Any]:
     return {
         "tipo_acordo": tipo,
         "validade_meses": validade,
+        "domingo_no_banco": domingo,
         "prazo_legal_max_meses": prazo_legal_max,
         "base_legal": base_legal,
         "observacao": obs,
@@ -180,6 +189,7 @@ def save_politica_banco_horas(
     validade_meses: int | None = None,
     observacao: str = "",
     atualizado_por: str = "",
+    domingo_no_banco: bool | None = None,
 ) -> dict[str, Any]:
     tipo = str(tipo_acordo or "individual").strip().lower()
     if tipo not in ("individual", "coletivo"):
@@ -187,20 +197,26 @@ def save_politica_banco_horas(
     validade = (6 if tipo == "individual" else 12) if validade_meses is None else int(validade_meses)
     if not 1 <= validade <= 24:
         raise ValueError("validade_meses deve estar entre 1 e 24.")
+    if domingo_no_banco is None:  # quem nao informa mantem o que esta gravado
+        domingo_no_banco = bool(get_politica_banco_horas()["domingo_no_banco"])
+    if domingo_no_banco and tipo != "coletivo":
+        raise ValueError("Domingo e feriado só entram no banco com acordo coletivo que permita.")
     now = datetime.now().isoformat(timespec="seconds")
     with get_conn() as conn:
         conn.execute("BEGIN IMMEDIATE")
         conn.execute(
             """
             INSERT INTO banco_horas_config (
-                id, tipo_acordo, validade_meses, observacao, atualizado_em, atualizado_por
-            ) VALUES (1, ?, ?, ?, ?, ?)
+                id, tipo_acordo, validade_meses, observacao, atualizado_em, atualizado_por,
+                domingo_no_banco
+            ) VALUES (1, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(id) DO UPDATE SET
                 tipo_acordo=excluded.tipo_acordo,
                 validade_meses=excluded.validade_meses,
                 observacao=excluded.observacao,
                 atualizado_em=excluded.atualizado_em,
-                atualizado_por=excluded.atualizado_por
+                atualizado_por=excluded.atualizado_por,
+                domingo_no_banco=excluded.domingo_no_banco
             """,
             (
                 tipo,
@@ -208,6 +224,7 @@ def save_politica_banco_horas(
                 str(observacao or "")[:2000],
                 now,
                 str(atualizado_por or "")[:120],
+                int(domingo_no_banco),
             ),
         )
         log_acao(
@@ -215,7 +232,11 @@ def save_politica_banco_horas(
             "BANCO_HORAS_POLITICA_ATUALIZADA",
             "banco_horas_config",
             registro_id=1,
-            detalhes={"tipo_acordo": tipo, "validade_meses": validade},
+            detalhes={
+                "tipo_acordo": tipo,
+                "validade_meses": validade,
+                "domingo_no_banco": domingo_no_banco,
+            },
             conn=conn,
             raise_on_error=True,
         )
@@ -325,29 +346,32 @@ def _ajustes_por_mes(funcionario_id: int) -> dict[tuple[int, int], int]:
     return {(int(r["mes"]), int(r["ano"])): int(r["total"] or 0) for r in rows}
 
 
-def destino_das_horas(func: Any, mes: int, ano: int) -> tuple[str, int]:
-    """Onde ficam as extras e faltas do mes, e o prazo em meses do banco.
+def destino_das_horas(func: Any, mes: int, ano: int) -> Destino:
+    """Onde ficam as extras e faltas do mes, e as regras do banco para elas.
 
     Mes fechado usa o que foi gravado ao finalizar; mes aberto, o cadastro atual.
     """
-    validade = int(get_politica_banco_horas()["validade_meses"])
+    politica = get_politica_banco_horas()
+    validade, domingo = int(politica["validade_meses"]), bool(politica["domingo_no_banco"])
     regra = ponto_service.regra_do_mes(mes, ano)
     if (
         date(ano, mes, 1) < INICIO_BANCO_SEM_PAGAR
         or regra < 3
         or (func.get("tipo_pagamento") or "hora") != "mensal"
     ):
-        return PAGO_NO_MES, validade
+        return Destino(PAGO_NO_MES, validade, True)
     if ponto_service.periodo_esta_fechado(mes, ano):
         with get_conn() as conn:
             row = conn.execute(
-                "SELECT validade_meses FROM banco_horas_fechamento "
+                "SELECT validade_meses, domingo_no_banco FROM banco_horas_fechamento "
                 "WHERE funcionario_id=? AND mes=? AND ano=?",
                 (int(func["id"]), mes, ano),
             ).fetchone()
-        return (GUARDADO, int(row["validade_meses"])) if row else (SEM_BANCO, validade)
+        if row is None:
+            return Destino(SEM_BANCO, validade, False)
+        return Destino(GUARDADO, int(row["validade_meses"]), bool(row["domingo_no_banco"]))
     ativo = int(func.get("banco_horas_ativo") or 0) == 1
-    return (GUARDADO if ativo else SEM_BANCO), validade
+    return Destino(GUARDADO if ativo else SEM_BANCO, validade, domingo)
 
 
 def creditos_vencidos_no_mes(func: Any, mes: int, ano: int) -> tuple[int, int]:
@@ -468,9 +492,9 @@ def calcular_banco_horas(
             resumo_jornada_funcionario(funcionario_id, m, a, force_all=force_all) or {}
         )
         # Usa saldo "bruto" do periodo mesmo com flag (recalcula logica)
-        extras = int(str(resumo.get("extras_50_min") or 0)) + int(
-            str(resumo.get("extras_100_min") or 0)
-        )
+        destino, validade_mes, domingo_no_banco = destino_das_horas(func, m, a)
+        extras_100 = int(str(resumo.get("extras_100_min") or 0)) if domingo_no_banco else 0
+        extras = int(str(resumo.get("extras_50_min") or 0)) + extras_100
         faltas = int(str(resumo.get("faltas_min") or 0))
         tipo_pag = resumo.get("tipo_pagamento") or func.get("tipo_pagamento") or "hora"
         if tipo_pag == "mensal":
@@ -480,7 +504,6 @@ def calcular_banco_horas(
                 str(resumo.get("esperado_min") or 0)
             )
 
-        destino, validade_mes = destino_das_horas(func, m, a)
         if destino == SEM_BANCO:
             bruto = 0
 
@@ -521,7 +544,7 @@ def calcular_banco_horas(
                         "validade": validade_mes,
                         "pagavel": destino != PAGO_NO_MES,
                         # O uso consome primeiro as horas de 50%.
-                        "a_100": min(int(str(resumo.get("extras_100_min") or 0)), restante_mov)
+                        "a_100": min(extras_100, restante_mov)
                         if destino == GUARDADO
                         else 0,
                         "mes": m,

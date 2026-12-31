@@ -34,10 +34,13 @@ def valores_mensalista(
         )
 
     # Cada hora tem um destino so: quem tem banco guarda a extra e abate a falta la.
-    destino, _ = banco_horas_service.destino_das_horas(func, mes, ano)
-    no_banco = destino == banco_horas_service.GUARDADO
+    # Domingo e feriado seguem pagos em dobro, salvo se o acordo coletivo permitir.
+    destino = banco_horas_service.destino_das_horas(func, mes, ano)
+    no_banco = destino.onde == banco_horas_service.GUARDADO
     if no_banco:
-        extra_50 = extra_100 = faltas = 0.0
+        extra_50 = faltas = 0.0
+        if destino.domingo_no_banco:
+            extra_100 = 0.0
     vencido_50, vencido_100 = banco_horas_service.creditos_vencidos_no_mes(func, mes, ano)
     hora_final = valor_hora_no_dia(func, banco_horas_service._month_end(mes, ano))
     banco_vencido = (vencido_50 * 1.5 + vencido_100 * 2.0) / 60.0 * hora_final

@@ -723,7 +723,7 @@ def finalizar_fechamento_guiado(
     funcs: list[sqlite3.Row]
     from servicos.banco_horas_service import get_politica_banco_horas
 
-    validade_banco = int(get_politica_banco_horas()["validade_meses"])
+    politica_banco = get_politica_banco_horas()
     with _GET_CONN() as conn:
         conn.execute("BEGIN IMMEDIATE")
         _get_or_create_fechamento(conn, mes, ano)
@@ -743,10 +743,16 @@ def finalizar_fechamento_guiado(
         conn.execute("DELETE FROM banco_horas_fechamento WHERE mes=? AND ano=?", (mes, ano))
         conn.execute(
             """
-            INSERT INTO banco_horas_fechamento (funcionario_id, mes, ano, validade_meses)
-            SELECT id, ?, ?, ? FROM funcionarios WHERE banco_horas_ativo=1
+            INSERT INTO banco_horas_fechamento
+                (funcionario_id, mes, ano, validade_meses, domingo_no_banco)
+            SELECT id, ?, ?, ?, ? FROM funcionarios WHERE banco_horas_ativo=1
             """,
-            (mes, ano, validade_banco),
+            (
+                mes,
+                ano,
+                int(politica_banco["validade_meses"]),
+                int(politica_banco["domingo_no_banco"]),
+            ),
         )
         # Funcionarios com ciencia digital ativa: notificar espelho disponivel
         try:
