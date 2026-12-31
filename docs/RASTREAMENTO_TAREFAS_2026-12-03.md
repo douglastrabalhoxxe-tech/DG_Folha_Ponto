@@ -276,3 +276,16 @@ Pedido do usuário: corrigir todos os achados da auditoria e remover código sem
 - **Horas:** horário inválido resulta em 0, nunca em total negativo.
 
 Testes em `tests/test_auditoria_correcoes_20261231.py`, com dados sintéticos. Pendente: validação na 5002.
+
+### Notificações e troca de telas do Portal (mesmo PR)
+
+Relato do usuário: erro ao ativar notificações no Android e telas mais lentas na 3.3.35.
+
+- **Causa comum:** o Portal registrava o service worker com `?v=` e a tela Bater ponto sem. No mesmo escopo, cada ida e volta reinstalava tudo (13 MB) e recarregava a página, também no meio da ativação das notificações. Agora o endereço é um só e a página não se recarrega sozinha.
+- **Ativação:** o botão disparava duas ativações por toque. Agora há uma por vez, com até três tentativas quando o serviço de push falha, troca da inscrição presa a outra chave e orientação própria quando o aparelho bloqueia. O erro real do navegador vai para `logs_auditoria` (coluna `error` legível). O erro exato do aparelho em 31/12 não tinha sido gravado; falta confirmar no celular.
+- **Service worker v18:** instalação leve; o reconhecimento facial offline é baixado depois da tela pronta; arquivos com `?v=` saem do cache; a navegação é pedida enquanto o SW acorda.
+- **Por tela:** a inscrição de push é reenviada no máximo a cada 12 horas e o diagnóstico uma vez por dia.
+- **Servidor:** o horário esperado do `config.ini` é lido uma vez por requisição (era por dia calculado).
+- **Link:** `/app/funcionario/`, usado em avisos, respondia 404.
+
+Medido com dados sintéticos, da 3.3.35 para esta versão: Home 41 → 19 ms, Perfil 234 → 91 ms no servidor; em 9 trocas de tela, 224 → 95 pedidos e 10 → 1 download do arquivo de 13 MB. Testes em `tests/test_portal_pwa_fluidez.py`.

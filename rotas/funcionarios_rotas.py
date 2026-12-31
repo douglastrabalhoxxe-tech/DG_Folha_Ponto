@@ -2523,6 +2523,8 @@ def init_funcionarios_routes(app: Flask) -> None:
             f"diagnostico_{fase}",
             details=seguro,
             status="success" if (fase == "resultado" and motivo == "ok") else "warning",
+            # Os detalhes ficam cifrados; o motivo da falha precisa ser legivel.
+            error=motivo if fase == "resultado" and motivo != "ok" else None,
             ip_address=request.headers.get("X-Forwarded-For") or request.remote_addr,
         )
         return jsonify({"ok": True})
@@ -2800,7 +2802,7 @@ def init_funcionarios_routes(app: Flask) -> None:
         )
         return jsonify({"ok": True, "aviso": item})
 
-    @app.route("/app/funcionario")
+    @app.route("/app/funcionario", strict_slashes=False)
     @login_required
     def funcionario_app_home() -> ResponseReturnValue:
         requested_fid = request.args.get("fid", type=int)

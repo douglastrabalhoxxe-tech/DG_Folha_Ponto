@@ -4361,16 +4361,7 @@ if (!PORTAL_PONTO_MODE && 'serviceWorker' in navigator && !window.KioskNative) {
     // app: registra aqui o SW do Portal para o offline funcionar tambem
     // quando o funcionario entra direto por Bater ponto.
     navigator.serviceWorker.register('/app/funcionario/sw.js', {scope: '/'})
-        .then(registration => {
-            registration.update?.().catch(() => null);
-            if (registration.waiting && navigator.serviceWorker.controller) {
-                registration.waiting.postMessage({type: 'SKIP_WAITING'});
-            }
-        })
+        .then(() => navigator.serviceWorker.ready)
+        .then(registration => registration.active?.postMessage({type: 'PREPARAR_OFFLINE'}))
         .catch(() => null);
-    navigator.serviceWorker.addEventListener?.('controllerchange', () => {
-        if (window.__portalSwReloaded) return;
-        window.__portalSwReloaded = true;
-        window.location.reload();
-    });
 }

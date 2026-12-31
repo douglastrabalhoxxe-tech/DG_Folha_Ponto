@@ -5,7 +5,7 @@
  * - Notificacoes: clique abre a tela correspondente ao tipo do push (P-47)
  * - Retencao: 15 dias; limpeza automatica apos sincronizacao confirmada
  */
-const CACHE_NAME = 'funcionario-app-v17-login-offline-redirect-bater-ponto';
+const CACHE_NAME = 'funcionario-app-v18-troca-de-tela-rapida';
 const CACHE_PREFIX = 'funcionario-app-';
 const TABLET_SHELL = '/tablet/ponto';
 const PORTAL_SHELL = '/tablet/ponto?origem=portal';
@@ -27,9 +27,8 @@ const CORE_ASSETS = [
   '/static/css/pages/funcionario_offline.css',
   '/static/js/pages/funcionario_offline.js',
 ];
-const KIOSK_ASSETS = [
-  TABLET_SHELL,
-  PORTAL_SHELL,
+const SHELL_PAGES = [TABLET_SHELL, PORTAL_SHELL];
+const OFFLINE_FACE_ASSETS = [
   '/static/js/pages/tablet_ponto__context1_v26.js',
   '/static/js/kiosk_offline_face.js',
   '/static/vendor/onnxruntime-web/ort.wasm.min.js',
@@ -62,12 +61,6 @@ function isHtmlNavigation(request) {
   return accept.includes('text/html');
 }
 
-function isTabletShell(request) {
-  const url = parsedUrl(request.url);
-  return Boolean(url && url.origin === self.location.origin &&
-    url.pathname === TABLET_SHELL);
-}
-
 function staticAssetsFromHtml(html) {
   const assets = new Set();
   for (const match of html.matchAll(/(?:src|href)=["']([^"']+)["']/g)) {
@@ -77,22 +70,36 @@ function staticAssetsFromHtml(html) {
   return [...assets];
 }
 
-async function cacheAssetsIndividually(assets) {
+async function adicionarSeFaltar(cache, url) {
+  if (await cache.match(url)) return;
+  try { await cache.add(url); } catch (_err) { /* tenta de novo na proxima visita */ }
+}
+
+// O reconhecimento facial offline pesa cerca de 13 MB. Baixado na instalacao,
+// segurava a ativacao do SW (e, com ela, o push) ate terminar no 4G. Agora a
+// pagina pede este preparo depois de carregada; o que ja existe nao e baixado.
+async function prepararOffline() {
   const cache = await caches.open(CACHE_NAME);
-  await Promise.all(assets.map(async asset => {
-    try {
-      const response = await fetch(asset, {cache: 'no-store'});
-      if (response.ok) {
-        if (asset === TABLET_SHELL) {
-          const linkedAssets = staticAssetsFromHtml(await response.clone().text());
-          await cacheAssetsIndividually(linkedAssets);
-        }
-        await cache.put(asset, response);
-      }
-    } catch (_error) {
-      // Falha silenciosa em assets opcionais
-    }
-  }));
+  for (const url of [...CORE_ASSETS, ...SHELL_PAGES, ...OFFLINE_FACE_ASSETS]) {
+    await adicionarSeFaltar(cache, url);
+  }
+  const shell = await cache.match(PORTAL_SHELL);
+  if (!shell) return;
+  for (const url of staticAssetsFromHtml(await shell.text())) {
+    await adicionarSeFaltar(cache, url);
+  }
+}
+
+async function guardarAsset(request, response) {
+  if (!response || !response.ok) return;
+  const cache = await caches.open(CACHE_NAME);
+  if (new URL(request.url).searchParams.has('v')) {
+    // Uma versao nova substitui a antiga do mesmo arquivo.
+    const antigas = await cache.keys(request, {ignoreSearch: true, ignoreVary: true});
+    await Promise.all(antigas.filter((item) => item.url !== request.url)
+      .map((item) => cache.delete(item, {ignoreVary: true})));
+  }
+  await cache.put(request, response);
 }
 
 const PUSH_DEEP_LINKS = Object.freeze({
@@ -142,14 +149,14 @@ function resolvePushDeepLink(payload) {
   let target;
 
   try {
-    target = new URL(mappedUrl || data.url || '/app/funcionario/', self.location.origin);
+    target = new URL(mappedUrl || data.url || '/app/funcionario', self.location.origin);
   } catch (_err) {
-    target = new URL('/app/funcionario/', self.location.origin);
+    target = new URL('/app/funcionario', self.location.origin);
   }
   if (target.origin !== self.location.origin ||
       !(target.pathname === '/app/funcionario' ||
         target.pathname.startsWith('/app/funcionario/'))) {
-    target = new URL('/app/funcionario/', self.location.origin);
+    target = new URL('/app/funcionario', self.location.origin);
   }
 
   if (mappedUrl) {
@@ -184,51 +191,34 @@ function resolvePushDeepLink(payload) {
 }
 
 self.addEventListener('install', (event) => {
-  // Precache: core assets + kiosk shell (tablet/ponto modo portal).
-  // allSettled + confirmacao: um asset que falha nao pode deixar o cache sem
-  // o shell offline (causa ERR_FAILED). Falhas sao reententadas no activate.
+  // So o essencial e leve: um asset que falha nao impede a instalacao e e
+  // baixado depois por prepararOffline.
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    const add = async (url) => {
-      try {
-        await cache.add(url);
-        return true;
-      } catch (_err) {
-        return false;
-      }
-    };
-    await Promise.allSettled([...CORE_ASSETS, ...KIOSK_ASSETS].map((url) => add(url)));
-    const shell = await cache.match(PORTAL_SHELL);
-    if (!shell) await add(PORTAL_SHELL);
-    const offline = await cache.match(OFFLINE_PAGE);
-    if (!offline) await add(OFFLINE_PAGE);
+    await Promise.all([...CORE_ASSETS, ...SHELL_PAGES]
+      .map((url) => adicionarSeFaltar(cache, url)));
+    await self.skipWaiting();
   })());
-  self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
-    const cache = await caches.open(CACHE_NAME);
-    for (const url of [...CORE_ASSETS, ...KIOSK_ASSETS]) {
-      const hit = await cache.match(url);
-      if (!hit) {
-        try { await cache.add(url); } catch (_err) { /* tenta de novo no proximo ciclo */ }
-      }
-    }
     const keys = await caches.keys();
     await Promise.all(
       keys.filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
         .map((key) => caches.delete(key))
     );
-    self.clients.claim();
+    // A tela e pedida ao servidor enquanto o SW ainda acorda.
+    await self.registration.navigationPreload?.enable().catch(() => null);
+    await self.clients.claim();
   })());
 });
 
 // Atualizacao de versao sob demanda: a pagina pede SKIP_WAITING quando existe
 // um SW esperando, para o novo shell offline valer sem fechar todas as abas.
 self.addEventListener('message', (event) => {
-  if (!event.data || event.data.type !== 'SKIP_WAITING') return;
-  self.skipWaiting();
+  if (event.data?.type === 'SKIP_WAITING') self.skipWaiting();
+  if (event.data?.type === 'PREPARAR_OFFLINE') event.waitUntil(prepararOffline());
 });
 
 self.addEventListener('fetch', (event) => {
@@ -250,17 +240,12 @@ self.addEventListener('fetch', (event) => {
 
   // O escopo raiz serve ao push do Portal, mas nao deve substituir o SW do
   // terminal em /tablet/ (sw.js do quiosque e assets proprios): so navegações
-  // HTML de /tablet/ entram no fluxo offline abaixo; o resto vai reto a rede.
-  if (url.pathname.startsWith('/tablet/') && !isHtmlNavigation(request)) {
-    event.respondWith(fetch(request));
-    return;
-  }
+  // HTML de /tablet/ entram no fluxo offline abaixo; o resto vai reto a rede
+  // (sem respondWith o navegador busca sozinho, sem passar pelo SW).
+  if (url.pathname.startsWith('/tablet/') && !isHtmlNavigation(request)) return;
 
   // Nunca cachear API / dados de ponto.
-  if (isApiRequest(request.url)) {
-    event.respondWith(fetch(request));
-    return;
-  }
+  if (isApiRequest(request.url)) return;
 
   // HTML (navegacao): network-first; a resposta boa e cacheada para uso
   // offline futuro. Sem rede:
@@ -277,7 +262,7 @@ self.addEventListener('fetch', (event) => {
     const isShellRequest = isPunch || isPortalApp;
     event.respondWith((async () => {
       try {
-        const response = await fetch(request);
+        const response = (await event.preloadResponse) || await fetch(request);
         if (response && response.ok && response.type === 'basic') {
           const cache = await caches.open(CACHE_NAME);
           cache.put(request, response.clone()).catch(() => null);
@@ -320,23 +305,36 @@ self.addEventListener('fetch', (event) => {
 
   // Demais requisicoes fora de /static/ (branding, sw.js, etc.) vao direto a
   // rede: o shell offline nao substitui imagens nem scripts.
-  if (!isStaticAsset(request.url)) {
-    event.respondWith(fetch(request));
-    return;
-  }
+  if (!isStaticAsset(request.url)) return;
 
-  // Assets estaticos: network-first com fallback de cache.
-  event.respondWith(
-    fetch(request)
-      .then((response) => {
-        if (response && response.ok) {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => null);
-        }
-        return response;
-      })
-      .catch(() => caches.open(CACHE_NAME).then((cache) => cache.match(request, {ignoreVary: true})).then((cached) => cached || Response.error()))
-  );
+  // Assets estaticos:
+  // - com ?v= o conteudo nunca muda: o cache responde na hora, sem rede;
+  // - bibliotecas (/static/vendor/): o cache responde e atualiza por tras;
+  // - demais: rede primeiro, cache quando estiver sem internet.
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    const daRede = async () => {
+      const response = await fetch(request);
+      event.waitUntil(guardarAsset(request, response.clone()).catch(() => null));
+      return response;
+    };
+    const versionado = url.searchParams.has('v');
+    const biblioteca = url.pathname.startsWith('/static/vendor/');
+    if (versionado || biblioteca) {
+      const pronto = await cache.match(request, {ignoreVary: true});
+      if (pronto) {
+        if (!versionado) event.waitUntil(daRede().catch(() => null));
+        return pronto;
+      }
+    }
+    try {
+      return await daRede();
+    } catch (_err) {
+      return (await cache.match(request, {ignoreVary: true}))
+        || (await cache.match(request, {ignoreVary: true, ignoreSearch: true}))
+        || Response.error();
+    }
+  })());
 });
 
 self.addEventListener('push', (event) => {

@@ -63,7 +63,7 @@ def _desvios_por_marcacao(
     """Desvio de cada batida contra o horario esperado; None se nao se aplica."""
     from servicos.ponto_import_service import expected_schedule_config
 
-    horario = expected_schedule_config()
+    horario = _uma_vez_por_requisicao("horario_esperado", expected_schedule_config)
     previstos = [time_to_min(horario[k]) for k in ("entrada1", "saida1", "entrada2", "saida2")]
     jornada = previstos[1] - previstos[0] + previstos[3] - previstos[2]
     if len(marcacoes) != 4 or jornada != carga_min:
