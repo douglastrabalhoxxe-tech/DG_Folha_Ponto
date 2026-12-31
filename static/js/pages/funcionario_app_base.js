@@ -315,6 +315,34 @@ window.addEventListener('pagehide', () => {
     }
 });
 
+// O app tenta de novo sozinho quando o servico de push falha, mas nao a cada
+// troca de tela: isso atrasaria o portal e insistiria demais no servico.
+const PORTAL_PUSH_FALHA_KEY = 'folhaPonto:pushFalhouEm';
+
+function pushFalhouHaPouco() {
+    try {
+        return Date.now() - Number(localStorage.getItem(PORTAL_PUSH_FALHA_KEY) || 0) < 15 * 60 * 1000;
+    } catch (_e) {
+        return false;
+    }
+}
+
+function lembrarFalhaDoPush(quando) {
+    try { localStorage.setItem(PORTAL_PUSH_FALHA_KEY, String(quando)); } catch (_e) { /* ignore */ }
+}
+
+async function mostrarAvisosSemPush(itens) {
+    // Sem inscricao de push, o proprio celular mostra os avisos novos quando o
+    // portal esta aberto. O service worker decide o que ainda nao foi mostrado.
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    const registration = await registerFuncionarioNotificationWorker();
+    registration?.active?.postMessage({type: 'AVISOS_PORTAL', itens});
+    // Onde o navegador permitir (Chrome com o app instalado), verifica tambem
+    // com o app fechado, sem depender do servico de push.
+    await registration?.periodicSync?.register('avisos-portal', {minInterval: 60 * 60 * 1000})
+        .catch(() => null);
+}
+
 const PORTAL_PUSH_PEDIDO_KEY = 'folhaPonto:pushPedidoEm';
 
 function pedidoDeAtivacaoPendente() {
@@ -331,7 +359,7 @@ function lembrarPedidoDeAtivacao(quando) {
 
 async function retomarNotificacoesPortal() {
     const {sub, motivo, detalhe} = await ensurePortalWebPushSubscription(false);
-    if (!pedidoDeAtivacaoPendente() || portalAtivacaoEmCurso) return;
+    if (!pedidoDeAtivacaoPendente() || portalAtivacaoEmCurso || motivo === 'aguardando-nova-tentativa') return;
     if (sub) {
         lembrarPedidoDeAtivacao(0);
         showToast('Notificações ativadas. Você receberá avisos do RH mesmo com o app fechado (se o sistema permitir).', 'success');
@@ -415,6 +443,7 @@ async function ativarWebPushPortal(forcePrompt) {
     }
 
     if (!forcePrompt) {
+        if (pushFalhouHaPouco()) return {sub: null, motivo: 'aguardando-nova-tentativa'};
         const existente = await comPrazo(
             registration.pushManager.getSubscription(), 10000, 'TimeoutError'
         ).catch(() => null);
@@ -441,6 +470,7 @@ async function ativarWebPushPortal(forcePrompt) {
     try {
         sub = await inscreverPushNoNavegador(registration, publicKey);
     } catch (err) {
+        lembrarFalhaDoPush(Date.now());
         showPortalPushBanner(isIosDevice() ? 'ios-install' : 'permission');
         return {
             sub: null,
@@ -476,6 +506,7 @@ async function ativarWebPushPortal(forcePrompt) {
         return {sub: null, motivo: `servidor-recuso-${saved?.status || 'rede'}`};
     }
     hidePortalPushBanner();
+    lembrarFalhaDoPush(0);
     lembrarPushConfirmado(sub);
     return {sub, motivo: 'ok'};
 }
@@ -615,8 +646,8 @@ async function executarAtivacaoNotificacoes() {
     } else if (String(motivo || '').startsWith('subscribe-falhou') || motivo === 'sw-indisponivel') {
         const codigo = String(motivo).split(':')[1] || 'SW';
         showToast(
-            'O serviço de notificações do celular não respondeu agora. Confira a internet e toque em '
-            + `Ativar novamente em alguns minutos. Se continuar, informe ao RH o código ${codigo}.`,
+            'O serviço de avisos do Google não respondeu neste celular. O app vai tentar de novo sozinho. '
+            + `Enquanto isso, os avisos novos aparecem quando você abrir o portal. (${codigo})`,
             'warning',
             9000
         );
@@ -640,6 +671,7 @@ async function carregarCaixaNotificacoesPortal() {
             badge.hidden = unread === 0;
             badge.textContent = unread > 99 ? '99+' : String(unread);
         }
+        mostrarAvisosSemPush(items.filter(item => !item.lida)).catch(() => null);
         list.replaceChildren();
         if (!items.length) {
             const empty = document.createElement('p');
@@ -991,6 +1023,11 @@ document.addEventListener('DOMContentLoaded', () => {
     if (review || el.root.dataset.autoOpen === '1') {
         openPortalOnboarding(review);
     }
+});
+
+document.addEventListener('visibilitychange', () => {
+    // Voltar ao portal que ficou aberto tambem busca os avisos novos.
+    if (document.visibilityState === 'visible') carregarCaixaNotificacoesPortal().catch(() => null);
 });
 
 window.addEventListener('load', () => {

@@ -7,6 +7,8 @@
  */
 const CACHE_NAME = 'funcionario-app-v18-troca-de-tela-rapida';
 const CACHE_PREFIX = 'funcionario-app-';
+// Fora do prefixo: a troca de versao do app nao repete avisos ja mostrados.
+const CACHE_AVISOS = 'portal-avisos';
 const TABLET_SHELL = '/tablet/ponto';
 const PORTAL_SHELL = '/tablet/ponto?origem=portal';
 const PORTAL_PUNCH_PAGE = '/app/funcionario/bater-ponto';
@@ -219,6 +221,7 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('message', (event) => {
   if (event.data?.type === 'SKIP_WAITING') self.skipWaiting();
   if (event.data?.type === 'PREPARAR_OFFLINE') event.waitUntil(prepararOffline());
+  if (event.data?.type === 'AVISOS_PORTAL') event.waitUntil(mostrarAvisosNovos(event.data.itens || []));
 });
 
 self.addEventListener('fetch', (event) => {
@@ -349,6 +352,10 @@ self.addEventListener('push', (event) => {
     }
   }
 
+  event.waitUntil(mostrarNotificacao(payload));
+});
+
+function mostrarNotificacao(payload) {
   const title = payload.title || 'Folha Ponto';
   const targetUrl = resolvePushDeepLink(payload);
   const options = {
@@ -367,7 +374,45 @@ self.addEventListener('push', (event) => {
     }
   };
 
-  event.waitUntil(self.registration.showNotification(title, options));
+  return self.registration.showNotification(title, options);
+}
+
+const AVISOS_MOSTRADOS = '/app/funcionario/avisos-mostrados';
+
+function metaDoAviso(item) {
+  try { return JSON.parse(item.meta_json || '{}'); } catch (_err) { return {}; }
+}
+
+// Avisos novos sem depender do servico de push. Cada aviso aparece uma vez; com
+// inscricao ativa nao faz nada, porque o push ja entrega.
+async function mostrarAvisosNovos(itens) {
+  if (!itens.length || await self.registration.pushManager?.getSubscription().catch(() => null)) return;
+  const cache = await caches.open(CACHE_AVISOS);
+  const guardado = await cache.match(AVISOS_MOSTRADOS);
+  const mostrados = guardado ? await guardado.json() : {};
+  const novos = itens.filter((item) => Number(item.id) > (mostrados[item.funcionario_id] || 0));
+  if (!novos.length) return;
+  for (const item of novos) {
+    mostrados[item.funcionario_id] = Math.max(mostrados[item.funcionario_id] || 0, Number(item.id));
+  }
+  await cache.put(AVISOS_MOSTRADOS, new Response(JSON.stringify(mostrados)));
+  // A lista vem do mais novo para o mais antigo: mostra os tres mais recentes.
+  for (const item of novos.slice(0, 3).reverse()) {
+    await mostrarNotificacao({
+      title: item.titulo, body: item.corpo, url: item.url, tipo: item.tipo,
+      meta: metaDoAviso(item), notif_id: item.id, tag: `folha-${item.tipo}-${item.id}`
+    });
+  }
+}
+
+self.addEventListener('periodicsync', (event) => {
+  if (event.tag !== 'avisos-portal') return;
+  event.waitUntil((async () => {
+    const response = await fetch('/api/v1/portal/notificacoes?nao_lidas=1');
+    if (!response.ok) return;
+    const envelope = await response.json();
+    await mostrarAvisosNovos(envelope.data?.notificacoes || []);
+  })().catch(() => null));
 });
 
 self.addEventListener('notificationclick', (event) => {

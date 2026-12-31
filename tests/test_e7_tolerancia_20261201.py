@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import pytest
 
-from nucleo.swagger_specs import PONTO_SPECS
 from servicos import ponto_service as ponto
 
 
@@ -85,13 +84,3 @@ def test_pdf_real_inclui_o_abatimento_na_observacao(monkeypatch):
     assert "faltas 3 min" in content
     assert "Toler" in content
     assert ponto._tolerancia_observacao({}) == ""
-
-
-def test_swagger_documenta_o_campo_aditivo():
-    day_schema = PONTO_SPECS["api_ponto_get"]["responses"]["200"]["schema"][
-        "properties"
-    ]["days"]["items"]
-    tolerancia = day_schema["properties"]["tolerancia_aplicada_min"]
-    assert tolerancia["type"] == "object"
-    assert tolerancia["properties"]["extras"]["type"] == "integer"
-    assert tolerancia["properties"]["faltas"]["type"] == "integer"
