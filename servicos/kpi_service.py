@@ -8,7 +8,7 @@ from datetime import date, datetime, timedelta
 
 from nucleo.database import get_db
 from nucleo.field_crypto import decrypt_text
-from nucleo.jornada import aplica_horario_fixo, eh_mensalista
+from nucleo.jornada import eh_mensalista
 
 type FilterScalar = int | str
 type NormalizedFilters = dict[str, FilterScalar]
