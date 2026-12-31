@@ -7,26 +7,37 @@ import calendar
 import json
 from collections.abc import Callable, Mapping, Sequence
 from datetime import date, datetime
-from typing import Any, Protocol, cast
+from typing import Any, cast
 
 import servicos.analytics_cockpit as analytics_cockpit
 import servicos.analytics_forecast_freshness as forecast_freshness
-import servicos.analytics_profitability as profitability
-from modelos.analytics_model import AnalyticsModel
-from nucleo import field_crypto
 from nucleo.access_scope import can_access_employee, resolve_employee_scope
 from nucleo.database import get_db
 from nucleo.documentos_vinculo import registrar_vinculo
 from nucleo.field_crypto import decrypt_text
+from servicos.analytics.base import AnalyticsBase
+from servicos.analytics.comum import (
+    AnalyticsResponse,
+    AnalyticsResult,
+    AnalyticsRows,
+    Filters,
+    FilterValue,
+    Payload,
+    Record,
+    SqlParams,
+    _build_fato_filter_sql,
+    _build_funcionario_filter_sql,
+    decrypt_decimal,
+    decrypt_json_text,
+)
+from servicos.analytics.receitas import AnalyticsReceitas
+from servicos.analytics.sincronizacao import AnalyticsSincronizacao
 from servicos.analytics_adicional_noturno import adicional_noturno_por_funcionario
 from servicos.analytics_anomalias_service import (
     AnalyticsServiceProtocol,
 )
 from servicos.analytics_anomalias_service import (
     obter_analise_anomalias as calcular_analise_anomalias,
-)
-from servicos.analytics_cache import (
-    invalidar_cache_analytics as invalidar_caches_derivados,
 )
 from servicos.analytics_comercial import (
     fator_complexidade_precificacao,
@@ -51,7 +62,6 @@ from servicos.analytics_dashboard_financeiro import (
 )
 from servicos.analytics_forecast_freshness import (
     listar_premissas_cenarios,
-    registrar_inicio_sincronizacao,
 )
 from servicos.analytics_projecao_pagamento import (
     obter_projecao_pagamento_proximo_mes as calcular_projecao_pagamento_proximo_mes,
@@ -70,72 +80,17 @@ from servicos.cache_service import CacheManager
 from servicos.jornada_service import resumo_jornada_funcionario
 from servicos.kpi_service import KPIService
 
-type FilterValue = int | str
-type Filters = Mapping[str, FilterValue] | None
-type SqlValue = None | bool | int | float | str | bytes
-type SqlParams = list[SqlValue]
 # Os retornos deste agregador formam documentos JSON heterogêneos consumidos
 # pelas rotas. ``Any`` fica deliberadamente contido nesta fronteira dinâmica;
 # entradas escalares e operações internas continuam tipadas e normalizadas.
-type AnalyticsResult = dict[str, Any]
-type AnalyticsRows = list[AnalyticsResult]
-type AnalyticsResponse = AnalyticsResult | AnalyticsRows
-type Record = Mapping[str, Any]
-type Payload = Mapping[str, object]
 
 
-class _BuildFatoFilter(Protocol):
-    def __call__(
-        self,
-        mes: int,
-        ano: int,
-        filters: Filters = None,
-        alias: str = "fp",
-        apenas_mensal: bool = False,
-        apenas_horario_fixo: bool = False,
-        apenas_periodo_concluido: bool = False,
-        as_of_date: date | datetime | None = None,
-    ) -> tuple[str, str, list[int | str]]: ...
 
 
-class _BuildFuncionarioFilter(Protocol):
-    def __call__(
-        self,
-        filters: Filters = None,
-        alias: str = "f",
-        apenas_mensal: bool = False,
-        apenas_horario_fixo: bool = False,
-    ) -> tuple[str, list[int | str]]: ...
 
 
-_build_fato_filter_sql = cast(
-    _BuildFatoFilter, KPIService._build_fato_filter_sql
-)
-_build_funcionario_filter_sql = cast(
-    _BuildFuncionarioFilter, KPIService._build_funcionario_filter_sql
-)
 _kpi_hoje = cast(Callable[[], date], KPIService._hoje)
-_model_rebuild = cast(
-    Callable[[], AnalyticsResult],
-    AnalyticsModel.sincronizar_operacao_para_analytics,
-)
-_model_sync_funcionario_periodo = cast(
-    Callable[[int, int, int], AnalyticsResult],
-    AnalyticsModel.sincronizar_funcionario_periodo,
-)
-_model_sync_funcionario = cast(
-    Callable[[int], AnalyticsResult], AnalyticsModel.sincronizar_funcionario
-)
-_model_sync_periodo = cast(
-    Callable[[int, int], AnalyticsResult], AnalyticsModel.sincronizar_periodo
-)
 
-decrypt_decimal = cast(
-    Callable[[object], float], field_crypto.decrypt_decimal
-)
-decrypt_json_text = cast(
-    Callable[[object], str | None], field_crypto.decrypt_json_text
-)
 enriquecer_forecast_confiavel = cast(
     Callable[..., AnalyticsResult],
     forecast_freshness.enriquecer_forecast,
@@ -143,46 +98,9 @@ enriquecer_forecast_confiavel = cast(
 listar_snapshots_forecast = cast(
     Callable[..., AnalyticsRows], forecast_freshness.listar_snapshots
 )
-obter_frescor_dados = cast(
-    Callable[..., AnalyticsResult], forecast_freshness.obter_frescor_dados
-)
-registrar_fim_sincronizacao = cast(
-    Callable[..., AnalyticsResult],
-    forecast_freshness.registrar_fim_sincronizacao,
-)
 salvar_premissas_cenarios = cast(
     Callable[..., AnalyticsRows],
     forecast_freshness.salvar_premissas_cenarios,
-)
-calcular_painel_lucratividade = cast(
-    Callable[..., AnalyticsResult],
-    profitability.calcular_painel_lucratividade,
-)
-desativar_cliente_receita = cast(
-    Callable[..., AnalyticsResult | None],
-    profitability.desativar_cliente,
-)
-desativar_contrato_receita = cast(
-    Callable[..., AnalyticsResult | None],
-    profitability.desativar_contrato,
-)
-listar_clientes_receita = cast(
-    Callable[..., AnalyticsRows], profitability.listar_clientes
-)
-listar_contratos_receita = cast(
-    Callable[..., AnalyticsRows], profitability.listar_contratos
-)
-obter_cliente_receita = cast(
-    Callable[..., AnalyticsResult | None], profitability.obter_cliente
-)
-obter_contrato_receita = cast(
-    Callable[..., AnalyticsResult | None], profitability.obter_contrato
-)
-salvar_cliente_receita = cast(
-    Callable[..., AnalyticsResult | None], profitability.salvar_cliente
-)
-salvar_contrato_receita = cast(
-    Callable[..., AnalyticsResult | None], profitability.salvar_contrato
 )
 montar_cockpit = cast(
     Callable[..., AnalyticsResult], analytics_cockpit.montar_cockpit
@@ -206,67 +124,8 @@ class _DashboardCacheAdapter:
         self._cache.set(key, value, ttl=ttl)
 
 
-class AnalyticsService:
+class AnalyticsService(AnalyticsReceitas, AnalyticsSincronizacao, AnalyticsBase):
     """Serviço de Analytics - BI e Inteligência de Negócio"""
-
-    def __init__(self) -> None:
-        self.cache = CacheManager()
-
-    @staticmethod
-    def _normalize_filters(filters: Filters = None) -> dict[str, FilterValue]:
-        return KPIService.normalizar_filtros(filters)
-
-    @staticmethod
-    def _cache_suffix(filters: Filters = None) -> str:
-        filtros = AnalyticsService._normalize_filters(filters)
-        if not filtros:
-            return "default"
-        return "|".join(f"{key}={filtros[key]}" for key in sorted(filtros))
-
-    @staticmethod
-    def _build_vales_filter_sql(
-        mes: int, ano: int, filters: Filters = None, alias: str = "fv"
-    ) -> tuple[str, str, SqlParams]:
-        filtros = AnalyticsService._normalize_filters(filters)
-        joins = [f"JOIN funcionarios f_vale ON {alias}.funcionario_id = f_vale.id"]
-        clauses = [f"{alias}.mes = ?", f"{alias}.ano = ?"]
-        params: SqlParams = [mes, ano]
-
-        clauses.append("f_vale.ativo = 1")
-
-        if filtros.get("funcionario_id"):
-            clauses.append(f"{alias}.funcionario_id = ?")
-            params.append(filtros["funcionario_id"])
-
-        if filtros.get("departamento"):
-            clauses.append("f_vale.departamento = ?")
-            params.append(filtros["departamento"])
-
-        return " ".join(joins), " AND ".join(clauses), params
-
-    @staticmethod
-    def _build_history_filter_sql(
-        filters: Filters = None,
-        alias: str = "fp",
-        funcionario_alias: str = "f",
-    ) -> tuple[dict[str, FilterValue], list[str], SqlParams]:
-        filtros = AnalyticsService._normalize_filters(filters)
-        clauses = [f"{funcionario_alias}.ativo = 1"]
-        params: SqlParams = []
-
-        if filtros.get("funcionario_id"):
-            clauses.append(f"{alias}.funcionario_id = ?")
-            params.append(filtros["funcionario_id"])
-
-        if filtros.get("turno"):
-            clauses.append(f"{alias}.turno = ?")
-            params.append(filtros["turno"])
-
-        if filtros.get("departamento"):
-            clauses.append(f"{funcionario_alias}.departamento = ?")
-            params.append(filtros["departamento"])
-
-        return filtros, clauses, params
 
     def obter_projecao_pagamento_proximo_mes(
         self,
@@ -287,46 +146,6 @@ class AnalyticsService:
                 as_of_date=as_of_date,
             ),
         )
-
-    @staticmethod
-    def _sql_valor_hora_base(funcionario_alias: str = "f") -> str:
-        return f"""
-            CASE
-                WHEN {funcionario_alias}.tipo_pagamento = 'mensal'
-                     AND COALESCE({funcionario_alias}.carga_horaria_mensal, 0) > 0
-                    THEN COALESCE({funcionario_alias}.salario_mensal, 0)
-                         / {funcionario_alias}.carga_horaria_mensal
-                ELSE COALESCE({funcionario_alias}.valor_hora, 0)
-            END
-        """
-
-    @classmethod
-    def _sql_horas_extras_50(cls, ponto_alias: str = "fp") -> str:
-        return f"""
-            CASE
-                WHEN COALESCE({ponto_alias}.horas_extras_50, 0) > 0
-                     OR COALESCE({ponto_alias}.horas_extras_100, 0) > 0
-                    THEN COALESCE({ponto_alias}.horas_extras_50, 0)
-                ELSE COALESCE({ponto_alias}.horas_extras, 0)
-            END
-        """
-
-    @classmethod
-    def _sql_custo_horas_extras(
-        cls, ponto_alias: str = "fp", funcionario_alias: str = "f"
-    ) -> str:
-        valor_hora_base = cls._sql_valor_hora_base(funcionario_alias)
-        horas_extras_50 = cls._sql_horas_extras_50(ponto_alias)
-        return f"""
-        CASE
-            WHEN {funcionario_alias}.tipo_pagamento = 'mensal'
-                THEN (
-                        ({horas_extras_50}) * ({valor_hora_base}) * 1.5
-                        + COALESCE({ponto_alias}.horas_extras_100, 0) * ({valor_hora_base}) * 2.0
-                    )
-                ELSE 0
-            END
-        """
 
     def obter_dashboard_principal(
         self, mes: int | None = None, ano: int | None = None, filters: Filters = None
@@ -993,9 +812,6 @@ _build_fato_filter_sql(
         base["historico"] = historico
         return self._enriquecer_previsao(base, mes, ano, filters)
 
-    def obter_frescor_analytics(self) -> AnalyticsResult:
-        return obter_frescor_dados(self.cache)
-
     def listar_premissas_forecast(self) -> AnalyticsRows:
         return listar_premissas_cenarios()
 
@@ -1011,53 +827,6 @@ _build_fato_filter_sql(
         self.cache.invalidate_pattern("dashboard_*")
         self.cache.invalidate_pattern("estrategico:*")
         return premissas
-
-    @staticmethod
-    def _pct_variacao(atual: float, anterior: float) -> float:
-        if not anterior:
-            return 0.0
-        return round(((atual - anterior) / anterior) * 100, 2)
-
-    @staticmethod
-    def _severidade_por_pontos(pontos: int) -> str:
-        if pontos >= 70:
-            return "critical"
-        if pontos >= 35:
-            return "warning"
-        return "info"
-
-    @staticmethod
-    def _label_severidade(severidade: str) -> str:
-        return {
-            "critical": "Crítico",
-            "warning": "Atenção",
-            "info": "Informativo",
-        }.get(severidade, "Informativo")
-
-    @staticmethod
-    def _risco_item(
-        tipo: str,
-        titulo: object,
-        descricao: object,
-        pontos: int,
-        funcionario_id: object = None,
-        funcionario: object = None,
-        data: object = None,
-        valor: object = None,
-    ) -> AnalyticsResult:
-        severidade = AnalyticsService._severidade_por_pontos(pontos)
-        return {
-            "tipo": tipo,
-            "titulo": titulo,
-            "descricao": descricao,
-            "severidade": severidade,
-            "severidade_label": AnalyticsService._label_severidade(severidade),
-            "pontos": pontos,
-            "funcionario_id": funcionario_id,
-            "funcionario": funcionario,
-            "data": data,
-            "valor": valor,
-        }
 
     @staticmethod
     def _documento_conferencia_periodo(
@@ -1191,47 +960,6 @@ _build_fato_filter_sql(
             filters,
             self.obter_regras_trabalhistas(),
         )
-
-    def _listar_registros_ponto_periodo(
-        self, mes: int, ano: int, filters: Filters = None
-    ) -> list[Record]:
-        filtros = self._normalize_filters(filters)
-        db = get_db()
-        cursor = db.cursor()
-        clauses = [
-            "CAST(strftime('%m', rp.data) AS INTEGER) = ?",
-            "CAST(strftime('%Y', rp.data) AS INTEGER) = ?",
-            "f.ativo = 1",
-        ]
-        params: SqlParams = [mes, ano]
-        if filtros.get("funcionario_id"):
-            clauses.append("rp.funcionario_id = ?")
-            params.append(filtros["funcionario_id"])
-        if filtros.get("departamento"):
-            clauses.append("f.departamento = ?")
-            params.append(filtros["departamento"])
-        rows = cursor.execute(
-            f"""
-            SELECT
-                rp.*,
-                f.nome,
-                f.departamento,
-                f.tipo_pagamento,
-                f.valor_hora,
-                f.salario_mensal,
-                f.carga_horaria,
-                f.carga_horaria_mensal,
-                f.cnpj_terceirizado_hash,
-                f.assinatura_digital_ativa,
-                f.banco_horas_ativo
-            FROM registros_ponto rp
-            JOIN funcionarios f ON f.id = rp.funcionario_id
-            WHERE {" AND ".join(clauses)}
-            ORDER BY rp.data, rp.funcionario_id
-            """,
-            params,
-        ).fetchall()
-        return [cast(Record, row) for row in rows]
 
     def obter_mapa_conformidade_diario(
         self, mes: int, ano: int, filters: Filters = None
@@ -1423,12 +1151,6 @@ _build_fato_filter_sql(
             "saldo_negativo_fmt": self._fmt_minutos(total_neg),
             "top_saldos": itens[:12],
         }
-
-    @staticmethod
-    def _fmt_minutos(total_min: int | float) -> str:
-        sinal = "-" if total_min < 0 else ""
-        total_min = abs(int(round(total_min or 0)))
-        return f"{sinal}{total_min // 60:02d}:{total_min % 60:02d}"
 
     def obter_simulador_cenarios(
         self, mes: int, ano: int, filters: Filters = None
@@ -2459,74 +2181,6 @@ _build_fato_filter_sql(
             "risco_trabalhista_financeiro": risco_financeiro,
         }
         self.cache.set(cache_key, resultado, ttl=300)
-        return resultado
-
-    def obter_painel_lucratividade_contratos(
-        self, mes: int, ano: int, filters: Filters = None
-    ) -> AnalyticsResult:
-        return calcular_painel_lucratividade(
-            mes,
-            ano,
-            self._normalize_filters(filters),
-        )
-
-    def listar_clientes_receita(self, ativo: bool | None = None) -> AnalyticsRows:
-        return listar_clientes_receita(ativo=ativo)
-
-    def obter_cliente_receita(self, cliente_id: int) -> AnalyticsResult | None:
-        return obter_cliente_receita(cliente_id)
-
-    def salvar_cliente_receita(
-        self,
-        payload: Payload,
-        cliente_id: int | None = None,
-        usuario: str = "system",
-    ) -> AnalyticsResult | None:
-        resultado = salvar_cliente_receita(payload, cliente_id, usuario)
-        self.invalidar_cache_analytics()
-        return resultado
-
-    def desativar_cliente_receita(
-        self, cliente_id: int, usuario: str = "system"
-    ) -> AnalyticsResult | None:
-        resultado = desativar_cliente_receita(cliente_id, usuario)
-        self.invalidar_cache_analytics()
-        return resultado
-
-    def listar_contratos_receita(
-        self,
-        ativo: bool | None = None,
-        cliente_id: int | None = None,
-        departamento: str | None = None,
-        mes: int | None = None,
-        ano: int | None = None,
-    ) -> AnalyticsRows:
-        return listar_contratos_receita(
-            ativo=ativo,
-            cliente_id=cliente_id,
-            departamento=departamento,
-            mes=mes,
-            ano=ano,
-        )
-
-    def obter_contrato_receita(self, contrato_id: int) -> AnalyticsResult | None:
-        return obter_contrato_receita(contrato_id)
-
-    def salvar_contrato_receita(
-        self,
-        payload: Payload,
-        contrato_id: int | None = None,
-        usuario: str = "system",
-    ) -> AnalyticsResult | None:
-        resultado = salvar_contrato_receita(payload, contrato_id, usuario)
-        self.invalidar_cache_analytics()
-        return resultado
-
-    def desativar_contrato_receita(
-        self, contrato_id: int, usuario: str = "system"
-    ) -> AnalyticsResult | None:
-        resultado = desativar_contrato_receita(contrato_id, usuario)
-        self.invalidar_cache_analytics()
         return resultado
 
     def obter_analise_anomalias(
@@ -6030,51 +5684,6 @@ _build_fato_filter_sql(
         alertas.sort(key=lambda item: (item["pontos"], item["titulo"]), reverse=True)
         return alertas[:limite]
 
-    def _listar_vales_por_funcionario(
-        self, mes: int, ano: int, filtros: Filters = None
-    ) -> dict[int, AnalyticsResult]:
-        db = get_db()
-        cursor = db.cursor()
-        vale_join_sql, vale_where_sql, vale_params = self._build_vales_filter_sql(
-            mes, ano, filtros, alias="fv"
-        )
-        rows = cursor.execute(
-            f"""
-            SELECT
-                fv.funcionario_id,
-                f.nome,
-                f.tipo_pagamento,
-                f.salario_mensal,
-                f.valor_hora,
-                f.carga_horaria_mensal,
-                fv.valor_utilizado
-            FROM fato_vales fv
-            {vale_join_sql}
-            JOIN funcionarios f ON f.id = fv.funcionario_id
-            WHERE {vale_where_sql}
-            """,
-            vale_params,
-        ).fetchall()
-        vales: dict[Any, dict[str, Any]] = {}
-        for row in rows:
-            nome = decrypt_text(row["nome"])
-            salario_ref = float(row["salario_mensal"] or 0)
-            if row["tipo_pagamento"] != "mensal":
-                salario_ref = float(row["valor_hora"] or 0) * float(
-                    row["carga_horaria_mensal"] or 220
-                )
-            item = vales.setdefault(
-                row["funcionario_id"],
-                {
-                    "funcionario_id": row["funcionario_id"],
-                    "nome": nome,
-                    "vales": 0.0,
-                    "salario_ref": salario_ref,
-                },
-            )
-            item["vales"] += decrypt_decimal(row["valor_utilizado"])
-        return vales
-
     def obter_score_funcionarios(
         self, mes: int, ano: int, filters: Filters = None, limite: int = 20
     ) -> AnalyticsRows:
@@ -6870,61 +6479,6 @@ _build_fato_filter_sql(
         self.cache.set(cache_key, resultado, ttl=300)
         return resultado
 
-    def reconstruir_analytics_operacionais(self) -> AnalyticsResult:
-        iniciado_em = registrar_inicio_sincronizacao()
-        try:
-            resumo = _model_rebuild()
-        except Exception as exc:
-            registrar_fim_sincronizacao(iniciado_em, erro=exc)
-            raise
-        registrar_fim_sincronizacao(iniciado_em, resultado=resumo)
-        self.invalidar_cache_analytics()
-        return {**resumo, "frescor_dados": self.obter_frescor_analytics()}
-
-    def sincronizar_funcionario_periodo(
-        self, funcionario_id: int, mes: int, ano: int
-    ) -> AnalyticsResult:
-        resumo = _model_sync_funcionario_periodo(
-            funcionario_id,
-            mes,
-            ano,
-        )
-        self.invalidar_cache_analytics()
-        return resumo
-
-    def sincronizar_funcionarios_periodos(
-        self, periodos: Sequence[tuple[int, int, int]]
-    ) -> AnalyticsResult:
-        chaves = {
-            (int(funcionario_id), int(mes), int(ano))
-            for funcionario_id, mes, ano in periodos
-        }
-        resultados = [
-            _model_sync_funcionario_periodo(
-                funcionario_id,
-                mes,
-                ano,
-            )
-            for funcionario_id, mes, ano in sorted(chaves)
-        ]
-        self.invalidar_cache_analytics()
-        return {
-            "periodos": len(resultados),
-            "fatos_ponto": sum(item["fatos_ponto"] for item in resultados),
-            "fatos_vales": sum(item["fatos_vales"] for item in resultados),
-            "modo": "incremental",
-        }
-
-    def sincronizar_funcionario(self, funcionario_id: int) -> AnalyticsResult:
-        resumo = _model_sync_funcionario(funcionario_id)
-        self.invalidar_cache_analytics()
-        return resumo
-
-    def sincronizar_periodo(self, mes: int, ano: int) -> AnalyticsResult:
-        resumo = _model_sync_periodo(mes, ano)
-        self.invalidar_cache_analytics()
-        return resumo
-
     def exportar_kpis_csv(
         self, mes: int, ano: int, filters: Filters = None
     ) -> str:
@@ -7314,7 +6868,3 @@ _build_fato_filter_sql(
             sheet_name="Inteligencia",
             title=f"Inteligencia Operacional {mes:02d}-{ano}",
         )
-
-    def invalidar_cache_analytics(self) -> int:
-        """Limpar cache de analytics"""
-        return invalidar_caches_derivados(self.cache)
