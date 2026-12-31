@@ -236,6 +236,6 @@ Direto para a `main`, por decisão do usuário. O HyperOS recorta o ícone maska
 
 Decisão do usuário. Regra em `scripts/ci_so_imagem.py`, conferida nos PRs #203 (pula), #204 e #201 (rodam tudo). O mesmo PR iguala a `teste` à `main`.
 
-## 2026-12-31 — Troca de logo preserva o ícone aprovado
+## 2026-12-31 — Troca de logo preserva o ícone aprovado (PR #211, commit `a60d056`)
 
 `static/branding/manifest.json` marca o desenho como aprovado (`"approved": true`). Com a marca, `servicos/branding_service.py` não sobrescreve os ícones quando o logo muda; só gera de novo um arquivo que sumiu. Imagens inalteradas. Empresas com `FOLHA_PONTO_BRANDING_DIR` próprio, sem a marca, continuam com o ícone gerado do seu logo. Testes em `tests/test_branding_icone_aprovado_20261231.py`. Para aprovar outro desenho, troque as imagens e mantenha a marca.
