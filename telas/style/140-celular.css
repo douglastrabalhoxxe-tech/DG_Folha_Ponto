@@ -1,0 +1,756 @@
+/* ── LISTAS ADMIN EM CARDS (mobile) — P-33 ─────────────────────────────── */
+.app-cards-table {
+    width: 100%;
+}
+
+/* Qualquer tabela em .table-responsive no admin herda o padrao de cards no mobile
+   (exceto grids especiais). data-label e preenchido por static/js/app-core.js */
+
+/* Skeleton loading (P-34) */
+.app-skeleton {
+    display: grid;
+    gap: 10px;
+}
+.app-skeleton-line {
+    height: 14px;
+    border-radius: 6px;
+    background: linear-gradient(90deg, var(--border-subtle) 25%, var(--border) 50%, var(--border-subtle) 75%);
+    background-size: 200% 100%;
+    animation: app-skeleton-shine 1.2s ease-in-out infinite;
+}
+.app-skeleton-line.lg { height: 22px; }
+.app-skeleton-card {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    padding: 12px;
+    display: grid;
+    gap: 8px;
+}
+@keyframes app-skeleton-shine {
+    0% { background-position: 100% 0; }
+    100% { background-position: -100% 0; }
+}
+
+/* Banner offline / rede (P-35) */
+#app-offline-banner {
+    display: none;
+    position: sticky;
+    top: 0;
+    z-index: 1055;
+    margin: 0 0 12px;
+    padding: 10px 14px;
+    border-radius: var(--radius);
+    border: 1px solid color-mix(in srgb, var(--warning) 40%, var(--border));
+    background: var(--warning-subtle);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+    align-items: center;
+    gap: 8px;
+}
+#app-offline-banner.is-visible {
+    display: flex;
+}
+#app-offline-banner i { color: var(--warning); flex: 0 0 auto; }
+
+/* ── RESPONSIVE ──────────────────────────────────────────────────────────── */
+@media (max-width: 1200px) {
+    .sidebar { width: 210px; }
+    .main-content { margin-left: 210px; }
+    .executive-strip {
+        grid-template-columns: 1fr;
+    }
+    .executive-metrics-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 992px) {
+    .app-wrapper {
+        flex-direction: column;
+        /* Espaço para a barra inferior fixa em tablet/celular */
+        padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+        height: 100dvh;
+        min-height: 100dvh;
+    }
+    .main-content {
+        margin-left: 0;
+        min-height: 0;
+        width: 100%;
+    }
+    .main-header { padding: 12px 16px; }
+    .main-body { padding: 16px; }
+    .dashboard-action-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    /*
+      Barra de navegacao inferior fixa (admin mobile/APK).
+      Importante: zerar min-height:100vh do desktop — senao a barra
+      vira painel de tela cheia e a navegacao some/fica inutilizavel.
+    */
+    .sidebar {
+        --mobile-nav-h: 60px;
+        position: fixed !important;
+        top: auto !important;
+        bottom: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        width: 100% !important;
+        min-height: 0 !important;
+        height: calc(var(--mobile-nav-h) + env(safe-area-inset-bottom, 0px)) !important;
+        max-height: calc(var(--mobile-nav-h) + env(safe-area-inset-bottom, 0px)) !important;
+        margin: 0 !important;
+        padding: 0 2px env(safe-area-inset-bottom, 0px) !important;
+        flex-direction: row !important;
+        align-items: stretch !important;
+        justify-content: stretch !important;
+        border-right: none !important;
+        border-bottom: none !important;
+        border-top: 1px solid var(--border) !important;
+        box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.18) !important;
+        z-index: 1200 !important;
+        background: var(--surface) !important;
+        overflow: hidden !important;
+    }
+    .sidebar-header { display: none !important; }
+    .sidebar-footer { display: none !important; }
+    .sidebar-nav {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        align-items: stretch !important;
+        justify-content: space-around !important;
+        width: 100% !important;
+        height: var(--mobile-nav-h) !important;
+        min-height: var(--mobile-nav-h) !important;
+        margin: 0 !important;
+        padding: 0 2px !important;
+        flex: 1 1 auto !important;
+        overflow-x: hidden !important;
+        overflow-y: hidden !important;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior-x: contain;
+        gap: 0;
+    }
+    .sidebar-nav > .sidebar-item {
+        display: none !important;
+        flex: 1 1 0 !important;
+        margin: 0 !important;
+        min-width: 0 !important;
+        max-width: 96px !important;
+        height: 100% !important;
+    }
+    .sidebar-nav > .sidebar-item.nav-mobile-primary {
+        display: flex !important;
+        align-items: stretch !important;
+    }
+    .sidebar-nav > .sidebar-item.nav-mobile-primary > .sidebar-link,
+    .sidebar-nav > .sidebar-item.nav-mobile-primary > button.sidebar-link {
+        width: 100% !important;
+        height: 100% !important;
+        min-height: var(--mobile-nav-h) !important;
+        flex-direction: column !important;
+        justify-content: center !important;
+        align-items: center !important;
+        gap: 3px !important;
+        padding: 6px 4px !important;
+        border: none !important;
+        border-radius: 0 !important;
+        white-space: nowrap !important;
+    }
+    .sidebar-nav > .sidebar-item.nav-mobile-primary .sidebar-link i {
+        font-size: 22px !important;
+        margin: 0 !important;
+        line-height: 1 !important;
+        opacity: 1 !important;
+    }
+    .sidebar-nav > .sidebar-item.nav-mobile-primary .sidebar-link span {
+        display: block !important;
+        font-size: 11px !important;
+        font-weight: 600 !important;
+        line-height: 1.1 !important;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    [data-theme="dark"] #btn-nav-more,
+    [data-theme="dark"] #btn-nav-more span {
+        color: #ffffff !important;
+    }
+    .sidebar-nav > .sidebar-item.nav-mobile-primary .sidebar-link .bi-chevron-down {
+        display: none !important;
+    }
+    .sidebar-submenu {
+        display: none !important;
+    }
+    .sidebar-nav > .sidebar-item.nav-mobile-more-item,
+    .sidebar-nav > .sidebar-item.nav-mobile-logout-item {
+        display: flex !important;
+    }
+    .sidebar-nav > .sidebar-item.nav-mobile-logout-item > .sidebar-logout-form,
+    .sidebar-nav > .sidebar-item.nav-mobile-logout-item > .sidebar-logout-form > .sidebar-link {
+        width: 100%;
+        height: 100%;
+    }
+    .sidebar-nav > .sidebar-item.nav-mobile-logout-item .sidebar-link {
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        gap: 3px;
+        padding: 6px 4px;
+        border: none;
+        border-radius: 0;
+        white-space: nowrap;
+    }
+    .sidebar-nav > .sidebar-item.nav-mobile-logout-item .sidebar-link i {
+        font-size: 22px;
+        margin: 0;
+        line-height: 1;
+    }
+    .sidebar-nav > .sidebar-item.nav-mobile-logout-item .sidebar-link span {
+        display: block;
+        font-size: 11px;
+        font-weight: 600;
+        line-height: 1.1;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .nav-mobile-logout-item .sidebar-link,
+    .nav-mobile-logout-item .sidebar-link i,
+    .nav-mobile-logout-item .sidebar-link span {
+        color: var(--danger) !important;
+    }
+    .mobile-more-sheet:not([hidden]) {
+        display: flex !important;
+    }
+    .floating-save-btn {
+        bottom: calc(72px + env(safe-area-inset-bottom, 0px)) !important;
+    }
+
+    /* Sheet "Mais" (mesmo breakpoint da barra) */
+    .mobile-more-sheet {
+        position: fixed;
+        inset: 0;
+        z-index: 1300;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+    }
+    .mobile-more-sheet[hidden] { display: none !important; }
+    .mobile-more-backdrop {
+        position: absolute;
+        inset: 0;
+        border: 0;
+        padding: 0;
+        margin: 0;
+        background: rgba(0, 0, 0, 0.45);
+        cursor: pointer;
+    }
+    .mobile-more-panel {
+        position: relative;
+        z-index: 1;
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr);
+        height: min(78dvh, 640px);
+        max-height: min(78dvh, 640px);
+        overflow: hidden;
+        background: var(--surface);
+        border-radius: 16px 16px 0 0;
+        border: 1px solid var(--border);
+        border-bottom: 0;
+        box-shadow: var(--shadow-xl);
+        padding: 12px 12px calc(16px + env(safe-area-inset-bottom, 0px));
+    }
+    .mobile-more-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 4px 4px 12px;
+        border-bottom: 1px solid var(--border);
+        margin-bottom: 10px;
+    }
+    .mobile-more-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-content: start;
+        gap: 8px;
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding-right: 2px;
+    }
+    .mobile-more-link {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 48px;
+        padding: 10px 12px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        background: var(--bg-subtle);
+        color: var(--text);
+        text-decoration: none;
+        font-size: 13px;
+        font-weight: 600;
+        touch-action: manipulation;
+    }
+    .mobile-more-logout-form {
+        display: flex;
+        grid-column: 1 / -1;
+        min-width: 0;
+    }
+    .mobile-more-logout-form .mobile-more-link {
+        width: 100%;
+        font-family: inherit;
+        text-align: left;
+        cursor: pointer;
+    }
+    .mobile-more-link i { font-size: 18px; color: var(--accent); flex: 0 0 auto; }
+    .mobile-more-link span { min-width: 0; overflow-wrap: anywhere; }
+    .mobile-more-link.active {
+        border-color: var(--accent);
+        background: var(--accent-subtle);
+        color: var(--accent);
+    }
+    .mobile-more-link.danger {
+        border: 1px solid color-mix(in srgb, var(--danger) 45%, var(--border));
+        background: color-mix(in srgb, var(--danger) 8%, var(--surface));
+        color: var(--danger);
+    }
+    .mobile-more-link.danger i {
+        color: var(--danger);
+    }
+    body.mobile-more-open .sidebar {
+        z-index: 1310 !important;
+    }
+}
+
+@media (max-width: 768px) {
+    .main-body .btn,
+    .main-body .form-control,
+    .main-body .form-select {
+        min-height: 44px;
+    }
+    .main-body .form-check-input {
+        width: 20px;
+        height: 20px;
+    }
+    .main-body .card-header,
+    .main-body .card-header > .d-flex {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    .main-body h1,
+    .main-body h2,
+    .main-body h3,
+    .page-heading {
+        overflow-wrap: anywhere;
+    }
+    .modal-dialog {
+        margin: 10px;
+        max-width: calc(100vw - 20px);
+    }
+    .modal-content {
+        max-height: calc(100dvh - 20px);
+    }
+    .modal-body {
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+    /* Tabelas administrativas viram cards (P-33) — classe ou qualquer table-responsive do admin */
+    .app-cards-table thead,
+    .main-body .table-responsive > table:not(.no-mobile-cards):not(.funcionarios-table):not(.pt) thead {
+        display: none;
+    }
+    .app-cards-table tbody,
+    .app-cards-table tr,
+    .app-cards-table td,
+    .main-body .table-responsive > table:not(.no-mobile-cards):not(.funcionarios-table):not(.pt) tbody,
+    .main-body .table-responsive > table:not(.no-mobile-cards):not(.funcionarios-table):not(.pt) tr,
+    .main-body .table-responsive > table:not(.no-mobile-cards):not(.funcionarios-table):not(.pt) td {
+        display: block;
+        width: 100%;
+    }
+    .app-cards-table tbody tr,
+    .main-body .table-responsive > table:not(.no-mobile-cards):not(.funcionarios-table):not(.pt) tbody tr {
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        background: var(--surface);
+        padding: 10px 12px;
+        margin-bottom: 12px;
+        overflow: hidden;
+        box-shadow: var(--shadow-sm);
+    }
+    .app-cards-table tbody tr:last-child,
+    .main-body .table-responsive > table:not(.no-mobile-cards):not(.funcionarios-table):not(.pt) tbody tr:last-child {
+        margin-bottom: 0;
+    }
+    .app-cards-table td,
+    .main-body .table-responsive > table:not(.no-mobile-cards):not(.funcionarios-table):not(.pt) td {
+        border: 0 !important;
+        padding: 6px 0 !important;
+        white-space: normal !important;
+        overflow-wrap: anywhere;
+        text-align: left !important;
+    }
+    .app-cards-table td::before,
+    .main-body .table-responsive > table:not(.no-mobile-cards):not(.funcionarios-table):not(.pt) td::before {
+        content: attr(data-label);
+        display: block;
+        margin-bottom: 2px;
+        color: var(--text-secondary);
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: .03em;
+    }
+    .app-cards-table td[data-label=""]::before,
+    .app-cards-table td:not([data-label])::before,
+    .main-body .table-responsive > table:not(.no-mobile-cards):not(.funcionarios-table):not(.pt) td[data-label=""]::before,
+    .main-body .table-responsive > table:not(.no-mobile-cards):not(.funcionarios-table):not(.pt) td:not([data-label])::before {
+        display: none;
+    }
+    .app-cards-table td.app-card-title,
+    .main-body .table-responsive > table:not(.no-mobile-cards):not(.funcionarios-table):not(.pt) td.app-card-title {
+        font-size: 15px;
+        font-weight: 700;
+        padding-top: 0 !important;
+    }
+    .app-cards-table td.app-card-actions,
+    .main-body .table-responsive > table:not(.no-mobile-cards):not(.funcionarios-table):not(.pt) td.app-card-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding-top: 10px !important;
+        border-top: 1px solid var(--border-subtle);
+        margin-top: 4px;
+    }
+    .app-cards-table td.app-card-actions .btn,
+    .main-body .table-responsive > table:not(.no-mobile-cards):not(.funcionarios-table):not(.pt) td.app-card-actions .btn {
+        min-height: 40px;
+        min-width: 40px;
+    }
+    .app-cards-table tfoot,
+    .main-body .table-responsive > table:not(.no-mobile-cards):not(.funcionarios-table):not(.pt) tfoot {
+        display: block;
+        margin-top: 8px;
+    }
+    .app-cards-table tfoot tr,
+    .app-cards-table tfoot td,
+    .main-body .table-responsive > table:not(.no-mobile-cards):not(.funcionarios-table):not(.pt) tfoot tr,
+    .main-body .table-responsive > table:not(.no-mobile-cards):not(.funcionarios-table):not(.pt) tfoot td {
+        display: block;
+        width: 100%;
+    }
+    .app-cards-table tfoot td,
+    .main-body .table-responsive > table:not(.no-mobile-cards):not(.funcionarios-table):not(.pt) tfoot td {
+        text-align: left !important;
+        padding: 8px 4px !important;
+    }
+
+    html, body {
+        width: 100%;
+        max-width: 100%;
+        overflow-x: hidden;
+    }
+    .main-header { justify-content: center; align-items: stretch; }
+    .main-header .d-flex { width: 100%; justify-content: center; }
+    .main-body { padding: 14px; }
+
+    .global-search-wrap {
+        width: auto !important;
+        flex: 1 1 auto;
+        min-width: 120px !important;
+    }
+    .main-header .form-control,
+    .main-header .form-select { min-width: 0; width: 100%; }
+
+    /* Ajustes finos da barra (regras principais em max-width: 992px) */
+    .app-wrapper {
+        height: 100dvh;
+        min-height: 100dvh;
+        padding-bottom: calc(60px + env(safe-area-inset-bottom, 0px));
+    }
+    .main-content {
+        min-width: 0;
+        min-height: 0;
+    }
+    .sidebar-link.active {
+        color: var(--accent) !important;
+        background: transparent !important;
+    }
+    .sidebar-link.active i { font-weight: 900; transform: scale(1.08); }
+
+    #notif-list {
+        width: min(320px, calc(100vw - 24px)) !important;
+        max-width: calc(100vw - 24px);
+    }
+
+    .dashboard-filter .row > [class*="col-"] {
+        flex: 1 1 calc(50% - 8px);
+        max-width: none;
+        margin-left: 0 !important;
+    }
+    .dashboard-filter .form-select,
+    .dashboard-filter .form-control,
+    .dashboard-filter .btn {
+        width: 100% !important;
+    }
+
+    .custom-toast { min-width: auto; left: 16px; right: 16px; max-width: none; }
+    .app-empty-state {
+        align-items: flex-start;
+        justify-content: flex-start;
+    }
+    .executive-metrics-grid,
+    .dashboard-action-grid {
+        grid-template-columns: 1fr;
+    }
+
+    #tbl-resumo {
+        min-width: 560px;
+    }
+
+    .analytics-page { gap: 16px; }
+    .analytics-hero .card-body { padding: 18px; }
+    .app-section-nav,
+    .analytics-subnav {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .analytics-chart-wrap { min-height: 240px; }
+    .analytics-chart-wrap.analytics-chart-wrap-sm { min-height: 220px; }
+    .analytics-kpi-card .card-body,
+    .kpi-card .card-body { min-height: auto; }
+
+    .portal-consulta {
+        padding: 14px;
+    }
+    .portal-consulta-main {
+        align-items: stretch;
+        flex-direction: column;
+    }
+    .portal-consulta-main .btn {
+        width: 100%;
+    }
+    .portal-consulta-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .funcionario-photo-field {
+        align-items: flex-start;
+    }
+
+    .funcionario-photo-body .ms-auto {
+        margin-left: 0 !important;
+        width: 100%;
+    }
+
+    .funcionario-photo-body .btn {
+        flex: 1 1 130px;
+    }
+
+    .funcionarios-toolbar {
+        align-items: stretch !important;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .funcionarios-toolbar > .d-flex {
+        align-items: flex-start !important;
+        flex-direction: column;
+        gap: 8px !important;
+    }
+
+    .funcionarios-toolbar .btn {
+        width: 100%;
+    }
+
+    .app-section-nav,
+    .analytics-subnav {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 5px;
+        padding: 5px;
+        overflow: visible;
+        margin-bottom: 12px;
+    }
+
+    .app-section-nav-button,
+    .analytics-subnav-button {
+        width: 100%;
+        min-width: 0;
+        min-height: 52px;
+        grid-template-columns: 27px minmax(0, 1fr);
+        column-gap: 7px;
+        padding: 7px 6px;
+        border-radius: 7px;
+    }
+
+    .app-section-nav-button > i,
+    .analytics-subnav-button > i {
+        width: 27px;
+        height: 27px;
+        border-radius: 7px;
+        font-size: 14px;
+    }
+
+    .app-section-nav-label,
+    .analytics-subnav-label {
+        min-width: 0;
+        font-size: 12px;
+        line-height: 1.12;
+        overflow-wrap: anywhere;
+    }
+
+    .app-section-nav-hint,
+    .analytics-subnav-hint {
+        min-width: 0;
+        margin-top: 1px;
+        font-size: 10px;
+        line-height: 1.15;
+        overflow-wrap: anywhere;
+    }
+
+    .funcionarios-table {
+        min-width: 0 !important;
+        border-collapse: separate;
+        border-spacing: 0 12px;
+    }
+
+    .funcionarios-table thead {
+        display: none;
+    }
+
+    .funcionarios-table tbody,
+    .funcionarios-table tr,
+    .funcionarios-table td {
+        display: block;
+        width: 100%;
+    }
+
+    .funcionarios-table tbody tr {
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        background: var(--surface);
+        padding: 10px 12px;
+        overflow: hidden;
+        box-shadow: var(--shadow-sm);
+    }
+
+    .funcionarios-table tbody tr.table-secondary {
+        background: var(--table-striped-bg) !important;
+    }
+
+    .funcionarios-table td {
+        border: 0 !important;
+        padding: 7px 0 !important;
+        white-space: normal !important;
+        overflow-wrap: anywhere;
+        text-align: left !important;
+    }
+
+    .funcionarios-table td::before {
+        content: attr(data-label);
+        display: block;
+        margin-bottom: 2px;
+        color: var(--text-secondary);
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: .03em;
+    }
+
+    .funcionarios-table td[data-label="Nome"] {
+        font-size: 16px;
+        padding-top: 0 !important;
+    }
+
+    .funcionarios-table td[data-label="Ações"] {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding-top: 10px !important;
+    }
+
+    .funcionarios-table td[data-label="Ações"]::before {
+        flex-basis: 100%;
+    }
+
+    .funcionarios-table td[data-label="Ações"] .btn {
+        width: 42px;
+        height: 38px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 !important;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+    }
+}
+
+@media (max-width: 576px) {
+    .main-header { padding: 10px 12px; }
+    .main-header > .d-flex:first-child {
+        justify-content: center;
+    }
+    .main-header > .d-flex:last-child {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) 40px 40px;
+        align-items: center;
+        width: 100%;
+        gap: 8px;
+    }
+    .main-header > .d-flex:last-child > .global-search-wrap {
+        min-width: 0 !important;
+        width: 100% !important;
+    }
+    .floating-save-btn {
+        position: static !important;
+        display: flex;
+        width: 100%;
+        max-width: none;
+        padding: 16px 0 0 !important;
+    }
+    .floating-save-btn .btn {
+        width: 100% !important;
+        min-height: 42px;
+        padding: 8px 16px !important;
+        font-size: 14px;
+    }
+    #busca-global {
+        min-width: 0;
+    }
+    #btn-notif,
+    #btn-dark-mode {
+        width: 40px;
+        height: 40px;
+    }
+    .sidebar-link { gap: 4px; padding: 6px 4px; font-size: 11px; }
+    .main-body { padding: 10px; }
+    .stat-card {
+        padding: 12px;
+        gap: 8px;
+        align-items: flex-start;
+        flex-direction: column;
+    }
+    .stat-value {
+        max-width: 100%;
+        font-size: 18px;
+        overflow-wrap: normal;
+        white-space: nowrap;
+    }
+}
+

@@ -14,6 +14,7 @@ from modelos.auditoria_model import verify_audit_chain
 from nucleo.database import init_db, set_db_path_for_testing
 from nucleo.field_crypto import encrypt_json
 from servicos import tablet_piloto_service as tablet
+from tests._partes import trocar_nas_partes
 from tests.test_tablet_sensitive_protection_contracts import legacy_db as legacy_db
 from tests.test_tablet_sensitive_protection_contracts import official, rows
 from tests.test_tablet_sensitive_protection_contracts import protection_seed as protection_seed
@@ -42,7 +43,7 @@ def biometrics(active_db, tmp_path, monkeypatch, *, separate=False, photo="prese
         monkeypatch.setenv("FOLHA_PONTO_TABLET_DB", str(path))
     bio = tmp_path / "synthetic-biometrics"
     bio.mkdir()
-    monkeypatch.setattr(tablet, "BIOMETRIA_DIR", bio)
+    trocar_nas_partes(monkeypatch, tablet, "BIOMETRIA_DIR", bio)
     photo_path = (tmp_path / "outside.png") if photo == "outside" else bio / "synthetic.png"
     content = image_bytes()
     if photo in ("present", "outside"):

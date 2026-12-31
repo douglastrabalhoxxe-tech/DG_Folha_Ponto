@@ -1,3 +1,7 @@
+## 3.3.42 - 2026-12-31 (PR #223)
+
+- refactor: divide o sistema em módulos por assunto
+
 ## 3.3.41 - 2026-12-31 (PR #219)
 
 - fix(ponto): desconta o turno marcado como FALTA

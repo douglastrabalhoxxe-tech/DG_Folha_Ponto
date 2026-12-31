@@ -325,3 +325,12 @@ Aprovado pelo usuário. Nada do que saiu era chamado pelo sistema.
 - **Nuvem:** `k8s/`, `deploy/oracle/`, Docker e os guias ficam. O usuário vai criar empresas pelo nome e levar o sistema para a nuvem; o destino desses arquivos é decidido naquele trabalho.
 - **Mantidos de propósito:** migrações de fotos e de dados do tablet, jornada 5x2, prova de vida e funções que os testes usam como apoio.
 - **Pendente:** sobras em `analytics_service.py`, `funcionarios_rotas.py`, `tablet_piloto_service.py` e `app.py`, depois da divisão em módulos.
+
+## Sistema dividido em módulos (2026-12-31, PR #223)
+
+Pedido do usuário: voltar à ideia modular, com cada funcionalidade em seu lugar. Só reorganização; nenhuma regra, endereço, tela ou tabela muda.
+
+- **Divididos:** analytics (serviço e rotas), funcionários e portal, configuração, quiosque, estilo geral e tela do ponto. O mapa está em `docs/ESTRUTURA_SISTEMA.md`, seção "Onde fica cada parte".
+- **Conferência:** cada função movida foi comparada com a original. Mudaram só o caminho até a pasta do projeto, nos seis pontos que o calculam pela posição do arquivo, e os espaços de um SQL. Os 340 endereços do sistema são os mesmos.
+- **Testes:** as trocas de nomes passaram a valer em todas as partes (`tests/_partes.py`).
+- **Não divididos:** `app.py` (inicialização), `nucleo/database.py`, `nucleo/migrations.py`, `nucleo/auth.py`, `servicos/kiosk_offline_facial_service.py`, `servicos/monitoring_service.py`, `servicos/assinatura_foto_migration_service.py`, `servicos/kpi_service.py`, `servicos/funcionario_timeline_service.py`, `modelos/analytics_model.py` e as rotas de ponto, relatórios, acesso e tablet: tratam de um assunto só ou são sensíveis demais para mover sem necessidade.

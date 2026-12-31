@@ -1,0 +1,87 @@
+/* ── TABLES ──────────────────────────────────────────────────────────────── */
+.table-responsive {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    width: 100%;
+}
+
+.table-responsive table {
+    width: 100%;
+    table-layout: auto;
+    margin: 0;
+    background: transparent;
+}
+
+.table-responsive th,
+.table-responsive td {
+    white-space: normal;
+    word-break: break-word;
+    vertical-align: middle;
+    border-color: var(--border);
+    color: var(--text);
+}
+
+.table > :not(caption) > * > * {
+    background-color: transparent;
+    color: var(--text);
+    border-bottom-color: var(--border);
+}
+
+.table thead th {
+    background: var(--table-header-bg);
+    color: var(--text);
+    font-weight: 600;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    border-bottom: 1px solid var(--border);
+}
+
+:root:not([data-theme="dark"]) .table thead th {
+    background: #e8e8e8;
+    color: #393939 !important;
+    border-bottom-color: #c6c6c6;
+    font-weight: 700;
+}
+
+.table-hover tbody tr:hover { background: var(--table-hover-bg); }
+.table-striped tbody tr:nth-of-type(odd) { background-color: var(--table-striped-bg); }
+
+:root:not([data-theme="dark"]) .table-hover tbody tr:hover > * {
+    background-color: #f2f4f8 !important;
+}
+
+:root:not([data-theme="dark"]) .table a:not(.btn) {
+    color: #0f62fe !important;
+}
+
+.table a:not(.btn) { color: var(--text) !important; }
+
+:root:not([data-theme="dark"]) .table a:not(.btn) {
+    color: #0f62fe !important;
+}
+
+:root:not([data-theme="dark"]) .table > :not(caption) > * > * {
+    border-bottom-color: #e0e0e0;
+}
+
+.table th, .table td { color: var(--text) !important; }
+.text-muted { color: var(--text-secondary) !important; }
+.text-secondary { color: var(--text-secondary) !important; }
+.text-body, .text-dark { color: var(--text) !important; }
+.text-body-secondary, .text-body-tertiary, .form-text { color: var(--text-secondary) !important; }
+.text-primary, .text-info { color: var(--info) !important; }
+.text-warning { color: var(--warning) !important; }
+
+.table-light { background-color: var(--surface); }
+.table-light tbody tr { background-color: var(--surface); }
+.table-light tbody tr.table-warning { background-color: var(--warning-subtle); }
+
+/* Buttons in table cells */
+.table-responsive td .d-flex,
+.table-responsive td .btn-group {
+    display: flex;
+    flex-wrap: nowrap !important;
+    gap: 4px;
+}
+

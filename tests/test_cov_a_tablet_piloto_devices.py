@@ -10,6 +10,8 @@ import sys
 import tempfile
 import uuid
 
+from tests._partes import trocar_nas_partes
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
@@ -605,7 +607,7 @@ def test_pareamento_codigo_ja_utilizado_em_corrida(monkeypatch):
             return self._ctx.__exit__(*exc)
 
     original_conn = svc.get_tablet_conn
-    monkeypatch.setattr(svc, "get_tablet_conn", lambda: _Ctx(original_conn()))
+    trocar_nas_partes(monkeypatch, svc, "get_tablet_conn", lambda: _Ctx(original_conn()))
     with app.app_context(), pytest.raises(PermissionError, match="ja foi utilizado"):
         svc.parear_dispositivo(
             {"identificador_unico": "dev-ciclo", "codigo": codigo_pareamento}

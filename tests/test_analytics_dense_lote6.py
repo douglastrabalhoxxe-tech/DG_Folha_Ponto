@@ -604,7 +604,7 @@ def test_reconstruir_analytics_operacionais_erro():
     app = Flask(__name__)
     app.config["SECRET_KEY"] = "segredo-de-teste"
     with app.app_context():
-        import servicos.analytics_service as module
+        import servicos.analytics.sincronizacao as module
         from servicos.analytics_service import AnalyticsService
 
         service = AnalyticsService()

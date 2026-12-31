@@ -1,0 +1,187 @@
+/* ── VALES ──────────────────────────────────────────────────────────────── */
+/* RESPONSIVE OPERATIONAL TABLES */
+.technical-matrix-table {
+    min-width: 1800px;
+}
+
+.technical-matrix-table th {
+    white-space: nowrap;
+}
+
+.permissions-matrix-mobile {
+    display: none;
+}
+
+@media (max-width: 768px) {
+    .technical-matrix-table {
+        display: none;
+    }
+    .permissions-matrix-mobile {
+        display: grid;
+        gap: 10px;
+    }
+    .permissions-user-card {
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        background: var(--surface);
+        overflow: hidden;
+    }
+    .permissions-user-card summary {
+        min-height: 52px;
+        padding: 10px 12px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        cursor: pointer;
+        list-style: none;
+    }
+    .permissions-user-card summary::-webkit-details-marker { display: none; }
+    .permissions-user-card summary small {
+        display: block;
+        margin-top: 2px;
+        color: var(--text-secondary);
+    }
+    .permissions-user-grid {
+        display: grid;
+        gap: 0;
+        padding: 0 12px 12px;
+    }
+    .permissions-user-item {
+        min-height: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        border-top: 1px solid var(--border-subtle);
+    }
+}
+
+.analytics-page .table-responsive th,
+:is(.responsive-cards-table, .audit-table, #logsTable, .pendencias-table) th {
+    white-space: nowrap !important;
+    word-break: normal !important;
+    overflow-wrap: normal !important;
+}
+
+@media (max-width: 1199px) {
+    .report-filter-fields {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+    }
+    .report-filter-fields > .mb-3 {
+        margin-bottom: 0 !important;
+    }
+    .report-actions {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .report-actions .btn {
+        min-height: 46px;
+    }
+}
+
+@media (max-width: 576px) {
+    .report-filter-fields,
+    .report-actions {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 1100px) {
+    .table-responsive > table:not(.responsive-cards-table):not(.app-cards-table):not(.funcionarios-table):not(.piloto-table):not(.pt) th {
+        white-space: nowrap;
+        word-break: normal;
+        overflow-wrap: normal;
+    }
+    :is(.responsive-cards-table, .audit-table, #logsTable, .pendencias-table) {
+        display: block;
+        min-width: 0 !important;
+    }
+    :is(.responsive-cards-table, .audit-table, #logsTable, .pendencias-table) thead {
+        display: none;
+    }
+    :is(.responsive-cards-table, .audit-table, #logsTable, .pendencias-table) tbody {
+        display: grid;
+        gap: 12px;
+        padding: 4px;
+    }
+    :is(.responsive-cards-table, .audit-table, #logsTable, .pendencias-table) tbody tr {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        align-items: start;
+        gap: 10px 16px;
+        width: auto;
+        margin: 0;
+        padding: 14px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        background: var(--surface);
+        box-shadow: var(--shadow-sm);
+    }
+    :is(.responsive-cards-table, .audit-table, #logsTable, .pendencias-table) tbody tr.table-success {
+        background: var(--success-subtle) !important;
+    }
+    :is(.responsive-cards-table, .audit-table, #logsTable, .pendencias-table) tbody tr.table-secondary {
+        background: var(--bg-subtle) !important;
+    }
+    :is(.responsive-cards-table, .audit-table, #logsTable, .pendencias-table) tbody td {
+        display: block;
+        width: auto;
+        min-width: 0;
+        --bs-table-bg: transparent;
+        --bs-table-accent-bg: transparent;
+        padding: 0 !important;
+        border: 0 !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        text-align: left !important;
+        white-space: normal !important;
+        overflow-wrap: anywhere;
+    }
+    :is(.responsive-cards-table, .audit-table, #logsTable, .pendencias-table) tbody td::before {
+        content: attr(data-label);
+        display: block;
+        margin-bottom: 3px;
+        color: var(--text-tertiary);
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: .055em;
+        text-transform: uppercase;
+    }
+    :is(.responsive-cards-table, .audit-table, #logsTable, .pendencias-table) td.app-card-title,
+    :is(.responsive-cards-table, .audit-table, #logsTable, .pendencias-table) td.app-card-detail,
+    :is(.responsive-cards-table, .audit-table, #logsTable, .pendencias-table) td.app-card-actions,
+    :is(.responsive-cards-table, .audit-table, #logsTable, .pendencias-table) td[colspan] {
+        grid-column: 1 / -1;
+    }
+    :is(.responsive-cards-table, .audit-table, #logsTable, .pendencias-table) td.app-card-title {
+        padding-bottom: 10px !important;
+        border-bottom: 1px solid var(--border-subtle) !important;
+        color: var(--text);
+        font-size: 14px;
+        font-weight: 750;
+    }
+    :is(.responsive-cards-table, .audit-table, #logsTable, .pendencias-table) td.app-card-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        padding-top: 10px !important;
+        border-top: 1px solid var(--border-subtle) !important;
+    }
+    :is(.responsive-cards-table, .audit-table, #logsTable, .pendencias-table) td.app-card-actions::before {
+        flex-basis: 100%;
+    }
+    :is(.responsive-cards-table, .audit-table, #logsTable, .pendencias-table) tbody tr:has(td[colspan]) {
+        display: block;
+    }
+}
+
+@media (max-width: 576px) {
+    :is(.responsive-cards-table, .audit-table, #logsTable, .pendencias-table) tbody tr {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px 14px;
+    }
+}
+

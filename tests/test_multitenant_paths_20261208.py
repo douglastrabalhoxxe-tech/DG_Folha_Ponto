@@ -18,6 +18,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+from tests._partes import trocar_nas_partes
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
@@ -213,8 +215,8 @@ def test_caminho_foto_biometria_em_tenant_fora_da_raiz_do_projeto(tmp_path, monk
     tenant = tmp_path / "tenants" / "teste"
     bio = tenant / "dados" / "tablet_biometria"
     bio.mkdir(parents=True)
-    monkeypatch.setattr(tablet, "BASE_DIR", projeto)
-    monkeypatch.setattr(tablet, "BIOMETRIA_DIR", bio)
+    trocar_nas_partes(monkeypatch, tablet, "BASE_DIR", projeto)
+    trocar_nas_partes(monkeypatch, tablet, "BIOMETRIA_DIR", bio)
     init_tablet_piloto_db()
 
     alvo = bio / "funcionario_1_abc.png.enc"

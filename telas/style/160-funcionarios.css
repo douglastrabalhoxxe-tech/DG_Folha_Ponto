@@ -1,0 +1,609 @@
+/* FUNCIONARIOS */
+.funcionarios-table td[data-label="Valor/h"] {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 1100px) {
+    .funcionarios-table {
+        display: block;
+        min-width: 0 !important;
+        border-collapse: separate;
+    }
+    .funcionarios-table thead {
+        display: none;
+    }
+    .funcionarios-table tbody {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        padding: 4px;
+    }
+    .funcionarios-table tbody tr {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-content: start;
+        gap: 10px 14px;
+        width: auto;
+        margin: 0;
+        padding: 14px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        background: var(--surface);
+        box-shadow: var(--shadow-sm);
+    }
+    .funcionarios-table tbody td {
+        display: block;
+        width: auto;
+        min-width: 0;
+        --bs-table-bg: transparent;
+        --bs-table-accent-bg: transparent;
+        padding: 0 !important;
+        border: 0 !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        text-align: left !important;
+        white-space: normal !important;
+        overflow-wrap: anywhere;
+    }
+    .funcionarios-table tbody tr.table-secondary {
+        background: var(--bg-subtle) !important;
+    }
+    .funcionarios-table tbody td::before {
+        content: attr(data-label);
+        display: block;
+        margin-bottom: 3px;
+        color: var(--text-tertiary);
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: .055em;
+        text-transform: uppercase;
+    }
+    .funcionarios-table td[data-label="Nome"],
+    .funcionarios-table td[data-label="PIX"],
+    .funcionarios-table td[data-label="Ações"],
+    .funcionarios-table td[colspan] {
+        grid-column: 1 / -1;
+    }
+    .funcionarios-table td[data-label="Nome"] {
+        padding-bottom: 10px !important;
+        border-bottom: 1px solid var(--border-subtle) !important;
+        color: var(--text);
+        font-size: 15px;
+        line-height: 1.35;
+    }
+    .funcionarios-table td[data-label="CPF"],
+    .funcionarios-table td[data-label="Valor/h"] {
+        white-space: nowrap !important;
+        overflow-wrap: normal;
+    }
+    .funcionarios-table td[data-label="Ações"] {
+        display: flex;
+        flex-wrap: nowrap;
+        gap: 8px;
+        padding-top: 10px !important;
+        border-top: 1px solid var(--border-subtle) !important;
+    }
+    .funcionarios-table td[data-label="Ações"]::before {
+        flex-basis: 100%;
+    }
+    .funcionarios-table td[data-label="Ações"] .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 42px;
+        height: 38px;
+        margin: 0 !important;
+    }
+    .funcionarios-table tbody tr:has(td[colspan]) {
+        display: block;
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 576px) {
+    .funcionarios-table tbody {
+        grid-template-columns: 1fr;
+        padding: 0;
+    }
+}
+
+.vales-page {
+    display: grid;
+    gap: 16px;
+}
+
+.vale-launch-card,
+.vale-list-panel {
+    overflow: hidden;
+    border-color: var(--border);
+    background: var(--surface);
+}
+
+.vale-section-header,
+.vale-list-header {
+    padding: 16px 18px;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(135deg, var(--surface) 0%, var(--bg-subtle) 100%);
+}
+
+.vale-section-title {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: var(--text);
+    font-size: 15px;
+    font-weight: 750;
+    line-height: 1.2;
+}
+
+.vale-section-title > i {
+    color: var(--accent);
+    font-size: 16px;
+}
+
+.vale-section-subtitle {
+    margin-top: 4px;
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
+.vale-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    height: 21px;
+    padding: 0 7px;
+    border-radius: 999px;
+    background: var(--accent-subtle);
+    color: var(--accent);
+    font-size: 11px;
+    font-weight: 800;
+}
+
+.vale-launch-body {
+    padding: 16px 18px 18px;
+}
+
+.vale-launch-grid {
+    display: grid;
+    grid-template-columns: minmax(160px, 1.45fr) minmax(140px, .8fr) minmax(195px, 1.3fr) minmax(110px, .7fr) minmax(160px, 1.2fr) auto;
+    align-items: end;
+    gap: 12px;
+}
+
+.vale-field {
+    min-width: 0;
+}
+
+.vale-field .form-label,
+.vale-filter-field label {
+    display: block;
+    margin: 0 0 6px;
+    color: var(--text-secondary);
+    font-size: 11px;
+    font-weight: 750;
+    letter-spacing: .025em;
+    text-transform: uppercase;
+}
+
+.vale-field .form-label span {
+    color: var(--danger);
+}
+
+.vale-period-fields {
+    display: grid;
+    grid-template-columns: minmax(130px, 1fr) 82px;
+    gap: 8px;
+}
+
+.vale-launch-action .btn {
+    min-height: 38px;
+    padding-inline: 18px;
+    white-space: nowrap;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+}
+
+.vale-list-header {
+    display: grid;
+    gap: 16px;
+}
+
+.vale-filter-grid {
+    display: grid;
+    grid-template-columns: minmax(135px, .7fr) minmax(240px, 1.7fr) minmax(135px, .75fr) 90px auto;
+    align-items: end;
+    gap: 10px;
+}
+
+.vale-filter-field {
+    min-width: 0;
+}
+
+.vale-filter-action .btn {
+    min-height: 31px;
+    padding-inline: 14px;
+    white-space: nowrap;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+}
+
+.vale-table-body {
+    padding: 0;
+}
+
+.vale-table-scroll {
+    border: 0;
+}
+
+.vale-table {
+    min-width: 980px;
+    table-layout: fixed !important;
+}
+
+.vale-table .vale-col-employee { width: 165px; }
+.vale-table .vale-col-date { width: 105px; }
+.vale-table .vale-col-period { width: 92px; }
+.vale-table .vale-col-value { width: 105px; }
+.vale-table .vale-col-description { width: auto; }
+.vale-table .vale-col-acceptance { width: 155px; }
+.vale-table .vale-col-actions { width: 242px; }
+
+.vale-table thead th {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-subtle);
+    color: var(--text-secondary);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.vale-table tbody td {
+    padding: 14px;
+    border-bottom: 1px solid var(--border-subtle);
+    background: var(--surface);
+}
+
+.vale-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.vale-table tbody tr:hover td {
+    background: var(--bg-hover);
+}
+
+.vale-employee-name {
+    color: var(--text) !important;
+    font-size: 13px;
+    font-weight: 750 !important;
+    line-height: 1.35;
+}
+
+.vale-date,
+.vale-period,
+.vale-amount {
+    white-space: nowrap !important;
+    word-break: normal !important;
+    overflow-wrap: normal !important;
+    font-variant-numeric: tabular-nums;
+}
+
+.vale-date {
+    color: var(--text-secondary) !important;
+    font-size: 13px;
+}
+
+.vale-table th:nth-child(2),
+.vale-table .vale-date {
+    width: 105px;
+    min-width: 105px;
+}
+
+.vale-date time {
+    display: inline-block;
+    white-space: nowrap;
+    word-break: keep-all;
+    overflow-wrap: normal;
+}
+
+.vale-period span {
+    display: inline-flex;
+    padding: 4px 8px;
+    border-radius: 999px;
+    background: var(--accent-subtle);
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 750;
+}
+
+.vale-amount {
+    color: var(--text) !important;
+    font-size: 14px;
+    font-weight: 800;
+    text-align: right;
+}
+
+.vale-description {
+    color: var(--text-secondary) !important;
+    font-size: 12px;
+    line-height: 1.4;
+    overflow-wrap: break-word;
+}
+
+.vale-acceptance {
+    color: var(--text-secondary) !important;
+    font-size: 12px;
+}
+
+.vale-acceptance-date {
+    display: block;
+    margin-top: 5px;
+    color: var(--text-secondary);
+    font-size: 11px;
+    line-height: 1.25;
+    white-space: nowrap;
+    word-break: normal;
+    overflow-wrap: normal;
+}
+
+.vale-table .vale-actions-cell {
+    min-width: 242px !important;
+    text-align: center !important;
+    white-space: normal !important;
+}
+
+.vale-table .vale-actions-group {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    justify-content: center !important;
+    gap: 6px;
+}
+
+.vale-filter-employee {
+    min-width: 170px;
+}
+
+.vale-filter-month {
+    min-width: 104px;
+}
+
+.vale-filter-year {
+    width: 76px;
+}
+
+.vale-filter-button {
+    min-width: 132px;
+}
+
+.vale-table .vale-actions-group .btn,
+.vale-table .vale-actions-group .vale-action-btn {
+    min-height: 31px;
+    padding: 5px 9px;
+    border-radius: 6px;
+    white-space: nowrap;
+}
+
+.vale-table .vale-actions-group .vale-action-label {
+    font-size: 10px;
+}
+
+.vale-table tfoot td {
+    padding: 15px 14px;
+    border-top: 1px solid var(--border);
+    background: var(--bg-subtle);
+}
+
+.vale-total-label {
+    color: var(--text-secondary) !important;
+    font-size: 12px;
+    font-weight: 750;
+    letter-spacing: .03em;
+    text-align: right;
+    text-transform: uppercase;
+}
+
+.vale-total-value {
+    color: var(--text) !important;
+    font-size: 18px;
+    font-weight: 850;
+    text-align: right;
+    white-space: nowrap !important;
+}
+
+.vale-empty-state {
+    padding: 42px 16px !important;
+    color: var(--text-secondary) !important;
+    text-align: center !important;
+}
+
+.vale-empty-state i,
+.vale-empty-state span {
+    display: block;
+}
+
+.vale-empty-state i {
+    margin-bottom: 8px;
+    color: var(--text-tertiary);
+    font-size: 24px;
+}
+
+@media (max-width: 1200px) {
+    .vale-launch-grid {
+        grid-template-columns: minmax(220px, 1.4fr) minmax(150px, .8fr) minmax(230px, 1.1fr);
+    }
+    .vale-field-value,
+    .vale-field-description {
+        grid-column: auto;
+    }
+    .vale-launch-action .btn {
+        width: 100%;
+    }
+    .vale-filter-grid {
+        grid-template-columns: minmax(135px, .75fr) minmax(260px, 1.8fr) minmax(140px, .8fr) 95px;
+    }
+    .vale-filter-action {
+        grid-column: 1 / -1;
+    }
+    .vale-filter-action .btn {
+        width: 100%;
+    }
+}
+
+@media (max-width: 1100px) {
+    .vale-section-header,
+    .vale-list-header,
+    .vale-launch-body {
+        padding-inline: 14px;
+    }
+    .vale-launch-grid,
+    .vale-filter-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .vale-field-employee,
+    .vale-field-description,
+    .vale-filter-employee {
+        grid-column: 1 / -1;
+    }
+    .vale-filter-action {
+        align-self: end;
+    }
+    .vale-filter-action .btn {
+        width: 100%;
+    }
+    .vale-table {
+        display: block;
+        min-width: 0;
+    }
+    .vale-table colgroup,
+    .vale-table thead {
+        display: none;
+    }
+    .vale-table tbody {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        padding: 14px;
+    }
+    .vale-table tbody tr {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-content: start;
+        gap: 10px 14px;
+        padding: 14px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        background: var(--surface);
+        box-shadow: var(--shadow-sm);
+    }
+    .vale-table tbody td {
+        display: block;
+        width: auto;
+        padding: 0 !important;
+        border: 0 !important;
+        background: transparent !important;
+        text-align: left !important;
+    }
+    .vale-table tbody td::before {
+        content: attr(data-label);
+        display: block;
+        margin-bottom: 3px;
+        color: var(--text-tertiary);
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: .055em;
+        text-transform: uppercase;
+    }
+    .vale-table .vale-employee-name,
+    .vale-table .vale-description,
+    .vale-table .vale-actions-cell,
+    .vale-table .vale-empty-state {
+        grid-column: 1 / -1;
+    }
+    .vale-table .vale-employee-name {
+        padding-bottom: 10px !important;
+        border-bottom: 1px solid var(--border-subtle) !important;
+    }
+    .vale-table .vale-amount {
+        text-align: right !important;
+    }
+    .vale-table .vale-description {
+        min-height: 34px;
+    }
+    .vale-table .vale-actions-cell {
+        min-width: 0 !important;
+        padding-top: 10px !important;
+        border-top: 1px solid var(--border-subtle) !important;
+        white-space: normal !important;
+    }
+    .vale-table .vale-actions-group {
+        display: grid !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        width: 100%;
+    }
+    .vale-table .vale-actions-group .btn,
+    .vale-table .vale-actions-group .vale-action-btn {
+        width: 100%;
+        min-height: 38px;
+    }
+    .vale-table .vale-actions-group .vale-action-label {
+        display: inline !important;
+    }
+    .vale-table tbody tr:has(.vale-empty-state) {
+        display: block;
+        grid-column: 1 / -1;
+    }
+    .vale-table tfoot,
+    .vale-table tfoot tr {
+        display: block;
+    }
+    .vale-table tfoot tr {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: center;
+        padding: 15px 14px;
+        border-top: 1px solid var(--border);
+        background: var(--bg-subtle);
+    }
+    .vale-table tfoot td {
+        display: block;
+        width: auto;
+        padding: 0 !important;
+        border: 0;
+        background: transparent;
+    }
+    .vale-total-label {
+        text-align: left !important;
+    }
+}
+
+@media (max-width: 576px) {
+    .vale-launch-grid,
+    .vale-filter-grid,
+    .vale-table tbody {
+        grid-template-columns: 1fr;
+    }
+    .vale-period-fields {
+        grid-template-columns: minmax(0, 1fr) 92px;
+    }
+    .vale-table tbody {
+        padding: 10px;
+    }
+    .vale-table tbody tr {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .vale-table .vale-actions-group .vale-action-label {
+        display: none !important;
+    }
+}
+
