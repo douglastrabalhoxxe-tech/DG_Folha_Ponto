@@ -112,11 +112,13 @@ def _parar(banco):
 def test_ensaio_nao_altera_nada_nem_deixa_copia(instalacao, tmp_path, capsys):
     raiz, banco, _fid = instalacao
     _parar(banco)
+    (raiz / "dados" / "copia.db").write_bytes(banco.read_bytes())
     antes = _estado(raiz)
     assert _rodar("ensaiar", raiz, tmp_path / "cofre") == 0
     saida = capsys.readouterr().out
     resultado = json.loads(saida)
     assert resultado["ok"] and resultado["celulas"] > 5 and resultado["arquivos"] == 1
+    assert resultado["dependem_da_chave_antiga"] == ["dados/copia.db"]
     assert resultado["dados_do_tablet"] == 1 and resultado["conferido"]["ponto"] == 2
     assert not any(valor in saida for valor in VELHAS.values())
     assert _estado(raiz) == antes
@@ -129,6 +131,9 @@ def test_aplicar_mantem_dados_e_voltar_devolve_os_originais(instalacao, tmp_path
     antes = _estado(raiz)
     area = tmp_path / "cofre"
     assert _rodar("aplicar", raiz, area) == 0
+    backup = _estado(area / "backup" / "raiz")
+    assert backup == {k: v for k, v in antes.items() if k != ".env"}
+    assert (area / "backup" / "env").read_bytes() == antes[".env"] and not (area / "backup" / "prova").exists()
     novas = troca.ler_env(raiz / ".env")
     assert novas["OUTRA"] == "fica" and novas["FOLHA_PONTO_AUDIT_KEY"] == AUDITORIA
     assert novas["FOLHA_PONTO_SECRET_ANTERIOR"] == VELHAS["FOLHA_PONTO_SECRET"]
@@ -158,8 +163,13 @@ def test_aplicar_mantem_dados_e_voltar_devolve_os_originais(instalacao, tmp_path
 
     assert _rodar("aplicar", raiz, area) == 1
     assert "troca anterior" in capsys.readouterr().out
+    upsert_registro(fid, "2026-06-03", "08:00", "12:00", "", "", "", "")
     _parar(banco)
     assert _rodar("voltar", raiz, area) == 0
+    (desfeito,) = area.glob("desfeito-*")
+    with closing(sqlite3.connect(desfeito / "raiz" / "dados" / "folha_ponto.db")) as conn:
+        assert conn.execute("SELECT count(*) FROM registros_ponto").fetchone()[0] == 3
+    assert troca.ler_env(desfeito / "env") == novas
     depois = _estado(raiz)
     assert set(depois) == set(antes)
     assert {k: v for k, v in depois.items() if not k.endswith(".db")} == {k: v for k, v in antes.items() if not k.endswith(".db")}
@@ -248,14 +258,17 @@ def test_dado_de_chave_mais_antiga_fica_como_esta(instalacao, tmp_path, monkeypa
     assert _rodar("aplicar", raiz, area) == 1
     saida = capsys.readouterr().out
     assert "--preservar-ilegiveis" in saida and "ponto_integridade_log.payload_novo" in saida
-    assert _estado(raiz) == antes and not (area / "aplicacao").exists()
+    assert _estado(raiz) == antes and not (area / "aplicacao").exists() and not (area / "backup").exists()
 
     assert _rodar("aplicar", raiz, area, "--preservar-ilegiveis") == 0
     ilegiveis = json.loads(capsys.readouterr().out)["ilegiveis"]
-    assert {onde: item["quantos"] for onde, item in ilegiveis.items()} == {
+    assert ilegiveis == {
         "ponto_integridade_log.payload_novo": 1, "registros_ponto.observacao": 1,
         "tablet_dispositivos.dados_sensiveis_criptografados": 1, "arquivos": 1,
     }
+    lista = json.loads((area / "ilegiveis.json").read_text(encoding="utf-8"))
+    assert lista["ponto_integridade_log.payload_novo"]["ids"] == [1]
+    assert lista["arquivos"]["ids"] == ["dados/velha.jpg.enc"]
     assert (raiz / "dados" / "velha.jpg.enc").read_text(encoding="ascii") == alheio
     novas = troca.ler_env(raiz / ".env")
     assert novas["FOLHA_PONTO_PAIRING_KEY"]
@@ -263,3 +276,31 @@ def test_dado_de_chave_mais_antiga_fica_como_esta(instalacao, tmp_path, monkeypa
     with get_conn() as conn:
         assert conn.execute("SELECT payload_novo FROM ponto_integridade_log WHERE id=1").fetchone()[0] == alheio
     assert get_funcionario(fid)["nome"] == "Pessoa Ficticia"
+
+
+def test_formato_cifrado_nao_previsto_para_tudo(instalacao, tmp_path, capsys):
+    raiz, banco, _fid = instalacao
+    with get_conn() as conn:
+        conn.execute("UPDATE funcionarios SET cargo=?", (b"enc:v1:abc",))
+        conn.commit()
+    _parar(banco)
+    antes = _estado(raiz)
+    assert _rodar("aplicar", raiz, tmp_path / "cofre") == 1
+    assert "funcionarios.cargo" in capsys.readouterr().out and _estado(raiz) == antes
+
+
+def test_arquivo_gravado_diferente_devolve_tudo(instalacao, tmp_path, monkeypatch, capsys):
+    raiz, banco, _fid = instalacao
+    _parar(banco)
+    antes = _estado(raiz)
+    original = troca.shutil.copyfile
+
+    def corromper(origem, destino, **opcoes):
+        original(origem, destino, **opcoes)
+        if Path(destino) == banco and "aplicacao" in str(origem):
+            with banco.open("ab") as aberto:
+                aberto.write(b"x")
+
+    monkeypatch.setattr(troca.shutil, "copyfile", corromper)
+    assert _rodar("aplicar", raiz, tmp_path / "cofre") == 1
+    assert "devolvido" in capsys.readouterr().out and _estado(raiz) == antes

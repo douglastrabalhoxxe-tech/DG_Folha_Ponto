@@ -8,8 +8,11 @@ Uso (nenhum valor de chave e impresso):
 
 ``ensaiar`` trabalha numa copia e pode rodar com o sistema no ar. ``aplicar`` exige
 o servico parado: recifra outra copia, confere tudo e so entao troca os arquivos.
-Os originais, inclusive as chaves antigas, ficam em ``<area>/antes``. A area precisa
-ficar fora do repositorio, em pasta que so o administrador leia.
+Antes de trocar, guarda em ``<area>/backup`` uma copia completa e prova que ela
+restaura. Os originais, inclusive as chaves antigas, ficam em ``<area>/antes`` e o que
+a chave ja nao abria e listado em ``<area>/ilegiveis.json``, sem ser alterado. ``voltar``
+guarda antes o estado atual em ``<area>/desfeito-*``, com as batidas feitas depois da troca.
+A area precisa ficar fora do repositorio, em pasta que so o administrador leia.
 """
 from __future__ import annotations
 
@@ -62,6 +65,9 @@ CONFIG = {
     "FOLHA_PONTO_HMAC_KEY": "hmac_key",
     "FOLHA_PONTO_BACKUP_KEY": "backup_key",
 }
+# Tudo o que a instalacao precisa para voltar; o codigo fica no Git.
+PASTAS = ("dados", "documentação", "config")
+Ilegiveis = dict[str, dict[str, Any]]
 
 
 class TrocaError(RuntimeError):
@@ -214,21 +220,21 @@ def _refazer_cadeia(
             conn.execute(f"UPDATE {tabela} SET {atual}=? WHERE id=?", (novo, rid))
 
 
-def _anotar(ilegiveis: dict[str, dict[str, int]], onde: str, rid: int) -> None:
-    item = ilegiveis.setdefault(onde, {"quantos": 0, "do_id": rid, "ao_id": rid})
+def _anotar(ilegiveis: Ilegiveis, onde: str, rid: int | str) -> None:
+    item = ilegiveis.setdefault(onde, {"quantos": 0, "ids": []})
     item["quantos"] += 1
-    item["ao_id"] = rid
+    item["ids"].append(rid)
 
 
 def recifrar_banco(
     origem: Path, destino: Path, velha: tuple[str, str], nova: tuple[str, str], segredo_auditoria: bytes,
-) -> tuple[int, dict[str, dict[str, int]]]:
+) -> tuple[int, Ilegiveis]:
     """Copia ``origem`` e recifra a copia. Devolve as celulas trocadas e as ilegiveis."""
     destino.parent.mkdir(parents=True, exist_ok=True)
     with contextlib.closing(sqlite3.connect(origem)) as fonte, contextlib.closing(sqlite3.connect(destino)) as copia:
         fonte.backup(copia)
     trocadas = 0
-    ilegiveis: dict[str, dict[str, int]] = {}
+    ilegiveis: Ilegiveis = {}
     with contextlib.closing(sqlite3.connect(destino)) as conn:
         conn.isolation_level = None
         conn.execute("PRAGMA foreign_keys=OFF")
@@ -259,6 +265,8 @@ def recifrar_banco(
                 for linha in conn.execute(f'SELECT rowid AS _rid, * FROM "{tabela}"').fetchall():
                     for posicao, coluna in enumerate(colunas, 1):
                         valor = linha[posicao]
+                        if isinstance(valor, bytes) and ANEXO in valor:
+                            raise TrocaError(f"{tabela}.{coluna} guarda dado cifrado em formato não previsto.")
                         if not isinstance(valor, str) or ("enc:v1:" not in valor and "hmac:v1:" not in valor):
                             continue
                         falhas: list[None] = []
@@ -372,7 +380,7 @@ def _gravar(caminho: Path, conteudo: str) -> None:
 
 
 def recifrar_tablet(
-    banco: Path, chaveiro_antigo: Path, chaveiro_novo: Path, ilegiveis: dict[str, dict[str, int]],
+    banco: Path, chaveiro_antigo: Path, chaveiro_novo: Path, ilegiveis: Ilegiveis,
 ) -> int:
     """Passa os dados do tablet para uma chave nova e deixa so ela no chaveiro."""
     dados, kid = _chaveiro_com_nova(chaveiro_antigo, tablet_data_crypto, "tablet")
@@ -404,8 +412,28 @@ def recifrar_tablet(
     return trocadas
 
 
+def _tablet_em_claro(banco: Path, chaveiro: Path) -> list[tuple[object, ...]]:
+    """Conteudo aberto do tablet; o que nao abre entra como esta gravado."""
+    saida: list[tuple[object, ...]] = []
+    with contextlib.closing(sqlite3.connect(banco)) as conn:
+        existentes = dict(_tabelas(conn))
+        for tabela, registro, campo in DO_TABLET:
+            coluna = f"{campo}_criptografados"
+            if coluna not in existentes.get(tabela, []):
+                continue
+            for rid, record, token in conn.execute(f"SELECT rowid, {registro}, {coluna} FROM {tabela} ORDER BY rowid"):
+                valor: object = token
+                if token:
+                    with contextlib.suppress(tablet_data_crypto.TabletDataError):
+                        valor = tablet_data_crypto.decrypt_tablet_json(
+                            token, table=tabela, record=record, field=campo, keyring_path=chaveiro,
+                        )
+                saida.append((tabela, rid, valor))
+    return saida
+
+
 def recifrar_arquivos(
-    raiz: Path, pastas: list[Path], destino: Path, velha: Fernet, nova: Fernet, ilegiveis: dict[str, dict[str, int]],
+    raiz: Path, pastas: list[Path], destino: Path, velha: Fernet, nova: Fernet, ilegiveis: Ilegiveis,
 ) -> int:
     """Recifra fotos e anexos; so entram arquivos que comecam com o prefixo."""
     total = 0
@@ -419,7 +447,7 @@ def recifrar_arquivos(
             try:
                 claro = velha.decrypt(arquivo.read_bytes().strip()[len(ANEXO):])
             except InvalidToken:
-                _anotar(ilegiveis, "arquivos", 0)
+                _anotar(ilegiveis, "arquivos", arquivo.relative_to(raiz).as_posix())
                 continue
             novo = ANEXO + nova.encrypt(claro)
             if nova.decrypt(novo[len(ANEXO):]) != claro:
@@ -429,6 +457,21 @@ def recifrar_arquivos(
             alvo.write_bytes(novo)
             total += 1
     return total
+
+
+def dependem_da_chave_antiga(raiz: Path, banco: Path, velha: Fernet) -> list[str]:
+    """Copias e exportacoes com dado cifrado no meio: ficam como estao e pedem a chave antiga."""
+    achados = []
+    for arquivo in _da_instalacao(raiz, banco):
+        conteudo = b"" if arquivo == banco else arquivo.read_bytes()
+        if conteudo.startswith(ANEXO):
+            continue
+        for token in re.finditer(rb"(?<!tablet:)enc:v1:([A-Za-z0-9_\-=]+)", conteudo):
+            with contextlib.suppress(InvalidToken):
+                velha.decrypt(token[1])
+                achados.append(arquivo.relative_to(raiz).as_posix())
+                break
+    return achados
 
 
 def _env_novo(texto: str, novas: dict[str, str]) -> str:
@@ -468,6 +511,10 @@ def preparar(raiz: Path, env: Path, banco: Path, novo: Path, *, preservar_ilegiv
             copia, segredos / "tablet_dados.keys.json", novo / "config/segredos/tablet_dados.keys.json",
             ilegiveis,
         )
+        if _tablet_em_claro(original, segredos / "tablet_dados.keys.json") != _tablet_em_claro(
+            copia, novo / "config/segredos/tablet_dados.keys.json"
+        ):
+            raise TrocaError("Dado do tablet diferente depois da troca.")
     if (segredos / "fotos_faciais.keys.json").is_file():
         from nucleo import signature_photo_crypto
 
@@ -483,10 +530,11 @@ def preparar(raiz: Path, env: Path, banco: Path, novo: Path, *, preservar_ilegiv
         pass
     pastas = [raiz / "dados", raiz / "documentação"]
     resumo["arquivos"] = recifrar_arquivos(raiz, pastas, novo, fernet_velha, fernet_nova, ilegiveis)
+    resumo["dependem_da_chave_antiga"] = dependem_da_chave_antiga(raiz, banco, fernet_velha)
     if ilegiveis and not preservar_ilegiveis:
         raise TrocaError(
             "Há dados que a chave atual já não abre. Confira e repita com --preservar-ilegiveis para "
-            f"mantê-los como estão: {json.dumps(ilegiveis, ensure_ascii=False)}"
+            f"mantê-los como estão: {json.dumps(_contagem(ilegiveis), ensure_ascii=False)}"
         )
     if not usadas.get("FOLHA_PONTO_PAIRING_KEY"):
         # Sem ela o sistema recusa parear aparelhos; nao ha codigo gravado que dependa dela.
@@ -497,6 +545,56 @@ def preparar(raiz: Path, env: Path, banco: Path, novo: Path, *, preservar_ilegiv
     if (raiz / "config.ini").is_file():
         _gravar(novo / "config.ini", _config_novo((raiz / "config.ini").read_text(encoding="utf-8")))
     return resumo
+
+
+def _contagem(ilegiveis: Ilegiveis) -> dict[str, int]:
+    return {onde: int(item["quantos"]) for onde, item in ilegiveis.items()}
+
+
+def _sha(caminho: Path) -> str:
+    with caminho.open("rb") as aberto:
+        return hashlib.file_digest(aberto, "sha256").hexdigest()
+
+
+def _copiar_conferindo(origem: Path, destino: Path) -> str:
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(origem, destino)
+    digest = _sha(origem)
+    if _sha(destino) != digest:
+        raise TrocaError("Uma cópia de segurança saiu diferente do original.")
+    return digest
+
+
+def _da_instalacao(raiz: Path, banco: Path) -> list[Path]:
+    """Banco, fotos, anexos, chaveiros e configuracao; sem o codigo."""
+    achados = {banco}
+    for nome in PASTAS:
+        achados |= {a for a in (raiz / nome).rglob("*") if a.is_file() and not a.is_symlink()}
+    if (raiz / "config.ini").is_file():
+        achados.add(raiz / "config.ini")
+    return sorted(achados - set(_sidecars(banco)))
+
+
+def guardar_backup(raiz: Path, env: Path, banco: Path, destino: Path) -> int:
+    """Copia tudo e prova a volta: restaura em outra pasta e confere arquivo por arquivo."""
+    digests = {
+        a.relative_to(raiz).as_posix(): _copiar_conferindo(a, destino / "raiz" / a.relative_to(raiz))
+        for a in _da_instalacao(raiz, banco)
+    }
+    if env.is_file():
+        _copiar_conferindo(env, destino / "env")
+    _gravar(destino / "sha256.json", json.dumps(digests, indent=2, ensure_ascii=False) + "\n")
+    prova = destino / "prova"
+    try:
+        for nome, digest in digests.items():
+            if _copiar_conferindo(destino / "raiz" / nome, prova / nome) != digest:
+                raise TrocaError("O backup restaurado saiu diferente do original.")
+        usadas = chaves_em_uso(destino / "raiz", destino / "env")
+        par = (usadas["FOLHA_PONTO_FIELD_KEY"], usadas["FOLHA_PONTO_HMAC_KEY"])
+        conferir_banco(banco, prova / banco.relative_to(raiz), par, par, usadas["FOLHA_PONTO_AUDIT_KEY"].encode())
+    finally:
+        shutil.rmtree(prova, ignore_errors=True)
+    return len(digests)
 
 
 def _sidecars(banco: Path) -> list[Path]:
@@ -516,7 +614,7 @@ def _exigir_parado(banco: Path) -> None:
 
 
 def restaurar(raiz: Path, env: Path, banco: Path, antes: Path) -> int:
-    """Devolve os originais guardados. Batidas feitas depois da troca se perdem."""
+    """Devolve os originais guardados, sem as batidas feitas depois da troca."""
     arquivos = [a for a in (antes / "raiz").rglob("*") if a.is_file()]
     if not arquivos or not (antes / "env").is_file():
         raise TrocaError("Não há originais guardados nesta área.")
@@ -530,21 +628,29 @@ def restaurar(raiz: Path, env: Path, banco: Path, antes: Path) -> int:
 
 def aplicar(raiz: Path, env: Path, banco: Path, area: Path, *, preservar_ilegiveis: bool = False) -> dict[str, Any]:
     antes = area / "antes"
-    if antes.exists():
+    if antes.exists() or (area / "backup").exists():
         raise TrocaError("Esta área já guarda uma troca anterior. Use outra pasta.")
     _exigir_parado(banco)
+    try:
+        guardados = guardar_backup(raiz, env, banco, area / "backup")
+    except BaseException:
+        shutil.rmtree(area / "backup", ignore_errors=True)
+        raise
     trabalho = area / "aplicacao"
     novo = trabalho / "novo"
     try:
         resumo = preparar(raiz, env, banco, novo, preservar_ilegiveis=preservar_ilegiveis)
     except BaseException:
+        # Nada foi trocado: sem o backup desta tentativa, a area pode ser usada de novo.
         shutil.rmtree(trabalho, ignore_errors=True)
+        shutil.rmtree(area / "backup", ignore_errors=True)
         raise
+    resumo["backup_restaurado_e_conferido"] = guardados
+    _gravar(area / "ilegiveis.json", json.dumps(resumo["ilegiveis"], indent=2, ensure_ascii=False) + "\n")
     arquivos = [a for a in novo.rglob("*") if a.is_file()]
     for arquivo in arquivos:
         relativo = arquivo.relative_to(novo)
-        (antes / "raiz" / relativo).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(raiz / relativo, antes / "raiz" / relativo)
+        _copiar_conferindo(raiz / relativo, antes / "raiz" / relativo)
     if env.is_file():
         shutil.copy2(env, antes / "env")
     else:
@@ -557,6 +663,8 @@ def aplicar(raiz: Path, env: Path, banco: Path, area: Path, *, preservar_ilegive
             destino = raiz / arquivo.relative_to(novo)
             # copyfile preserva as permissoes que o servico ja tem no destino.
             shutil.copyfile(arquivo, destino)
+            if _sha(destino) != _sha(arquivo):
+                raise TrocaError("Um arquivo gravado saiu diferente do conferido. Tudo foi devolvido.")
         shutil.copyfile(trabalho / "env.novo", env)
     except BaseException:
         restaurar(raiz, env, banco, antes)
@@ -584,6 +692,11 @@ def main(argumentos: list[str] | None = None) -> int:
             raise TrocaError("Banco da instalação não encontrado.")
         if args.acao == "voltar":
             _exigir_parado(banco)
+            desfeito = area / f"desfeito-{datetime.now(UTC):%Y%m%dT%H%M%S%f}"
+            for arquivo in _da_instalacao(raiz, banco):
+                _copiar_conferindo(arquivo, desfeito / "raiz" / arquivo.relative_to(raiz))
+            if env.is_file():
+                _copiar_conferindo(env, desfeito / "env")
             resultado: dict[str, Any] = {"restaurados": restaurar(raiz, env, banco, area / "antes")}
         elif args.acao == "aplicar":
             resultado = aplicar(raiz, env, banco, area, preservar_ilegiveis=args.preservar_ilegiveis)
@@ -598,6 +711,8 @@ def main(argumentos: list[str] | None = None) -> int:
     except TrocaError as exc:
         print(f"PAROU: {exc}")
         return 1
+    if "ilegiveis" in resultado:
+        resultado["ilegiveis"] = _contagem(resultado["ilegiveis"])
     print(json.dumps({"acao": args.acao, "ok": True, **resultado}, ensure_ascii=False))
     return 0
 
