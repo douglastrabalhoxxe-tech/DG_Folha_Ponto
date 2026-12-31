@@ -10,6 +10,7 @@ from contextlib import closing
 from pathlib import Path
 
 import pytest
+from cryptography.fernet import Fernet
 
 from modelos.auditoria_model import log_acao, verify_audit_chain
 from modelos.funcionarios_model import add_funcionario, get_funcionario, ler_foto_funcionario, salvar_foto_funcionario
@@ -230,3 +231,35 @@ def test_foto_de_assinatura_mantem_a_chave_antiga_para_leitura(instalacao, tmp_p
     resumo = troca.preparar(raiz, raiz / ".env", raiz / "dados" / "folha_ponto.db", novo)
     assert resumo["chaves_de_fotos"] == 2
     assert Path(novo.parent / "env.novo").is_file()
+
+
+def test_dado_de_chave_mais_antiga_fica_como_esta(instalacao, tmp_path, monkeypatch, capsys):
+    raiz, banco, fid = instalacao
+    alheio = "enc:v1:" + Fernet(Fernet.generate_key()).encrypt(b"{}").decode()
+    token_alheio = "tablet:enc:v1:" + base64.urlsafe_b64encode(b"{}").decode()
+    with get_conn() as conn:
+        conn.execute("UPDATE ponto_integridade_log SET payload_novo=? WHERE id=1", (alheio,))
+        conn.execute("UPDATE registros_ponto SET observacao=? WHERE data='2026-06-02'", (alheio,))
+        conn.execute("UPDATE tablet_dispositivos SET dados_sensiveis_criptografados=?", (token_alheio,))
+        conn.commit()
+    (raiz / "dados" / "velha.jpg.enc").write_text(alheio, encoding="ascii")
+    _parar(banco)
+    antes, area = _estado(raiz), tmp_path / "cofre"
+    assert _rodar("aplicar", raiz, area) == 1
+    saida = capsys.readouterr().out
+    assert "--preservar-ilegiveis" in saida and "ponto_integridade_log.payload_novo" in saida
+    assert _estado(raiz) == antes and not (area / "aplicacao").exists()
+
+    assert _rodar("aplicar", raiz, area, "--preservar-ilegiveis") == 0
+    ilegiveis = json.loads(capsys.readouterr().out)["ilegiveis"]
+    assert {onde: item["quantos"] for onde, item in ilegiveis.items()} == {
+        "ponto_integridade_log.payload_novo": 1, "registros_ponto.observacao": 1,
+        "tablet_dispositivos.dados_sensiveis_criptografados": 1, "arquivos": 1,
+    }
+    assert (raiz / "dados" / "velha.jpg.enc").read_text(encoding="ascii") == alheio
+    novas = troca.ler_env(raiz / ".env")
+    assert novas["FOLHA_PONTO_PAIRING_KEY"]
+    _chaves(monkeypatch, novas)
+    with get_conn() as conn:
+        assert conn.execute("SELECT payload_novo FROM ponto_integridade_log WHERE id=1").fetchone()[0] == alheio
+    assert get_funcionario(fid)["nome"] == "Pessoa Ficticia"

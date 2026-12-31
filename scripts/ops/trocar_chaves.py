@@ -30,7 +30,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from cryptography.fernet import Fernet
+from cryptography.fernet import Fernet, InvalidToken
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
@@ -133,12 +133,22 @@ def _tabelas(conn: sqlite3.Connection) -> list[tuple[str, list[str]]]:
     return [(nome, [str(c[1]) for c in conn.execute(f'PRAGMA table_info("{nome}")')]) for nome in nomes]
 
 
-def _abrir(texto: str, fernet: Fernet, trocar: Callable[[str], str]) -> str:
-    """Substitui cada token pelo resultado de ``trocar`` sobre o texto claro."""
+def _abrir(
+    texto: str, fernet: Fernet, trocar: Callable[[str], str], ilegivel: Callable[[], None] = lambda: None,
+) -> str:
+    """Substitui cada token pelo resultado de ``trocar`` sobre o texto claro.
+
+    Token que a chave nao abre (gravado com outra chave, ja ilegivel antes) fica como esta.
+    """
     def um(achado: re.Match[str]) -> str:
         token = achado.group()[len("enc:v1:"):]
         token += "=" * (-len(token) % 4)
-        return trocar(_abrir(fernet.decrypt(token.encode()).decode(), fernet, trocar))
+        try:
+            claro = fernet.decrypt(token.encode()).decode()
+        except InvalidToken:
+            ilegivel()
+            return achado.group()
+        return trocar(_abrir(claro, fernet, trocar, ilegivel))
 
     return TOKEN.sub(um, texto)
 
@@ -150,11 +160,17 @@ def _mapa_de_assinaturas(conn: sqlite3.Connection, velha: tuple[str, str], nova:
     with chaves(*velha):
         for linha in conn.execute("SELECT * FROM registros_ponto"):
             dado = dict(linha)
-            dado["observacao"] = field_crypto.decrypt_text(dado["observacao"])
+            try:
+                dado["observacao"] = field_crypto.decrypt_text(dado["observacao"])
+            except RuntimeError:
+                continue
             itens.append((ponto_integrity.calculate_ponto_hash, dado))
         for coluna in ("payload_anterior", "payload_novo"):
             for linha in conn.execute(f"SELECT {coluna} FROM ponto_integridade_log WHERE {coluna}<>''"):
-                dado = field_crypto.decrypt_json(linha[0])
+                try:
+                    dado = field_crypto.decrypt_json(linha[0])
+                except RuntimeError:
+                    continue
                 if isinstance(dado, dict):
                     itens.append((ponto_integrity.calculate_ponto_hash, dado))
         itens += [(security_integrity.calculate_user_hash, dict(r)) for r in conn.execute("SELECT * FROM usuarios")]
@@ -198,14 +214,21 @@ def _refazer_cadeia(
             conn.execute(f"UPDATE {tabela} SET {atual}=? WHERE id=?", (novo, rid))
 
 
+def _anotar(ilegiveis: dict[str, dict[str, int]], onde: str, rid: int) -> None:
+    item = ilegiveis.setdefault(onde, {"quantos": 0, "do_id": rid, "ao_id": rid})
+    item["quantos"] += 1
+    item["ao_id"] = rid
+
+
 def recifrar_banco(
     origem: Path, destino: Path, velha: tuple[str, str], nova: tuple[str, str], segredo_auditoria: bytes,
-) -> int:
-    """Copia ``origem`` e recifra a copia. Devolve quantas celulas mudaram."""
+) -> tuple[int, dict[str, dict[str, int]]]:
+    """Copia ``origem`` e recifra a copia. Devolve as celulas trocadas e as ilegiveis."""
     destino.parent.mkdir(parents=True, exist_ok=True)
     with contextlib.closing(sqlite3.connect(origem)) as fonte, contextlib.closing(sqlite3.connect(destino)) as copia:
         fonte.backup(copia)
     trocadas = 0
+    ilegiveis: dict[str, dict[str, int]] = {}
     with contextlib.closing(sqlite3.connect(destino)) as conn:
         conn.isolation_level = None
         conn.execute("PRAGMA foreign_keys=OFF")
@@ -238,7 +261,10 @@ def recifrar_banco(
                         valor = linha[posicao]
                         if not isinstance(valor, str) or ("enc:v1:" not in valor and "hmac:v1:" not in valor):
                             continue
-                        novo = assinar(_abrir(valor, fernet_velha, cifrar))
+                        falhas: list[None] = []
+                        novo = assinar(_abrir(valor, fernet_velha, cifrar, lambda f=falhas: f.append(None)))
+                        if falhas:
+                            _anotar(ilegiveis, f"{tabela}.{coluna}", int(linha[0]))
                         if novo != valor:
                             conn.execute(f'UPDATE "{tabela}" SET "{coluna}"=? WHERE rowid=?', (novo, linha[0]))
                             trocadas += 1
@@ -253,7 +279,7 @@ def recifrar_banco(
         for _nome, sql in gatilhos:
             conn.execute(sql)
         conn.execute("COMMIT")
-    return trocadas
+    return trocadas, ilegiveis
 
 
 def _situacao(conn: sqlite3.Connection, segredo_auditoria: bytes) -> dict[str, object]:
@@ -345,7 +371,9 @@ def _gravar(caminho: Path, conteudo: str) -> None:
         caminho.chmod(0o600)
 
 
-def recifrar_tablet(banco: Path, chaveiro_antigo: Path, chaveiro_novo: Path) -> int:
+def recifrar_tablet(
+    banco: Path, chaveiro_antigo: Path, chaveiro_novo: Path, ilegiveis: dict[str, dict[str, int]],
+) -> int:
     """Passa os dados do tablet para uma chave nova e deixa so ela no chaveiro."""
     dados, kid = _chaveiro_com_nova(chaveiro_antigo, tablet_data_crypto, "tablet")
     _gravar(chaveiro_novo, json.dumps(dados, indent=2, sort_keys=True) + "\n")
@@ -360,7 +388,11 @@ def recifrar_tablet(banco: Path, chaveiro_antigo: Path, chaveiro_novo: Path) -> 
                 f"SELECT rowid, {registro}, {coluna} FROM {tabela} WHERE COALESCE({coluna},'')<>''"
             ).fetchall():
                 contexto = {"table": tabela, "record": record, "field": campo}
-                claro = tablet_data_crypto.decrypt_tablet_json(token, **contexto, keyring_path=chaveiro_antigo)
+                try:
+                    claro = tablet_data_crypto.decrypt_tablet_json(token, **contexto, keyring_path=chaveiro_antigo)
+                except tablet_data_crypto.TabletDataError:
+                    _anotar(ilegiveis, f"{tabela}.{coluna}", int(rid))
+                    continue
                 novo = tablet_data_crypto.encrypt_tablet_json(claro, **contexto, keyring_path=chaveiro_novo)
                 if tablet_data_crypto.decrypt_tablet_json(novo, **contexto, keyring_path=chaveiro_novo) != claro:
                     raise TrocaError("Dado do tablet diferente depois da troca.")
@@ -372,7 +404,9 @@ def recifrar_tablet(banco: Path, chaveiro_antigo: Path, chaveiro_novo: Path) -> 
     return trocadas
 
 
-def recifrar_arquivos(raiz: Path, pastas: list[Path], destino: Path, velha: Fernet, nova: Fernet) -> int:
+def recifrar_arquivos(
+    raiz: Path, pastas: list[Path], destino: Path, velha: Fernet, nova: Fernet, ilegiveis: dict[str, dict[str, int]],
+) -> int:
     """Recifra fotos e anexos; so entram arquivos que comecam com o prefixo."""
     total = 0
     for pasta in pastas:
@@ -382,7 +416,11 @@ def recifrar_arquivos(raiz: Path, pastas: list[Path], destino: Path, velha: Fern
             with arquivo.open("rb") as aberto:
                 if aberto.read(len(ANEXO)) != ANEXO:
                     continue
-            claro = velha.decrypt(arquivo.read_bytes().strip()[len(ANEXO):])
+            try:
+                claro = velha.decrypt(arquivo.read_bytes().strip()[len(ANEXO):])
+            except InvalidToken:
+                _anotar(ilegiveis, "arquivos", 0)
+                continue
             novo = ANEXO + nova.encrypt(claro)
             if nova.decrypt(novo[len(ANEXO):]) != claro:
                 raise TrocaError("Arquivo diferente depois da troca.")
@@ -406,7 +444,7 @@ def _config_novo(texto: str) -> str:
     return re.sub(rf"(?im)^[ \t]*(?:{opcoes})[ \t]*[=:].*(?:\r?\n|$)", "", texto)
 
 
-def preparar(raiz: Path, env: Path, banco: Path, novo: Path) -> dict[str, Any]:
+def preparar(raiz: Path, env: Path, banco: Path, novo: Path, *, preservar_ilegiveis: bool = False) -> dict[str, Any]:
     """Monta em ``novo`` a instalacao recifrada, sem tocar nos originais."""
     usadas = chaves_em_uso(raiz, env)
     novas = gerar_chaves()
@@ -416,14 +454,19 @@ def preparar(raiz: Path, env: Path, banco: Path, novo: Path) -> dict[str, Any]:
     copia = novo / banco.relative_to(raiz)
     original = novo.parent / "original.db"
     novo.mkdir(parents=True)
-    with contextlib.closing(sqlite3.connect(banco)) as fonte, contextlib.closing(sqlite3.connect(original)) as destino:
+    with (
+        contextlib.closing(sqlite3.connect(f"{banco.as_uri()}?mode=ro", uri=True)) as fonte,
+        contextlib.closing(sqlite3.connect(original)) as destino,
+    ):
         fonte.backup(destino)
-    resumo: dict[str, Any] = {"celulas": recifrar_banco(original, copia, velha, nova, auditoria)}
+    celulas, ilegiveis = recifrar_banco(original, copia, velha, nova, auditoria)
+    resumo: dict[str, Any] = {"celulas": celulas, "ilegiveis": ilegiveis}
     resumo["conferido"] = conferir_banco(original, copia, velha, nova, auditoria)
     segredos = raiz / "config" / "segredos"
     if (segredos / "tablet_dados.keys.json").is_file():
         resumo["dados_do_tablet"] = recifrar_tablet(
             copia, segredos / "tablet_dados.keys.json", novo / "config/segredos/tablet_dados.keys.json",
+            ilegiveis,
         )
     if (segredos / "fotos_faciais.keys.json").is_file():
         from nucleo import signature_photo_crypto
@@ -439,7 +482,15 @@ def preparar(raiz: Path, env: Path, banco: Path, novo: Path) -> dict[str, Any]:
     with chaves(*nova) as fernet_nova:
         pass
     pastas = [raiz / "dados", raiz / "documentação"]
-    resumo["arquivos"] = recifrar_arquivos(raiz, pastas, novo, fernet_velha, fernet_nova)
+    resumo["arquivos"] = recifrar_arquivos(raiz, pastas, novo, fernet_velha, fernet_nova, ilegiveis)
+    if ilegiveis and not preservar_ilegiveis:
+        raise TrocaError(
+            "Há dados que a chave atual já não abre. Confira e repita com --preservar-ilegiveis para "
+            f"mantê-los como estão: {json.dumps(ilegiveis, ensure_ascii=False)}"
+        )
+    if not usadas.get("FOLHA_PONTO_PAIRING_KEY"):
+        # Sem ela o sistema recusa parear aparelhos; nao ha codigo gravado que dependa dela.
+        novas["FOLHA_PONTO_PAIRING_KEY"] = secrets.token_urlsafe(48)
     novas["FOLHA_PONTO_SECRET_ANTERIOR"] = usadas["FOLHA_PONTO_SECRET"]
     texto = env.read_text(encoding="utf-8") if env.is_file() else ""
     _gravar(novo.parent / "env.novo", _env_novo(texto, novas))
@@ -477,14 +528,18 @@ def restaurar(raiz: Path, env: Path, banco: Path, antes: Path) -> int:
     return len(arquivos)
 
 
-def aplicar(raiz: Path, env: Path, banco: Path, area: Path) -> dict[str, Any]:
+def aplicar(raiz: Path, env: Path, banco: Path, area: Path, *, preservar_ilegiveis: bool = False) -> dict[str, Any]:
     antes = area / "antes"
     if antes.exists():
         raise TrocaError("Esta área já guarda uma troca anterior. Use outra pasta.")
     _exigir_parado(banco)
     trabalho = area / "aplicacao"
     novo = trabalho / "novo"
-    resumo = preparar(raiz, env, banco, novo)
+    try:
+        resumo = preparar(raiz, env, banco, novo, preservar_ilegiveis=preservar_ilegiveis)
+    except BaseException:
+        shutil.rmtree(trabalho, ignore_errors=True)
+        raise
     arquivos = [a for a in novo.rglob("*") if a.is_file()]
     for arquivo in arquivos:
         relativo = arquivo.relative_to(novo)
@@ -517,6 +572,7 @@ def main(argumentos: list[str] | None = None) -> int:
     parser.add_argument("--area", type=Path, required=True)
     parser.add_argument("--env", type=Path, help="padrão: <raiz>/.env")
     parser.add_argument("--banco", type=Path, help="padrão: <raiz>/dados/folha_ponto.db")
+    parser.add_argument("--preservar-ilegiveis", action="store_true", help="mantém o que a chave atual já não abre")
     args = parser.parse_args(argumentos)
     raiz, area = args.raiz.resolve(), args.area.resolve()
     env = (args.env or raiz / ".env").resolve()
@@ -530,11 +586,13 @@ def main(argumentos: list[str] | None = None) -> int:
             _exigir_parado(banco)
             resultado: dict[str, Any] = {"restaurados": restaurar(raiz, env, banco, area / "antes")}
         elif args.acao == "aplicar":
-            resultado = aplicar(raiz, env, banco, area)
+            resultado = aplicar(raiz, env, banco, area, preservar_ilegiveis=args.preservar_ilegiveis)
         else:
             ensaio = area / "ensaio"
             try:
-                resultado = preparar(raiz, env, banco, ensaio / "novo")
+                resultado = preparar(
+                    raiz, env, banco, ensaio / "novo", preservar_ilegiveis=args.preservar_ilegiveis,
+                )
             finally:
                 shutil.rmtree(ensaio, ignore_errors=True)
     except TrocaError as exc:
