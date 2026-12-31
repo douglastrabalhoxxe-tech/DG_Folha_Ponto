@@ -8,6 +8,8 @@ from pathlib import Path
 
 import pytest
 
+from tests._partes import trocar_nas_partes
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
@@ -94,12 +96,12 @@ def test_validar_identidade_facial_ramos(monkeypatch):
         am.validar_identidade_facial_aceite(1, FOTO)
 
     monkeypatch.setattr(facial, "status_motor_facial", lambda: {"disponivel": True})
-    monkeypatch.setattr(tablet, "obter_referencias_biometria_funcionario", lambda fid: [])
+    trocar_nas_partes(monkeypatch, tablet, "obter_referencias_biometria_funcionario", lambda fid: [])
     with pytest.raises(ValueError, match="biometria"):
         am.validar_identidade_facial_aceite(1, FOTO)
 
-    monkeypatch.setattr(
-        tablet, "obter_referencias_biometria_funcionario", lambda fid: [b"ref"]
+    trocar_nas_partes(
+        monkeypatch, tablet, "obter_referencias_biometria_funcionario", lambda fid: [b"ref"]
     )
     monkeypatch.setattr(
         facial,

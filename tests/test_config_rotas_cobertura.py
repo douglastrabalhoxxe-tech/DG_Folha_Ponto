@@ -6,6 +6,8 @@ import re
 import sys
 import tempfile
 
+from tests._partes import trocar_nas_partes
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "synthetic-pytest-audit-key-32-characters")
@@ -144,7 +146,7 @@ def test_config_value_e_write_roundtrip_tmp(monkeypatch, tmp_path):
 
     ini = tmp_path / "config.ini"
     ini.write_text("[server]\nbackup_hora = 12\n", encoding="utf-8")
-    monkeypatch.setattr(modulo, "CONFIG_PATH", ini)
+    trocar_nas_partes(monkeypatch, modulo, "CONFIG_PATH", ini)
 
     assert modulo._config_value("server", "backup_hora", "0") == "12"
     assert modulo._config_value("missing", "x", "padrao") == "padrao"
@@ -159,7 +161,7 @@ def test_runtime_paths_payload_retorna_dict(monkeypatch, tmp_path):
 
     ini = tmp_path / "config.ini"
     ini.write_text("[database]\npath = /tmp/x.db\n[backup]\npath = /tmp/backups\n", encoding="utf-8")
-    monkeypatch.setattr(modulo, "CONFIG_PATH", ini)
+    trocar_nas_partes(monkeypatch, modulo, "CONFIG_PATH", ini)
     payload = modulo._runtime_paths_payload()
     assert isinstance(payload, dict)
     assert "config_path" in payload
@@ -195,8 +197,8 @@ def test_resolve_backup_restore_path_casos(monkeypatch, tmp_path):
 
     (tmp_path / "backup_ok.db").write_bytes(b"sqlite")
     (tmp_path / "backup_enc.db.enc").write_bytes(b"enc")
-    monkeypatch.setattr(modulo, "list_backups", lambda: [{"filename": "backup_ok.db"}, {"filename": "backup_enc.db.enc"}])
-    monkeypatch.setattr(modulo, "get_current_backup_dir", lambda: str(tmp_path))
+    trocar_nas_partes(monkeypatch, modulo, "list_backups", lambda: [{"filename": "backup_ok.db"}, {"filename": "backup_enc.db.enc"}])
+    trocar_nas_partes(monkeypatch, modulo, "get_current_backup_dir", lambda: str(tmp_path))
 
     assert modulo._resolve_backup_restore_path("backup_ok.db") is not None
     assert modulo._resolve_backup_restore_path("backup_enc.db.enc") is not None
@@ -246,7 +248,7 @@ def test_api_config_paths_valida_e_invalida(monkeypatch):
     app, c = _admin_web()
     import tempfile
 
-    monkeypatch.setattr(modulo, "_write_config_values", lambda updates: None)
+    trocar_nas_partes(monkeypatch, modulo, "_write_config_values", lambda updates: None)
     destino = os.path.join(tempfile.gettempdir(), "backups-sinteticos-cobertura")
     r = c.patch(
         "/api/v1/configuracao/caminhos",
@@ -512,7 +514,7 @@ def test_backups_list_erro_500(monkeypatch):
     def _falha(*a, **kw):
         raise RuntimeError("listagem quebrada")
 
-    monkeypatch.setattr(modulo, "list_backups", _falha)
+    trocar_nas_partes(monkeypatch, modulo, "list_backups", _falha)
     r = c.get("/api/backups_list")
     assert r.status_code == 500
     r = c.get("/api/v1/configuracao/backups")
@@ -584,11 +586,11 @@ def test_backup_restore_pause_flow_sucesso(monkeypatch, tmp_path):
         def start(self):
             calls.append(("telemetry_start",))
 
-    monkeypatch.setattr(modulo, "list_backups", lambda: [{"filename": "backup_sintetico.db", "size": 6, "mtime": 0, "filepath": str(backup)}])
-    monkeypatch.setattr(modulo, "get_current_backup_dir", lambda: str(tmp_path))
-    monkeypatch.setattr(modulo, "restore_db", lambda *a, **kw: ("anterior.db", {"ok": True}))
-    monkeypatch.setattr(modulo, "jobs_service", _Jobs())
-    monkeypatch.setattr(modulo, "telemetry_service", _Telemetry())
+    trocar_nas_partes(monkeypatch, modulo, "list_backups", lambda: [{"filename": "backup_sintetico.db", "size": 6, "mtime": 0, "filepath": str(backup)}])
+    trocar_nas_partes(monkeypatch, modulo, "get_current_backup_dir", lambda: str(tmp_path))
+    trocar_nas_partes(monkeypatch, modulo, "restore_db", lambda *a, **kw: ("anterior.db", {"ok": True}))
+    trocar_nas_partes(monkeypatch, modulo, "jobs_service", _Jobs())
+    trocar_nas_partes(monkeypatch, modulo, "telemetry_service", _Telemetry())
 
     r = c.post("/api/backup_restore", json={"filename": "backup_sintetico.db"})
     assert r.status_code == 200
@@ -604,8 +606,8 @@ def test_backup_restore_404_v1(monkeypatch, tmp_path):
     import rotas.config_rotas as modulo
 
     app, c = _admin_web()
-    monkeypatch.setattr(modulo, "list_backups", lambda: [{"filename": "backup_sintetico.db", "size": 6, "mtime": 0, "filepath": str(tmp_path / "backup_sintetico.db")}])
-    monkeypatch.setattr(modulo, "get_current_backup_dir", lambda: str(tmp_path))
+    trocar_nas_partes(monkeypatch, modulo, "list_backups", lambda: [{"filename": "backup_sintetico.db", "size": 6, "mtime": 0, "filepath": str(tmp_path / "backup_sintetico.db")}])
+    trocar_nas_partes(monkeypatch, modulo, "get_current_backup_dir", lambda: str(tmp_path))
     r = c.post("/api/backup_restore", json={"filename": "backup_sintetico.db"})
     assert r.status_code == 404
     r = c.post(
@@ -620,13 +622,13 @@ def test_backup_restore_exception_500(monkeypatch, tmp_path):
     app, c = _admin_web()
     backup = tmp_path / "backup_sintetico.db"
     backup.write_bytes(b"sqlite")
-    monkeypatch.setattr(modulo, "list_backups", lambda: [{"filename": "backup_sintetico.db", "size": 6, "mtime": 0, "filepath": str(backup)}])
-    monkeypatch.setattr(modulo, "get_current_backup_dir", lambda: str(tmp_path))
+    trocar_nas_partes(monkeypatch, modulo, "list_backups", lambda: [{"filename": "backup_sintetico.db", "size": 6, "mtime": 0, "filepath": str(backup)}])
+    trocar_nas_partes(monkeypatch, modulo, "get_current_backup_dir", lambda: str(tmp_path))
 
     def _falha(*a, **kw):
         raise RuntimeError("restore quebrado")
 
-    monkeypatch.setattr(modulo, "restore_db", _falha)
+    trocar_nas_partes(monkeypatch, modulo, "restore_db", _falha)
     r = c.post("/api/backup_restore", json={"filename": "backup_sintetico.db"})
     assert r.status_code == 500
     r = c.post("/api/v1/configuracao/backups/backup_sintetico.db/restore", json={})
@@ -639,8 +641,8 @@ def test_backup_download_v1_404_e_200(monkeypatch, tmp_path):
     app, c = _admin_web()
     backup = tmp_path / "backup_sintetico.db"
     backup.write_bytes(b"sqlite-bytes")
-    monkeypatch.setattr(modulo, "list_backups", lambda: [{"filename": "backup_sintetico.db", "size": 11, "mtime": 0, "filepath": str(backup)}])
-    monkeypatch.setattr(modulo, "get_current_backup_dir", lambda: str(tmp_path))
+    trocar_nas_partes(monkeypatch, modulo, "list_backups", lambda: [{"filename": "backup_sintetico.db", "size": 11, "mtime": 0, "filepath": str(backup)}])
+    trocar_nas_partes(monkeypatch, modulo, "get_current_backup_dir", lambda: str(tmp_path))
 
     r = c.get("/api/backup_download/backup_sintetico.db")
     assert r.status_code == 200
@@ -691,7 +693,7 @@ def test_config_paths_database_memory_mkdir(monkeypatch):
     import rotas.config_rotas as modulo
 
     app, c = _admin_web()
-    monkeypatch.setattr(modulo, "_write_config_values", lambda updates: None)
+    trocar_nas_partes(monkeypatch, modulo, "_write_config_values", lambda updates: None)
     alvo = os.path.join(tempfile.gettempdir(), "subdir-cobertura-banco", "novo.db")
     if os.path.exists(alvo):
         os.remove(alvo)
@@ -722,7 +724,7 @@ def test_atalhos_acoes_windows(monkeypatch):
     def _run(args):
         return ({"ok": True, "returncode": 0, "stdout": "", "stderr": "", "paths": {}}, 200)
 
-    monkeypatch.setattr(modulo, "_run_windows_script", _run)
+    trocar_nas_partes(monkeypatch, modulo, "_run_windows_script", _run)
 
     for action in ("install_startup", "remove_startup", "install_shortcuts"):
         r = c.post("/api/config/shortcuts", json={"action": action})
@@ -744,7 +746,7 @@ def test_atalhos_falha_v1_500(monkeypatch):
     def _run(args):
         return ({"ok": False, "error": "falhou"}, 500)
 
-    monkeypatch.setattr(modulo, "_run_windows_script", _run)
+    trocar_nas_partes(monkeypatch, modulo, "_run_windows_script", _run)
     r = c.post("/api/v1/configuracao/atalhos", json={"action": "install_startup"})
     assert r.status_code == 500
 
@@ -956,11 +958,11 @@ def test_restore_path_extensao_nao_db_invalido(monkeypatch, tmp_path):
     import rotas.config_rotas as modulo
 
     app, c = _admin_web()
-    monkeypatch.setattr(
-        modulo,
+    trocar_nas_partes(
+        monkeypatch, modulo,
         "list_backups",
         lambda: [{"filename": "backup.txt", "size": 1, "mtime": 0, "filepath": str(tmp_path / "backup.txt")}],
     )
-    monkeypatch.setattr(modulo, "get_current_backup_dir", lambda: str(tmp_path))
+    trocar_nas_partes(monkeypatch, modulo, "get_current_backup_dir", lambda: str(tmp_path))
     r = c.post("/api/backup_restore", json={"filename": "backup.txt"})
     assert r.status_code == 400

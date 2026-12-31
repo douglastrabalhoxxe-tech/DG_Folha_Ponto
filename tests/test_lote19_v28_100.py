@@ -18,6 +18,8 @@ import os
 import sys
 from datetime import date
 
+from tests._partes import trocar_nas_partes
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
@@ -246,7 +248,7 @@ def test_anexo_com_decrypt_falhando_nome_vazio(monkeypatch):
     def _boom(v, *a, **k):
         raise RuntimeError("falha controlada de decrypt")
 
-    monkeypatch.setattr(ar, "decrypt_text", _boom)
+    trocar_nas_partes(monkeypatch, ar, "decrypt_text", _boom)
     r2 = c.get(f"/api/v1/analytics/justifications/{jid}/attachment", headers=h)
     # com vínculo servidor registrado, a autorização acontece antes do uso do
     # nome; a falha de decrypt somente esvazia o nome auxiliar e o anexo é

@@ -71,6 +71,32 @@ capturas do manual e testes reais de navegador.
 
 ## Camadas
 
+### Onde fica cada parte
+
+Cinco arquivos grandes viraram pontos de entrada. Quem os importa não muda; o
+código fica em um pacote com um arquivo por assunto:
+
+| Ponto de entrada | Partes | Assuntos |
+| --- | --- | --- |
+| `servicos/analytics_service.py` | `servicos/analytics/` | painéis, previsões, jornada, documentos, justificativas, alertas, rankings, inteligência, estratégico, comercial, receitas, dossiê, exportações |
+| `rotas/analytics_rotas.py` | `rotas/analytics/` | páginas, dados, alertas, comercial, documentos, exportações |
+| `rotas/funcionarios_rotas.py` | `rotas/funcionarios/` | cadastro, perfil, páginas, API e avisos do portal |
+| `rotas/config_rotas.py` | `rotas/config/` | empresa, backup, sistema |
+| `servicos/tablet_piloto_service.py` | `servicos/tablet/` | dispositivos, acesso, autorizações, batidas, conferência, aplicação no ponto, consultas, revisão, biometria |
+
+Em cada pacote, `comum.py`, `base.py` e `tipos.py` guardam o que as partes
+compartilham. As partes não importam o ponto de entrada; a exceção é
+`servicos/tablet/sync.py`, que o consulta em tempo de execução.
+
+Nos testes, para trocar um nome usado pelas partes, use `trocar_nas_partes`, de
+`tests/_partes.py`: trocar só no ponto de entrada não tem efeito.
+
+O estilo geral e a tela do ponto são editados em `telas/style/` e
+`telas/tablet_ponto/`. Depois de editar, rode `python scripts/montar_telas.py`,
+que junta as partes em `static/style.css` e
+`static/js/pages/tablet_ponto__context1_v26.js`. O navegador, o modo offline e o
+aplicativo Android continuam usando esses arquivos únicos; não os edite à mão.
+
 ### Núcleo
 
 - `database.py`: caminho ativo, conexões, bootstrap compatível e contexto da sessão;

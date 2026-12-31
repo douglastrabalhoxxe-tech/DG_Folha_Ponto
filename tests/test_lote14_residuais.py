@@ -13,6 +13,8 @@ import tempfile
 
 import pytest
 
+from tests._partes import trocar_nas_partes
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
@@ -2319,7 +2321,7 @@ def test_config_caminhos_vazios(tmp_path):
 
     app = create_app({"TESTING": True})
     monkeypatch = __import__("pytest").MonkeyPatch()
-    monkeypatch.setattr(config_routes, "CONFIG_PATH", ini)
+    trocar_nas_partes(monkeypatch, config_routes, "CONFIG_PATH", ini)
     c, token = _login_admin(app)
 
     r = c.patch(
@@ -2351,7 +2353,7 @@ def test_resolve_backup_restore_symlink_fora(tmp_path):
     import rotas.config_rotas as config_routes
 
     monkeypatch.setattr(bs, "_current_backup_dir", lambda: str(backup_dir))
-    monkeypatch.setattr(config_routes, "get_current_backup_dir", lambda: str(backup_dir))
+    trocar_nas_partes(monkeypatch, config_routes, "get_current_backup_dir", lambda: str(backup_dir))
 
     from rotas.config_rotas import _resolve_backup_restore_path
 
@@ -3953,7 +3955,7 @@ def test_apk_publicado_info_fallback(monkeypatch):
             return preserved(*args, **kwargs)
         raise ValueError("value error sintetico")
 
-    monkeypatch.setattr(tablet_service, "android_apk_info", _raise)
+    trocar_nas_partes(monkeypatch, tablet_service, "android_apk_info", _raise)
     out = tablet_service._apk_publicado_info("ponto")
     assert out is not None
 

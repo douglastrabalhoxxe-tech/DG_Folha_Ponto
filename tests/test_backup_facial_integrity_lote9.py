@@ -4,6 +4,8 @@ import os
 import sys
 import tempfile
 
+from tests._partes import trocar_nas_partes
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "synthetic-pytest-audit-key-32-characters")
@@ -126,8 +128,8 @@ def test_facial_cleanup_falha_atualiza_outbox(monkeypatch):
         def __call__(self, funcionario_id, **kwargs):
             raise RuntimeError("erro simulado de revogação")
 
-    monkeypatch.setattr(
-        "servicos.tablet_piloto_service.revogar_funcionario_piloto",
+    trocar_nas_partes(
+        monkeypatch, "servicos.tablet_piloto_service", "revogar_funcionario_piloto",
         _Boom(),
     )
     import pytest

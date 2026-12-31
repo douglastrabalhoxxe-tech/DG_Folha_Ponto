@@ -15,6 +15,7 @@ from pathlib import Path
 import pytest
 
 from nucleo.database import get_conn, init_db, set_db_path_for_testing
+from tests._partes import trocar_nas_partes
 
 ROOT = Path(__file__).resolve().parents[1]
 OLD_MODULE = "servicos.tablet_piloto_service"
@@ -260,8 +261,8 @@ def test_seam_tardio_preserva_o_monkeypatch_da_autoridade(tmp_path: Path, monkey
 
     app, credencial = _create_app_and_device(tmp_path, identifier="dev-g2-seam")
     with app.app_context():
-        monkeypatch.setattr(
-            facade, "_buscar_dispositivo_autorizado", lambda *args, **kwargs: None
+        trocar_nas_partes(
+            monkeypatch, facade, "_buscar_dispositivo_autorizado", lambda *args, **kwargs: None
         )
         with pytest.raises(PermissionError, match="nao autorizado"):
             facade.registrar_sync(
@@ -277,8 +278,8 @@ def test_seam_tardio_preserva_o_monkeypatch_do_catalogo_apk(
 
     app, credencial = _create_app_and_device(tmp_path, identifier="dev-g2-apk-seam")
     with app.app_context():
-        monkeypatch.setattr(
-            facade,
+        trocar_nas_partes(
+            monkeypatch, facade,
             "android_apk_info",
             lambda tipo: {
                 "version": "9.9.9",

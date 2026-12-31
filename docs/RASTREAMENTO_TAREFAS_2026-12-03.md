@@ -314,3 +314,12 @@ Decisão do usuário, só para CLT mensalista. Em dia útil, o turno com FALTA c
 Mês já finalizado no fechamento guiado não muda. `regra_calculo` passa a gravar 2 (`REGRA_CALCULO_ATUAL`); 0 e 1 conservam o resultado de então e só mudam se o mês for reaberto e finalizado de novo. Mês nunca finalizado usa a regra nova. Horas de falta e extra já gravadas em dias de meses abertos, usadas em alguns painéis, só se atualizam quando o dia é salvo de novo; espelho, pacote e folha calculam na hora.
 
 Testes em `tests/test_ponto_calculo_limites.py` e `tests/test_adicional_noturno_painel.py`, com dados sintéticos. Pendente: validação na 5002.
+
+## Sistema dividido em módulos (2026-12-31, PR #223)
+
+Pedido do usuário: voltar à ideia modular, com cada funcionalidade em seu lugar. Só reorganização; nenhuma regra, endereço, tela ou tabela muda.
+
+- **Divididos:** analytics (serviço e rotas), funcionários e portal, configuração, quiosque, estilo geral e tela do ponto. O mapa está em `docs/ESTRUTURA_SISTEMA.md`, seção "Onde fica cada parte".
+- **Conferência:** cada função movida foi comparada com a original. Mudaram só o caminho até a pasta do projeto, nos seis pontos que o calculam pela posição do arquivo, e os espaços de um SQL. Os 340 endereços do sistema são os mesmos.
+- **Testes:** as trocas de nomes passaram a valer em todas as partes (`tests/_partes.py`).
+- **Não divididos:** `app.py` (inicialização), `nucleo/database.py`, `nucleo/migrations.py`, `nucleo/auth.py`, `servicos/kiosk_offline_facial_service.py`, `servicos/monitoring_service.py`, `servicos/assinatura_foto_migration_service.py`, `servicos/kpi_service.py`, `servicos/funcionario_timeline_service.py`, `modelos/analytics_model.py` e as rotas de ponto, relatórios, acesso e tablet: tratam de um assunto só ou são sensíveis demais para mover sem necessidade.

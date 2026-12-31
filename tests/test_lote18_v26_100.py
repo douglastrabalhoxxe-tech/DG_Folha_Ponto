@@ -10,6 +10,8 @@ import sys
 
 import pytest
 
+from tests._partes import trocar_nas_partes
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -183,7 +185,7 @@ def test_sincronizar_batida_facial_principal_excecao_marca_erro(monkeypatch):
     def _boom(*args, **kwargs):
         raise RuntimeError("falha proposital na aplicacao")
 
-    monkeypatch.setattr(svc, "_aplicar_batida_facial_principal", _boom)
+    trocar_nas_partes(monkeypatch, svc, "_aplicar_batida_facial_principal", _boom)
     row = None
     with svc.get_tablet_conn(None) as tconn:
         row = dict(tconn.execute(
@@ -354,7 +356,7 @@ def test_registros_oficiais_skip_decrypt_none(monkeypatch):
     import servicos.tablet_piloto_service as svc
 
     _db()
-    monkeypatch.setattr(svc, "decrypt_ponto_row", lambda row: None)
+    trocar_nas_partes(monkeypatch, svc, "decrypt_ponto_row", lambda row: None)
     assert svc._registros_oficiais([(1, "2026-01-05")]) == {}
 
 
@@ -370,7 +372,7 @@ def test_delete_registro_ponto_decrypt_none_retorna_false(monkeypatch):
         upsert_registro(fid, "2026-01-05", "08:00", "12:00", "", "", "", "", "Trabalho")
 
     batida = {"funcionario_id_sistema": fid, "data_hora_local": "2026-01-05T08:00:00"}
-    monkeypatch.setattr(svc, "decrypt_ponto_row", lambda row: None)
+    trocar_nas_partes(monkeypatch, svc, "decrypt_ponto_row", lambda row: None)
     assert svc._delete_registro_ponto_for_batida(batida) is False
 
 
@@ -455,8 +457,8 @@ def test_registrar_lote_batidas_operaerror_nao_lock_regrava(monkeypatch):
 
     _seed_tablet_device(svc, chave="chave-lote-op", identificador="dev-lote-op-1")
     svc.init_tablet_piloto_db()
-    monkeypatch.setattr(
-        svc,
+    trocar_nas_partes(
+        monkeypatch, svc,
         "_buscar_dispositivo_autorizado",
         lambda *a, **k: (_ for _ in ()).throw(
             __import__("sqlite3").OperationalError("no such table: tablet_dispositivos")
@@ -484,7 +486,7 @@ def test_registrar_lote_integrities_error_foraneo_regrava(monkeypatch):
     def _boom(*args, **kwargs):
         raise sqlite3.IntegrityError("FOREIGN KEY constraint failed")
 
-    monkeypatch.setattr(svc, "registrar_batida", _boom)
+    trocar_nas_partes(monkeypatch, svc, "registrar_batida", _boom)
 
     payload = {
         "identificador_unico": "dev-lote-fk-1",
@@ -507,7 +509,7 @@ def test_registrar_lote_batidas_operaerror_interno_regrava(monkeypatch):
     def _boom(*args, **kwargs):
         raise sqlite3.OperationalError("no such table: tablet_batidas")
 
-    monkeypatch.setattr(svc, "registrar_batida", _boom)
+    trocar_nas_partes(monkeypatch, svc, "registrar_batida", _boom)
 
     payload = {
         "identificador_unico": "dev-lote-op2-1",
@@ -548,9 +550,9 @@ def test_reconhecer_rosto_piloto_constroi_referencias(monkeypatch):
         )
         tconn.commit()
 
-    monkeypatch.setattr(svc, "ler_foto_biometria", lambda *a, **k: None)
-    monkeypatch.setattr(
-        svc,
+    trocar_nas_partes(monkeypatch, svc, "ler_foto_biometria", lambda *a, **k: None)
+    trocar_nas_partes(
+        monkeypatch, svc,
         "comparar_rosto",
         lambda foto, refs: {
             "aprovado": True,
@@ -600,10 +602,10 @@ def test_reconhecer_rosto_piloto_constroi_referencias_foto(monkeypatch):
         )
         tconn.commit()
 
-    monkeypatch.setattr(svc, "ler_foto_biometria", lambda *a, **k: {"data": b"foto-biometria", "mimetype": "image/png"})
-    monkeypatch.setattr(svc, "ler_foto_funcionario", lambda *a, **k: {"data": b"foto-oficial"})
-    monkeypatch.setattr(
-        svc,
+    trocar_nas_partes(monkeypatch, svc, "ler_foto_biometria", lambda *a, **k: {"data": b"foto-biometria", "mimetype": "image/png"})
+    trocar_nas_partes(monkeypatch, svc, "ler_foto_funcionario", lambda *a, **k: {"data": b"foto-oficial"})
+    trocar_nas_partes(
+        monkeypatch, svc,
         "comparar_rosto",
         lambda foto, refs: {
             "aprovado": True,
@@ -667,7 +669,7 @@ def test_registros_oficiais_decrypt_falha_pulados():
     monkeypatch = None
     import pytest as _pytest
     monkeypatch = _pytest.MonkeyPatch()
-    monkeypatch.setattr(svc, "decrypt_ponto_row", lambda row: None)
+    trocar_nas_partes(monkeypatch, svc, "decrypt_ponto_row", lambda row: None)
 
     result = svc._registros_oficiais([(1, "2026-01-05")])
     assert result == {}
@@ -692,9 +694,9 @@ def test_reconhecer_rosto_foto_sem_biometria_usa_foto_oficial(monkeypatch):
         )
         tconn.commit()
 
-    monkeypatch.setattr(svc, "ler_foto_biometria", lambda *a, **k: None)
-    monkeypatch.setattr(
-        svc,
+    trocar_nas_partes(monkeypatch, svc, "ler_foto_biometria", lambda *a, **k: None)
+    trocar_nas_partes(
+        monkeypatch, svc,
         "comparar_rosto",
         lambda foto, refs: {
             "aprovado": True,
@@ -735,7 +737,7 @@ def test_registros_oficiais_decrypt_falha_pulados_com_dados_reais():
     fid = _add_funcionario()
 
     upsert_registro(fid, "2026-01-05", "08:00", "", "", "", "", "", "Trabalho")
-    monkeypatch_obj.setattr(svc, "decrypt_ponto_row", lambda row: None)
+    trocar_nas_partes(monkeypatch_obj, svc, "decrypt_ponto_row", lambda row: None)
     assert svc._registros_oficiais([(fid, "2026-01-05")]) == {}
     monkeypatch_obj.undo()
 
@@ -831,7 +833,7 @@ def test_cadastrar_biometria_facial_erro_cifrar(monkeypatch):
 
     fid = _novo_func(app, "Bio Crypto Fal", "52998224736")
     svc.init_tablet_piloto_db()
-    monkeypatch.setattr(svc, "validar_foto_cadastro", lambda data: [0.1] * 128)
+    trocar_nas_partes(monkeypatch, svc, "validar_foto_cadastro", lambda data: [0.1] * 128)
     _seed_tablet_device(svc, chave="chave-bio-enc", identificador="dev-bio-enc-1")
     with svc.get_tablet_conn(None) as tconn:
         tconn.execute(
@@ -847,7 +849,7 @@ def test_cadastrar_biometria_facial_erro_cifrar(monkeypatch):
             return None
         return "ok"
 
-    monkeypatch.setattr(svc, "encrypt_json", fake_encrypt)
+    trocar_nas_partes(monkeypatch, svc, "encrypt_json", fake_encrypt)
 
     import base64
 
@@ -873,13 +875,13 @@ def test_migrar_fotos_biometricas_sem_arquivo_valido():
     fid = _novo_func(app, "Migrar Sem Arq", "52998224737")
     svc.init_tablet_piloto_db()
     obter_foto = __import__("pytest").MonkeyPatch()
-    obter_foto.setattr(
-        svc,
+    trocar_nas_partes(
+        obter_foto, svc,
         "obter_foto_funcionario_meta",
         lambda *a, **k: {"tem_foto": False, "foto_hash": ""},
     )
-    obter_foto.setattr(
-        svc,
+    trocar_nas_partes(
+        obter_foto, svc,
         "ler_foto_biometria",
         lambda *a, **k: {"data": "texto-no-bytes", "mimetype": "image/png"},
     )

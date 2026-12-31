@@ -9,6 +9,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from tests._partes import trocar_nas_partes
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
@@ -179,7 +181,7 @@ def test_feriados_importar_add_feriado_erro(monkeypatch):
         def __exit__(self, *a): return False
 
     monkeypatch.setattr("urllib.request.urlopen", lambda *a, **k: _FakeResp())
-    monkeypatch.setattr(cr, "add_feriado", lambda *a, **k: (_ for _ in ()).throw(ValueError("dup")))
+    trocar_nas_partes(monkeypatch, cr, "add_feriado", lambda *a, **k: (_ for _ in ()).throw(ValueError("dup")))
     resp = c.post("/api/v1/configuracao/feriados-importar", json={"ano": 2026})
     assert resp.status_code == 200
     assert resp.get_json()["data"]["importados"] == 0
@@ -202,7 +204,7 @@ def test_store_restore_file_traversal(monkeypatch):
     from rotas.config_rotas import _store_restore_file
 
     with tempfile.TemporaryDirectory() as d:
-        monkeypatch.setattr("rotas.config_rotas._restore_upload_dir", lambda: d)
+        trocar_nas_partes(monkeypatch, "rotas.config_rotas", "_restore_upload_dir", lambda: d)
         with pytest.raises(ValueError):
             _store_restore_file("../etc/passwd", (".tar.gz", ".aesgcm"))
         with pytest.raises(ValueError):

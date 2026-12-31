@@ -8,6 +8,8 @@ import tempfile
 import uuid
 from datetime import datetime, timedelta
 
+from tests._partes import trocar_nas_partes
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
@@ -473,11 +475,11 @@ def test_lote_batidas_erros_de_infraestrutura(monkeypatch):
         raise sqlite3.OperationalError("database is locked")
 
     with app.app_context():
-        monkeypatch.setattr(svc, "init_tablet_piloto_db", _locked)
+        trocar_nas_partes(monkeypatch, svc, "init_tablet_piloto_db", _locked)
         with pytest.raises(svc.SincronizacaoTemporariamenteIndisponivelError):
             svc.registrar_lote_batidas(dict(base, batidas=[item]))
-        monkeypatch.setattr(
-            svc, "init_tablet_piloto_db", lambda: (_ for _ in ()).throw(
+        trocar_nas_partes(
+            monkeypatch, svc, "init_tablet_piloto_db", lambda: (_ for _ in ()).throw(
                 sqlite3.OperationalError("boom")
             )
         )
@@ -485,14 +487,14 @@ def test_lote_batidas_erros_de_infraestrutura(monkeypatch):
             svc.registrar_lote_batidas(dict(base, batidas=[item]))
         from nucleo import database
 
-        monkeypatch.setattr(svc, "init_tablet_piloto_db", lambda: None)
-        monkeypatch.setattr(
-            svc, "_buscar_dispositivo_autorizado", lambda *a, **k: _locked()
+        trocar_nas_partes(monkeypatch, svc, "init_tablet_piloto_db", lambda: None)
+        trocar_nas_partes(
+            monkeypatch, svc, "_buscar_dispositivo_autorizado", lambda *a, **k: _locked()
         )
         with pytest.raises(svc.SincronizacaoTemporariamenteIndisponivelError):
             svc.registrar_lote_batidas(dict(base, batidas=[item]))
 
-        monkeypatch.setattr(svc, "_buscar_dispositivo_autorizado", lambda *a, **k: None)
+        trocar_nas_partes(monkeypatch, svc, "_buscar_dispositivo_autorizado", lambda *a, **k: None)
         with pytest.raises(PermissionError):
             svc.registrar_lote_batidas(dict(base, batidas=[item]))
         assert database is not None
@@ -523,10 +525,10 @@ def test_lote_batidas_ramos_de_erro_do_item(monkeypatch):
             (RuntimeError("boom"), 500),
         ]
         for exc, status in casos:
-            monkeypatch.setattr(svc, "registrar_batida", _raise(exc))
+            trocar_nas_partes(monkeypatch, svc, "registrar_batida", _raise(exc))
             if isinstance(exc, sqlite3.IntegrityError):
-                monkeypatch.setattr(
-                    svc, "_resolver_batida_idempotente", lambda *a, **k: None
+                trocar_nas_partes(
+                    monkeypatch, svc, "_resolver_batida_idempotente", lambda *a, **k: None
                 )
                 with pytest.raises(sqlite3.IntegrityError):
                     svc.registrar_lote_batidas(dict(base, batidas=[item]))
@@ -535,29 +537,29 @@ def test_lote_batidas_ramos_de_erro_do_item(monkeypatch):
             assert lote["resultados"][0]["status"] == status
 
         # IntegrityError resolvido como recibo idempotente.
-        monkeypatch.setattr(
-            svc, "registrar_batida", _raise(sqlite3.IntegrityError(
+        trocar_nas_partes(
+            monkeypatch, svc, "registrar_batida", _raise(sqlite3.IntegrityError(
                 "tablet_batidas.uuid_batida"
             ))
         )
-        monkeypatch.setattr(
-            svc, "_resolver_batida_idempotente", lambda *a, **k: {"id": 1}
+        trocar_nas_partes(
+            monkeypatch, svc, "_resolver_batida_idempotente", lambda *a, **k: {"id": 1}
         )
         lote = svc.registrar_lote_batidas(dict(base, batidas=[item]))
         assert lote["resultados"][0]["ok"] is True
         assert lote["resultados"][0]["batida"] == {"id": 1}
 
         # IntegrityError com recibo em erro / conflito.
-        monkeypatch.setattr(
-            svc, "_resolver_batida_idempotente", lambda *a, **k: _raise(
+        trocar_nas_partes(
+            monkeypatch, svc, "_resolver_batida_idempotente", lambda *a, **k: _raise(
                 svc.AplicacaoPontoPrincipalError("sem ponto")
             )()
         )
         lote = svc.registrar_lote_batidas(dict(base, batidas=[item]))
         assert lote["resultados"][0]["status"] == 503
 
-        monkeypatch.setattr(
-            svc, "_resolver_batida_idempotente", lambda *a, **k: _raise(
+        trocar_nas_partes(
+            monkeypatch, svc, "_resolver_batida_idempotente", lambda *a, **k: _raise(
                 svc.BatidaIdempotenciaConflitoError("conflito")
             )()
         )

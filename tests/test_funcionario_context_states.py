@@ -17,6 +17,7 @@ from modelos.usuarios_model import add_usuario, get_user_permissions
 from nucleo.database import get_conn, init_db, set_current_session, set_db_path_for_testing
 from nucleo.security_integrity import sign_user
 from rotas import funcionarios_rotas as routes
+from tests._partes import trocar_nas_partes
 
 
 @pytest.fixture(scope="module")
@@ -89,7 +90,7 @@ def test_ciencia_renderizada_nao_assina_pelo_funcionario(context_db, monkeypatch
         liberar_fechamento_aceite(fid, 1, 2026, 3000, usuario="admin", observacao="Liberacao sintetica")
     # Só o resultado do repositório de assinatura é controlado para testar a
     # apresentação. Não cria uma assinatura nem simula validação criptográfica.
-    monkeypatch.setattr(routes, "get_assinatura", lambda *_args: {"assinado": signed, "valida": valid, "assinado_em": "2026-01-31T18:00:00"})
+    trocar_nas_partes(monkeypatch, routes, "get_assinatura", lambda *_args: {"assinado": signed, "valida": valid, "assinado_em": "2026-01-31T18:00:00"})
     context = render(context_db)
     card = context["espelho_card"]
     assert card["ciencia_status"] == status
@@ -128,7 +129,7 @@ def test_comparativo_monetario_consistente_com_os_centavos(monkeypatch, previous
             {"id": 99, "valor_bruto": 999999}, {"id": 1, "valor_bruto": previous},
         ]
 
-    monkeypatch.setattr(routes, "get_resumo_mes", summary)
+    trocar_nas_partes(monkeypatch, routes, "get_resumo_mes", summary)
     result = routes._build_resumo_salario_comparativo(1, 1, 2026, current)
     assert calls == [(12, 2025)]
     assert result["direcao"] == direction
@@ -146,7 +147,7 @@ def test_comparativo_sem_virada_de_ano(monkeypatch):
         calls.append((month, year))
         return []
 
-    monkeypatch.setattr(routes, "get_resumo_mes", summary)
+    trocar_nas_partes(monkeypatch, routes, "get_resumo_mes", summary)
     result = routes._build_resumo_salario_comparativo(1, 6, 2026, 0)
     assert calls == [(5, 2026)]
     assert result["mes_anterior"] == 5 and result["ano_anterior"] == 2026
