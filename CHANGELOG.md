@@ -1,3 +1,7 @@
+## 3.3.36 - 2026-12-31 (PR #217)
+
+- fix(ponto): corrige os achados da auditoria e remove código sem uso
+
 ## 3.3.35 - 2026-12-31 (PR #215)
 
 - fix(login): rodapé só para admin e last_activity em UTC
