@@ -258,13 +258,15 @@ async function inscreverPushNoNavegador(registration, publicKey, esperas = [0, 1
     for (const espera of esperas) {
         if (espera) await new Promise((resolve) => setTimeout(resolve, espera));
         try {
-            const atual = await registration.pushManager.getSubscription();
+            const atual = await comPrazo(
+                registration.pushManager.getSubscription(), 10000, 'TimeoutError'
+            );
             if (atual && inscricaoUsaChave(atual, chave)) return atual;
             if (atual) await atual.unsubscribe();
             return await comPrazo(registration.pushManager.subscribe({
                 userVisibleOnly: true,
                 applicationServerKey: chave
-            }), 20000, 'TimeoutError');
+            }), 45000, 'TimeoutError');
         } catch (err) {
             erro = err;
             console.warn('[push] Falha ao inscrever Web Push no navegador', err);
@@ -303,13 +305,47 @@ function lembrarPushConfirmado(sub) {
 }
 
 let portalPushEmCurso = null;
+let portalPushEtapa = '';
+
+// Sair da tela cancela a inscricao no navegador. Registra em que etapa parou;
+// a proxima tela retoma sozinha.
+window.addEventListener('pagehide', () => {
+    if (portalPushEmCurso && portalPushEtapa) {
+        enviarDiagnosticoPush('resultado', `interrompido:${portalPushEtapa}`, {});
+    }
+});
+
+const PORTAL_PUSH_PEDIDO_KEY = 'folhaPonto:pushPedidoEm';
+
+function pedidoDeAtivacaoPendente() {
+    try {
+        return Date.now() - Number(localStorage.getItem(PORTAL_PUSH_PEDIDO_KEY) || 0) < 10 * 60 * 1000;
+    } catch (_e) {
+        return false;
+    }
+}
+
+function lembrarPedidoDeAtivacao(quando) {
+    try { localStorage.setItem(PORTAL_PUSH_PEDIDO_KEY, String(quando)); } catch (_e) { /* ignore */ }
+}
+
+async function retomarNotificacoesPortal() {
+    const {sub, motivo, detalhe} = await ensurePortalWebPushSubscription(false);
+    if (!pedidoDeAtivacaoPendente() || portalAtivacaoEmCurso) return;
+    if (sub) {
+        lembrarPedidoDeAtivacao(0);
+        showToast('Notificações ativadas. Você receberá avisos do RH mesmo com o app fechado (se o sistema permitir).', 'success');
+    }
+    enviarDiagnosticoPush('resultado', motivo, {retomada: true, erro: detalhe || ''});
+}
 
 async function ensurePortalWebPushSubscription(forcePrompt = false) {
     // Uma ativacao por vez: duas inscricoes simultaneas disputam o mesmo
     // registro no navegador. O toque do usuario espera a checagem automatica.
     if (portalPushEmCurso) {
         const emCurso = await portalPushEmCurso.promessa;
-        if (!forcePrompt || portalPushEmCurso?.forcePrompt || emCurso.sub) return emCurso;
+        // So repete quando faltava o toque do usuario para pedir a permissao.
+        if (!forcePrompt || !String(emCurso.motivo).startsWith('permissao')) return emCurso;
     }
     const atual = {forcePrompt, promessa: ativarWebPushPortal(forcePrompt)};
     portalPushEmCurso = atual;
@@ -317,6 +353,7 @@ async function ensurePortalWebPushSubscription(forcePrompt = false) {
         return await atual.promessa;
     } finally {
         if (portalPushEmCurso === atual) portalPushEmCurso = null;
+        portalPushEtapa = '';
     }
 }
 
@@ -367,6 +404,7 @@ async function ativarWebPushPortal(forcePrompt) {
         return {sub: null, motivo: 'permissao-negada'};
     }
 
+    portalPushEtapa = 'preparo';
     const registration = await comPrazo(
         registerFuncionarioNotificationWorker(), 30000, 'TimeoutError'
     ).catch(() => null);
@@ -377,14 +415,19 @@ async function ativarWebPushPortal(forcePrompt) {
     }
 
     if (!forcePrompt) {
-        const existente = await registration.pushManager.getSubscription().catch(() => null);
+        const existente = await comPrazo(
+            registration.pushManager.getSubscription(), 10000, 'TimeoutError'
+        ).catch(() => null);
         if (existente && pushConfirmadoHaPouco(existente)) {
             hidePortalPushBanner();
             return {sub: existente, motivo: 'ok'};
         }
     }
 
-    const vapidResp = await fetch('/api/v1/portal/push/chave-publica').catch(() => null);
+    portalPushEtapa = 'chave';
+    const vapidResp = await comPrazo(
+        fetch('/api/v1/portal/push/chave-publica'), 15000, 'TimeoutError'
+    ).catch(() => null);
     const vapidEnvelope = vapidResp ? await appReadJson(vapidResp).catch(() => ({})) : {};
     const vapidData = vapidEnvelope.data || {};
     const publicKey = vapidData.publicKey || '';
@@ -393,6 +436,7 @@ async function ativarWebPushPortal(forcePrompt) {
         return {sub: null, motivo: 'chave-ausente'};
     }
 
+    portalPushEtapa = 'navegador';
     let sub = null;
     try {
         sub = await inscreverPushNoNavegador(registration, publicKey);
@@ -405,8 +449,9 @@ async function ativarWebPushPortal(forcePrompt) {
         };
     }
 
+    portalPushEtapa = 'servidor';
     const json = sub.toJSON();
-    const saved = await fetch('/api/v1/portal/push/inscricoes', {
+    const saved = await comPrazo(fetch('/api/v1/portal/push/inscricoes', {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
@@ -416,7 +461,7 @@ async function ativarWebPushPortal(forcePrompt) {
             endpoint: json.endpoint,
             keys: json.keys || {}
         })
-    }).catch((err) => {
+    }), 15000, 'TimeoutError').catch((err) => {
         console.warn('[push] Falha de rede ao salvar inscricao no servidor', err);
         return null;
     });
@@ -450,6 +495,7 @@ function enviarDiagnosticoPush(fase, motivo, contexto) {
         };
         fetch('/api/v1/portal/push/diagnostico', {
             method: 'POST',
+            keepalive: true,
             headers: {
                 'Content-Type': 'application/json',
                 'X-CSRFToken': window.csrfToken || ''
@@ -496,10 +542,18 @@ window.ativarNotificacoesPortal = function ativarNotificacoesPortal() {
     if (!portalAtivacaoEmCurso) {
         const botoes = ['portal-push-banner-btn', 'pref-push-btn', 'portal-onboarding-push']
             .map((id) => document.getElementById(id)).filter(Boolean);
-        botoes.forEach((botao) => { botao.disabled = true; });
+        const rotulos = botoes.map((botao) => botao.innerHTML);
+        botoes.forEach((botao) => {
+            botao.disabled = true;
+            botao.textContent = 'Ativando… até 1 minuto';
+        });
+        lembrarPedidoDeAtivacao(Date.now());
         portalAtivacaoEmCurso = executarAtivacaoNotificacoes().finally(() => {
             portalAtivacaoEmCurso = null;
-            botoes.forEach((botao) => { botao.disabled = false; });
+            botoes.forEach((botao, i) => {
+                botao.disabled = false;
+                botao.innerHTML = rotulos[i];
+            });
         });
     }
     return portalAtivacaoEmCurso;
@@ -525,6 +579,7 @@ async function executarAtivacaoNotificacoes() {
 
     const {sub, motivo, detalhe} = await ensurePortalWebPushSubscription(true);
     enviarDiagnosticoPush('resultado', motivo, {tentouPrompt: true, erro: detalhe || ''});
+    lembrarPedidoDeAtivacao(0);
     if (sub) {
         showToast('Notificações ativadas. Você receberá avisos do RH mesmo com o app fechado (se o sistema permitir).', 'success');
     } else if (motivo === 'permissao-bloqueada') {
@@ -947,7 +1002,7 @@ window.addEventListener('load', () => {
         enviarDiagnosticoSw();
         notifyFuncionarioPontoPendente().catch(() => null);
         // Reinscreve se ja houver permissao; no iOS fora da PWA so mostra orientacao
-        ensurePortalWebPushSubscription(false).catch(() => null);
+        retomarNotificacoesPortal().catch(() => null);
         // Atualiza o contador da caixa unificada sem abrir o painel.
         if (document.getElementById('portal-notif-list')) {
             carregarCaixaNotificacoesPortal().catch(() => null);

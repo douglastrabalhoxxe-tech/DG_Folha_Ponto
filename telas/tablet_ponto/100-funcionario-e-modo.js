@@ -201,14 +201,17 @@ function setPunchCooldown(funcionario) {
 function formatCooldown(ms) {
     const totalSeconds = Math.ceil(ms / 1000);
     const minutes = Math.floor(totalSeconds / 60);
-    const seconds = String(totalSeconds % 60).padStart(2, '0');
-    return `${minutes}:${seconds}`;
+    const seconds = totalSeconds % 60;
+    // Por extenso: "2:30" era lido como horario.
+    return [minutes && `${minutes} min`, seconds && `${seconds} s`].filter(Boolean).join(' ');
 }
 
 function cooldownMessage(funcionario) {
     const remaining = getPunchCooldownRemainingMs(funcionario);
     if (!remaining) return '';
-    return `Ponto já registrado. Aguarde ${formatCooldown(remaining)} ou dirija-se ao RH para informar o motivo de bater novamente.`;
+    const registradoEm = new Date(Date.now() - (LOCAL_PUNCH_COOLDOWN_MS - remaining))
+        .toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'});
+    return `Ponto já registrado às ${registradoEm}. Aguarde ${formatCooldown(remaining)} ou dirija-se ao RH para informar o motivo de bater novamente.`;
 }
 
 function setPunchBusy(isBusy) {
