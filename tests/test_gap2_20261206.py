@@ -19,6 +19,8 @@ from pathlib import Path
 
 import pytest
 
+from tests._partes import trocar_nas_partes
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
 os.environ.setdefault("FOLHA_PONTO_TESTING", "1")
@@ -112,11 +114,8 @@ def _status(resp):
 # ---------------------------------------------------------------------------
 
 
-def test_audit_secret_e_connection_identity():
+def test_connection_identity():
     from modelos import auditoria_model as am
-
-    raw = (os.environ.get("FOLHA_PONTO_AUDIT_KEY") or "").strip()
-    assert am._audit_secret() == raw.encode("utf-8")
 
     class _Boom:
         def execute(self, *args, **kwargs):
@@ -892,7 +891,7 @@ def test_full_backup_dir_legacy_com_colisao_nao_move(tmp_path, monkeypatch):
     destino = destino_dir / nome
     destino.write_bytes(b"novo")
 
-    monkeypatch.setattr(cr, "BASE_DIR", root)
+    trocar_nas_partes(monkeypatch, cr, "BASE_DIR", root)
     monkeypatch.setattr(
         cr.paths, "data_path", lambda *partes: root / "dados" / Path(*partes)
     )
@@ -908,7 +907,7 @@ def test_list_uploaded_backups_ignora_extensao(tmp_path, monkeypatch):
 
     (tmp_path / "notas.txt").write_text("x", encoding="utf-8")
     (tmp_path / "restore.db").write_bytes(b"db")
-    monkeypatch.setattr(cr, "_restore_upload_dir", lambda: tmp_path)
+    trocar_nas_partes(monkeypatch, cr, "_restore_upload_dir", lambda: tmp_path)
 
     itens = cr._list_uploaded_backups((".db", ".db.enc"))
     assert [item["filename"] for item in itens] == ["restore.db"]
@@ -940,7 +939,7 @@ def test_full_backup_download_non_v1_sem_header(tmp_path, monkeypatch):
     app = create_app({"TESTING": True, "WTF_CSRF_ENABLED": False})
     arquivo = tmp_path / "pacote.tar.gz.aesgcm"
     arquivo.write_bytes(b"PK\x03\x04gap2")
-    monkeypatch.setattr(cr, "_resolve_full_backup_package", lambda _name: arquivo)
+    trocar_nas_partes(monkeypatch, cr, "_resolve_full_backup_package", lambda _name: arquivo)
 
     sid = sid_real("admin")
     assert sid

@@ -116,7 +116,7 @@ Em 14/12/2026, python -B scripts/contrato_5002/local.py consultou somente 127.0.
 
 O contrato verifica tipo de conteúdo, política de referência, enquadramento, isolamento de origem (COOP e CORP), permissões e bloqueio de detecção automática de MIME. A prontidão usa SELECT 1 e o inventário de migrações com cache (servicos/monitoring_service.py, função build_database_readiness_snapshot). Isso não comprova a integridade dos registros.
 
-O comando python scripts/contrato_5002/contract.py passou em 20/20 casos sintéticos, localmente e no [Kaggle privado v2](https://www.kaggle.com/code/douglasgonzaga/dg-contract-5002-20261214). O Kaggle recebeu somente o verificador sintético e seus metadados. Ruff passou nos dois scripts.
+O comando python scripts/contrato_5002/contract.py passou em 20/20 casos sintéticos, localmente e no Kaggle privado v2. O Kaggle recebeu somente o verificador sintético e seus metadados. Ruff passou nos dois scripts.
 
 Por leitura, tests/test_r06_logout_csrf.py verifica o estado da sessão após logout e tests/test_field_crypto_security_properties.py verifica cifragem e rejeição de conteúdo adulterado. Esses testes não foram executados neste lote. A revisão não equivale à auditoria completa da Cloudflare.
 
@@ -222,7 +222,7 @@ Por decisão do usuário, PJ e horista não recebem adicional nem hora reduzida.
 
 ## 2026-12-26 — Promoção para produção (PRs #199 e #200)
 
-PR #200 trouxe o histórico da `main` para a `teste`, sem mudar código. PR #199 (`b621175`) levou os PRs #194–#198 para a produção (3.3.24), com autorização e após teste na 5002. Backup em `D:\Backups\producao-pre-20261226`; saúde, login e integridade do banco conferidos.
+PR #200 trouxe o histórico da `main` para a `teste`, sem mudar código. PR #199 (`b621175`) levou os PRs #194–#198 para a produção (3.3.24), com autorização e após teste na 5002. Backup em `<disco>\Backups\producao-pre-20261226`; saúde, login e integridade do banco conferidos.
 
 ## 2026-12-27 — Alerta do Pillow (GHSA-rr9w-vmjp-9cg9, moderado)
 
@@ -256,8 +256,192 @@ Decisão do usuário. O fechamento guiado passa a gravar com qual regra o mês f
 
 ## 2026-12-31 — Pentest ARTEX na Empresa Teste + reparos no login (PR #215, branch `fix/login-footer-info-disclosure-20261231`)
 
-ARTEX (pentest autônomo por LLM) autoinstalado em Docker/WSL2 e executado contra a Empresa Teste (5002, alvo `172.31.0.1:5002`), com modelos NVIDIA Nemotron. Produção (5001) não foi tocada. A task fechou os 5 objetivos: 1 achado **baixo** verificado (`/login` expunha versão + link do repositório GitHub a anônimos); a "fixação de sessão" (médio) foi confirmada **falso-positivo** na revisão de código (login faz `session.clear()` + cria `sid` novo; cookie sem `sid` é rejeitado); injeção e controle de acesso vieram limpos. Relatório completo em `docs/PENTEST_ARTEX_EMPRESA_TESTE_2026-12-31.md`.
+ARTEX (pentest autônomo por LLM) autoinstalado em Docker/WSL2 e executado contra a Empresa Teste (5002, alvo `<endereço interno>:5002`), com modelos NVIDIA Nemotron. Produção (5001) não foi tocada. A task fechou os 5 objetivos: 1 achado **baixo** verificado (`/login` expunha versão + link do repositório GitHub a anônimos); a "fixação de sessão" (médio) foi confirmada **falso-positivo** na revisão de código (login faz `session.clear()` + cria `sid` novo; cookie sem `sid` é rejeitado); injeção e controle de acesso vieram limpos. Relatório completo em `docs/PENTEST_ARTEX_EMPRESA_TESTE_2026-12-31.md`.
 
 Auditoria `/ponytail-audit` do repo: saudável, sem "must fix"; único reparo o `last_activity` ingênuo no login.
 
 Reparos (PR #215): (1) o link do GitHub em `templates/login.html` só aparece para admin autenticado (condição `app_commit_short`/`detalhe_build`, política PT-01); anônimo vê só o texto `vX.Y.Z`. (2) `rotas/auth_rotas.py` grava `last_activity` com `utc_now_iso()` em vez de `datetime.now()` ingênuo. Testes: PT-01 reforçado em `tests/test_build_info_versionamento.py` e novo `test_login_grava_last_activity_em_utc` em `tests/test_auth_rotas_cobertura.py`; ruff OK. Pendente: CI e validação na 5002.
+
+## 2026-12-31 — Correções da auditoria do repositório (PR #217, `e9ef782`, branch `claude/project-thread-uk9qq3`)
+
+Pedido do usuário: corrigir todos os achados da auditoria e remover código sem uso.
+
+- **Batidas simultâneas:** aplicar, rejeitar e resolver batida, e a importação do relógio, passam a conferir a versão do registro (`expected_integrity_hash`). O terminal relê o dia e decide de novo; a importação devolve erro no item. A conferência e a gravação de `upsert_registro` e `delete_registro_data` agora ficam na mesma transação (`BEGIN IMMEDIATE`).
+- **Batida repetida (decisão do usuário):** o bloqueio passou de 2 para 3 minutos e vale entre aparelhos, do quiosque para o portal e do portal para o quiosque. A mensagem mostra o horário já registrado e orienta a aguardar 3 minutos ou procurar o RH. A conferência e a gravação ficam na mesma trava, então duas batidas no mesmo instante também não passam.
+- **Saída logo depois da entrada (decisão do usuário):** entre 3 minutos e 1 hora após a entrada, o aparelho pergunta se a pessoa quer registrar a saída. Sem resposta em 30 segundos, nada é gravado. Volta de intervalo não pergunta. Fila offline e APK antigo do quiosque seguem sem a pergunta; o APK só a recebe em uma nova versão.
+- **Fechamento:** falha ao contar contestações deixa de virar "nenhuma contestação" e impede o fechamento.
+- **Container:** `TZ=America/Sao_Paulo` no Dockerfile, no compose e no Kubernetes, e variáveis repetidas retiradas do `deployment.yaml`.
+- **Consultas:** regra do mês e percentual noturno são lidos uma vez por requisição; os PRAGMAs de segurança são regravados sem leitura prévia.
+- **Limpeza:** 20 métodos privados do `AnalyticsService` que só repassavam a chamada, `_is_clt_row`, a cópia `,cover`, `_verify_logo.py`, `scripts/verify_logo.py` e sete índices que nunca eram criados. Os do tablet e o de origens não foram recriados: já há índices equivalentes, ou nenhuma consulta os usaria.
+- **Horas:** horário inválido resulta em 0, nunca em total negativo.
+
+Testes em `tests/test_auditoria_correcoes_20261231.py`, com dados sintéticos. Pendente: validação na 5002.
+
+### Notificações e troca de telas do Portal (mesmo PR)
+
+Relato do usuário: erro ao ativar notificações no Android e telas mais lentas na 3.3.35.
+
+- **Causa comum:** o Portal registrava o service worker com `?v=` e a tela Bater ponto sem. No mesmo escopo, cada ida e volta reinstalava tudo (13 MB) e recarregava a página, também no meio da ativação das notificações. Agora o endereço é um só e a página não se recarrega sozinha.
+- **Ativação:** o botão disparava duas ativações por toque. Agora há uma por vez, com até três tentativas quando o serviço de push falha, troca da inscrição presa a outra chave e orientação própria quando o aparelho bloqueia. O erro real do navegador vai para `logs_auditoria` (coluna `error` legível). O erro exato do aparelho em 31/12 não tinha sido gravado; falta confirmar no celular.
+- **Service worker v18:** instalação leve; o reconhecimento facial offline é baixado depois da tela pronta; arquivos com `?v=` saem do cache; a navegação é pedida enquanto o SW acorda.
+- **Por tela:** a inscrição de push é reenviada no máximo a cada 12 horas e o diagnóstico uma vez por dia.
+- **Servidor:** o horário esperado do `config.ini` é lido uma vez por requisição (era por dia calculado).
+- **Link:** `/app/funcionario/`, usado em avisos, respondia 404.
+
+Medido com dados sintéticos, da 3.3.35 para esta versão: Home 41 → 19 ms, Perfil 234 → 91 ms no servidor; em 9 trocas de tela, 224 → 95 pedidos e 10 → 1 download do arquivo de 13 MB. Testes em `tests/test_portal_pwa_fluidez.py`.
+
+O PR #217 entrou na `teste` em 31/12 (merge `5a9be17`, 3.3.36). O PR #218 leva o mesmo código para a `main`, com autorização do usuário para atualizar a 5002 e a 5001 no mesmo dia; o robô sobe a versão para 3.3.37 sem mudança de código.
+
+Na 5002, com a 3.3.36, a ativação no celular do usuário começou duas vezes, com permissão concedida e service worker ativo, e a tela foi trocada antes do resultado. O botão agora mostra que está ativando, cada etapa tem prazo, sair da tela registra onde parou (`interrompido:<etapa>`) e a tela seguinte retoma. Aviso de batida repetida mostra "2 min 30 s" e a hora da batida.
+
+O ajuste entra antes na `teste` pelo PR #221 e segue para a `main` pelo #218, no mesmo commit.
+
+Na 5002, com a versão seguinte, o celular do usuário respondeu `AbortError: Registration failed - push service error`: o Chrome não conseguiu se registrar no serviço de push do Google, com permissão, service worker e chave corretos. A causa no aparelho não está provada. Para não depender disso, sem inscrição de push o portal mostra os avisos novos como notificação ao ser aberto ou retomado (e pelo `periodicsync`, onde o Chrome permitir), cada um uma vez. A nova tentativa automática ocorre no máximo a cada 15 minutos. Com o app fechado e sem push, o aviso na hora não é garantido. O usuário decidiu em 31/12 que a produção espera essa mudança, que entra na `teste` pelo PR #224 e segue para a `main` pelo #218.
+
+Em 31/12, às 18:55, uma página isolada na 5002 mostrou que o celular do usuário também falha com uma chave nova, em 0,2 s: a chave e o código do portal não são a causa. Outro aparelho registrou normalmente. Para o próximo diagnóstico, cada envio de push grava em `logs_auditoria` (`portal_push`, ação `envio`) o tipo do aviso e quantos aparelhos o aceitaram, sem texto nem endpoint. Sozinho, o app tenta ativar uma vez por abertura, com espera crescente entre falhas (15 min, 1 h, 4 h, 16 h, 24 h); o toque em Ativar tenta na hora. O usuário decidiu fazer um único merge na `main`, com toda a fila, pelo #218.
+
+## Verificação automática mais rápida (2026-12-31, PR #220)
+
+Pedido do usuário. Medido antes: a suíte levava de 12 a 17 min na CI, cerca de 95% do tempo total, em um processo só.
+
+- **Paralelo:** a CI usa um processo por núcleo (`-n auto --dist worksteal`) e mantém o portão de 100% de linhas e ramos.
+- **Preparação:** `tests/_route_cache.py` reaproveita a compilação das regras de URL entre os apps de teste. O sistema não muda.
+- **Cobertura fixa:** linhas que só eram cobertas com internet, com IPv6 na máquina ou conforme a ordem ganharam testes próprios (feriados, rede local, cache, contingência e painel).
+- **Documentação:** PR só de documentação pula a suíte, como já ocorria com imagens.
+
+Nenhum teste foi removido.
+
+## Empresas criadas só pelo nome (2026-12-31, PR #227)
+
+Pedido do usuário: informar apenas o nome e o sistema configurar tudo, com banco e endereço próprios, pronto para ir à nuvem depois.
+
+- **Antes:** a tela pedia nove dados, e o agente que atendia o pedido só rodava em Linux, como root. No Windows nada era criado.
+- **Agora:** um supervisor único, para Windows e Linux, cria a pasta, as chaves, o banco e o primeiro acesso. Detalhes em [EMPRESAS.md](EMPRESAS.md).
+- **Decisões do usuário:** site próprio com uma parte para cada empresa, a ser registrado; o primeiro acesso é entregue a ele, com senha provisória mostrada uma vez.
+- **Falta:** instalar o serviço no servidor e publicar os endereços, com autorização. O instalador do Windows foi conferido só na sintaxe.
+- **Limites fechados em seguida:** só o usuário `admin` cria empresas; suspender e reativar pela tela; pedidos antigos esperam confirmação; backup completo diário, com as chaves em arquivo separado que só abre com o código de recuperação. A restauração em outra pasta e outro painel, com processos reais, é um teste automático.
+- **Painel separado (PR #232):** a pedido do usuário, a tela saiu do sistema principal e virou um sistema próprio, com endereço, banco, chaves e login dele. O sistema principal só tem o atalho.
+
+## 2026-12-31 — Turno marcado como FALTA passa a ser descontado (PR #219, branch `claude/project-thread-xin6tk`)
+
+Decisão do usuário, só para CLT mensalista. Em dia útil, o turno com FALTA contava como cumprido quando o outro turno era trabalhado: com carga de 8h, trabalhar 4h dava 0 de falta, 5h dava 1h de extra, e os dois turnos com FALTA davam 0. Agora a falta é a carga do dia menos o total trabalhado, e só há extra quando o total passa da carga: 4h trabalhadas dão 4h de falta e 5h dão 3h. O usuário escolheu contar a falta do turno e a extra em separado (4h de falta e 1h de extra); como cada funcionário tem o seu horário, isso vem em outro PR, com os turnos no cadastro, e até lá vale o total do dia. PJ mensal não tem o desconto do turno: só o que faltar do turno trabalhado conta como falta.
+
+Mês já finalizado no fechamento guiado não muda. `regra_calculo` passa a gravar 2 (`REGRA_CALCULO_ATUAL`); 0 e 1 conservam o resultado de então e só mudam se o mês for reaberto e finalizado de novo. Mês nunca finalizado usa a regra nova. Horas de falta e extra já gravadas em dias de meses abertos, usadas em alguns painéis, só se atualizam quando o dia é salvo de novo; espelho, pacote e folha calculam na hora.
+
+Testes em `tests/test_ponto_calculo_limites.py` e `tests/test_adicional_noturno_painel.py`, com dados sintéticos. Pendente: validação na 5002.
+
+## Remoção do que não está em uso (2026-12-31, PR #222)
+
+Aprovado pelo usuário. Nada do que saiu era chamado pelo sistema.
+
+- **Código:** funções sem chamador, `nucleo/swagger_specs.py`, `servicos/analytics_forecast_service.py`, três telas antigas do portal e scripts avulsos, com os testes que só existiam para eles. Saiu também a dependência `python-json-logger`.
+- **Nuvem:** `k8s/`, `deploy/oracle/`, Docker e os guias ficam. O usuário vai criar empresas pelo nome e levar o sistema para a nuvem; o destino desses arquivos é decidido naquele trabalho.
+- **Mantidos de propósito:** migrações de fotos e de dados do tablet, jornada 5x2, prova de vida e funções que os testes usam como apoio.
+- **Pendente:** sobras em `analytics_service.py`, `funcionarios_rotas.py`, `tablet_piloto_service.py` e `app.py`, depois da divisão em módulos.
+
+## Sistema dividido em módulos (2026-12-31, PR #223)
+
+Pedido do usuário: voltar à ideia modular, com cada funcionalidade em seu lugar. Só reorganização; nenhuma regra, endereço, tela ou tabela muda.
+
+- **Divididos:** analytics (serviço e rotas), funcionários e portal, configuração, quiosque, estilo geral e tela do ponto. O mapa está em `docs/ESTRUTURA_SISTEMA.md`, seção "Onde fica cada parte".
+- **Conferência:** cada função movida foi comparada com a original. Mudaram só o caminho até a pasta do projeto, nos seis pontos que o calculam pela posição do arquivo, e os espaços de um SQL. Os 340 endereços do sistema são os mesmos.
+- **Testes:** as trocas de nomes passaram a valer em todas as partes (`tests/_partes.py`).
+- **Não divididos:** `app.py` (inicialização), `nucleo/database.py`, `nucleo/migrations.py`, `nucleo/auth.py`, `servicos/kiosk_offline_facial_service.py`, `servicos/monitoring_service.py`, `servicos/assinatura_foto_migration_service.py`, `servicos/kpi_service.py`, `servicos/funcionario_timeline_service.py`, `modelos/analytics_model.py` e as rotas de ponto, relatórios, acesso e tablet: tratam de um assunto só ou são sensíveis demais para mover sem necessidade.
+- **Sobras removidas (PR #228):** quatro funções que nada chamava, que estavam nos arquivos divididos, e a variável `FOLHA_PONTO_PORTAL_LOGIN_RATE`.
+
+## 2026-12-31 — Privacidade e proteção de dados (PR #225)
+
+Pedido do usuário: adequar o sistema à LGPD.
+
+- **Aviso de privacidade:** página `/privacidade`, com link no login, no Perfil do Portal e no quiosque. O funcionário confirma a leitura no Portal (migração 33, `privacidade_ciencias`). Mudou o texto, aumente `AVISO_VERSAO` em `servicos/privacidade_service.py`.
+- **Meus dados:** o funcionário baixa uma cópia dos próprios dados e abre um pedido sobre eles. A cópia exige o modo privacidade desbloqueado com senha.
+- **Atestados:** o anexo da justificativa é cifrado ao ser enviado, e o download pela gestão fica na auditoria. Os antigos continuam abrindo; para cifrá-los, rode `python scripts/ops/cifrar_anexos_antigos.py`.
+- **Exclusão definitiva:** recusada quando há ponto ou vale dos últimos 5 anos; o caminho é inativar. Quando permitida, apaga também o cadastro facial.
+- **Pacote facial sem internet:** a cópia do rosto sai 30 dias depois que o pacote do aparelho vence ou é substituído.
+- **Mapa:** as coordenadas só vão ao Google se a pessoa tocar no link. No quiosque instalado, vale a partir do próximo APK.
+- **Notificações:** a tela bloqueada não mostra valor de vale nem o texto da resposta.
+- **Troca de chaves:** `scripts/ops/trocar_chaves.py` ensaia, aplica e volta atrás. `FOLHA_PONTO_SECRET_ANTERIOR` mantém os aparelhos autorizados durante a troca; retire-a depois de 30 dias.
+
+Depende da empresa: base legal da biometria, encarregado, prazos de guarda e aprovação dos textos. Testes em `tests/test_lgpd_privacidade.py` e `tests/test_trocar_chaves.py`, com dados sintéticos. Pendente: validação na 5002.
+
+## Hora da CLT pelas 42 horas e banco de horas sem contar em dobro (2026-12-31)
+
+Decisões do usuário. PR #226.
+
+- **Valor da hora:** para CLT mensalista, desde 16/12/2026, o salário é dividido por no máximo 210 (EC 141/2026 e Decreto 13.173/2026); desde 16/12/2027, por no máximo 200. Carga menor no cadastro continua valendo. Cada dia usa o divisor da sua data, então dezembro/2026 tem os dois. PJ mensal e horista não mudam.
+- **Banco ativo, desde 12/2026:** a extra só entra no banco e a falta só sai dele; nenhuma das duas mexe no salário. Crédito que vence sem uso é pago como extra na folha do mês do vencimento, em linha própria. O uso consome primeiro as horas de 50%.
+- **Domingo e feriado:** ficam fora do banco e são pagos em dobro no mês. Configurações > Banco de horas tem a opção de guardá-los, que só pode ser ligada com acordo coletivo.
+- **Meses anteriores a 12/2026:** ficam como estavam. A extra já foi paga na época; o crédito pode virar folga, mas não é pago de novo ao vencer.
+- **Mês finalizado não muda:** `REGRA_CALCULO_ATUAL` passa a 3 e a tabela `banco_horas_fechamento` (migração 34) guarda quem tinha banco e o prazo. Ajuste de banco em mês fechado é recusado.
+- **Uma conta só:** `servicos/folha_valores_service.py` atende o espelho, o pacote e o resumo do mês. Os custos dos painéis usam o mesmo divisor e deixam de fora a extra guardada.
+- **Exportação contábil:** duas colunas novas no fim, `extras_e_faltas_no_banco` e `valor_banco_vencido`.
+- **Fora desta entrega:** pagamento do saldo na saída do funcionário (próxima entrega), desconto de saldo devedor, troca automática do domingo pago por folga na mesma semana e prazo do acordo, que continua o configurado.
+- **Limite:** os painéis usam o cadastro atual, inclusive em mês fechado; o valor oficial é o do espelho e do pacote.
+
+Testes em `tests/test_folha_valores_banco_42h.py`, com dados sintéticos. Pendente: validação na 5002.
+
+## 2026-12-31 — Turnos de cada funcionário e falta separada da hora extra (PR #229)
+
+Decisão do usuário: o CLT que falta em um turno e passa do horário no outro tem a falta descontada e a extra paga, sem uma abater a outra. Com turnos de 4h, 5h trabalhadas dão 4h de falta e 1h de extra. Como cada um tem o seu horário, os turnos ficam no cadastro.
+
+- **Dados:** `escalas_funcionarios` ganhou `saida1`, `entrada2` e `inicio` (migração 35). Cada conjunto vale a partir de `inicio`; o anterior continua guardado. Uma data que alcance mês fechado é recusada.
+- **Cálculo:** regra 4 em `REGRA_CALCULO_ATUAL`. Só muda o dia útil com um turno marcado FALTA e o outro trabalhado, para quem tem turnos cadastrados. Sem turnos, segue o total do dia. Atraso compensado não mudou.
+- **Tela Funcionários:** aviso e etiqueta "Sem turnos", conferência em lote com horários sugeridos pelas batidas completas dos últimos 60 dias e edição por pessoa, com horário diferente por dia da semana. Nada é gravado sem confirmação.
+- **Privacidade:** os horários entram na cópia que o funcionário baixa em Meus dados.
+- **Atrasos e painéis:** passam a usar o horário que valia na data. A tela de escalas do Analytics não altera quem já tem turnos.
+- **Caixas de marcar:** o estilo geral apagava a marca em todas as telas; agora ela aparece nos temas claro e escuro.
+
+Testes em `tests/test_turnos_funcionario.py`, com dados sintéticos. Pendente: validação na 5002.
+
+## 2026-12-31 — Salários e textos de justificativa cifrados (PR #231)
+
+Continuação do pedido de adequação à LGPD. Nenhum cálculo muda.
+
+- **Salário e valor da hora:** passam a ficar cifrados em `funcionarios`. Em SQL, leia com `abrir_valor(coluna)`; em Python, `get_funcionario` já devolve o número. As colunas `*_centavos` ficam em zero no banco.
+- **Justificativas e ajustes de ponto:** o texto e a localização ficam cifrados. Os campos estão em `CAMPOS_TEXTO` (`nucleo/field_crypto.py`); leia com `abrir_textos`.
+- **Migração 36:** converte o que já existe. Depois dela, uma versão antiga do sistema não lê esses campos: para voltar, restaure o backup.
+- **Continuam sem cifra:** os totais já calculados (fechamentos e resumos do analytics), porque são somados em SQL.
+
+## 2026-12-31 — Projeção de pagamento pela jornada cadastrada
+
+Decisão do usuário: a projeção deixa de usar a média dos meses anteriores e passa a mostrar quanto falta receber no mês em andamento.
+
+- **Por hora:** horas já trabalhadas, mais a jornada diária do cadastro nos dias úteis que faltam (sem feriados cadastrados), vezes o valor da hora.
+- **Mensal:** salário, mais extras e menos faltas já registradas. Turno noturno cadastrado soma o adicional dos dias que faltam, só para CLT.
+- **Para todos:** desconta os vales do mês e soma ou abate os ajustes. O dia de hoje vale a jornada prevista até ela ser completada. Dia já marcado como férias, folga ou falta segue a marcação.
+- **Jornada:** quem tem turnos cadastrados segue os dias e horários deles; os demais, a jornada diária de segunda a sexta. O campo Jornada Diária aparece também no cadastro de quem recebe por hora.
+- **Uma conta só:** usa `servicos/folha_valores_service.py`; no fim do mês o valor é o mesmo do fechamento.
+- **Telas:** Perfil do portal, Perfil do cadastro e painéis Financeiro e Executivo, que passam a projetar o mês escolhido. O Perfil mostra também o mês seguinte e avisa quando os feriados do ano não foram cadastrados. Valores no formato "R$ 0,00" pelo filtro `brl`.
+- **Folha CLT ligada:** o Perfil avisa que o valor do CLT é uma estimativa sem INSS e imposto de renda.
+
+Testes em `tests/test_projecao_pagamento.py`, com dados sintéticos. Pendente: validação na 5002.
+
+## Folha de pagamento CLT, em conferência (2026-12-31)
+
+Pedido do usuário: folha CLT com INSS, imposto de renda, 13º, férias e rescisão. Decisões dele: o sistema calcula e gera o holerite; o contador confere e envia ao governo. PR #233.
+
+- **Desligada por padrão:** Folha de pagamento > Configuração. Ligada, tudo aparece "em conferência" até o contador aprovar cada tipo de cálculo. Sem aprovação, nada vai para o Portal. Mudar uma regra derruba as aprovações; mudou uma conta no código, some 1 em `VERSAO_CALCULO` (`servicos/folha/configuracao.py`).
+- **Tabelas legais com vigência, fonte e conferência:** INSS, salário-família e salário mínimo de 2026, imposto de renda de 2026 em diante e salário mínimo de 2027. Mês sem tabela válida não é calculado: o INSS de 2027 precisa ser cadastrado na tela quando for publicado.
+- **Contas:** folha mensal a partir do ponto, vales e lançamentos; 13º em duas parcelas e diferença; férias com 1/3 e abono; rescisão por cinco motivos, com aviso, projeção, férias, 13º, saldo do banco de horas e estimativa da multa do FGTS. INSS segue o mês trabalhado; imposto de renda segue a data do pagamento e soma os pagamentos do mesmo mês.
+- **Regras sem resposta viraram opções:** falta de dia inteiro, descanso perdido por falta, descanso sobre extras, sábado, mês de entrada ou saída, média das extras e dia de pagamento.
+- **Caso sem conta segura fica bloqueado com o motivo:** férias fora do prazo (dobro), mais de 15 dias de atestado em 60 dias, vale sem tipo, desconto maior que o valor a receber e reajuste no meio do mês.
+- **Retrato por versão:** cada cálculo gravado guarda linhas, regras e tabelas usadas. Correção cria outra versão. Se o ponto ou a ficha mudar, a tela avisa e impede a liberação.
+- **Privacidade:** salário, dependentes, lançamentos e resultados cifrados; consultas e downloads na auditoria, sem valores; permissões próprias `folha.manage` e `folha.approve`; dados na cópia do funcionário; exclusão definitiva recusada com folha dos últimos 5 anos; aviso de privacidade 1.1, que pede nova ciência.
+- **Também muda:** com a folha ligada, o total do relatório do CLT passa a se chamar "Estimativa sem INSS e imposto de renda".
+- **Não faz:** transmissão ao eSocial, DCTFWeb ou FGTS Digital, pagamento, afastamento pelo INSS, pensão calculada por percentual e rescisão antecipada de contrato por prazo.
+
+Testes em `tests/test_folha_pagamento_calculo.py` e `tests/test_folha_pagamento_telas.py`, com dados sintéticos. Pendente: respostas e casos do contador, dois meses em paralelo e validação na 5002.
+
+## 2027-01-01 — Documentação refeita (PR #235)
+
+Pedido do usuário: refazer toda a documentação, clara e detalhada, sem citar aplicativos usados como referência. Conferida no código da 3.3.52. Nenhum código muda.
+
+- **Entrada:** `README.md` e [índice](README.md), com visão geral e glossário.
+- **Uso:** manuais da gestão, do funcionário e do terminal, com telas do modo de demonstração e pessoas inventadas.
+- **Regras:** ponto, fechamento, banco de horas, férias, atrasos, avisos e folha CLT.
+- **Técnica:** instalação, configuração, cópias, segurança, privacidade, banco de dados, API, aplicativos, estrutura e publicação.
+- **Antigos:** relatórios com data foram para [arquivo](arquivo/README.md). Evidências soltas e o manual em HTML ficam só no histórico do Git. Os caminhos `docs/...` citados acima podem estar agora em `docs/arquivo/`.
+- **Limpeza:** endereços de servidor, caminhos de computador e nomes de usuário saíram dos textos.
+- **O que falta no sistema:** [Pendências](PENDENCIAS.md).
+
+Falta a aprovação do usuário. O PR não deve ser juntado antes do aviso do merge único.

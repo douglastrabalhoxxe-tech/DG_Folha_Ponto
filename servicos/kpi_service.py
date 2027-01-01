@@ -8,7 +8,7 @@ from datetime import date, datetime, timedelta
 
 from nucleo.database import get_db
 from nucleo.field_crypto import decrypt_text
-from nucleo.jornada import aplica_horario_fixo, eh_mensalista
+from nucleo.jornada import eh_mensalista
 
 type FilterScalar = int | str
 type NormalizedFilters = dict[str, FilterScalar]
@@ -124,18 +124,6 @@ class KPIService:
         if not row:
             return False
         return eh_mensalista(row)
-
-    @staticmethod
-    def _funcionario_aplica_horario_fixo(funcionario_id: int) -> bool:
-        row = get_db().execute(
-            """
-            SELECT tipo_pagamento, cnpj_terceirizado_hash
-            FROM funcionarios
-            WHERE id=? AND ativo=1
-            """,
-            (funcionario_id,),
-        ).fetchone()
-        return aplica_horario_fixo(row)
 
     @staticmethod
     def calcular_dias_uteis(mes: int, ano: int) -> int:
@@ -464,108 +452,6 @@ class KPIService:
             'faltas': faltas,
             'taxa_absenteismo': round(taxa, 2),
             'aplicavel': True,
-        }
-
-    @staticmethod
-    def calcular_pontualidade(
-        funcionario_id: int, mes: int, ano: int, as_of_date: AsOfDate = None
-    ) -> KPIResult:
-        """
-        Calcula taxa de pontualidade
-        Taxa = (Dias no horário / Dias presentes) × 100
-        """
-        db = get_db()
-        cursor = db.cursor()
-
-        if not KPIService._funcionario_aplica_horario_fixo(funcionario_id):
-            return {
-                'funcionario_id': funcionario_id,
-                'mes': mes,
-                'ano': ano,
-                'dias_no_horario': 0,
-                'dias_atrasados': 0,
-                'total_minutos_atraso': 0,
-                'atraso_medio_minutos': 0.0,
-                'taxa_pontualidade': 0.0,
-                'aplicavel': False,
-                'motivo_nao_aplicavel': 'PJ/Horista não possui jornada fixa.',
-            }
-
-        data_limite = KPIService.data_limite_referencia(mes, ano, as_of_date)
-        if not data_limite:
-            return {
-                'funcionario_id': funcionario_id,
-                'mes': mes,
-                'ano': ano,
-                'dias_no_horario': 0,
-                'dias_atrasados': 0,
-                'total_minutos_atraso': 0,
-                'atraso_medio_minutos': 0.0,
-                'taxa_pontualidade': 0.0,
-                'aplicavel': True,
-            }
-
-        # Total de dias presentes - usando LEFT JOIN ao invés de NOT EXISTS
-        cursor.execute('''
-            SELECT COUNT(*) as dias_presentes
-            FROM fato_ponto_dia fp
-            JOIN funcionarios f ON f.id = fp.funcionario_id
-            LEFT JOIN feriados fer ON date(fer.data) = date(fp.data_registro)
-            WHERE fp.funcionario_id = ? AND fp.mes = ? AND fp.ano = ? AND fp.presente = 1
-              AND date(fp.data_registro) <= ?
-              AND (date(f.data_admissao) IS NULL
-                   OR date(fp.data_registro) >= date(f.data_admissao))
-              AND CAST(strftime('%w', fp.data_registro) AS INTEGER) BETWEEN 1 AND 5
-              AND fer.data IS NULL
-        ''', (funcionario_id, mes, ano, data_limite.isoformat()))
-
-        dias_presentes = cursor.fetchone()[0] or 0
-
-        # Dias SEM atraso - usando LEFT JOIN
-        cursor.execute('''
-            SELECT COUNT(*) as dias_no_horario
-            FROM fato_ponto_dia fp
-            JOIN funcionarios f ON f.id = fp.funcionario_id
-            LEFT JOIN feriados fer ON date(fer.data) = date(fp.data_registro)
-            WHERE fp.funcionario_id = ? AND fp.mes = ? AND fp.ano = ?
-              AND fp.presente = 1 AND fp.atraso_minutos = 0
-              AND date(fp.data_registro) <= ?
-              AND (date(f.data_admissao) IS NULL
-                   OR date(fp.data_registro) >= date(f.data_admissao))
-              AND CAST(strftime('%w', fp.data_registro) AS INTEGER) BETWEEN 1 AND 5
-              AND fer.data IS NULL
-        ''', (funcionario_id, mes, ano, data_limite.isoformat()))
-
-        dias_no_horario = cursor.fetchone()[0] or 0
-
-        # Total de minutos atrasados - usando LEFT JOIN
-        cursor.execute('''
-            SELECT SUM(atraso_minutos) as total_minutos
-            FROM fato_ponto_dia fp
-            JOIN funcionarios f ON f.id = fp.funcionario_id
-            LEFT JOIN feriados fer ON date(fer.data) = date(fp.data_registro)
-            WHERE fp.funcionario_id = ? AND fp.mes = ? AND fp.ano = ? AND fp.presente = 1
-              AND date(fp.data_registro) <= ?
-              AND (date(f.data_admissao) IS NULL
-                   OR date(fp.data_registro) >= date(f.data_admissao))
-              AND CAST(strftime('%w', fp.data_registro) AS INTEGER) BETWEEN 1 AND 5
-              AND fer.data IS NULL
-        ''', (funcionario_id, mes, ano, data_limite.isoformat()))
-
-        resultado = cursor.fetchone()
-        total_minutos_atraso = resultado[0] if resultado[0] else 0
-
-        taxa = (dias_no_horario / dias_presentes * 100) if dias_presentes > 0 else 0
-
-        return {
-            'funcionario_id': funcionario_id,
-            'mes': mes,
-            'ano': ano,
-            'dias_no_horario': dias_no_horario,
-            'dias_atrasados': dias_presentes - dias_no_horario,
-            'total_minutos_atraso': total_minutos_atraso,
-            'atraso_medio_minutos': round(total_minutos_atraso / max(1, dias_presentes - dias_no_horario), 1),
-            'taxa_pontualidade': round(taxa, 2)
         }
 
     @staticmethod

@@ -327,7 +327,7 @@ def _apply_security_pragmas(
     uma proteção. Erros de PRAGMAs não suportados são silenciados apenas para
     a declaração individual, preservando os demais.
     """
-    current = get_security_pragmas(conn)
+    current = {} if reaffirm else get_security_pragmas(conn)
     for name, setting, expected in _SECURITY_PRAGMA_SETTINGS:
         if not reaffirm and current.get(name) == expected:
             continue
@@ -578,6 +578,10 @@ def _open_connection(db_path: str) -> sqlite3.Connection:
         conn.execute("PRAGMA journal_mode = WAL")
     _apply_security_pragmas(conn, reaffirm=True)
     conn.row_factory = sqlite3.Row
+    from nucleo.field_crypto import abrir_valor
+
+    # Salario e valor da hora ficam cifrados; as somas em SQL abrem por aqui.
+    conn.create_function("abrir_valor", 1, abrir_valor, deterministic=True)
     return conn
 
 

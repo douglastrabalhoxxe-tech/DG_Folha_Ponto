@@ -115,6 +115,12 @@ def _assert_expected_version(row: Any, expected_integrity_hash: Any):
         raise PontoVersionConflict(current_version)
 
 
+def _iniciar_escrita(conn: sqlite3.Connection) -> None:
+    """Conferir a versao e gravar precisam ocorrer sob a mesma trava."""
+    if not conn.in_transaction:
+        conn.execute("BEGIN IMMEDIATE")
+
+
 def _build_signed_payload(
     fid: int,
     data: str,
@@ -205,6 +211,7 @@ def upsert_registro(
     if owns_connection:
         conn = get_conn()
     try:
+        _iniciar_escrita(conn)
         before = conn.execute(
             "SELECT * FROM registros_ponto WHERE funcionario_id=? AND data=?",
             (fid, data),
@@ -313,6 +320,7 @@ def delete_registro_data(
     if owns_connection:
         conn = get_conn()
     try:
+        _iniciar_escrita(conn)
         before = conn.execute(
             "SELECT * FROM registros_ponto WHERE funcionario_id=? AND data=?",
             (fid, data),

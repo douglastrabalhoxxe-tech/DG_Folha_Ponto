@@ -11,6 +11,7 @@ import pytest
 
 from servicos import busca_cadastral_service as svc
 from servicos.busca_cadastral_service import BuscaCadastralError, buscar_cep, buscar_cnpj, cnpj_valido
+from tests._partes import trocar_nas_partes
 
 CNPJ_OK = "11222333000181"  # exemplo sintético clássico com dígitos válidos
 CEP_OK = "01001000"
@@ -275,7 +276,7 @@ def test_rota_erro_inesperado_vira_erro_padrao_502(tmp_path, monkeypatch):
     _login(cliente, cred)
     def _quebra(*_a, **_k):
         raise RuntimeError("falha interna simulada")
-    monkeypatch.setattr("rotas.config_rotas.buscar_cnpj", _quebra)
+    trocar_nas_partes(monkeypatch, "rotas.config_rotas", "buscar_cnpj", _quebra)
     r = cliente.post("/api/v1/configuracao/busca-cnpj", json={"cnpj": CNPJ_OK})
     assert r.status_code == 502
     assert r.get_json()["error"]["code"] == "servico_indisponivel"

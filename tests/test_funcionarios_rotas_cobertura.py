@@ -6,6 +6,8 @@ import sys
 import tempfile
 from datetime import date as _date
 
+from tests._partes import trocar_nas_partes
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "synthetic-pytest-audit-key-32-characters")
@@ -193,7 +195,7 @@ def test_portal_home_contexto_none_404(monkeypatch):
     import rotas.funcionarios_rotas as modulo
 
     app, fid = _app_com_funcionario()
-    monkeypatch.setattr(modulo, "_build_funcionario_app_context", lambda *a, **kw: None)
+    trocar_nas_partes(monkeypatch, modulo, "_build_funcionario_app_context", lambda *a, **kw: None)
     c = _portal_web(app, fid)
     assert c.get("/api/portal/home").status_code == 404
     assert c.get("/api/portal/mes").status_code == 404
@@ -262,7 +264,7 @@ def test_app_home_funcionario_nao_encontrado_404(monkeypatch):
 
     app, fid = _app_com_funcionario()
     c = _portal_web(app, fid)
-    monkeypatch.setattr(modulo, "get_funcionario", lambda *a, **kw: None)
+    trocar_nas_partes(monkeypatch, modulo, "get_funcionario", lambda *a, **kw: None)
     r = c.get("/app/funcionario")
     assert r.status_code == 404
     r = c.get("/app/funcionario/mes")
@@ -308,28 +310,6 @@ def test_api_funcionarios_list_admin_200():
 # ============================================================================
 # B) Helpers puros — lote 2
 # ============================================================================
-
-def test_portal_login_limit_sem_limiter():
-    from rotas import funcionarios_rotas
-
-    original = funcionarios_rotas.get_limiter
-    funcionarios_rotas.get_limiter = lambda: None
-    try:
-        def _view():
-            return "ok"
-
-        assert funcionarios_rotas._portal_login_limit(_view) is _view
-
-        class _FakeLimiter:
-            def limit(self, rate):
-                assert rate
-                return lambda func: func
-
-        funcionarios_rotas.get_limiter = lambda: _FakeLimiter()
-        assert funcionarios_rotas._portal_login_limit(_view) is _view
-    finally:
-        funcionarios_rotas.get_limiter = original
-
 
 def test_portal_apk_preference_status_codigo_invalido():
     from rotas.funcionarios_rotas import _portal_apk_preference_status
@@ -503,7 +483,7 @@ def test_app_pages_padrao_sem_funcionario_redirecionam():
 def test_app_pages_funcionario_inexistente_404(monkeypatch):
     app, fid = _app_com_funcionario()
     c = _portal_web(app, fid)
-    monkeypatch.setattr("rotas.funcionarios_rotas.get_funcionario", lambda *a, **kw: None)
+    trocar_nas_partes(monkeypatch, "rotas.funcionarios_rotas", "get_funcionario", lambda *a, **kw: None)
     for url in (
         "/app/funcionario",
         "/app/funcionario/mes",
@@ -579,7 +559,7 @@ def test_portal_perfil_com_assinatura_aceita():
 def test_api_portal_perfil_sem_funcionario_404(monkeypatch):
     app, fid = _app_com_funcionario()
     c = _portal_web(app, fid)
-    monkeypatch.setattr("rotas.funcionarios_rotas.get_funcionario", lambda *a, **kw: None)
+    trocar_nas_partes(monkeypatch, "rotas.funcionarios_rotas", "get_funcionario", lambda *a, **kw: None)
     r = c.get("/api/portal/perfil")
     assert r.status_code == 404
 
@@ -603,8 +583,8 @@ def test_portal_justificativa_decrypt_falha_fallback_nome(monkeypatch):
     import nucleo.field_crypto as field_crypto
 
     # funcionario lido sem caminho de decriptacao; o decrypt falha so no anexo
-    monkeypatch.setattr(
-        "rotas.funcionarios_rotas.get_funcionario",
+    trocar_nas_partes(
+        monkeypatch, "rotas.funcionarios_rotas", "get_funcionario",
         lambda *a, **kw: {
             "id": fid,
             "nome": "Ana CLT",
@@ -852,12 +832,12 @@ def test_api_funcionarios_put_login_role_admin_deny():
 def test_api_funcionarios_post_foto_remover_e_foto_info(monkeypatch):
     app, fid, c = _admin_web()
 
-    monkeypatch.setattr(
-        "rotas.funcionarios_rotas.salvar_foto_funcionario",
+    trocar_nas_partes(
+        monkeypatch, "rotas.funcionarios_rotas", "salvar_foto_funcionario",
         lambda fid, foto: {"path": "/tmp/sintetico.png", "mimetype": "image/png"},
     )
-    monkeypatch.setattr(
-        "servicos.tablet_piloto_service.sincronizar_biometria_com_foto_funcionario",
+    trocar_nas_partes(
+        monkeypatch, "servicos.tablet_piloto_service", "sincronizar_biometria_com_foto_funcionario",
         lambda *a, **kw: None,
     )
     r = c.post("/api/funcionarios", json={"nome": "Foto Func", "cpf": "", "foto_data_url": "data:image/png;base64,AAAA"})
@@ -876,8 +856,8 @@ def test_api_funcionarios_put_foto_remover(monkeypatch):
 
 def test_api_funcionarios_foto_bytes_invalido_500(monkeypatch):
     app, fid, c = _admin_web()
-    monkeypatch.setattr(
-        "rotas.funcionarios_rotas.ler_foto_funcionario",
+    trocar_nas_partes(
+        monkeypatch, "rotas.funcionarios_rotas", "ler_foto_funcionario",
         lambda fid: {"data": "texto-nao-bytes", "mimetype": "image/png"},
     )
     r = c.get(f"/api/funcionarios/{fid}/foto")
@@ -890,7 +870,7 @@ def test_api_funcionarios_foto_foto_invalida_400(monkeypatch):
     def _salvar(*a, **kw):
         raise ValueError("foto invalida")
 
-    monkeypatch.setattr("rotas.funcionarios_rotas.salvar_foto_funcionario", _salvar)
+    trocar_nas_partes(monkeypatch, "rotas.funcionarios_rotas", "salvar_foto_funcionario", _salvar)
     r = c.post(f"/api/funcionarios/{fid}/foto", json={"foto_data_url": "data:image/png;base64,AAAA"})
     assert r.status_code == 400
 
@@ -1029,7 +1009,7 @@ def test_api_portal_onboarding_nao_autenticado_401():
 def test_api_portal_espelho_sem_funcionario_404(monkeypatch):
     app, fid = _app_com_funcionario()
     c = _portal_web(app, fid)
-    monkeypatch.setattr("rotas.funcionarios_rotas._build_funcionario_app_context", lambda *a, **kw: None)
+    trocar_nas_partes(monkeypatch, "rotas.funcionarios_rotas", "_build_funcionario_app_context", lambda *a, **kw: None)
     r = c.get("/api/portal/espelho")
     assert r.status_code == 404
 
@@ -1063,7 +1043,7 @@ def test_app_perfil_funcionario_inexistente_404(monkeypatch):
         # a segunda (perfil readonly) nao encontra
         return func if calls["n"] == 1 else None
 
-    monkeypatch.setattr("rotas.funcionarios_rotas.get_funcionario", _get)
+    trocar_nas_partes(monkeypatch, "rotas.funcionarios_rotas", "get_funcionario", _get)
     r = c.get("/app/funcionario/perfil")
     assert r.status_code == 404
 

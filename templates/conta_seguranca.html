@@ -1,4 +1,4 @@
-{% extends "layout.html" %}
+{% extends "painel_layout.html" if painel_de_empresas else "layout.html" %}
 {% block page_title %}Segurança da Conta{% endblock %}
 {% block page_heading %}Segurança da Conta{% endblock %}
 
@@ -17,7 +17,7 @@
                 <div class="mb-3"><label class="form-label" for="new-password">Nova senha</label><input class="form-control" id="new-password" type="password" autocomplete="new-password" required><div class="form-text">Use letras e números.</div></div>
                 <div class="mb-3"><label class="form-label" for="confirm-password">Confirmar nova senha</label><input class="form-control" id="confirm-password" type="password" autocomplete="new-password" required></div>
                 <button class="btn btn-primary" type="submit" id="password-submit"><i class="bi bi-check2-circle me-1"></i>Salvar nova senha</button>
-                {% if not obrigatoria %}
+                {% if not obrigatoria and not painel_de_empresas %}
                 <a class="btn btn-outline-secondary ms-2" href="{{ url_for('conta_sessoes') }}"><i class="bi bi-phone me-1"></i>Revisar aparelhos</a>
                 {% endif %}
             </form>

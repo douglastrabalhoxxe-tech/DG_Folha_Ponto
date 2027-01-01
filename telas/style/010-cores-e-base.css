@@ -1,0 +1,249 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   FOLHA DE PONTO — Design System 2026
+   Tema claro inspirado em Carbon/Enterprise, com componentes operacionais
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── RESET & BASE ─────────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; min-height: 100%; overflow: hidden; }
+
+/* ── DESIGN TOKENS ────────────────────────────────────────────────────────── */
+:root {
+    /* Surface */
+    --bg:              #f4f4f4;
+    --bg-subtle:       #f8f8f8;
+    --surface:         #ffffff;
+    --surface-raised:  #ffffff;
+    --surface-overlay: rgba(255,255,255,0.9);
+
+    /* Text */
+    --text:            #161616;
+    --text-secondary:  #525252;
+    --text-tertiary:   #626262;
+    --text-inverse:    #ffffff;
+
+    /* Border */
+    --border:          #e0e0e0;
+    --border-strong:   #c6c6c6;
+    --border-subtle:   #f0f0f0;
+
+    /* Accent */
+    --accent:          #0f62fe;
+    --accent-hover:    #0043ce;
+    --accent-subtle:   #edf5ff;
+
+    /* Semantic */
+    --success:         #146c2e;
+    --success-subtle:  #defbe6;
+    --warning:         #6b4f00;
+    --warning-subtle:  #fcf4d6;
+    --danger:          #da1e28;
+    --danger-subtle:   #fff1f1;
+    --info:            #0f62fe;
+    --info-subtle:     #edf5ff;
+    --purple:          #8a3ffc;
+    --purple-subtle:   #f6f2ff;
+
+    /* Shadows */
+    --shadow-xs:       0 1px 2px rgba(22,22,22,0.04);
+    --shadow-sm:       0 1px 2px rgba(22,22,22,0.06), 0 4px 12px rgba(22,22,22,0.04);
+    --shadow-md:       0 8px 22px rgba(22,22,22,0.08), 0 2px 6px rgba(22,22,22,0.05);
+    --shadow-lg:       0 14px 34px rgba(22,22,22,0.10), 0 4px 12px rgba(22,22,22,0.06);
+    --shadow-xl:       0 22px 52px rgba(22,22,22,0.13), 0 10px 22px rgba(22,22,22,0.08);
+
+    /* Radius */
+    --radius-sm:       6px;
+    --radius:          10px;
+    --radius-lg:       14px;
+    --radius-xl:       20px;
+    --radius-full:     9999px;
+
+    /* Sidebar */
+    --sidebar-bg:      #ffffff;
+    --sidebar-border:  #e0e0e0;
+    --sidebar-active:  #edf5ff;
+    --sidebar-text:    #525252;
+    --sidebar-text-active: #0f62fe;
+
+    /* Header / Tables */
+    --header-bg:       rgba(255,255,255,0.92);
+    --table-header-bg: #e8e8e8;
+    --table-hover-bg:  #f2f4f8;
+    --table-striped-bg:#fafafa;
+
+    /* Inputs */
+    --input-bg:        #ffffff;
+    --input-border:    #d1d5db;
+    --input-focus:     #0f62fe;
+    --input-focus-ring:rgba(15,98,254,0.16);
+
+    /* Weekend */
+    --bg-weekend:      #fff7ed;
+    --bg-weekend-hover:#ffedd5;
+
+    /* Backward-compatible aliases used by older page-specific styles */
+    --bg-primary:      var(--bg);
+    --bg-secondary:    var(--bg-subtle);
+    --bg-hover:        var(--table-hover-bg);
+    --border-color:    var(--border);
+    --text-primary:    var(--text);
+    --shadow:          var(--shadow-sm);
+
+    /* Bootstrap sync */
+    --bs-body-bg: var(--bg);
+    --bs-body-bg-rgb: 244, 244, 244;
+    --bs-body-color: var(--text);
+    --bs-body-color-rgb: 17, 17, 17;
+    --bs-secondary-color: var(--text-secondary);
+    --bs-secondary-color-rgb: 82, 82, 82;
+    --bs-tertiary-color: var(--text-tertiary);
+    --bs-tertiary-color-rgb: 141, 141, 141;
+    --bs-emphasis-color: var(--text);
+    --bs-emphasis-color-rgb: 17, 17, 17;
+    --bs-border-color: var(--border);
+    --bs-border-color-translucent: rgba(17,17,17,0.12);
+    --bs-card-bg: var(--surface);
+    --bs-card-color: var(--text);
+    --bs-heading-color: var(--text);
+    --bs-link-color: var(--info);
+    --bs-link-hover-color: #0043ce;
+}
+
+/* ── DARK MODE ────────────────────────────────────────────────────────────── */
+[data-theme="dark"] {
+    color-scheme: dark;
+
+    --bg:              #09090b;
+    --bg-subtle:       #111113;
+    --surface:         #1b1b20;
+    --surface-raised:  #232329;
+    --surface-overlay: rgba(27,27,32,0.92);
+
+    --text:            #f4f4f5;
+    --text-secondary:  #d4d4d8;
+    --text-tertiary:   #b4b4bd;
+    --text-inverse:    #09090b;
+
+    --border:          #3f3f46;
+    --border-strong:   #52525b;
+    --border-subtle:   #2f3037;
+
+    --accent:          #e4e4e7;
+    --accent-hover:    #ffffff;
+    --accent-subtle:   #27272a;
+
+    --success:         #34d399;
+    --success-subtle:  rgba(16,185,129,0.12);
+    --warning:         #fbbf24;
+    --warning-subtle:  rgba(245,158,11,0.12);
+    --danger:          #f87171;
+    --danger-subtle:   rgba(239,68,68,0.12);
+    --info:            #60a5fa;
+    --info-subtle:     rgba(59,130,246,0.12);
+    --purple:          #a78bfa;
+    --purple-subtle:   rgba(139,92,246,0.12);
+
+    --shadow-xs:       0 1px 2px rgba(0,0,0,0.3);
+    --shadow-sm:       0 1px 3px rgba(0,0,0,0.4);
+    --shadow-md:       0 4px 8px rgba(0,0,0,0.4);
+    --shadow-lg:       0 8px 20px rgba(0,0,0,0.5);
+    --shadow-xl:       0 16px 40px rgba(0,0,0,0.6);
+
+    --sidebar-bg:      #111113;
+    --sidebar-border:  #27272a;
+    --sidebar-active:  #27272a;
+    --sidebar-text:    #a1a1aa;
+    --sidebar-text-active: #f4f4f5;
+
+    --header-bg:       #18181b;
+    --table-header-bg: #1f1f23;
+    --table-hover-bg:  rgba(255,255,255,0.04);
+    --table-striped-bg:rgba(255,255,255,0.02);
+
+    --input-bg:        #18181b;
+    --input-border:    #52525b;
+    --input-focus:     #e4e4e7;
+    --input-focus-ring:rgba(228,228,231,0.12);
+
+    --bg-weekend:      rgba(255,255,255,0.02);
+    --bg-weekend-hover:rgba(255,255,255,0.05);
+
+    --bg-primary:      var(--bg);
+    --bg-secondary:    var(--bg-subtle);
+    --bg-hover:        var(--table-hover-bg);
+    --border-color:    var(--border);
+    --text-primary:    var(--text);
+    --shadow:          var(--shadow-sm);
+
+    --bs-body-bg: var(--bg);
+    --bs-body-bg-rgb: 9, 9, 11;
+    --bs-body-color: var(--text);
+    --bs-body-color-rgb: 244, 244, 245;
+    --bs-secondary-color: var(--text-secondary);
+    --bs-secondary-color-rgb: 212, 212, 216;
+    --bs-tertiary-color: var(--text-tertiary);
+    --bs-tertiary-color-rgb: 161, 161, 170;
+    --bs-emphasis-color: var(--text);
+    --bs-emphasis-color-rgb: 244, 244, 245;
+    --bs-border-color: var(--border);
+    --bs-border-color-translucent: rgba(255,255,255,0.16);
+    --bs-card-bg: var(--surface);
+    --bs-card-color: var(--text);
+    --bs-heading-color: var(--text);
+    --bs-link-color: var(--info);
+    --bs-link-hover-color: #93c5fd;
+}
+
+/* ── BODY ─────────────────────────────────────────────────────────────────── */
+body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    background: var(--bg);
+    color: var(--text);
+    margin: 0;
+    padding: 0;
+    min-width: 320px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+[data-theme="dark"] body {
+    background: var(--bg);
+}
+
+* { box-sizing: border-box; }
+img, svg, canvas { max-width: 100%; height: auto; }
+button, input, select, textarea { max-width: 100%; font-family: inherit; }
+
+/* ── SCROLLBARS ───────────────────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+    background: var(--border-strong);
+    border-radius: var(--radius-full);
+}
+::-webkit-scrollbar-thumb:hover { background: var(--text-tertiary); }
+* { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+
+/* ── TRANSITIONS ──────────────────────────────────────────────────────────── */
+body, .sidebar, .main-header, .main-content, .main-body, .card,
+.card-header, .modal-content, .table, .form-control, .form-select,
+.stat-card, .filter-card, .table-card {
+    transition: background-color 0.25s ease, color 0.25s ease,
+                border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.btn, .sidebar-link, .stat-card, .nav-link {
+    transition: all 0.15s ease;
+}
+
+.btn:active { transform: scale(0.97); }
+
+/* ── FOCUS STYLES ─────────────────────────────────────────────────────────── */
+.form-control:focus, .form-select:focus {
+    border-color: var(--input-focus) !important;
+    outline: 0 !important;
+    box-shadow: 0 0 0 3px var(--input-focus-ring) !important;
+}
+

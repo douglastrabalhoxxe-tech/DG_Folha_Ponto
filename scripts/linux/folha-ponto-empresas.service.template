@@ -1,0 +1,27 @@
+# Serviço que mantém no ar o painel de empresas e as empresas criadas nele.
+# Troque @BASE_DIR@, @USUARIO@ e @PASTA_EMPRESAS@ e copie para
+# /etc/systemd/system/folha-ponto-empresas.service. Passo a passo em docs/EMPRESAS.md.
+
+[Unit]
+Description=Folha Ponto Empresas
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=@USUARIO@
+UMask=0077
+WorkingDirectory=@BASE_DIR@
+ExecStart=@BASE_DIR@/.venv/bin/python -u @BASE_DIR@/scripts/empresas.py servir
+Environment=FOLHA_PONTO_EMPRESAS_DIR=@PASTA_EMPRESAS@
+Restart=always
+RestartSec=10
+TimeoutStopSec=60
+NoNewPrivileges=true
+PrivateTmp=true
+# Só para o Caddy abrir as portas 80 e 443 (modo "caddy").
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+
+[Install]
+WantedBy=multi-user.target

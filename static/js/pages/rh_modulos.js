@@ -53,7 +53,8 @@
         botao.disabled = true;
         try {
             sessionStorage.setItem(CHAVE, await enviar(form));
-            location.reload();
+            if (form.dataset.destino) location.assign(form.dataset.destino);
+            else location.reload();
         } catch (erro) {
             window.showToast(erro.message, 'error', 8000);
             botao.disabled = false;

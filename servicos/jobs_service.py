@@ -127,12 +127,6 @@ class JobsService:
             self._wake_event.set()
             return cursor.lastrowid
 
-    def enqueue_backup_job(self, created_by: Any="system", source: Any="manual"):
-        job_id, _, _ = self.enqueue_backup_job_with_status(
-            created_by=created_by, source=source
-        )
-        return job_id
-
     def enqueue_backup_job_with_status(
         self, created_by: Any="system", source: Any="manual"
     ) -> tuple[int, bool, str]:
@@ -828,38 +822,6 @@ class JobsService:
             )
             conn.commit()
         return int(job_id)
-
-    def enqueue_security_scan(
-        self,
-        payload: Any = None,
-        created_by: Any = "system",
-        priority: Any = 100,
-        scheduled_for: Any = None,
-    ):
-        """Agenda varredura de integridade fora do request path."""
-        return self.enqueue(
-            SECURITY_SCAN_JOB_TYPE,
-            dict(payload or {}),
-            created_by=created_by,
-            priority=priority,
-            scheduled_for=scheduled_for,
-        )
-
-    def enqueue_audit_chain_verify(
-        self,
-        payload: Any = None,
-        created_by: Any = "system",
-        priority: Any = 100,
-        scheduled_for: Any = None,
-    ):
-        """Agenda verificacao completa da cadeia de auditoria."""
-        return self.enqueue(
-            AUDIT_CHAIN_JOB_TYPE,
-            dict(payload or {}),
-            created_by=created_by,
-            priority=priority,
-            scheduled_for=scheduled_for,
-        )
 
     def _execute_job(self, job_type: Any, payload: Any):
         if job_type == SECURITY_SCAN_JOB_TYPE:

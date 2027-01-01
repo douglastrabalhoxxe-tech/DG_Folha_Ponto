@@ -81,7 +81,7 @@ def test_avisos_portal_page_portal_employee_redirect(tmp_path):
             sess["funcionario_id"] = 1
             sess["sid"] = "sid123"
 
-        with patch("rotas.funcionarios_rotas.is_portal_employee", return_value=True):
+        with patch("rotas.funcionarios.portal_avisos.is_portal_employee", return_value=True):
             resp = client.get("/avisos-portal")
             assert resp.status_code == 302
 
@@ -100,7 +100,7 @@ def test_avisos_portal_page_sem_permissao_denied(tmp_path):
             sess["sid"] = "sid123"
 
         with (
-            patch("rotas.funcionarios_rotas.is_portal_employee", return_value=False),
+            patch("rotas.funcionarios.portal_avisos.is_portal_employee", return_value=False),
             patch("nucleo.auth.has_permission", return_value=False),
         ):
             resp = client.get("/avisos-portal")
@@ -121,7 +121,7 @@ def test_api_avisos_portal_admin_portal_employee_denied(tmp_path):
             sess["funcionario_id"] = 1
             sess["sid"] = "sid123"
 
-        with patch("rotas.funcionarios_rotas.is_portal_employee", return_value=True):
+        with patch("rotas.funcionarios.portal_avisos.is_portal_employee", return_value=True):
             resp = client.get("/api/avisos-portal")
             assert resp.status_code == 403
 
@@ -139,6 +139,6 @@ def test_api_avisos_portal_item_portal_employee_denied(tmp_path):
             sess["funcionario_id"] = 1
             sess["sid"] = "sid123"
 
-        with patch("rotas.funcionarios_rotas.is_portal_employee", return_value=True):
+        with patch("rotas.funcionarios.portal_avisos.is_portal_employee", return_value=True):
             resp = client.delete("/api/avisos-portal/1")
             assert resp.status_code == 403

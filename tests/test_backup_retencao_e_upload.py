@@ -17,6 +17,8 @@ from pathlib import Path
 
 import pytest
 
+from tests._partes import trocar_nas_partes
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import rotas.config_rotas as config_rotas  # noqa: E402
@@ -116,7 +118,7 @@ def admin_client(base_sintetica):
 def base_sintetica(tmp_path, monkeypatch):
     base = tmp_path / "base_rotas"
     (base / "runtime").mkdir(parents=True)
-    monkeypatch.setattr(config_rotas, "BASE_DIR", base)
+    trocar_nas_partes(monkeypatch, config_rotas, "BASE_DIR", base)
     monkeypatch.setenv("FOLHA_PONTO_HOME", str(base))
     return base
 
@@ -434,7 +436,7 @@ def test_job_backup_generate_com_retencao_e_full(tmp_path, monkeypatch):
 def test_store_restore_file_validacoes(tmp_path, monkeypatch):
     base = tmp_path / "base"
     (base / "runtime").mkdir(parents=True)
-    monkeypatch.setattr(config_rotas, "BASE_DIR", base)
+    trocar_nas_partes(monkeypatch, config_rotas, "BASE_DIR", base)
 
     class _SemNome:
         filename = ""
@@ -507,7 +509,7 @@ def test_resolvedores_caminho_fora_da_raiz(tmp_path, monkeypatch):
     base = tmp_path / "base"
     upload = base / "runtime" / "restore_upload"
     upload.mkdir(parents=True)
-    monkeypatch.setattr(config_rotas, "BASE_DIR", base)
+    trocar_nas_partes(monkeypatch, config_rotas, "BASE_DIR", base)
     (upload / "x.db").write_bytes(b"x")
     (upload / "x.tar.gz.aesgcm").write_bytes(b"x")
 
@@ -561,14 +563,14 @@ def test_create_full_backup_v1_e_erros(admin_client, base_sintetica, monkeypatch
     def _runtime_error(*args, **kwargs):
         raise RuntimeError("chave ausente")
 
-    monkeypatch.setattr(config_rotas, "full_backup_create", _runtime_error)
+    trocar_nas_partes(monkeypatch, config_rotas, "full_backup_create", _runtime_error)
     assert client.post("/api/v1/configuracao/full-backup/create", headers=headers).status_code == 500
     assert client.post("/api/full_backup/create", headers=headers).status_code == 500
 
     def _erro_generico(*args, **kwargs):
         raise ValueError("falha inesperada")
 
-    monkeypatch.setattr(config_rotas, "full_backup_create", _erro_generico)
+    trocar_nas_partes(monkeypatch, config_rotas, "full_backup_create", _erro_generico)
     assert client.post("/api/v1/configuracao/full-backup/create", headers=headers).status_code == 500
     assert client.post("/api/full_backup/create", headers=headers).status_code == 500
 
@@ -587,7 +589,7 @@ def test_restore_validacoes_e_falhas(admin_client, base_sintetica, monkeypatch):
     def _destino_existe(*args, **kwargs):
         raise FileExistsError("destino ja existe")
 
-    monkeypatch.setattr(config_rotas, "full_backup_stage_restore", _destino_existe)
+    trocar_nas_partes(monkeypatch, config_rotas, "full_backup_stage_restore", _destino_existe)
     pacote = {"filename": "backup_sistema_x.tar.gz.aesgcm"}
     pasta = base_sintetica / "dados" / "full_backups"
     pasta.mkdir(parents=True, exist_ok=True)
@@ -600,7 +602,7 @@ def test_restore_validacoes_e_falhas(admin_client, base_sintetica, monkeypatch):
     def _falha_geral(*args, **kwargs):
         raise RuntimeError("pacote corrompido")
 
-    monkeypatch.setattr(config_rotas, "full_backup_stage_restore", _falha_geral)
+    trocar_nas_partes(monkeypatch, config_rotas, "full_backup_stage_restore", _falha_geral)
     assert client.post(
         "/api/v1/configuracao/full-backup/restore", json=pacote, headers=headers
     ).status_code == 500
@@ -637,7 +639,7 @@ def test_cancel_com_erro_de_io(admin_client, base_sintetica, monkeypatch):
     def _falha(*args, **kwargs):
         raise OSError("sem permissao para remover")
 
-    monkeypatch.setattr(config_rotas, "full_backup_discard_pending", _falha)
+    trocar_nas_partes(monkeypatch, config_rotas, "full_backup_discard_pending", _falha)
     resposta = client.post("/api/v1/configuracao/full-backup/restore/cancel", headers=headers)
     assert resposta.status_code == 500
     assert resposta.get_json()["error"]["code"] == "full_backup_cancel_failed"
@@ -659,7 +661,7 @@ def test_full_backup_dir_migra_pacotes_legados(tmp_path, monkeypatch):
     legado.mkdir(parents=True)
     antigo = legado / "backup_sistema_20260101_000000_x.tar.gz.aesgcm"
     antigo.write_bytes(b"pacote-antigo")
-    monkeypatch.setattr(config_rotas, "BASE_DIR", base)
+    trocar_nas_partes(monkeypatch, config_rotas, "BASE_DIR", base)
     monkeypatch.setenv("FOLHA_PONTO_HOME", str(base))
 
     destino = config_rotas._full_backup_dir()
@@ -748,7 +750,7 @@ def test_job_full_backup_e_pulado_quando_banco_ativo_nao_e_o_padrao(tmp_path, mo
 def test_resolvedores_rejeitam_traversal(tmp_path, monkeypatch):
     base = tmp_path / "base"
     (base / "runtime").mkdir(parents=True)
-    monkeypatch.setattr(config_rotas, "BASE_DIR", base)
+    trocar_nas_partes(monkeypatch, config_rotas, "BASE_DIR", base)
     assert config_rotas._resolve_full_backup_package("../etc/passwd") is None
     assert config_rotas._resolve_full_backup_package("pasta/arquivo.aesgcm") is None
     assert config_rotas._resolve_backup_restore_path("../folha_ponto.db") is None

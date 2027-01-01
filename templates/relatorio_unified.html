@@ -227,6 +227,12 @@
                         {% if pagamento_ext_100 > 0 %}
                         <tr><td class="summary-text-positive-dark">+ Ext. 100% ({{ extras_100_fmt }}):</td><td class="summary-text-positive-dark text-end">{{ fmt_brl(pagamento_ext_100) }}</td></tr>
                         {% endif %}
+                        {% if horas_no_banco %}
+                        <tr><td colspan="2" class="summary-text-muted-italic">Extras e faltas do mês vão para o banco de horas</td></tr>
+                        {% endif %}
+                        {% if pagamento_banco_vencido > 0 %}
+                        <tr><td class="summary-text-positive">+ Banco de horas vencido ({{ banco_vencido_fmt }}):</td><td class="summary-text-positive text-end">{{ fmt_brl(pagamento_banco_vencido) }}</td></tr>
+                        {% endif %}
                         {% if adicional_noturno > 0 %}
                         <tr><td class="summary-text-positive">+ Adicional noturno ({{ noturno_fmt }}):</td><td class="summary-text-positive text-end">{{ fmt_brl(adicional_noturno) }}</td></tr>
                         {% endif %}
@@ -248,7 +254,7 @@
                         {% elif total_ajustes < 0 %}
                         <tr><td class="summary-text-critical">- Ajustes financeiros:</td><td class="summary-text-critical text-end">-{{ fmt_brl(-total_ajustes) }}</td></tr>
                         {% endif %}
-                        <tr class="total-row"><td>Líquido a Pagar:</td><td class="report-text-end">{{ fmt_brl(valor_final) }}</td></tr>
+                        <tr class="total-row"><td>{{ 'Estimativa sem INSS e imposto de renda:' if estimativa_sem_descontos else 'Líquido a Pagar:' }}</td><td class="report-text-end">{{ fmt_brl(valor_final) }}</td></tr>
                     </table>
                 </div>
             </div>

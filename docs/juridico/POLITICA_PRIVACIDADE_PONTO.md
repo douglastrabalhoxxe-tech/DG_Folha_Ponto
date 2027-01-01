@@ -1,7 +1,7 @@
-# Politica de privacidade — sistema de ponto e portal
+# Política de privacidade — sistema de ponto e portal
 
-**Versao rascunho:** 1.0 · **Data:** 2026-07-13  
-**Status:** minuta para revisao juridica · **Controlador:** [RAZAO SOCIAL / CNPJ]
+**Versão rascunho:** 1.0 · **Data:** 2026-07-13  
+**Status:** minuta para revisão jurídica · **Controlador:** [RAZÃO SOCIAL / CNPJ]
 
 Documento resumido para colaboradores e operadores. Complementa o
 [TERMO_BIOMETRIA_E_IMAGEM.md](TERMO_BIOMETRIA_E_IMAGEM.md) e o
@@ -9,63 +9,64 @@ Documento resumido para colaboradores e operadores. Complementa o
 
 ---
 
-## 1. Quais dados sao tratados
+## 1. Quais dados são tratados
 
 | Categoria | Exemplos |
 |-----------|----------|
-| Identificacao | nome, CPF (quando cadastro), cargo, departamento |
-| Credenciais | usuario de acesso, sessoes, logs de login |
+| Identificação | nome, CPF (quando cadastro), cargo, departamento |
+| Credenciais | usuário de acesso, sessões, logs de login |
 | Jornada | batidas, espelho, faltas, extras, ajustes |
-| Financeiro operacional | vales, valores calculados de folha no sistema |
-| Biometria / imagem | template facial, foto de aceite |
+| Pagamento | salário, PIX, vales, descontos, dependentes e holerites, quando a folha é usada |
+| Documentos e saúde | anexos, justificativas e atestados |
+| Biometria / imagem | foto de cadastro, modelo do rosto, fotos da batida e do aceite |
 | Dispositivo | user-agent, IP aproximado, canal web/API |
-| Localizacao | GPS da batida, se habilitado |
-| Comunicacao | avisos RH, push (endpoint de notificacao) |
+| Localização | GPS da batida, se habilitado |
+| Comunicação | avisos RH, push (endpoint de notificação) |
 
 ## 2. Finalidades
 
-- gestao de jornada e fechamento de ponto;
-- portal do colaborador (consulta, ciencia, contestacao);
-- seguranca (sessoes multi-dispositivo, revogacao, auditoria);
-- cumprimento de politicas internas de RH e, quando cabivel, obrigacoes legais.
+- gestão de jornada e fechamento de ponto;
+- portal do colaborador (consulta, ciência, contestação);
+- segurança (sessões multi-dispositivo, revogação, auditoria);
+- cumprimento de políticas internas de RH e, quando cabível, obrigações legais.
 
 ## 3. Bases legais
 
-A definir formalmente pelo juridico (contrato de trabalho, obrigacao legal,
-legitimo interesse documentado e/ou consentimento para biometria).
+A definir formalmente pelo jurídico (contrato de trabalho, obrigação legal,
+legítimo interesse documentado ou consentimento). Rosto e dados de saúde são
+sensíveis e precisam de base própria (LGPD, art. 11).
 
-## 4. Cookies e sessoes
+## 4. Cookies e sessões
 
-O portal e o painel usam **sessao autenticada** (cookie e/ou token de API).
-O colaborador pode revogar sessoes ativas quando a tela estiver disponivel
-no portal (preferencias) ou o administrador nas sessoes da conta.
+O portal e o painel usam **sessão autenticada** (cookie e/ou token de API).
+O administrador pode encerrar as sessões de uma conta.
 
-## 5. Retencao (sugestao operacional — validar)
+## 5. Retenção (sugestão operacional — validar)
 
-| Dado | Sugestao |
+| Dado | Sugestão |
 |------|----------|
-| Registros de ponto / espelho | conforme politica trabalhista da empresa |
-| Logs de auditoria | minimo necessario a investigacao e compliance |
-| Fotos de aceite | periodo do vinculo + prazo de defesa definido |
-| Biometria | enquanto houver necessidade de ponto facial; apagar no desligamento apos prazo |
-| Tokens de sessao revogados/expirados | limpeza automatica periodica |
+| Registros de ponto / espelho | conforme política trabalhista da empresa |
+| Logs de auditoria | mínimo necessário à investigação e compliance |
+| Fotos de aceite | período do vínculo + prazo de defesa definido |
+| Biometria | enquanto houver necessidade de ponto facial; apagar no desligamento após prazo |
+| Sessões revogadas ou vencidas | limpeza automática periódica |
 
-## 6. Seguranca
+## 6. Segurança
 
-Controle de acesso por perfil, HTTPS recomendado em producao, backup,
-integridade de credenciais, limitacao de tentativas de login, revogacao de
-sessoes e, na API, rotacao de refresh tokens.
+Controle de acesso por perfil, HTTPS recomendado em produção, backup,
+integridade de credenciais, limitação de tentativas de login, revogação de
+sessões e, na API, rotação de refresh tokens.
 
 ## 7. Direitos e contato
 
-Exercicio de direitos LGPD: [e-mail do encarregado/RH].  
-Reclamacoes: Autoridade Nacional de Protecao de Dados (ANPD).
+Exercício de direitos LGPD: [e-mail do encarregado/RH].  
+Reclamações: Autoridade Nacional de Proteção de Dados (ANPD).
 
-## 8. Atualizacoes
+## 8. Atualizações
 
-Esta politica pode ser atualizada; versoes relevantes serao comunicadas pelo
-RH. A versao vigente deve constar com data no documento assinado.
+Esta política pode ser atualizada; versões relevantes serão comunicadas pelo
+RH. A versão vigente deve constar com data no documento assinado.
 
 ---
 
-**Aprovacao juridica:** _________________ Data: ___/___/______
+**Aprovação jurídica:** _________________ Data: ___/___/______

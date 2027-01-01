@@ -31,6 +31,7 @@ from servicos import (
     equipamentos_service,
     ferias_service,
 )
+from servicos.folha import configuracao
 from servicos.push_notification_service import notify_funcionario
 from servicos.rh_comum_service import data_br, identificador
 
@@ -351,6 +352,7 @@ def _init_portal(app: Flask) -> None:
         func = dict(get_funcionario(fid) or {})
         return render_template(
             "funcionario_app_rh.html", active="portal_funcionario", app_active="rh",
+            folha_ativa=configuracao.ativa() and aplica_horario_fixo(func),
             is_clt=aplica_horario_fixo(func), periodos=ferias_service.periodos(func),
             ferias=ferias_service.listar([func]), documentos=documentos_rh_service.listar([func]),
             entregas=equipamentos_service.listar_entregas([func]), **context,

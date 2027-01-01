@@ -7,7 +7,7 @@ Medido no Chromium real (Playwright) antes e depois:
   HTML. Por isso a remoção do ``'unsafe-inline'`` é segura depois de trocar o
   único atributo inline da aplicação por uma classe.
 - ``frame-src`` com caminho: ``https://maps.google.com/maps`` libera o embed
-  usado por ``meu_ponto_mobile.js``/``tablet_ponto`` e bloqueia
+  usado por ``tablet_ponto`` e bloqueia
   ``https://www.google.com/search``.
 
 Além disso o ``<style>`` injetado por ``aceite-camera-capture.js`` era bloqueado

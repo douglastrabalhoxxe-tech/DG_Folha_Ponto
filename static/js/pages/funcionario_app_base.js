@@ -74,7 +74,7 @@ function showPortalPushBanner(mode) {
         }
         if (btn) {
             btn.innerHTML = '<i class="bi bi-info-circle me-1"></i>Entendi';
-            btn.onclick = () => { banner.hidden = true; };
+            btn.dataset.appAction = 'fecharAvisoNotificacoesPortal';
         }
         return;
     }
@@ -84,7 +84,9 @@ function showPortalPushBanner(mode) {
     }
     if (btn) {
         btn.innerHTML = '<i class="bi bi-bell-fill me-1"></i>Ativar notificações';
-        btn.onclick = () => { window.ativarNotificacoesPortal(); };
+        // O clique ja e tratado por data-app-action: um onclick aqui faria a
+        // ativacao rodar duas vezes ao mesmo tempo.
+        btn.dataset.appAction = 'ativarNotificacoesPortal';
     }
 }
 
@@ -92,6 +94,7 @@ function hidePortalPushBanner() {
     const banner = document.getElementById('portal-push-banner');
     if (banner) banner.hidden = true;
 }
+window.fecharAvisoNotificacoesPortal = hidePortalPushBanner;
 
 function buildFuncionarioPontoNotificationKey(alerta) {
     const today = new Date().toISOString().slice(0, 10);
@@ -140,29 +143,28 @@ async function unregisterLegacyPortalServiceWorkers() {
 }
 
 async function ensurePortalShellServiceWorker() {
-    // Registra/atualiza o SW do Portal em todo carregamento (nao apenas no
-    // fluxo de push): sem registro ativo, a navegacao offline quebra com
-    // ERR_FAILED e o PWA perde o shell de bater ponto.
-    if (!('serviceWorker' in navigator)) return;
-    try {
-        const registration = await registerFuncionarioNotificationWorker();
-        if (!registration) return;
-        // Aceita atualizacao de versao imediatamente (novo cache/shell/push).
-        if (registration.waiting && navigator.serviceWorker.controller) {
-            registration.waiting.postMessage({type: 'SKIP_WAITING'});
-        }
-        try {
-            await registration.update();
-        } catch (_e) { /* ignore */ }
-        navigator.serviceWorker.addEventListener?.('controllerchange', () => {
-            if (window.__portalSwReloaded) return;
-            window.__portalSwReloaded = true;
-            window.location.reload();
-        });
-    } catch (_e) { /* ignore */ }
+    // Registra o SW do Portal em todo carregamento (nao apenas no fluxo de
+    // push): e ele que abre o Portal sem internet. O navegador ja procura
+    // versao nova a cada troca de tela; recarregar a pagina quando ela chega
+    // so interrompia o que o funcionario estava fazendo.
+    const registration = await registerFuncionarioNotificationWorker();
+    registration?.active?.postMessage({type: 'PREPARAR_OFFLINE'});
 }
 
-async function registerFuncionarioNotificationWorker() {
+let portalSwRegistro = null;
+
+function registerFuncionarioNotificationWorker() {
+    // Um registro por carregamento; se falhar, a proxima chamada tenta de novo.
+    if (!portalSwRegistro) {
+        portalSwRegistro = registrarSwPortal().then((registration) => {
+            if (!registration) portalSwRegistro = null;
+            return registration;
+        });
+    }
+    return portalSwRegistro;
+}
+
+async function registrarSwPortal() {
     if (!('serviceWorker' in navigator)) return null;
     try {
         await unregisterLegacyPortalServiceWorkers();
@@ -228,7 +230,170 @@ function urlBase64ToUint8Array(base64String) {
     return output;
 }
 
+function comPrazo(promessa, ms, nome) {
+    let relogio;
+    const limite = new Promise((_resolve, reject) => {
+        relogio = setTimeout(() => {
+            const erro = new Error(`sem resposta em ${ms / 1000}s`);
+            erro.name = nome;
+            reject(erro);
+        }, ms);
+    });
+    return Promise.race([promessa, limite]).finally(() => clearTimeout(relogio));
+}
+
+function inscricaoUsaChave(sub, chave) {
+    const atual = sub.options?.applicationServerKey;
+    if (!atual) return true;
+    const bytes = new Uint8Array(atual);
+    return bytes.length === chave.length && bytes.every((valor, i) => valor === chave[i]);
+}
+
+async function inscreverPushNoNavegador(registration, publicKey, esperas = [0, 1500, 4000]) {
+    // O servico de push do Android falha de forma passageira logo depois de
+    // instalar o app ou limpar os dados: tenta de novo antes de desistir. Uma
+    // inscricao presa a outra chave do servidor e trocada, pois nunca receberia.
+    const chave = urlBase64ToUint8Array(publicKey);
+    let erro = null;
+    for (const espera of esperas) {
+        if (espera) await new Promise((resolve) => setTimeout(resolve, espera));
+        try {
+            const atual = await comPrazo(
+                registration.pushManager.getSubscription(), 10000, 'TimeoutError'
+            );
+            if (atual && inscricaoUsaChave(atual, chave)) return atual;
+            if (atual) await atual.unsubscribe();
+            return await comPrazo(registration.pushManager.subscribe({
+                userVisibleOnly: true,
+                applicationServerKey: chave
+            }), 45000, 'TimeoutError');
+        } catch (err) {
+            erro = err;
+            console.warn('[push] Falha ao inscrever Web Push no navegador', err);
+            // Sem permissao no aparelho, repetir nao muda o resultado; sem
+            // resposta, a tentativa anterior ainda esta em curso.
+            if (err?.name === 'NotAllowedError' || err?.name === 'TimeoutError') break;
+        }
+    }
+    throw erro;
+}
+
+const PORTAL_PUSH_CONFIRMADO_KEY = 'folhaPonto:pushConfirmado';
+const PORTAL_PUSH_CONFIRMADO_MS = 12 * 60 * 60 * 1000;
+
+function pushConfirmadoHaPouco(sub) {
+    // Evita reenviar a mesma inscricao ao servidor a cada troca de tela. O
+    // endereco inicial traz o funcionario: trocar de conta reenvia.
+    try {
+        const salvo = JSON.parse(localStorage.getItem(PORTAL_PUSH_CONFIRMADO_KEY) || '{}');
+        return salvo.endpoint === sub.endpoint
+            && salvo.conta === FUNCIONARIO_APP_NOTIFICATION_CONFIG.homeUrl
+            && Date.now() - Number(salvo.em || 0) < PORTAL_PUSH_CONFIRMADO_MS;
+    } catch (_e) {
+        return false;
+    }
+}
+
+function lembrarPushConfirmado(sub) {
+    try {
+        localStorage.setItem(PORTAL_PUSH_CONFIRMADO_KEY, JSON.stringify({
+            endpoint: sub.endpoint,
+            conta: FUNCIONARIO_APP_NOTIFICATION_CONFIG.homeUrl,
+            em: Date.now()
+        }));
+    } catch (_e) { /* sem armazenamento local, apenas reenvia */ }
+}
+
+let portalPushEmCurso = null;
+let portalPushEtapa = '';
+
+// Sair da tela cancela a inscricao no navegador. Registra em que etapa parou;
+// a proxima tela retoma sozinha.
+window.addEventListener('pagehide', () => {
+    if (portalPushEmCurso && portalPushEtapa) {
+        enviarDiagnosticoPush('resultado', `interrompido:${portalPushEtapa}`, {});
+    }
+});
+
+// O app tenta de novo sozinho quando o servico de push falha, mas nao a cada
+// troca de tela: isso atrasaria o portal e insistiria demais no servico. A
+// espera cresce a cada falha seguida: 15 min, 1 h, 4 h, 16 h e depois 24 h.
+const PORTAL_PUSH_FALHA_KEY = 'folhaPonto:pushFalhouEm';
+
+function falhasDoPush() {
+    // Guardado como "<quando>:<falhas seguidas>".
+    let guardado = null;
+    try { guardado = localStorage.getItem(PORTAL_PUSH_FALHA_KEY); } catch (_e) { /* ignore */ }
+    const [quando, seguidas] = String(guardado || '0:0').split(':').map(Number);
+    return {quando, seguidas: seguidas || 0};
+}
+
+function pushFalhouHaPouco() {
+    const {quando, seguidas} = falhasDoPush();
+    const espera = Math.min(15 * 4 ** Math.max(seguidas - 1, 0), 24 * 60) * 60 * 1000;
+    return Date.now() - quando < espera;
+}
+
+function lembrarFalhaDoPush(falhou) {
+    const valor = falhou ? `${Date.now()}:${falhasDoPush().seguidas + 1}` : '0:0';
+    try { localStorage.setItem(PORTAL_PUSH_FALHA_KEY, valor); } catch (_e) { /* ignore */ }
+}
+
+async function mostrarAvisosSemPush(itens) {
+    // Sem inscricao de push, o proprio celular mostra os avisos novos quando o
+    // portal esta aberto. O service worker decide o que ainda nao foi mostrado.
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    const registration = await registerFuncionarioNotificationWorker();
+    registration?.active?.postMessage({type: 'AVISOS_PORTAL', itens});
+    // Onde o navegador permitir (Chrome com o app instalado), verifica tambem
+    // com o app fechado, sem depender do servico de push.
+    await registration?.periodicSync?.register('avisos-portal', {minInterval: 60 * 60 * 1000})
+        .catch(() => null);
+}
+
+const PORTAL_PUSH_PEDIDO_KEY = 'folhaPonto:pushPedidoEm';
+
+function pedidoDeAtivacaoPendente() {
+    try {
+        return Date.now() - Number(localStorage.getItem(PORTAL_PUSH_PEDIDO_KEY) || 0) < 10 * 60 * 1000;
+    } catch (_e) {
+        return false;
+    }
+}
+
+function lembrarPedidoDeAtivacao(quando) {
+    try { localStorage.setItem(PORTAL_PUSH_PEDIDO_KEY, String(quando)); } catch (_e) { /* ignore */ }
+}
+
+async function retomarNotificacoesPortal() {
+    const {sub, motivo, detalhe} = await ensurePortalWebPushSubscription(false);
+    if (!pedidoDeAtivacaoPendente() || portalAtivacaoEmCurso || motivo === 'aguardando-nova-tentativa') return;
+    if (sub) {
+        lembrarPedidoDeAtivacao(0);
+        showToast('Notificações ativadas. Você receberá avisos do RH mesmo com o app fechado (se o sistema permitir).', 'success');
+    }
+    enviarDiagnosticoPush('resultado', motivo, {retomada: true, erro: detalhe || ''});
+}
+
 async function ensurePortalWebPushSubscription(forcePrompt = false) {
+    // Uma ativacao por vez: duas inscricoes simultaneas disputam o mesmo
+    // registro no navegador. O toque do usuario espera a checagem automatica.
+    if (portalPushEmCurso) {
+        const emCurso = await portalPushEmCurso.promessa;
+        // So repete quando faltava o toque do usuario para pedir a permissao.
+        if (!forcePrompt || !String(emCurso.motivo).startsWith('permissao')) return emCurso;
+    }
+    const atual = {forcePrompt, promessa: ativarWebPushPortal(forcePrompt)};
+    portalPushEmCurso = atual;
+    try {
+        return await atual.promessa;
+    } finally {
+        if (portalPushEmCurso === atual) portalPushEmCurso = null;
+        portalPushEtapa = '';
+    }
+}
+
+async function ativarWebPushPortal(forcePrompt) {
     // Retorna {sub, motivo}: o motivo real vai para o console (diagnostico) e
     // para o toast, em vez de mensagem generica que esconde a causa real.
     // iOS: Web Push so existe na PWA instalada (Tela de Inicio), nao na aba do Safari
@@ -275,27 +440,31 @@ async function ensurePortalWebPushSubscription(forcePrompt = false) {
         return {sub: null, motivo: 'permissao-negada'};
     }
 
-    const registration = await registerFuncionarioNotificationWorker();
+    portalPushEtapa = 'preparo';
+    const registration = await comPrazo(
+        registerFuncionarioNotificationWorker(), 30000, 'TimeoutError'
+    ).catch(() => null);
     if (!registration || !registration.pushManager) {
         console.warn('[push] Registro do service worker indisponivel para push.');
-        showPortalPushBanner(isIosDevice() ? 'ios-install' : 'unsupported');
+        showPortalPushBanner(isIosDevice() ? 'ios-install' : 'permission');
         return {sub: null, motivo: 'sw-indisponivel'};
     }
 
-    // Garante SW ativo (necessario para push com app fechado)
-    try {
-        await registration.update();
-        await navigator.serviceWorker.ready;
-    } catch (_e) { /* ignore */ }
-
-    let sub = null;
-    try {
-        sub = await registration.pushManager.getSubscription();
-    } catch (_e) {
-        sub = null;
+    if (!forcePrompt) {
+        const existente = await comPrazo(
+            registration.pushManager.getSubscription(), 10000, 'TimeoutError'
+        ).catch(() => null);
+        if (existente && pushConfirmadoHaPouco(existente)) {
+            hidePortalPushBanner();
+            return {sub: existente, motivo: 'ok'};
+        }
+        if (pushFalhouHaPouco()) return {sub: null, motivo: 'aguardando-nova-tentativa'};
     }
 
-    const vapidResp = await fetch('/api/v1/portal/push/chave-publica').catch(() => null);
+    portalPushEtapa = 'chave';
+    const vapidResp = await comPrazo(
+        fetch('/api/v1/portal/push/chave-publica'), 15000, 'TimeoutError'
+    ).catch(() => null);
     const vapidEnvelope = vapidResp ? await appReadJson(vapidResp).catch(() => ({})) : {};
     const vapidData = vapidEnvelope.data || {};
     const publicKey = vapidData.publicKey || '';
@@ -304,21 +473,24 @@ async function ensurePortalWebPushSubscription(forcePrompt = false) {
         return {sub: null, motivo: 'chave-ausente'};
     }
 
-    if (!sub) {
-        try {
-            sub = await registration.pushManager.subscribe({
-                userVisibleOnly: true,
-                applicationServerKey: urlBase64ToUint8Array(publicKey)
-            });
-        } catch (err) {
-            console.warn('[push] Falha ao inscrever Web Push no navegador', err);
-            showPortalPushBanner(isIosDevice() ? 'ios-install' : 'permission');
-            return {sub: null, motivo: 'subscribe-falhou'};
-        }
+    portalPushEtapa = 'navegador';
+    let sub = null;
+    try {
+        // Sozinho, o app tenta uma vez so; as repeticoes ficam para o toque.
+        sub = await inscreverPushNoNavegador(registration, publicKey, forcePrompt ? undefined : [0]);
+    } catch (err) {
+        lembrarFalhaDoPush(true);
+        showPortalPushBanner(isIosDevice() ? 'ios-install' : 'permission');
+        return {
+            sub: null,
+            motivo: `subscribe-falhou:${err?.name || 'Error'}`,
+            detalhe: String(err?.message || err || '').slice(0, 150)
+        };
     }
 
+    portalPushEtapa = 'servidor';
     const json = sub.toJSON();
-    const saved = await fetch('/api/v1/portal/push/inscricoes', {
+    const saved = await comPrazo(fetch('/api/v1/portal/push/inscricoes', {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
@@ -328,7 +500,7 @@ async function ensurePortalWebPushSubscription(forcePrompt = false) {
             endpoint: json.endpoint,
             keys: json.keys || {}
         })
-    }).catch((err) => {
+    }), 15000, 'TimeoutError').catch((err) => {
         console.warn('[push] Falha de rede ao salvar inscricao no servidor', err);
         return null;
     });
@@ -339,10 +511,13 @@ async function ensurePortalWebPushSubscription(forcePrompt = false) {
             status: saved?.status,
             resposta: savedData
         });
+        lembrarFalhaDoPush(true);
         showPortalPushBanner('permission');
         return {sub: null, motivo: `servidor-recuso-${saved?.status || 'rede'}`};
     }
     hidePortalPushBanner();
+    lembrarFalhaDoPush(false);
+    lembrarPushConfirmado(sub);
     return {sub, motivo: 'ok'};
 }
 
@@ -361,6 +536,7 @@ function enviarDiagnosticoPush(fase, motivo, contexto) {
         };
         fetch('/api/v1/portal/push/diagnostico', {
             method: 'POST',
+            keepalive: true,
             headers: {
                 'Content-Type': 'application/json',
                 'X-CSRFToken': window.csrfToken || ''
@@ -380,6 +556,10 @@ async function enviarDiagnosticoSw() {
     // confirmar se o celular ja esta com o SW novo ativo.
     if (!('serviceWorker' in navigator)) return;
     try {
+        // Uma vez por dia basta: a cada tela, custava uma gravacao no banco.
+        const hoje = new Date().toISOString().slice(0, 10);
+        if (localStorage.getItem('folhaPonto:diagnosticoSw') === hoje) return;
+        localStorage.setItem('folhaPonto:diagnosticoSw', hoje);
         const regs = await navigator.serviceWorker.getRegistrations();
         const registros = regs.map((reg) => ({
             script: (reg.active?.scriptURL || reg.waiting?.scriptURL || reg.installing?.scriptURL || '').slice(-80),
@@ -397,7 +577,30 @@ async function enviarDiagnosticoSw() {
     } catch (_e) { /* ignore */ }
 }
 
-window.ativarNotificacoesPortal = async function ativarNotificacoesPortal() {
+let portalAtivacaoEmCurso = null;
+
+window.ativarNotificacoesPortal = function ativarNotificacoesPortal() {
+    if (!portalAtivacaoEmCurso) {
+        const botoes = ['portal-push-banner-btn', 'pref-push-btn', 'portal-onboarding-push']
+            .map((id) => document.getElementById(id)).filter(Boolean);
+        const rotulos = botoes.map((botao) => botao.innerHTML);
+        botoes.forEach((botao) => {
+            botao.disabled = true;
+            botao.textContent = 'Ativando… até 1 minuto';
+        });
+        lembrarPedidoDeAtivacao(Date.now());
+        portalAtivacaoEmCurso = executarAtivacaoNotificacoes().finally(() => {
+            portalAtivacaoEmCurso = null;
+            botoes.forEach((botao, i) => {
+                botao.disabled = false;
+                botao.innerHTML = rotulos[i];
+            });
+        });
+    }
+    return portalAtivacaoEmCurso;
+};
+
+async function executarAtivacaoNotificacoes() {
     enviarDiagnosticoPush('inicio', 'clique-ativar', {});
     if (isIosDevice() && !isStandalonePwa()) {
         showToast(
@@ -415,8 +618,9 @@ window.ativarNotificacoesPortal = async function ativarNotificacoesPortal() {
         return null;
     }
 
-    const {sub, motivo} = await ensurePortalWebPushSubscription(true);
-    enviarDiagnosticoPush('resultado', motivo, {tentouPrompt: true});
+    const {sub, motivo, detalhe} = await ensurePortalWebPushSubscription(true);
+    enviarDiagnosticoPush('resultado', motivo, {tentouPrompt: true, erro: detalhe || ''});
+    lembrarPedidoDeAtivacao(0);
     if (sub) {
         showToast('Notificações ativadas. Você receberá avisos do RH mesmo com o app fechado (se o sistema permitir).', 'success');
     } else if (motivo === 'permissao-bloqueada') {
@@ -442,13 +646,26 @@ window.ativarNotificacoesPortal = async function ativarNotificacoesPortal() {
         showToast(`O servidor não confirmou a inscrição de notificações (${motivo}). Tente novamente com internet ativa.`, 'warning', 7000);
     } else if (motivo === 'chave-ausente') {
         showToast('A chave de notificações não veio do servidor. Verifique a conexão e tente novamente.', 'warning', 7000);
-    } else if (motivo === 'subscribe-falhou' || motivo === 'sw-indisponivel') {
-        showToast('O navegador não conseguiu registrar as notificações neste aparelho. Reabra o app pelo ícone instalado e tente novamente.', 'warning', 8000);
+    } else if (motivo === 'subscribe-falhou:NotAllowedError') {
+        showToast(
+            'O celular está bloqueando as notificações deste app. Abra Configurações → Apps → '
+            + 'Portal do Funcionário (e também o Chrome) → Notificações, permita e toque em Ativar novamente.',
+            'warning',
+            9000
+        );
+    } else if (String(motivo || '').startsWith('subscribe-falhou') || motivo === 'sw-indisponivel') {
+        const codigo = String(motivo).split(':')[1] || 'SW';
+        showToast(
+            'O serviço de avisos do Google não respondeu neste celular. O app vai tentar de novo sozinho. '
+            + `Enquanto isso, os avisos novos aparecem quando você abrir o portal. (${codigo})`,
+            'warning',
+            9000
+        );
     } else {
         showToast('Não foi possível ativar. Permita notificações nas configurações do navegador/app Portal do Funcionário.', 'warning');
     }
     return sub;
-};
+}
 
 async function carregarCaixaNotificacoesPortal() {
     const list = document.getElementById('portal-notif-list');
@@ -464,6 +681,7 @@ async function carregarCaixaNotificacoesPortal() {
             badge.hidden = unread === 0;
             badge.textContent = unread > 99 ? '99+' : String(unread);
         }
+        mostrarAvisosSemPush(items.filter(item => !item.lida)).catch(() => null);
         list.replaceChildren();
         if (!items.length) {
             const empty = document.createElement('p');
@@ -752,10 +970,6 @@ async function enablePushFromOnboarding() {
 
 document.addEventListener('DOMContentLoaded', () => {
     const inbox = document.getElementById('portal-inbox');
-    // Garante o SW do Portal ativo e atualizado em toda visita: e ele que
-    // serve o shell offline (bater ponto) e recebe push com app fechado.
-    ensurePortalShellServiceWorker();
-    enviarDiagnosticoSw();
     document.getElementById('portal-inbox-toggle')?.addEventListener('click', openPortalInbox);
     document.getElementById('portal-inbox-close')?.addEventListener('click', closePortalInbox);
     inbox?.addEventListener('click', event => {
@@ -821,14 +1035,21 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 });
 
+document.addEventListener('visibilitychange', () => {
+    // Voltar ao portal que ficou aberto tambem busca os avisos novos.
+    if (document.visibilityState === 'visible') carregarCaixaNotificacoesPortal().catch(() => null);
+});
+
 window.addEventListener('load', () => {
-    // Registra o service worker do Portal mesmo sem push habilitado: e ele
-    // que mantém o app shell e a fila de batidas disponiveis sem internet.
-    registerFuncionarioNotificationWorker().catch(() => null);
+    // Garante o SW do Portal ativo em toda visita, com ou sem push: e ele que
+    // serve o shell offline (bater ponto) e recebe avisos com o app fechado.
+    // So depois da tela pronta, para nao disputar a rede com ela.
+    ensurePortalShellServiceWorker().catch(() => null);
     setTimeout(() => {
+        enviarDiagnosticoSw();
         notifyFuncionarioPontoPendente().catch(() => null);
         // Reinscreve se ja houver permissao; no iOS fora da PWA so mostra orientacao
-        ensurePortalWebPushSubscription(false).catch(() => null);
+        retomarNotificacoesPortal().catch(() => null);
         // Atualiza o contador da caixa unificada sem abrir o painel.
         if (document.getElementById('portal-notif-list')) {
             carregarCaixaNotificacoesPortal().catch(() => null);

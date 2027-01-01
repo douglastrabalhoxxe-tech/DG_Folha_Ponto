@@ -21,7 +21,7 @@ Histórico de medição nesta sessão: 27% → 61,2% → 67,3% → 69,2% → 72,
 ## 2. Comandos canônicos
 
 ```bash
-cd /home/douglas/Projetos/DG_Folha_Ponto
+cd /home/<usuário>/Projetos/DG_Folha_Ponto
 # 1) Suíte completa
 FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD='<senha-admin-de-teste>' FOLHA_PONTO_ALLOW_PLAINTEXT_BACKUP=1 \
 FOLHA_PONTO_AUDIT_KEY='test-audit-key-32-chars-minimum!!' .venv/bin/python -m pytest -q

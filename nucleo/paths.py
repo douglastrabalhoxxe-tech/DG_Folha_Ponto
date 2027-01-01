@@ -37,6 +37,23 @@ def tenant_home() -> Path | None:
     return _env_path("FOLHA_PONTO_HOME")
 
 
+def empresa_isolada() -> str:
+    """Identificador da empresa quando a instancia foi criada pelo painel.
+
+    Vazio na instalacao principal. ``FOLHA_PONTO_TENANT`` so e definido pelo
+    supervisor de empresas (``servicos/empresas``).
+    """
+    return os.getenv("FOLHA_PONTO_TENANT", "").strip()
+
+
+def runtime_dir(base: Path) -> Path:
+    """Pasta ``runtime``: propria em cada empresa criada pelo painel."""
+    home = tenant_home()
+    if empresa_isolada() and home is not None:
+        return home / "runtime"
+    return base / "runtime"
+
+
 def data_dir() -> Path:
     """Diretorio de dados: ``$FOLHA_PONTO_HOME/dados`` ou ``<projeto>/dados``."""
     home = tenant_home()

@@ -142,7 +142,7 @@ def pedidos_pendentes() -> dict[str, Any]:
                 "nome": decrypt_text(linha["nome"]),
                 "data": linha["data"],
                 "tipo": linha["tipo"],
-                "descricao": linha["descricao"],
+                "descricao": decrypt_text(linha["descricao"]),
                 "horarios": json.loads(linha["horarios"] or "{}"),
                 "tem_anexo": bool(linha["anexo_path"]),
             }

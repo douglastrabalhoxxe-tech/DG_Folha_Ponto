@@ -16,7 +16,8 @@ const TABLET_QUEUE_KEY_ID = 'tablet-queue-key:v2';
 const TABLET_QUEUE_ENCRYPTION_V2 = 'tablet-aes-gcm-v2';
 const DIAGNOSTIC_STORE = 'kioskDiagnostics';
 const DIAGNOSTIC_MAX_RECORDS = 500;
-const LOCAL_PUNCH_COOLDOWN_MS = 2 * 60 * 1000;
+const LOCAL_PUNCH_COOLDOWN_MS = 3 * 60 * 1000;
+const CONFIRM_EXIT_TIMEOUT_MS = 30 * 1000;
 const MAX_CAPTURE_DIMENSION = 960;
 const SUCCESS_AUTO_RETURN_MS = 4 * 1000;
 const GPS_TARGET_ACCURACY_METERS = 20;
@@ -344,6 +345,7 @@ function hasActiveResultView() {
     return Boolean(
         document.getElementById('view-success')?.classList.contains('active')
         || document.getElementById('view-failure')?.classList.contains('active')
+        || document.getElementById('view-confirm-exit')?.classList.contains('active')
     );
 }
 
@@ -653,17 +655,10 @@ function updateGpsMap(localizacao) {
 
     const coordinates = `${latitude.toFixed(6)},${longitude.toFixed(6)}`;
     const encodedCoordinates = encodeURIComponent(coordinates);
-    const frame = document.getElementById('tablet-gps-map-frame');
-    const placeholder = document.getElementById('tablet-gps-map-placeholder');
     const link = document.getElementById('tablet-gps-map-link');
 
     const standaloneShell = Boolean(window.KioskNative?.isStandaloneShell?.());
-    if (frame.dataset.locationKey !== coordinates) {
-        frame.src = `https://maps.google.com/maps?q=${encodedCoordinates}&z=18&t=k&output=embed`;
-        frame.dataset.locationKey = coordinates;
-    }
-    frame.hidden = false;
-    placeholder.hidden = true;
+    // As coordenadas so vao ao Google se a pessoa tocar no link.
     link.href = `https://www.google.com/maps/search/?api=1&query=${encodedCoordinates}`;
     link.hidden = standaloneShell;
 }
@@ -1158,7 +1153,7 @@ function applyGpsPolicyUi() {
             : 'A primeira batida salvará a posição fixa deste tablet no Google Maps.')
         : PORTAL_PONTO_MODE
             ? 'A primeira captura libera esta localização por 10 minutos para as próximas batidas feitas neste aparelho.'
-        : 'Atualize o GPS para exibir sua posição no Google Maps.';
+        : 'A localização serve só para validar a batida. O mapa abre se você tocar no link.';
     const instruction = document.getElementById('tablet-gps-instruction');
     if (instruction && !isButtonOnlyMode()) {
         instruction.textContent = fixedMode
@@ -2372,14 +2367,17 @@ function setPunchCooldown(funcionario) {
 function formatCooldown(ms) {
     const totalSeconds = Math.ceil(ms / 1000);
     const minutes = Math.floor(totalSeconds / 60);
-    const seconds = String(totalSeconds % 60).padStart(2, '0');
-    return `${minutes}:${seconds}`;
+    const seconds = totalSeconds % 60;
+    // Por extenso: "2:30" era lido como horario.
+    return [minutes && `${minutes} min`, seconds && `${seconds} s`].filter(Boolean).join(' ');
 }
 
 function cooldownMessage(funcionario) {
     const remaining = getPunchCooldownRemainingMs(funcionario);
     if (!remaining) return '';
-    return `Ponto já registrado. Aguarde ${formatCooldown(remaining)} para registrar novamente.`;
+    const registradoEm = new Date(Date.now() - (LOCAL_PUNCH_COOLDOWN_MS - remaining))
+        .toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'});
+    return `Ponto já registrado às ${registradoEm}. Aguarde ${formatCooldown(remaining)} ou dirija-se ao RH para informar o motivo de bater novamente.`;
 }
 
 function setPunchBusy(isBusy) {
@@ -3111,6 +3109,26 @@ async function saveSignedOfflinePunch(funcionario, reconhecimento, basePayload) 
     };
 }
 
+function askExitConfirmation(message) {
+    document.getElementById('confirm-exit-message').textContent = message;
+    showView('view-confirm-exit');
+    const noButton = document.getElementById('btn-confirm-exit-no');
+    const yesButton = document.getElementById('btn-confirm-exit-yes');
+    noButton.focus();
+    return new Promise(resolve => {
+        // Quiosque compartilhado: sem resposta, nada é registrado.
+        const timer = setTimeout(() => answer(false), CONFIRM_EXIT_TIMEOUT_MS);
+        const answer = value => {
+            clearTimeout(timer);
+            noButton.onclick = null;
+            yesButton.onclick = null;
+            resolve(value);
+        };
+        noButton.onclick = () => answer(false);
+        yesButton.onclick = () => answer(true);
+    });
+}
+
 async function registerPunch(funcionario, reconhecimento = {}) {
     if (pairingRefreshInFlight) await pairingRefreshInFlight;
     if (!portalAccessReady()) return {modo: 'rejeitado', mensagem: portalAccessMessage};
@@ -3214,11 +3232,28 @@ async function registerPunch(funcionario, reconhecimento = {}) {
     }
     try {
         setSyncFlowState('enviando');
-        const data = await fetchSyncApi(pontoApiPath('batidas'), {
+        const sendPunch = extra => fetchSyncApi(pontoApiPath('batidas'), {
             method: 'POST',
             headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify(payload)
+            body: JSON.stringify({...payload, ...extra})
         }).then(readJson);
+        let data;
+        try {
+            // Página antiga em cache não tem a tela da pergunta.
+            data = await sendPunch({
+                aceita_confirmacao: Boolean(document.getElementById('view-confirm-exit'))
+            });
+        } catch (error) {
+            if (error.status !== 409 || error.code !== 'confirmar_saida') throw error;
+            if (!await askExitConfirmation(error.message)) {
+                setSyncFlowState('sincronizado');
+                return {
+                    modo: 'rejeitado',
+                    mensagem: 'Saída não registrada. A sua entrada continua valendo.'
+                };
+            }
+            data = await sendPunch({});
+        }
         if (data.batida && data.batida.data_hora_servidor) {
             localStorage.setItem(LAST_SERVER_TIME_KEY, data.batida.data_hora_servidor);
         }
@@ -4147,7 +4182,9 @@ function showPunchRejection(message = '') {
         || normalized.includes('ponto ja registrado');
     showFailure(
         message || 'A batida foi recusada pelo servidor.',
-        duplicate ? 'PONTO JÁ REGISTRADO' : 'BATIDA RECUSADA',
+        duplicate
+            ? 'PONTO JÁ REGISTRADO'
+            : (normalized.startsWith('saída não registrada') ? 'SAÍDA NÃO REGISTRADA' : 'BATIDA RECUSADA'),
         false
     );
 }
@@ -4320,16 +4357,7 @@ if (!PORTAL_PONTO_MODE && 'serviceWorker' in navigator && !window.KioskNative) {
     // app: registra aqui o SW do Portal para o offline funcionar tambem
     // quando o funcionario entra direto por Bater ponto.
     navigator.serviceWorker.register('/app/funcionario/sw.js', {scope: '/'})
-        .then(registration => {
-            registration.update?.().catch(() => null);
-            if (registration.waiting && navigator.serviceWorker.controller) {
-                registration.waiting.postMessage({type: 'SKIP_WAITING'});
-            }
-        })
+        .then(() => navigator.serviceWorker.ready)
+        .then(registration => registration.active?.postMessage({type: 'PREPARAR_OFFLINE'}))
         .catch(() => null);
-    navigator.serviceWorker.addEventListener?.('controllerchange', () => {
-        if (window.__portalSwReloaded) return;
-        window.__portalSwReloaded = true;
-        window.location.reload();
-    });
 }

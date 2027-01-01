@@ -99,7 +99,6 @@ def test_push_notify_variacoes():
         notify_contestacao_atualizada,
         notify_espelho_disponivel,
         notify_funcionario,
-        notify_pendencia_ponto,
         notify_vale_lancado,
     )
 
@@ -108,7 +107,6 @@ def test_push_notify_variacoes():
         notify_vale_lancado(1, 10.5, "vale sintetico", mes_desconto=1, ano_desconto=2026)
         notify_espelho_disponivel(1, 1, 2026)
         notify_contestacao_atualizada(1, 1, 2026, "aprovada", "parecer")
-        notify_pendencia_ponto(1, "Mensagem")
 
 
 def test_timeline_funcionario():

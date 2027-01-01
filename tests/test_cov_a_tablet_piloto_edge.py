@@ -6,6 +6,8 @@ import tempfile
 import uuid
 from datetime import datetime, timedelta
 
+from tests._partes import trocar_nas_partes
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
@@ -93,9 +95,9 @@ def test_batida_offline_ramos_historicos(monkeypatch):
     app = _ctx()
     chave = _preparar(app)
     with app.app_context():
-        monkeypatch.setattr(svc, "reservar_nonce_offline", lambda *a, **k: None)
-        monkeypatch.setattr(
-            svc, "validar_batida_kiosk_offline", lambda p, d: _validacao()
+        trocar_nas_partes(monkeypatch, svc, "reservar_nonce_offline", lambda *a, **k: None)
+        trocar_nas_partes(
+            monkeypatch, svc, "validar_batida_kiosk_offline", lambda p, d: _validacao()
         )
         salva = svc.registrar_batida(_payload(chave), origem_confiavel="portal")
         assert salva["validacao_status"] == "aprovado_offline"
@@ -103,8 +105,8 @@ def test_batida_offline_ramos_historicos(monkeypatch):
         assert salva["offline_nonce"] == "nonce-edge"
 
         chave_fixo = _preparar(app, nome="dev-fixo", gps_modo="fixo")
-        monkeypatch.setattr(
-            svc,
+        trocar_nas_partes(
+            monkeypatch, svc,
             "validar_batida_kiosk_offline",
             lambda p, d: _validacao(gps_provisionamento_historico=True),
         )
@@ -127,8 +129,8 @@ def test_batida_offline_ramos_historicos(monkeypatch):
         )
         assert "historica validada" in historica["geolocalizacao_justificativa"]
 
-        monkeypatch.setattr(
-            svc,
+        trocar_nas_partes(
+            monkeypatch, svc,
             "validar_batida_kiosk_offline",
             lambda p, d: _validacao(gps_localizacao_atual_recuperada=True),
         )
@@ -154,9 +156,9 @@ def test_batida_offline_contingencia_aplica_direto(monkeypatch):
                 "UPDATE tablet_configuracoes SET valor='1' "
                 "WHERE chave='aplicacao_producao_habilitada'"
             )
-        monkeypatch.setattr(svc, "reservar_nonce_offline", lambda *a, **k: None)
-        monkeypatch.setattr(
-            svc, "validar_batida_kiosk_offline", lambda p, d: _validacao()
+        trocar_nas_partes(monkeypatch, svc, "reservar_nonce_offline", lambda *a, **k: None)
+        trocar_nas_partes(
+            monkeypatch, svc, "validar_batida_kiosk_offline", lambda p, d: _validacao()
         )
         salva = svc.registrar_batida(_payload(chave, nome="dev-conting"))
         assert salva["status_revisao"] == "aprovada"
@@ -260,14 +262,14 @@ def test_token_legado_expirado_e_invalido(monkeypatch):
                 raise self.exc
 
         fake_expirado = _Fake(SignatureExpired("x"))
-        monkeypatch.setattr(
-            svc, "_reconhecimento_serializer", lambda: fake_expirado
+        trocar_nas_partes(
+            monkeypatch, svc, "_reconhecimento_serializer", lambda: fake_expirado
         )
         with pytest.raises(ValueError, match="expirada"):
             svc._validar_token_reconhecimento(token, "dev-edge", 1)
         fake_invalido = _Fake(BadSignature("x"))
-        monkeypatch.setattr(
-            svc, "_reconhecimento_serializer", lambda: fake_invalido
+        trocar_nas_partes(
+            monkeypatch, svc, "_reconhecimento_serializer", lambda: fake_invalido
         )
         with pytest.raises(ValueError, match="invalida"):
             svc._validar_token_reconhecimento(token, "dev-edge", 1)
@@ -299,7 +301,7 @@ def test_reconhecimento_sem_embedding_e_sem_foto(monkeypatch):
             capturado["refs"] = refs
             return {"aprovado": False, "motivo": "sem_match"}
 
-        monkeypatch.setattr(svc, "comparar_rosto", _comparar)
+        trocar_nas_partes(monkeypatch, svc, "comparar_rosto", _comparar)
         resultado = svc.reconhecer_rosto_piloto(
             {
                 "identificador_unico": "dev-edge",

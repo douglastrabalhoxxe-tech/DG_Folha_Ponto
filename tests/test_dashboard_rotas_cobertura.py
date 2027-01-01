@@ -8,6 +8,8 @@ import tempfile
 from datetime import date, timedelta
 from unittest.mock import patch
 
+from tests._partes import trocar_nas_partes
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
@@ -576,8 +578,8 @@ def test_api_notificacoes_job_falha(monkeypatch):
 
     # Evita alertas de tablet/APK que podem empurrar job_failed para fora do top 10
     import servicos.tablet_piloto_service as tps
-    monkeypatch.setattr(tps, "get_tablet_conn", lambda *a, **k: _fake_tablet_conn())
-    monkeypatch.setattr("servicos.tablet_piloto_service.get_tablet_conn", lambda *a, **k: _fake_tablet_conn())
+    trocar_nas_partes(monkeypatch, tps, "get_tablet_conn", lambda *a, **k: _fake_tablet_conn())
+    trocar_nas_partes(monkeypatch, "servicos.tablet_piloto_service", "get_tablet_conn", lambda *a, **k: _fake_tablet_conn())
     import servicos.monitoring_service as ms
     monkeypatch.setattr(ms, "build_operational_readiness_snapshot", lambda: {"checks": []})
     monkeypatch.setattr("servicos.monitoring_service.build_operational_readiness_snapshot", lambda: {"checks": []})

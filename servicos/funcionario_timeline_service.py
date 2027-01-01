@@ -196,16 +196,6 @@ class FuncionarioTimelineService:
         return bool(row)
 
     @staticmethod
-    def _column_exists(
-        conn: sqlite3.Connection, table_name: str, column_name: str
-    ) -> bool:
-        try:
-            rows = conn.execute(f"PRAGMA table_info({table_name})").fetchall()
-        except Exception:
-            return False
-        return any(row["name"] == column_name for row in rows)
-
-    @staticmethod
     def _parse_dt(value: object) -> datetime:
         if not value:
             return datetime.min
@@ -472,7 +462,7 @@ class FuncionarioTimelineService:
                 if status == "aprovado"
                 else "danger" if status == "recusado" else "warning"
             )
-            detalhe = row["descricao"] or ""
+            detalhe = decrypt_text(row["descricao"])
             if row["anexo_path"]:
                 detalhe = (detalhe + " | " if detalhe else "") + "Anexo vinculado."
             eventos.append(

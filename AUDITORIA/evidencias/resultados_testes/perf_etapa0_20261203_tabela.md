@@ -1,6 +1,6 @@
 # Etapa 0 — medição da suíte (rodada determinística)
 
-- JUnit: `C:\Users\DOUGLA~1\AppData\Local\Temp\perf_suite_20261203_clean\junit_after.xml`
+- JUnit: `<temp>\perf_suite_20261203_clean\junit_after.xml`
 - Testes: **3523**
 - Status: failed=23, passed=3499, skipped=1
 - Soma das fases por teste (JUnit): **8768,533 s**

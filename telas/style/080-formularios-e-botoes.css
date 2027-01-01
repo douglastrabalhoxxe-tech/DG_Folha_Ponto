@@ -1,0 +1,252 @@
+/* ── FORMS ────────────────────────────────────────────────────────────────── */
+/* Caixa de marcar fica de fora: o fundo e o que mostra se ela esta marcada. */
+.form-control, .form-select, select, textarea, input:not(:where(.form-check-input)) {
+    background: var(--input-bg) !important;
+    border: 1px solid var(--input-border);
+    color: var(--text) !important;
+    border-radius: var(--radius-sm);
+    transition: border-color 0.15s, box-shadow 0.15s;
+    /* Força o browser a usar as cores do CSS, não as do sistema operacional */
+    color-scheme: inherit;
+}
+
+/* Garante que as options do select herdem o tema correto */
+select option, .form-select option {
+    background-color: var(--input-bg) !important;
+    color: var(--text) !important;
+}
+
+/* LIGHT MODE: quando o SO está em dark mas a app está em light,
+   o browser pode aplicar cores escuras do SO nos selects nativos.
+   color-scheme: light força fundo branco e texto escuro. */
+:root:not([data-theme="dark"]) .form-control,
+:root:not([data-theme="dark"]) .form-select,
+:root:not([data-theme="dark"]) select,
+:root:not([data-theme="dark"]) textarea,
+:root:not([data-theme="dark"]) input:not(:where(.form-check-input)),
+:root:not([data-theme="dark"]) .status-sel {
+    color-scheme: light;
+    background-color: #ffffff !important;
+    color: #111111 !important;
+    border-color: var(--input-border) !important;
+}
+
+:root:not([data-theme="dark"]) select option,
+:root:not([data-theme="dark"]) .form-select option {
+    background-color: #ffffff !important;
+    color: #111111 !important;
+}
+
+:root:not([data-theme="dark"]) .input-group-text {
+    background: #f4f8ff;
+    border-color: var(--input-border);
+    color: #2563eb;
+    color-scheme: light;
+}
+
+/* DARK MODE: o select nativo do Windows tende a renderizar com cores do SO.
+   Forçar color-scheme: dark resolve o conflito de fundo cinza/claro. */
+[data-theme="dark"] .form-control,
+[data-theme="dark"] .form-select,
+[data-theme="dark"] select,
+[data-theme="dark"] textarea,
+[data-theme="dark"] input:not(:where(.form-check-input)),
+[data-theme="dark"] .status-sel {
+    color-scheme: dark;
+    background-color: var(--input-bg) !important;
+    color: var(--text) !important;
+    border-color: var(--input-border) !important;
+}
+
+[data-theme="dark"] select option,
+[data-theme="dark"] .form-select option {
+    background-color: #18181b !important; /* --surface dark, valor fixo para máxima compatibilidade */
+    color: #f4f4f5 !important;            /* --text dark */
+}
+
+.form-control::placeholder { color: var(--text-tertiary); }
+
+.input-group-text {
+    background: var(--surface);
+    border-color: var(--input-border);
+    color: var(--text-secondary);
+}
+
+[data-theme="dark"] .input-group-text {
+    background: var(--surface);
+    border-color: var(--input-border);
+    color: var(--text-secondary);
+    color-scheme: dark;
+}
+
+.form-check-input { background-color: var(--input-bg); }
+
+.form-check-input:checked {
+    background-color: var(--accent);
+    border-color: var(--accent);
+}
+
+/* No tema escuro o destaque e quase branco e esconderia a marca branca. */
+[data-theme="dark"] .form-check-input:checked {
+    background-color: #2563eb;
+    border-color: #2563eb;
+}
+
+.form-label-xs { font-size: 12px; }
+
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="month"]::-webkit-calendar-picker-indicator {
+    width: 16px;
+    height: 16px;
+    padding: 2px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    opacity: 0.85;
+    filter: none;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator:hover,
+input[type="month"]::-webkit-calendar-picker-indicator:hover {
+    background: var(--accent-subtle);
+    opacity: 1;
+}
+
+[data-theme="dark"] input[type="date"]::-webkit-calendar-picker-indicator,
+[data-theme="dark"] input[type="month"]::-webkit-calendar-picker-indicator {
+    filter: invert(1) brightness(1.35) contrast(1.05);
+    opacity: 0.95;
+}
+
+.analytics-filter-card input[type="month"] {
+    padding-right: 36px;
+}
+
+.analytics-filter-card input[type="month"]::-webkit-calendar-picker-indicator {
+    margin-right: 2px;
+}
+
+/* ── BADGES ──────────────────────────────────────────────────────────────── */
+.badge.bg-success { background: var(--success-subtle) !important; color: var(--success) !important; font-weight: 600; }
+.badge.bg-danger { background: var(--danger-subtle) !important; color: var(--danger) !important; font-weight: 600; }
+.badge.bg-warning { background: var(--warning-subtle) !important; color: var(--warning) !important; font-weight: 600; }
+.badge.bg-secondary { background: var(--accent-subtle) !important; color: var(--text-secondary) !important; font-weight: 600; }
+.badge.bg-primary, .badge.bg-info { background: var(--info-subtle) !important; color: var(--info) !important; font-weight: 600; }
+.badge.text-bg-success { background: var(--success-subtle) !important; color: var(--success) !important; }
+.badge.text-bg-danger { background: var(--danger-subtle) !important; color: var(--danger) !important; }
+.badge.text-bg-warning { background: var(--warning-subtle) !important; color: var(--warning) !important; }
+.badge.text-bg-info, .badge.text-bg-primary { background: var(--info-subtle) !important; color: var(--info) !important; }
+.badge.text-bg-light {
+    background: var(--surface-raised) !important;
+    border-color: var(--border-strong) !important;
+    color: var(--text) !important;
+    font-weight: 600;
+}
+
+/* ── BUTTONS ─────────────────────────────────────────────────────────────── */
+.btn-outline-secondary {
+    border-color: var(--border-strong);
+    color: var(--text-secondary);
+}
+.btn-outline-secondary:hover {
+    background: var(--accent-subtle);
+    border-color: var(--border-strong);
+    color: var(--text);
+}
+
+/* Contraste AA nos botões outline do tema claro; o dark tem regras próprias. */
+.btn-outline-primary { color: var(--accent); border-color: var(--accent); }
+.btn-outline-primary:hover { background: var(--accent); border-color: var(--accent-hover); color: #fff; }
+.btn-outline-success { color: var(--success); border-color: var(--success); }
+.btn-outline-success:hover { background: var(--success); border-color: var(--success); color: #fff; }
+.btn-outline-danger { color: var(--danger); border-color: var(--danger); }
+.btn-outline-danger:hover { background: var(--danger); border-color: var(--danger); color: #fff; }
+
+.btn-success { background: var(--success); border-color: var(--success); }
+.btn-success:hover { background: #059669; border-color: #059669; }
+
+.btn-danger { background: var(--danger); border-color: var(--danger); }
+.btn-danger:hover { background: #dc2626; border-color: #dc2626; }
+
+.btn-info { background: var(--info); border-color: var(--info); color: #fff; }
+.btn-info:hover { background: #2563eb; border-color: #2563eb; color: #fff; }
+
+.progress-bar.bg-success,
+.progress-bar.bg-info,
+.progress-bar.bg-warning,
+.progress-bar.bg-danger {
+    color: #ffffff !important;
+}
+.progress-bar.bg-success { background-color: var(--success) !important; }
+.progress-bar.bg-info { background-color: var(--info) !important; }
+.progress-bar.bg-warning { background-color: var(--warning) !important; color: #111827 !important; }
+.progress-bar.bg-danger { background-color: var(--danger) !important; }
+.progress {
+    background-color: var(--bg-subtle) !important;
+    border: 1px solid var(--border);
+}
+.progress-bar:not(.bg-success):not(.bg-info):not(.bg-warning):not(.bg-danger) {
+    background-color: var(--info) !important;
+    color: #ffffff !important;
+}
+
+.card-header.bg-danger,
+.card-header.bg-warning,
+.card-header.bg-success,
+.card-header.bg-info,
+.card-header.bg-primary {
+    color: #ffffff !important;
+}
+.card-header.bg-danger { background-color: var(--danger) !important; border-color: var(--danger) !important; }
+.card-header.bg-success { background-color: var(--success) !important; border-color: var(--success) !important; }
+.card-header.bg-info,
+.card-header.bg-primary { background-color: var(--info) !important; border-color: var(--info) !important; }
+.card-header.bg-warning { background-color: var(--warning) !important; border-color: var(--warning) !important; color: #111827 !important; }
+
+/* Legacy page components */
+.filter-card,
+.emp-header-card,
+.table-card {
+    background: var(--surface) !important;
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-sm);
+}
+
+.filter-select {
+    background-color: var(--input-bg) !important;
+    background-repeat: no-repeat !important;
+    background-position: right 12px center !important;
+    background-size: 12px 8px !important;
+    border-color: var(--input-border) !important;
+    color: var(--text) !important;
+    padding-right: 36px;
+}
+
+.filter-select:focus {
+    border-color: var(--input-focus) !important;
+    background-color: var(--input-bg) !important;
+    box-shadow: 0 0 0 3px var(--input-focus-ring) !important;
+}
+
+[data-theme="dark"] .filter-select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%23D4D4D8' d='M1 1l5 5 5-5'/%3E%3C/svg%3E") !important;
+}
+
+.card.bg-opacity-10 {
+    background-color: var(--surface) !important;
+    border-color: var(--border) !important;
+}
+
+.card.bg-danger.bg-opacity-10 {
+    background-color: var(--danger-subtle) !important;
+}
+
+.card.bg-info.bg-opacity-10 {
+    background-color: var(--info-subtle) !important;
+}
+
+.btn-xs {
+    font-size: 12px;
+    padding: 3px 8px;
+    border-radius: var(--radius-sm);
+}
+

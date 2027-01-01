@@ -17,6 +17,7 @@ from servicos.analytics_adicional_noturno import adicional_noturno_por_funcionar
 from servicos.analytics_service import AnalyticsService
 from servicos.cache_service import CacheManager
 from servicos.fechamento_pacote_service import _calcular_financeiro_funcionario
+from servicos.ponto_service import esquecer_valores_da_requisicao
 
 MES, ANO = 3, 2026
 NOITES = {
@@ -104,6 +105,7 @@ def test_dia_antigo_sem_coluna_preenchida_e_mes_fechado(app, equipe):
                 (MES, ANO),
             )
             conn.commit()
+        esquecer_valores_da_requisicao()  # mudou direto no banco: vale como outra requisicao
         assert adicional_noturno_por_funcionario(MES, ANO) == {}
         assert _fechamento(equipe["clt"]) == 0
 
@@ -133,6 +135,7 @@ def test_finalizar_o_mes_mantem_o_calculo(app, equipe):
         with get_conn() as conn:
             conn.execute("UPDATE fechamento_mensal_guiado SET regra_calculo=0")
             conn.commit()
+        esquecer_valores_da_requisicao()  # mudou direto no banco: vale como outra requisicao
         assert valores(equipe["clt"])["adicional_noturno"] == 0
 
         # reaberto e finalizado de novo, passa a valer a regra atual
@@ -141,9 +144,38 @@ def test_finalizar_o_mes_mantem_o_calculo(app, equipe):
         assert valores(equipe["clt"]) == antes[equipe["clt"]]
 
 
+def test_turno_com_falta_desconta_sem_mudar_mes_ja_fechado(app, equipe):
+    from servicos import fechamento_guiado_service as guiado
+
+    clt = equipe["clt"]
+
+    def valores():
+        func = dict(get_funcionario(clt, system_access=True))
+        dados = _calcular_financeiro_funcionario(func, MES, ANO, force_all=True)
+        return dados["faltas_min"], dados["valor_bruto"]
+
+    def gravar_regra(regra):
+        with get_conn() as conn:
+            conn.execute("UPDATE fechamento_mensal_guiado SET regra_calculo=?", (regra,))
+            conn.commit()
+        esquecer_valores_da_requisicao()  # mudou direto no banco: vale como outra requisicao
+
+    with app.test_request_context():
+        faltas, bruto = valores()
+        upsert_registro(clt, "2026-03-05", "08:00", "12:00", "FALTA", "FALTA", "", "")
+        esperado = (faltas + 240, pytest.approx(bruto - 4 * 2200 / 220, abs=0.01))
+        assert valores() == esperado
+        for etapa in guiado.ETAPAS_FECHAMENTO:
+            guiado.atualizar_etapa_fechamento(MES, ANO, etapa["key"], "conferido", "ok", "admin")
+        guiado.finalizar_fechamento_guiado(MES, ANO, "admin", "fechamento sintetico")
+        assert valores() == esperado
+
+        gravar_regra(1)  # finalizado na versao anterior: sem desconto, com o adicional noturno
+        assert valores() == (faltas, bruto)
+
+
 def test_pj_e_horista_sem_adicional_mesmo_com_valor_antigo_gravado(app, equipe):
     from servicos.analytics_profitability import _itens_custo
-    from servicos.analytics_projecao_pagamento import carregar_historico_pagamento
     from servicos.dashboard_service import get_resumo_mes
 
     sem = (equipe["pj"], equipe["horista"])
@@ -153,9 +185,13 @@ def test_pj_e_horista_sem_adicional_mesmo_com_valor_antigo_gravado(app, equipe):
             conn.execute("UPDATE registros_ponto SET adicional_noturno_min=600 WHERE funcionario_id IN (?, ?)", sem)
             conn.commit()
         assert {i["funcionario_id"]: i["custo_total"] for i in _itens_custo(MES, ANO, {})} == custos
-        historico = carregar_historico_pagamento(list(equipe.values()), MES + 1, ANO)
-        assert [historico[fid][0]["noturno_min"] for fid in sem] == [0, 0]
-        assert historico[equipe["clt"]][0]["noturno_min"] > 0
+        projecao = {
+            item["funcionario_id"]: item["valor_bruto_projetado"]
+            for item in AnalyticsService().obter_projecao_pagamento(MES, ANO)["funcionarios"]
+        }
+        for fid in equipe.values():
+            func = dict(get_funcionario(fid, system_access=True))
+            assert projecao[fid] == _calcular_financeiro_funcionario(func, MES, ANO, force_all=True)["valor_bruto"]
         resumo = {i["id"]: i["adicional_noturno"] for i in get_resumo_mes(MES, ANO)}
         assert [resumo[fid] for fid in sem] == [0, 0]
         assert resumo[equipe["clt"]] > 0

@@ -2,6 +2,7 @@ import base64
 import contextlib
 import hashlib
 import re
+import sqlite3
 from datetime import datetime
 from pathlib import Path
 from typing import Any, cast
@@ -17,6 +18,7 @@ from nucleo.database import (
 from nucleo.field_crypto import (
     decrypt_funcionario,
     decrypt_json,
+    encrypt_decimal,
     encrypt_funcionario_payload,
     encrypt_json,
 )
@@ -72,6 +74,16 @@ def _delete_foto_file(rel_path: Any):
             path.unlink()
 
 
+def _cifrar_valor(campo: str, valor: MoneyInput, maximo: float) -> str:
+    """Cifra salario ou valor da hora; a faixa que o gatilho conferia passa a ser conferida aqui."""
+    from nucleo.money import as_decimal
+
+    exato = as_decimal(valor)
+    if exato < 0 or exato > maximo:
+        raise sqlite3.IntegrityError(f"funcionarios.{campo}: valor fora da faixa permitida")
+    return encrypt_decimal(exato)
+
+
 def _decorate_funcionario(data: Any):
     if not data:
         return data
@@ -81,18 +93,6 @@ def _decorate_funcionario(data: Any):
     data["foto_cadastrada"] = 1 if tem_foto else 0
     data.pop("foto_path", None)
     data.pop("foto_hash", None)
-    from nucleo.money import legacy_real
-
-    if "valor_hora_centavos" in data and (
-        int(data.get("valor_hora_centavos") or 0) != 0
-        or float(data.get("valor_hora") or 0) == 0
-    ):
-        data["valor_hora"] = legacy_real(data["valor_hora_centavos"])
-    if "salario_mensal_centavos" in data and (
-        int(data.get("salario_mensal_centavos") or 0) != 0
-        or float(data.get("salario_mensal") or 0) == 0
-    ):
-        data["salario_mensal"] = legacy_real(data["salario_mensal_centavos"])
     return data
 
 
@@ -169,10 +169,6 @@ def add_funcionario(
 
     with get_conn() as conn:
         conn.execute("BEGIN IMMEDIATE")
-        from nucleo.money import legacy_real, to_cents
-
-        valor_hora_centavos = to_cents(valor_hora)
-        salario_mensal_centavos = to_cents(salario_mensal)
         sensitive = encrypt_funcionario_payload(nome, cpf, cnpj_terc, pix)
         cur = conn.execute(
             """
@@ -196,13 +192,13 @@ def add_funcionario(
                 sensitive["pix"],
                 sensitive["pix_hash"],
                 cargo,
-                legacy_real(valor_hora_centavos),
-                valor_hora_centavos,
+                _cifrar_valor("valor_hora", valor_hora, 1e9),
+                0,
                 data_admissao,
                 status,
                 tipo_pagamento,
-                legacy_real(salario_mensal_centavos),
-                salario_mensal_centavos,
+                _cifrar_valor("salario_mensal", salario_mensal, 1e12),
+                0,
                 carga_horaria,
                 carga_horaria_mensal,
                 departamento or "Administrativo",
@@ -266,10 +262,6 @@ def update_funcionario(
             and str(previous["status"] or "Ativo").strip().lower() == "ativo"
         )
         became_inactive = was_active and _status_to_ativo(status) == 0
-        from nucleo.money import legacy_real, to_cents
-
-        valor_hora_centavos = to_cents(valor_hora)
-        salario_mensal_centavos = to_cents(salario_mensal)
         sensitive = encrypt_funcionario_payload(nome, cpf, cnpj_terc, pix)
         conn.execute(
             """
@@ -309,13 +301,13 @@ def update_funcionario(
                 sensitive["pix"],
                 sensitive["pix_hash"],
                 cargo,
-                legacy_real(valor_hora_centavos),
-                valor_hora_centavos,
+                _cifrar_valor("valor_hora", valor_hora, 1e9),
+                0,
                 data_admissao,
                 status,
                 tipo_pagamento,
-                legacy_real(salario_mensal_centavos),
-                salario_mensal_centavos,
+                _cifrar_valor("salario_mensal", salario_mensal, 1e12),
+                0,
                 carga_horaria,
                 carga_horaria_mensal,
                 departamento or "Administrativo",
@@ -350,27 +342,9 @@ def update_funcionario(
         conn.commit()
 
     if became_inactive:
-        # A inativacao no cadastro principal encerra o ciclo de identidade do
-        # ponto facial. Uma futura reativacao exigira nova autorizacao e face.
-        from servicos.facial_cleanup_service import process_facial_cleanup
-        from servicos.jobs_service import jobs_service
-
         if cleanup_id is None:
             raise RuntimeError("A inativação não gerou a limpeza facial esperada.")
-        try:
-            # Bloqueia o acesso mobile e elimina a identidade no mesmo fluxo
-            # percebido pelo operador. O outbox continua sendo a fonte de
-            # recuperação caso o banco facial esteja temporariamente fora.
-            process_facial_cleanup(int(cleanup_id))
-        except Exception:
-            jobs_service.enqueue(
-                "facial.cleanup",
-                payload={"cleanup_id": int(cleanup_id), "funcionario_id": int(fid)},
-                created_by=actor or get_current_user() or "system",
-                priority=10,
-                idempotency_key=f"facial-cleanup:{int(cleanup_id)}",
-            )
-            raise
+        _concluir_limpeza_facial(cleanup_id, int(fid), actor)
 
 
 def salvar_foto_funcionario(fid: Any, foto_data_url: Any) -> dict[str, Any]:
@@ -479,6 +453,27 @@ def excluir_foto_funcionario(fid: Any):
     return True
 
 
+def _concluir_limpeza_facial(cleanup_id: int, fid: int, actor: Any) -> None:
+    """Elimina a identidade do ponto facial; uma reativacao exigira novo cadastro."""
+    from servicos.facial_cleanup_service import process_facial_cleanup
+    from servicos.jobs_service import jobs_service
+
+    try:
+        # Bloqueia o acesso mobile e elimina a identidade no mesmo fluxo
+        # percebido pelo operador. O outbox continua sendo a fonte de
+        # recuperação caso o banco facial esteja temporariamente fora.
+        process_facial_cleanup(int(cleanup_id))
+    except Exception:
+        jobs_service.enqueue(
+            "facial.cleanup",
+            payload={"cleanup_id": int(cleanup_id), "funcionario_id": fid},
+            created_by=actor or get_current_user() or "system",
+            priority=10,
+            idempotency_key=f"facial-cleanup:{int(cleanup_id)}",
+        )
+        raise
+
+
 def delete_funcionario(fid: Any, *, actor: Any=None):
     from modelos.auditoria_model import log_acao
 
@@ -488,6 +483,13 @@ def delete_funcionario(fid: Any, *, actor: Any=None):
             "SELECT foto_path, departamento FROM funcionarios WHERE id=?", (fid,)
         ).fetchone()
         foto_path = row["foto_path"] if row and row["foto_path"] else ""
+        from servicos.facial_cleanup_service import queue_facial_cleanup
+        from servicos.privacidade_service import exigir_exclusao_permitida
+
+        exigir_exclusao_permitida(conn, int(fid))
+        cleanup_id = queue_facial_cleanup(
+            conn, int(fid), reason="funcionario_inativado"
+        )
         conn.execute("DELETE FROM fato_horas_extras WHERE funcionario_id=?", (fid,))
         conn.execute("DELETE FROM fato_vales WHERE funcionario_id=?", (fid,))
         conn.execute("DELETE FROM fato_ponto_dia WHERE funcionario_id=?", (fid,))
@@ -514,3 +516,6 @@ def delete_funcionario(fid: Any, *, actor: Any=None):
         conn.execute("DELETE FROM funcionarios WHERE id=?", (fid,))
         conn.commit()
     _delete_foto_file(foto_path)
+    # A exclusao ja foi gravada: se a limpeza falhar agora, a fila repete.
+    with contextlib.suppress(Exception):
+        _concluir_limpeza_facial(cleanup_id, int(fid), actor)

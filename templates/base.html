@@ -16,11 +16,11 @@
     {% block manifest %}<link rel="manifest" href="{{ url_for('static', filename='dg_projetos_manifest.webmanifest') }}?v={{ branding_version }}&amp;i=4">{% endblock %}
     <meta name="theme-color" content="#050507">
     <!-- Inter Font (Local) -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/inter/inter.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/inter/inter.css') }}?v={{ static_asset_version('vendor/inter/inter.css') }}">
     <!-- Bootstrap 5 CSS (Local) -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}?v={{ static_asset_version('vendor/bootstrap/bootstrap.min.css') }}">
     <!-- Bootstrap Icons (Local) -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}?v={{ static_asset_version('vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
     <!-- Custom CSS -->
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v={{ static_asset_version('style.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/utilities.css') }}?v={{ static_asset_version('css/utilities.css') }}">
@@ -35,7 +35,7 @@
     {% block content %}{% endblock %}
 
     <!-- Bootstrap 5 JS (Local) -->
-    <script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+    <script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}?v={{ static_asset_version('vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
     {% block scripts %}{% endblock %}
 </body>
 </html>

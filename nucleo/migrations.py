@@ -961,12 +961,6 @@ def _migration_021_composite_indexes(conn: sqlite3.Connection) -> None:
         ("registros_ponto", "funcionario_id", "CREATE INDEX IF NOT EXISTS idx_registros_ponto_fid_mes_ano ON registros_ponto(funcionario_id, mes, ano)"),
         # Registros de ponto - busca por data
         ("registros_ponto", "data", "CREATE INDEX IF NOT EXISTS idx_registros_ponto_data ON registros_ponto(data)"),
-        # Origens de ponto - consultas por funcionario + periodo
-        ("ponto_marcacao_origens", "funcionario_id_sistema", "CREATE INDEX IF NOT EXISTS idx_ponto_origens_fid_data ON ponto_marcacao_origens(funcionario_id_sistema, data_hora_local)"),
-        # Tablet batidas - consultas por funcionario + data
-        ("tablet_batidas", "funcionario_id_sistema", "CREATE INDEX IF NOT EXISTS idx_tablet_batidas_fid_data ON tablet_batidas(funcionario_id_sistema, data_hora_local)"),
-        # Tablet batidas - sincronizacao
-        ("tablet_batidas", "status_sync", "CREATE INDEX IF NOT EXISTS idx_tablet_batidas_sync ON tablet_batidas(status_sync, status_aplicacao, uuid_batida)"),
         # Logs de auditoria - consultas por timestamp
         ("logs_auditoria", "timestamp", "CREATE INDEX IF NOT EXISTS idx_logs_auditoria_timestamp ON logs_auditoria(timestamp)"),
         ("logs_auditoria", "username", "CREATE INDEX IF NOT EXISTS idx_logs_auditoria_username ON logs_auditoria(username)"),
@@ -974,8 +968,6 @@ def _migration_021_composite_indexes(conn: sqlite3.Connection) -> None:
         ("auditoria_log", "data_hora", "CREATE INDEX IF NOT EXISTS idx_auditoria_log_data_hora ON auditoria_log(data_hora)"),
         # Registros ponto - busca por funcionario + data
         ("registros_ponto", "funcionario_id", "CREATE INDEX IF NOT EXISTS idx_registros_ponto_fid_data ON registros_ponto(funcionario_id, data)"),
-        # Tablet biometrias - consultas por funcionario
-        ("tablet_biometrias", "funcionario_id_sistema", "CREATE INDEX IF NOT EXISTS idx_tablet_biometrias_func ON tablet_biometrias(funcionario_id_sistema, criado_em)"),
         # Job queue - filtros comuns
         ("job_queue", "status", "CREATE INDEX IF NOT EXISTS idx_job_queue_status_scheduled ON job_queue(status, scheduled_for, priority)"),
         # Backups - listagem por data
@@ -984,12 +976,6 @@ def _migration_021_composite_indexes(conn: sqlite3.Connection) -> None:
         ("feriados", "data", "CREATE INDEX IF NOT EXISTS idx_feriados_data ON feriados(data)"),
         # Justificativas - consultas por funcionario + periodo
         ("justificativas_ponto", "funcionario_id", "CREATE INDEX IF NOT EXISTS idx_justificativas_fid_data ON justificativas_ponto(funcionario_id, data)"),
-        # Vales - por funcionario + mes/ano
-        ("vales", "funcionario_id", "CREATE INDEX IF NOT EXISTS idx_vales_func_mes_ano ON vales(funcionario_id, mes, ano)"),
-        # Vales - status + data
-        ("vales", "status", "CREATE INDEX IF NOT EXISTS idx_vales_status_data ON vales(status, data_criacao)"),
-        # Auditoria log - por recurso + acao
-        ("auditoria_log", "recurso", "CREATE INDEX IF NOT EXISTS idx_auditoria_log_recurso ON auditoria_log(recurso, acao, data_hora)"),
     ]
 
     for table, column, sql in statements:
@@ -1214,11 +1200,13 @@ def _migration_023_ponto_indexes(conn: sqlite3.Connection) -> None:
 # dispararia os cascades e apagaria os filhos (registros de ponto, vales,
 # fechamentos). Triggers dão a mesma garantia sem recriar nada.
 REGRAS_FUNCIONARIOS = {
-    "valor_hora": "NEW.valor_hora < 0 OR NEW.valor_hora > 1e9",
+    "valor_hora": "NEW.valor_hora NOT LIKE 'enc:v1:%' AND (NEW.valor_hora < 0 OR NEW.valor_hora > 1e9)",
     "valor_hora_centavos": (
         "NEW.valor_hora_centavos < 0 OR NEW.valor_hora_centavos > 1e11"
     ),
-    "salario_mensal": "NEW.salario_mensal < 0 OR NEW.salario_mensal > 1e12",
+    "salario_mensal": (
+        "NEW.salario_mensal NOT LIKE 'enc:v1:%' AND (NEW.salario_mensal < 0 OR NEW.salario_mensal > 1e12)"
+    ),
     "salario_mensal_centavos": (
         "NEW.salario_mensal_centavos < 0 OR NEW.salario_mensal_centavos > 1e14"
     ),
@@ -1288,6 +1276,176 @@ def _migration_026_blind_index_hkdf_v2(conn: sqlite3.Connection) -> None:
 def _migration_032_fechamento_regra_calculo(conn: sqlite3.Connection) -> None:
     # 0 = mes finalizado antes desta versao, que conserva o calculo antigo.
     _add_column(conn, "fechamento_mensal_guiado", "regra_calculo", "INTEGER NOT NULL DEFAULT 0")
+
+
+def _migration_033_privacidade_ciencias(conn: sqlite3.Connection) -> None:
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS privacidade_ciencias (
+            funcionario_id INTEGER NOT NULL,
+            versao TEXT NOT NULL,
+            ciente_em TEXT NOT NULL,
+            PRIMARY KEY (funcionario_id, versao),
+            FOREIGN KEY (funcionario_id) REFERENCES funcionarios(id) ON DELETE CASCADE
+        )
+        """
+    )
+
+
+def _migration_034_banco_horas_fechamento(conn: sqlite3.Connection) -> None:
+    # Quem tinha banco de horas, e com que prazo, quando o mes foi finalizado:
+    # mudar o cadastro depois nao pode mudar o valor de um mes fechado.
+    # Domingo e feriado so entram no banco se o acordo coletivo permitir.
+    _add_column(conn, "banco_horas_config", "domingo_no_banco", "INTEGER NOT NULL DEFAULT 0")
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS banco_horas_fechamento (
+            funcionario_id INTEGER NOT NULL,
+            mes INTEGER NOT NULL,
+            ano INTEGER NOT NULL,
+            validade_meses INTEGER NOT NULL,
+            domingo_no_banco INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (funcionario_id, ano, mes),
+            FOREIGN KEY (funcionario_id) REFERENCES funcionarios(id) ON DELETE CASCADE
+        )
+        """)
+
+
+def _migration_035_turnos_funcionario(conn: sqlite3.Connection) -> None:
+    # A escala ja guardava a primeira entrada e a ultima saida. "inicio" vazio
+    # marca a escala antiga, que nao diz a duracao de cada turno.
+    for coluna in ("saida1", "entrada2", "inicio"):
+        _add_column(conn, "escalas_funcionarios", coluna, "TEXT NOT NULL DEFAULT ''")
+
+
+def _migration_036_cifrar_valores(conn: sqlite3.Connection) -> None:
+    """Cifra salario, valor da hora e o texto e a localizacao de justificativas e ajustes."""
+    from nucleo.field_crypto import CAMPOS_TEXTO, encrypt_decimal, encrypt_text
+
+    # Os gatilhos antigos tratam texto como numero fora da faixa.
+    for coluna in ("ins", *(f"upd_{campo}" for campo in REGRAS_FUNCIONARIOS)):
+        conn.execute(f"DROP TRIGGER IF EXISTS trg_funcionarios_chk_{coluna}")
+    for linha in conn.execute(
+        "SELECT id, valor_hora, valor_hora_centavos, salario_mensal, salario_mensal_centavos FROM funcionarios"
+    ).fetchall():
+        fid, hora, hora_centavos, salario, salario_centavos = tuple(linha)
+        conn.execute(
+            "UPDATE funcionarios SET valor_hora=?, valor_hora_centavos=0, "
+            "salario_mensal=?, salario_mensal_centavos=0 WHERE id=?",
+            (
+                encrypt_decimal(hora_centavos / 100 if hora_centavos else hora),
+                encrypt_decimal(salario_centavos / 100 if salario_centavos else salario),
+                fid,
+            ),
+        )
+    for stmt in triggers_ddl("funcionarios", REGRAS_FUNCIONARIOS):
+        conn.execute(stmt)
+    for tabela, campos in CAMPOS_TEXTO.items():
+        for linha in conn.execute(f"SELECT id, {', '.join(campos)} FROM {tabela}").fetchall():
+            rid, *valores = tuple(linha)
+            conn.execute(
+                f"UPDATE {tabela} SET {', '.join(f'{campo}=?' for campo in campos)} WHERE id=?",
+                (*(encrypt_text(valor) for valor in valores), rid),
+            )
+
+
+def _migration_037_folha_pagamento(conn: sqlite3.Connection) -> None:
+    # Dados de pessoas ficam cifrados (nucleo.field_crypto); so datas e situacoes ficam abertas.
+    _execute_script(conn, """
+        CREATE TABLE IF NOT EXISTS folha_config (
+            id INTEGER PRIMARY KEY CHECK (id = 1),
+            ativo INTEGER NOT NULL DEFAULT 0,
+            opcoes TEXT NOT NULL DEFAULT '{}',
+            aprovados TEXT NOT NULL DEFAULT '{}',
+            atualizado_por TEXT NOT NULL DEFAULT '',
+            atualizado_em TEXT NOT NULL DEFAULT ''
+        );
+        CREATE TABLE IF NOT EXISTS folha_tabelas (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            tipo TEXT NOT NULL,
+            inicio TEXT NOT NULL,
+            fim TEXT NOT NULL DEFAULT '',
+            dados TEXT NOT NULL,
+            fonte TEXT NOT NULL,
+            criado_por TEXT NOT NULL,
+            criado_em TEXT NOT NULL,
+            conferido_por TEXT NOT NULL DEFAULT '',
+            conferido_em TEXT NOT NULL DEFAULT ''
+        );
+        CREATE TABLE IF NOT EXISTS folha_fichas (
+            funcionario_id INTEGER PRIMARY KEY,
+            dados TEXT NOT NULL,
+            atualizado_por TEXT NOT NULL,
+            atualizado_em TEXT NOT NULL,
+            FOREIGN KEY (funcionario_id) REFERENCES funcionarios(id) ON DELETE CASCADE
+        );
+        CREATE TABLE IF NOT EXISTS folha_salarios (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            funcionario_id INTEGER NOT NULL,
+            vigencia TEXT NOT NULL,
+            valor TEXT NOT NULL,
+            motivo TEXT NOT NULL,
+            criado_por TEXT NOT NULL,
+            criado_em TEXT NOT NULL,
+            FOREIGN KEY (funcionario_id) REFERENCES funcionarios(id) ON DELETE CASCADE
+        );
+        CREATE INDEX IF NOT EXISTS idx_folha_salarios ON folha_salarios (funcionario_id, vigencia);
+        CREATE TABLE IF NOT EXISTS folha_dependentes (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            funcionario_id INTEGER NOT NULL,
+            dados TEXT NOT NULL,
+            inicio TEXT NOT NULL,
+            fim TEXT NOT NULL DEFAULT '',
+            criado_por TEXT NOT NULL,
+            criado_em TEXT NOT NULL,
+            FOREIGN KEY (funcionario_id) REFERENCES funcionarios(id) ON DELETE CASCADE
+        );
+        CREATE INDEX IF NOT EXISTS idx_folha_dependentes ON folha_dependentes (funcionario_id);
+        CREATE TABLE IF NOT EXISTS folha_lancamentos (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            funcionario_id INTEGER NOT NULL,
+            verba TEXT NOT NULL,
+            inicio TEXT NOT NULL,
+            fim TEXT NOT NULL DEFAULT '',
+            dados TEXT NOT NULL,
+            cancelado INTEGER NOT NULL DEFAULT 0,
+            criado_por TEXT NOT NULL,
+            criado_em TEXT NOT NULL,
+            FOREIGN KEY (funcionario_id) REFERENCES funcionarios(id) ON DELETE CASCADE
+        );
+        CREATE INDEX IF NOT EXISTS idx_folha_lancamentos ON folha_lancamentos (funcionario_id);
+        CREATE TABLE IF NOT EXISTS folha_classificacoes (
+            origem TEXT NOT NULL CHECK (origem IN ('vale', 'ajuste')),
+            origem_id INTEGER NOT NULL,
+            verba TEXT NOT NULL,
+            PRIMARY KEY (origem, origem_id)
+        );
+        CREATE TABLE IF NOT EXISTS folha_calculos (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            funcionario_id INTEGER NOT NULL,
+            tipo TEXT NOT NULL,
+            referencia TEXT NOT NULL,
+            competencia TEXT NOT NULL,
+            data_pagamento TEXT NOT NULL,
+            versao INTEGER NOT NULL,
+            status TEXT NOT NULL,
+            parametros TEXT NOT NULL,
+            resultado TEXT NOT NULL,
+            motivo TEXT NOT NULL DEFAULT '',
+            criado_por TEXT NOT NULL,
+            criado_em TEXT NOT NULL,
+            aprovado_por TEXT NOT NULL DEFAULT '',
+            aprovado_em TEXT NOT NULL DEFAULT '',
+            pago_por TEXT NOT NULL DEFAULT '',
+            pago_em TEXT NOT NULL DEFAULT '',
+            FOREIGN KEY (funcionario_id) REFERENCES funcionarios(id) ON DELETE CASCADE
+        );
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_folha_calculo_vigente
+            ON folha_calculos (funcionario_id, tipo, referencia)
+            WHERE status IN ('conferencia', 'aprovado', 'pago')
+        """)
+    from servicos.folha.tabelas import semear
+
+    semear(conn)
 
 
 MIGRATIONS = (
@@ -1387,6 +1545,11 @@ MIGRATIONS = (
     Migration(30, "rep_registros", _migration_030_rep_registros),
     Migration(31, "rh_modulos", _migration_031_rh_modulos),
     Migration(32, "fechamento_regra_calculo", _migration_032_fechamento_regra_calculo),
+    Migration(33, "privacidade_ciencias", _migration_033_privacidade_ciencias),
+    Migration(34, "banco_horas_fechamento", _migration_034_banco_horas_fechamento),
+    Migration(35, "turnos_funcionario", _migration_035_turnos_funcionario),
+    Migration(36, "cifrar_valores", _migration_036_cifrar_valores),
+    Migration(37, "folha_pagamento", _migration_037_folha_pagamento),
 )
 
 

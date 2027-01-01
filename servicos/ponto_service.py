@@ -1,11 +1,15 @@
 import calendar
 import configparser
+import contextlib
 import io
 import re
 import sqlite3
+from collections.abc import Callable
 from datetime import date
 from html import escape
 from typing import Any, cast
+
+from flask import g, has_request_context
 
 from modelos.feriados_model import is_feriado
 from modelos.funcionarios_model import get_funcionario
@@ -19,6 +23,21 @@ from servicos.ponto_origem_service import listar_origens_periodo, resumo_origens
 CONFIG_PATH = paths.config_file()
 
 
+def _uma_vez_por_requisicao[T](chave: object, calcular: Callable[[], T]) -> T:
+    """Fora de uma requisicao (jobs) nada e guardado, para nunca ficar velho."""
+    if not has_request_context():
+        return calcular()
+    guardados = g.setdefault("_ponto_service", {})
+    if chave not in guardados:
+        guardados[chave] = calcular()
+    return cast(T, guardados[chave])
+
+
+def esquecer_valores_da_requisicao() -> None:
+    with contextlib.suppress(RuntimeError):  # sem contexto do Flask
+        g.pop("_ponto_service", None)
+
+
 def periodo_esta_fechado(mes: int, ano: int) -> bool:
     from servicos.fechamento_guiado_service import periodo_esta_fechado as fechado
 
@@ -28,11 +47,14 @@ def periodo_esta_fechado(mes: int, ano: int) -> bool:
         return False
 
 
-def _usa_calculo_antigo(mes: int, ano: int) -> bool:
-    """Mes ja fechado antes da regra noturna conserva os valores de entao."""
-    from servicos.fechamento_guiado_service import finalizado_com_regra_atual
+def regra_do_mes(mes: int, ano: int) -> int:
+    """Mes fechado conserva a regra com que foi finalizado; mes aberto usa a atual."""
+    from servicos.fechamento_guiado_service import REGRA_CALCULO_ATUAL, regra_da_finalizacao
 
-    return periodo_esta_fechado(mes, ano) and not finalizado_com_regra_atual(mes, ano)
+    return _uma_vez_por_requisicao(
+        ("regra_do_mes", mes, ano),
+        lambda: regra_da_finalizacao(mes, ano) if periodo_esta_fechado(mes, ano) else REGRA_CALCULO_ATUAL,
+    )
 
 
 def _desvios_por_marcacao(
@@ -41,7 +63,7 @@ def _desvios_por_marcacao(
     """Desvio de cada batida contra o horario esperado; None se nao se aplica."""
     from servicos.ponto_import_service import expected_schedule_config
 
-    horario = expected_schedule_config()
+    horario = _uma_vez_por_requisicao("horario_esperado", expected_schedule_config)
     previstos = [time_to_min(horario[k]) for k in ("entrada1", "saida1", "entrada2", "saida2")]
     jornada = previstos[1] - previstos[0] + previstos[3] - previstos[2]
     if len(marcacoes) != 4 or jornada != carga_min:
@@ -73,6 +95,10 @@ def _is_holiday_status(value: Any):
 
 def percentual_noturno() -> float:
     """Adicional noturno em %, ajustavel por convencao; minimo legal de 20."""
+    return _uma_vez_por_requisicao("percentual_noturno", _ler_percentual_noturno)
+
+
+def _ler_percentual_noturno() -> float:
     cfg = configparser.ConfigParser()
     cfg.read(CONFIG_PATH, encoding="utf-8")
     try:
@@ -152,7 +178,8 @@ def calcular_mensalista_dia(
     s3 = "" if falta_t3 else (s3_raw or "")
 
     # So o mes finalizado antes da regra noturna fica sem virada de dia nem noturno.
-    regra_atual = not _usa_calculo_antigo(dt.month, dt.year)
+    regra = regra_do_mes(dt.month, dt.year)
+    regra_atual = regra >= 1
     t1 = calc_day_total_min(e1, s1, "", "", "", "", regra_atual)
     t2 = calc_day_total_min("", "", e2, s2, "", "", regra_atual)
     t3 = calc_day_total_min("", "", "", "", e3, s3, regra_atual)
@@ -192,24 +219,36 @@ def calcular_mensalista_dia(
         elif status_key == "trabalho":
             tem_registro = any([e1, s1, e2, s2, e3, s3])
             turno_falta_min = 0
-            if falta_t1 or falta_t2 or falta_t3:
+            turno_descontado_min = 0
+            turnos = [0, 0]
+            # Desde a regra 2 o turno com falta e descontado, so para CLT mensalista.
+            # Para PJ, e em mes ja fechado, ele segue contando como cumprido.
+            desconta_turno = regra >= 2 and aplica_horario_fixo(func)
+            if not desconta_turno and (falta_t1 or falta_t2 or falta_t3):
                 num_faltas = sum([falta_t1, falta_t2, falta_t3])
                 num_turnos = max(
                     1,
                     sum([bool(e1 or s1), bool(e2 or s2), bool(e3 or s3)]) + num_faltas,
                 )
                 turno_falta_min = int(carga_horaria_min * num_faltas / num_turnos)
-            if tem_registro or falta_t1 or falta_t2 or falta_t3:
+            elif regra >= 4 and total > 0 and func.get("id") and (falta_t1 or falta_t2):
+                from servicos.turnos_funcionario_service import duracoes_previstas
+
+                # Falta e extra nao se abatem: o turno trabalhado e comparado so com
+                # o horario dele. Sem turnos cadastrados, vale o total do dia.
+                turnos = duracoes_previstas(int(func["id"]), data_str, carga_horaria_min) or turnos
+                turno_descontado_min = falta_t1 * turnos[0] + falta_t2 * turnos[1]
+            if turno_descontado_min:
+                previsto = sum(turnos) - turno_descontado_min
+                extras_50_min = max(0, total - previsto)
+                faltas_min = max(0, previsto - total)
+            elif tem_registro or falta_t1 or falta_t2 or falta_t3:
                 total_efetivo = total + turno_falta_min
                 if total_efetivo > carga_horaria_min:
                     extras_50_min = total_efetivo - carga_horaria_min
                 elif total_efetivo < carga_horaria_min:
-                    faltas_min = (
-                        carga_horaria_min - total
-                        if not (falta_t1 or falta_t2 or falta_t3)
-                        else turno_falta_min
-                        + max(0, carga_horaria_min - turno_falta_min - total)
-                    )
+                    # Antes da regra 2, um minuto a menos descontava o turno inteiro.
+                    faltas_min = carga_horaria_min - (total_efetivo if regra >= 2 else total)
 
             marcacoes = [str(v) for v in [e1, s1, e2, s2, e3, s3] if v]
             if regra_atual:
@@ -219,6 +258,7 @@ def calcular_mensalista_dia(
                 faltas_min, tolerancia_faltas_min = aplicar_tolerancia(
                     faltas_min, marcacoes, carga_horaria_min
                 )
+                faltas_min += turno_descontado_min
             else:  # regra antiga, so para nao alterar mes ja fechado
                 limite = min(len(marcacoes) * 5, 10)
                 if 0 < extras_50_min <= limite:

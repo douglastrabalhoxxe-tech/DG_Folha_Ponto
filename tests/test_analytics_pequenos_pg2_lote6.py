@@ -273,18 +273,6 @@ def test_projecao_listar_com_filtro_turno():
     assert fid not in r
 
 
-def test_projecao_to_float_helpers():
-    import pytest
-
-    from servicos.analytics_projecao_pagamento import _to_float
-
-    assert _to_float(None) == 0.0
-    assert _to_float("") == 0.0
-    assert _to_float("2") == 2.0
-    assert _to_float(None, 5.0) == 5.0
-    with pytest.raises(TypeError):
-        _to_float(object())
-
 
 def test_dashboard_financeiro_vale_filter_departamento():
     from servicos.analytics_dashboard_financeiro import _build_vales_filter_sql

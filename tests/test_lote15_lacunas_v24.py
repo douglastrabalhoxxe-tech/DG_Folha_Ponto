@@ -89,9 +89,13 @@ def _novo_func(app, nome, cpf, *, tipo="hora", valor=50):
 
 
 def _helpers(app, endpoint):
-    """Mapeia funções aninhadas do handler pelo nome (via __closure__)."""
+    """Mapeia as funções auxiliares do handler (do módulo e via __closure__)."""
     fn = inspect.unwrap(app.view_functions[endpoint])
-    helpers = {}
+    helpers = {
+        nome: obj
+        for nome, obj in fn.__globals__.items()
+        if nome.startswith("_") and inspect.isfunction(obj)
+    }
     for cell in fn.__closure__ or ():
         with contextlib.suppress(ValueError):
             obj = cell.cell_contents

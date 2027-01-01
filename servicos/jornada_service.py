@@ -6,6 +6,7 @@ from typing import Protocol, cast
 from modelos import feriados_model, funcionarios_model
 from nucleo import access_scope, field_crypto, jornada_legal
 from nucleo.database import get_conn
+from nucleo.jornada import INICIO_BANCO_SEM_PAGAR
 from nucleo.utils import row_to_dict
 from servicos import ponto_service
 
@@ -111,7 +112,12 @@ def resumo_jornada_funcionario(
         esperado_min = int(
             float(str(func.get("carga_horaria_mensal") or 220.0)) * 60
         )
-        saldo_min = extras_50_min + extras_100_min - faltas_min
+        from servicos.banco_horas_service import destino_das_horas
+
+        extras_100_banco = (
+            extras_100_min if destino_das_horas(func, mes, ano).domingo_no_banco else 0
+        )
+        saldo_min = extras_50_min + extras_100_banco - faltas_min
     else:
         dias_uteis = _dias_uteis_mes(mes, ano)
         esperado_min = (
@@ -160,6 +166,12 @@ def listar_saldos_jornada_lote(
     """Calcula o alerta mensal em uma consulta, sem N+1 por funcionário."""
     dias_uteis = _dias_uteis_mes(int(mes), int(ano))
     legais = regras_legais_vigentes(data_referencia or _fim_do_periodo(mes, ano))
+    from servicos.banco_horas_service import get_politica_banco_horas
+
+    domingo_no_banco = (
+        date(int(ano), int(mes), 1) < INICIO_BANCO_SEM_PAGAR
+        or get_politica_banco_horas()["domingo_no_banco"]
+    )
     with get_conn() as conn:
         scope_clause, scope_params = _employee_scope_clause(
             conn,
@@ -197,7 +209,7 @@ def listar_saldos_jornada_lote(
                 round(
                     (
                         float(row["extras_50_horas"] or 0)
-                        + float(row["extras_100_horas"] or 0)
+                        + (float(row["extras_100_horas"] or 0) if domingo_no_banco else 0)
                     )
                     * 60
                 )

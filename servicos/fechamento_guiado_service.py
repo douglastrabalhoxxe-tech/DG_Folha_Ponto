@@ -66,6 +66,13 @@ _GET_CONN = cast(Callable[[], sqlite3.Connection], database.get_conn)
 _DECRYPT_TEXT = cast(Callable[[object], str], field_crypto.decrypt_text)
 _LOG_ACAO = cast(LogAcaoProtocol, auditoria_model.log_acao)
 
+# Gravada ao finalizar o mes, para ele nunca mudar de valor depois. Ao mudar a
+# regra de calculo, some 1 aqui e mantenha a anterior em calcular_mensalista_dia.
+# 0 = antes do adicional noturno; 1 = com ele; 2 = turno com FALTA e descontado;
+# 3 = hora da CLT pelo divisor legal e extra so no banco de quem tem banco ativo;
+# 4 = falta do turno e extra em separado, pelos turnos de cada funcionario.
+REGRA_CALCULO_ATUAL = 4
+
 ETAPAS_FECHAMENTO: list[EtapaDefinicao] = [
     {
         "key": "ponto_incompleto",
@@ -311,19 +318,17 @@ def _backup_recente(conn: sqlite3.Connection) -> tuple[bool, str]:
 def _count_contestacoes_abertas(
     conn: sqlite3.Connection, mes: int, ano: int
 ) -> int:
-    try:
-        row = conn.execute(
-            """
-            SELECT COUNT(*) AS total
-            FROM contestacoes_espelho
-            WHERE mes=? AND ano=?
-              AND status IN ('aberta', 'em_analise')
-            """,
-            (mes, ano),
-        ).fetchone()
-        return 0 if row is None else _to_int(row["total"] or 0)
-    except Exception:
-        return 0
+    """Etapa critica: falha de leitura sobe, nunca vira "nenhuma contestacao"."""
+    row = conn.execute(
+        """
+        SELECT COUNT(*) AS total
+        FROM contestacoes_espelho
+        WHERE mes=? AND ano=?
+          AND status IN ('aberta', 'em_analise')
+        """,
+        (mes, ano),
+    ).fetchone()
+    return 0 if row is None else _to_int(row["total"] or 0)
 
 
 def _nome_func(row: sqlite3.Row | None) -> str:
@@ -470,14 +475,14 @@ def periodo_esta_fechado(mes: object, ano: object) -> bool:
     return bool(row and str(row["status"] or "") == "fechado")
 
 
-def finalizado_com_regra_atual(mes: int, ano: int) -> bool:
-    """False para mes finalizado antes de o calculo noturno valer no fechamento."""
+def regra_da_finalizacao(mes: int, ano: int) -> int:
+    """Regra de calculo gravada quando o mes foi finalizado (ver REGRA_CALCULO_ATUAL)."""
     with _GET_CONN() as conn:
         row = conn.execute(
             "SELECT regra_calculo FROM fechamento_mensal_guiado WHERE mes=? AND ano=?",
             (mes, ano),
         ).fetchone()
-    return bool(row and row["regra_calculo"])
+    return int(row["regra_calculo"]) if row else 0
 
 
 def assert_periodo_editavel(
@@ -696,6 +701,12 @@ def atualizar_etapa_fechamento(
     return obter_fechamento_guiado(mes, ano)
 
 
+def _esquecer_regra_do_mes() -> None:
+    from servicos.ponto_service import esquecer_valores_da_requisicao
+
+    esquecer_valores_da_requisicao()
+
+
 def finalizar_fechamento_guiado(
     mes: object,
     ano: object,
@@ -711,6 +722,9 @@ def finalizar_fechamento_guiado(
     ano = snapshot["periodo"]["ano"]
     now = _now_iso()
     funcs: list[sqlite3.Row]
+    from servicos.banco_horas_service import get_politica_banco_horas
+
+    politica_banco = get_politica_banco_horas()
     with _GET_CONN() as conn:
         conn.execute("BEGIN IMMEDIATE")
         _get_or_create_fechamento(conn, mes, ano)
@@ -718,14 +732,28 @@ def finalizar_fechamento_guiado(
             """
             UPDATE fechamento_mensal_guiado
             SET status='fechado',
-                regra_calculo=1,
+                regra_calculo=?,
                 observacao=?,
                 fechado_por=?,
                 fechado_em=?,
                 atualizado_em=?
             WHERE mes=? AND ano=?
             """,
-            (str(observacao or "")[:1200], usuario or "system", now, now, mes, ano),
+            (REGRA_CALCULO_ATUAL, str(observacao or "")[:1200], usuario or "system", now, now, mes, ano),
+        )
+        conn.execute("DELETE FROM banco_horas_fechamento WHERE mes=? AND ano=?", (mes, ano))
+        conn.execute(
+            """
+            INSERT INTO banco_horas_fechamento
+                (funcionario_id, mes, ano, validade_meses, domingo_no_banco)
+            SELECT id, ?, ?, ?, ? FROM funcionarios WHERE banco_horas_ativo=1
+            """,
+            (
+                mes,
+                ano,
+                int(politica_banco["validade_meses"]),
+                int(politica_banco["domingo_no_banco"]),
+            ),
         )
         # Funcionarios com ciencia digital ativa: notificar espelho disponivel
         try:
@@ -744,6 +772,7 @@ def finalizar_fechamento_guiado(
             raise_on_error=True,
         )
         conn.commit()
+    _esquecer_regra_do_mes()
 
     try:
         import servicos.push_notification_service as push_notification_service
@@ -810,4 +839,5 @@ def reabrir_fechamento_guiado(
             raise_on_error=True,
         )
         conn.commit()
+    _esquecer_regra_do_mes()
     return obter_fechamento_guiado(mes, ano)

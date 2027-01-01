@@ -420,7 +420,6 @@ function toggleTipoPagamentoPerfil() {
     document.getElementById('ep-campo-valor-hora').hidden = tipo !== 'hora';
     document.getElementById('ep-campo-salario-mensal').hidden = tipo !== 'mensal';
     document.getElementById('ep-campo-carga-mensal').hidden = tipo !== 'mensal';
-    document.getElementById('ep-campo-carga-diaria').hidden = tipo !== 'mensal';
 }
 
 function decimalToHHMM(decimal) {

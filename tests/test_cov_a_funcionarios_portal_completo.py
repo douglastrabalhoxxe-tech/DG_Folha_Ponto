@@ -6,6 +6,8 @@ import sys
 import tempfile
 from datetime import date, datetime
 
+from tests._partes import trocar_nas_partes
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
 os.environ.setdefault("FOLHA_PONTO_AUDIT_KEY", "test-audit-key-32-chars-minimum!!")
@@ -673,7 +675,7 @@ def test_admin_put_post_erros_login_foto_e_avisos(monkeypatch):
 
     import rotas.funcionarios_rotas as fr
 
-    monkeypatch.setattr(fr, "salvar_foto_funcionario", _raise_foto)
+    trocar_nas_partes(monkeypatch, fr, "salvar_foto_funcionario", _raise_foto)
     r = c.post(
         "/api/funcionarios",
         json={**base, "nome": "Com Foto Generica", "foto_data_url": PNG_DATA_URL},
@@ -758,7 +760,7 @@ def test_admin_put_post_erros_login_foto_e_avisos(monkeypatch):
     assert r.status_code == 200
     assert (r.get_json() or {}).get("aviso")
 
-    monkeypatch.setattr(fr, "salvar_foto_funcionario", _raise_foto)
+    trocar_nas_partes(monkeypatch, fr, "salvar_foto_funcionario", _raise_foto)
     r = c.put(
         "/api/funcionarios",
         json={**base, "id": fid, "foto_data_url": PNG_DATA_URL},
@@ -777,7 +779,7 @@ def test_admin_put_post_erros_login_foto_e_avisos(monkeypatch):
     assert (r.get_json() or {}).get("foto_error")
 
     # Foto admin: DELETE inexistente e POST invalido.
-    monkeypatch.setattr(fr, "excluir_foto_funcionario", lambda _id: False)
+    trocar_nas_partes(monkeypatch, fr, "excluir_foto_funcionario", lambda _id: False)
     assert c.delete(f"/api/funcionarios/{fid}/foto", headers=h).status_code == 404
     monkeypatch.undo()
     assert (

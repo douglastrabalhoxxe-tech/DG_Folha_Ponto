@@ -42,6 +42,7 @@ from nucleo.auth import (
     is_super_admin,
     login_required,
 )
+from nucleo.jornada import aplica_horario_fixo
 from nucleo.signature_photo_crypto import SignaturePhotoError
 from nucleo.utils import fmt_brl, row_to_dict, rows_to_list
 from servicos import ponto_service
@@ -55,6 +56,8 @@ from servicos.fechamento_pacote_service import (
     gerar_export_contabil,
     gerar_pacote_fechamento_mensal,
 )
+from servicos.folha import configuracao as configuracao_folha
+from servicos.folha_valores_service import valores_horista, valores_mensalista
 from servicos.jornada_service import resumo_jornada_funcionario
 from servicos.push_notification_service import notify_contestacao_atualizada
 
@@ -241,22 +244,10 @@ def init_relatorios_routes(app: Any):
         ext_100 = sum(d["extras_100_min"] for d in days)
         falt = sum(d["faltas_min"] for d in days)
         noturno = sum(d.get("noturno_min", 0) for d in days)
-        adicional_min = sum(d.get("adicional_noturno_min", 0) for d in days)
-
         if (func.get("tipo_pagamento") or "hora") == "mensal":
-            v_hora = float(func.get("salario_mensal") or 0) / float(
-                func.get("carga_horaria_mensal") or 220.0
-            )
-            p50 = (ext_50 / 60.0) * v_hora * 1.5
-            p100 = (ext_100 / 60.0) * v_hora * 2.0
-            df = (falt / 60.0) * v_hora
-            vb = float(func.get("salario_mensal") or 0) + p50 + p100 - df
+            valores = valores_mensalista(func, days, int(mes), int(ano))
         else:
-            p50, p100, df = 0, 0, 0
-            v_hora = float(func.get("valor_hora") or 0)
-            vb = (t_min / 60.0) * v_hora
-        adicional = ponto_service.valor_adicional_noturno(adicional_min, v_hora)
-        vb += adicional
+            valores = valores_horista(func, days)
 
         return {
             "func": func,
@@ -270,12 +261,8 @@ def init_relatorios_routes(app: Any):
             "extras_100_min": ext_100,
             "faltas_min": falt,
             "noturno_min": noturno,
-            "adicional_noturno": adicional,
-            "pagamento_ext_50": p50,
-            "pagamento_ext_100": p100,
-            "desconto_faltas": df,
-            "valor_bruto": vb,
-            "valor_final": vb - t_vales + t_ajustes,
+            **valores,
+            "valor_final": valores["valor_bruto"] - t_vales + t_ajustes,
         }
 
     @app.route("/relatorios")
@@ -387,6 +374,8 @@ def init_relatorios_routes(app: Any):
         return render_template(
             "relatorio_unified.html",
             func=dados["func"],
+            # Com a folha ligada, o valor devido ao CLT e o do holerite, nao este.
+            estimativa_sem_descontos=configuracao_folha.ativa() and aplica_horario_fixo(dados["func"]),
             days=dados["days"],
             vales=dados["vales"],
             ajustes=dados["ajustes"],
@@ -410,6 +399,9 @@ def init_relatorios_routes(app: Any):
             pagamento_ext_50=dados["pagamento_ext_50"],
             pagamento_ext_100=dados["pagamento_ext_100"],
             desconto_faltas=dados["desconto_faltas"],
+            horas_no_banco=dados["horas_no_banco"],
+            banco_vencido_fmt=fmt_hms(dados["banco_vencido_min"]),
+            pagamento_banco_vencido=dados["pagamento_banco_vencido"],
             valor_bruto=dados["valor_bruto"],
             valor_final=dados["valor_final"],
             fmt_brl=fmt_brl,
