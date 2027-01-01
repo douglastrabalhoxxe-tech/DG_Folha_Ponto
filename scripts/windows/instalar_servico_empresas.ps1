@@ -112,14 +112,15 @@ try {
     if ($ComSite) {
         Install-Caddy
     }
-    Remove-ExistingService
-    if (-not (Test-Path -LiteralPath $WinSWExe)) {
-        Invoke-VerifiedDownload -Uri $WinSWUrl -OutFile $WinSWExe -ExpectedSha256 $WinSWSha256
-    }
     # Na primeira vez cria o painel e mostra a senha provisoria; depois so mostra o endereco.
     & $VenvPython (Join-Path $BaseDir "scripts\empresas.py") painel | Out-Host
     if ($LASTEXITCODE -ne 0) {
         throw "Nao foi possivel instalar o painel de empresas."
+    }
+    # So mexe no servico que ja existe depois que o resto deu certo.
+    Remove-ExistingService
+    if (-not (Test-Path -LiteralPath $WinSWExe)) {
+        Invoke-VerifiedDownload -Uri $WinSWUrl -OutFile $WinSWExe -ExpectedSha256 $WinSWSha256
     }
     Write-WinSWConfig
     & $WinSWExe install | Out-Host

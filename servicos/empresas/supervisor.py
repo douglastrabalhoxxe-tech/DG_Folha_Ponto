@@ -245,7 +245,7 @@ class Supervisor:
             return
         self.enderecos = novo
         self.proximo_caddy = 0.0 if ligado else time.monotonic() + 5
-        logger.info("Endereços publicados: %s.", len(empresas))
+        logger.info("Endereços publicados: %s.", len(empresas) + 1)
 
     # --- backup ------------------------------------------------------------
 

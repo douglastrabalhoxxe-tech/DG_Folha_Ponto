@@ -197,6 +197,15 @@ def test_cada_empresa_tem_chaves_proprias(painel, monkeypatch):
     assert len(set(valores)) == 2 * len(instalacao._CHAVES)
 
 
+def test_chaves_incompletas_tem_mensagem_clara(painel, monkeypatch):
+    monkeypatch.setattr(instalacao, "preparar", lambda *args: None)
+    empresa, senha = _empresa()
+    instalacao.instalar(empresa, senha)
+    instalacao._arquivo_de_chaves(instalacao.pasta("azul")).write_text("{}", encoding="utf-8")
+    with pytest.raises(instalacao.InstalacaoError, match="incompleto"):
+        instalacao.ambiente(empresa)
+
+
 def test_instalar_nao_mexe_em_pasta_existente(painel, monkeypatch):
     empresa, senha = _empresa()
     home = painel / "empresas" / "azul"

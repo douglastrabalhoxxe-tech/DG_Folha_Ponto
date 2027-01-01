@@ -77,6 +77,8 @@ def ambiente(empresa: dict[str, Any]) -> dict[str, str]:
     """Ambiente completo do processo da empresa, sem nada do sistema principal."""
     home = pasta(empresa["tenant"])
     chaves = json.loads(_arquivo_de_chaves(home).read_text(encoding="utf-8"))
+    if any(not chaves.get(nome) for nome in _CHAVES):
+        raise InstalacaoError("O arquivo de chaves da empresa está incompleto.")
     com_site = bool(configuracao.dominio())
     env = ambiente_limpo()
     modelos_faciais = os.getenv("FOLHA_PONTO_FACE_MODELS_DIR", "").strip() or str(
