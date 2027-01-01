@@ -1,0 +1,39 @@
+{% extends "layout.html" %}
+{% import '_rh_macros.html' as rh with context %}
+{% import 'folha/_macros.html' as fp with context %}
+{% block page_title %}Cálculo gravado{% endblock %}
+{% block page_heading %}Cálculo gravado{% endblock %}
+{% block content_inner %}
+{{ fp.cabecalho() }}
+<div class="card shadow-sm">
+    <div class="card-header fw-semibold">{{ calculo.titulo }} · {{ resultado.nome }} · {{ comp_br(calculo.competencia) }} {{ fp.situacao(calculo.status) }}</div>
+    <div class="card-body">
+        <p>
+            Versão {{ calculo.versao }}, gravada por {{ calculo.criado_por }}.
+            {% if calculo.pago_em %}Pago em {{ rh.br(calculo.pago_em) }}.{% else %}Pagamento previsto: {{ rh.br(calculo.data_pagamento) }}.{% endif %}
+            {% if calculo.motivo %}<br>Motivo: {{ calculo.motivo }}{% endif %}
+        </p>
+        {{ fp.resultado(resultado, brl) }}
+        {% if pendencias %}<h2 class="h6">Antes de liberar</h2>{{ fp.lista(pendencias, 'info') }}{% endif %}
+        <div class="d-flex flex-wrap gap-2 align-items-start">
+            <a class="btn btn-outline-primary btn-sm" href="{{ url_for('folha_holerite', calculo_id=calculo.id) }}">Baixar em PDF</a>
+            {% if has_permission('folha.manage') %}
+            {% if calculo.status == 'conferencia' and not pendencias %}
+            {{ rh.acao(url_for('api_v1_folha_avancar', calculo_id=calculo.id, acao='aprovar'), 'Liberar ao funcionário', 'success', confirma='Liberar este demonstrativo no portal do funcionário?') }}
+            {% endif %}
+            {% if calculo.status == 'aprovado' %}
+            <form method="post" action="{{ url_for('api_v1_folha_avancar', calculo_id=calculo.id, acao='pagar') }}" data-rh="json" class="d-flex gap-1">
+                <input type="date" class="form-control form-control-sm" name="pago_em" aria-label="Data do pagamento" value="{{ calculo.data_pagamento }}" required>
+                <button type="submit" class="btn btn-sm btn-success text-nowrap">Já foi pago</button>
+            </form>
+            {% endif %}
+            {% if calculo.status in ('conferencia', 'aprovado') %}
+            {{ rh.acao(url_for('api_v1_folha_avancar', calculo_id=calculo.id, acao='cancelar'), 'Cancelar cálculo', 'outline-danger', motivo='Motivo do cancelamento') }}
+            {% endif %}
+            <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('folha_funcionario', funcionario_id=calculo.funcionario_id) }}">Ficha da pessoa</a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block page_scripts %}{{ rh.script() }}{% endblock %}

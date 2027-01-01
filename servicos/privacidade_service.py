@@ -18,7 +18,7 @@ from nucleo.time_utils import local_today, utc_now_iso
 logger = logging.getLogger(__name__)
 
 # Aumente a versao sempre que o texto de templates/privacidade.html mudar.
-AVISO_VERSAO = "1.0"
+AVISO_VERSAO = "1.1"
 AVISO_DATA = "2026-12-31"
 # Prazo das acoes trabalhistas (Constituicao, art. 7, XXIX; CLT, art. 11).
 ANOS_GUARDA_PONTO = 5
@@ -50,12 +50,12 @@ def registrar_ciencia(funcionario_id: int, *, usuario: str) -> str:
 
 
 def exigir_exclusao_permitida(conn: Any, funcionario_id: int) -> None:
-    """Impede apagar de vez quem ainda tem ponto ou vale dentro do prazo de guarda."""
+    """Impede apagar de vez quem ainda tem ponto, vale ou folha dentro do prazo de guarda."""
     hoje = local_today()
     corte = f"{hoje.year - ANOS_GUARDA_PONTO:04d}-{hoje:%m-%d}"
-    for tabela in ("registros_ponto", "vales"):
+    for tabela, campo in (("registros_ponto", "data"), ("vales", "data"), ("folha_calculos", "data_pagamento")):
         if conn.execute(
-            f"SELECT 1 FROM {tabela} WHERE funcionario_id=? AND data>=? LIMIT 1",
+            f"SELECT 1 FROM {tabela} WHERE funcionario_id=? AND {campo}>=? LIMIT 1",
             (int(funcionario_id), corte),
         ).fetchone():
             raise ValueError(
@@ -66,6 +66,7 @@ def exigir_exclusao_permitida(conn: Any, funcionario_id: int) -> None:
 
 def copia_dos_dados(funcionario_id: int) -> dict[str, Any]:
     """Dados da propria pessoa, em formato aberto (LGPD, arts. 18 e 19)."""
+    from servicos.folha.privacidade import copia_da_folha
     from servicos.portal_solicitacoes_service import (
         get_employee_contact_data,
         list_profile_requests,
@@ -122,6 +123,7 @@ def copia_dos_dados(funcionario_id: int) -> dict[str, Any]:
         "vales": vales,
         "justificativas": justificativas,
         "aceites_do_espelho": aceites,
+        "folha": copia_da_folha(fid),
         "acessos": acessos,
         "solicitacoes": list_profile_requests(fid),
         "observacao": (

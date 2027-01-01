@@ -42,6 +42,7 @@ from nucleo.auth import (
     is_super_admin,
     login_required,
 )
+from nucleo.jornada import aplica_horario_fixo
 from nucleo.signature_photo_crypto import SignaturePhotoError
 from nucleo.utils import fmt_brl, row_to_dict, rows_to_list
 from servicos import ponto_service
@@ -55,6 +56,7 @@ from servicos.fechamento_pacote_service import (
     gerar_export_contabil,
     gerar_pacote_fechamento_mensal,
 )
+from servicos.folha import configuracao as configuracao_folha
 from servicos.folha_valores_service import valores_horista, valores_mensalista
 from servicos.jornada_service import resumo_jornada_funcionario
 from servicos.push_notification_service import notify_contestacao_atualizada
@@ -372,6 +374,8 @@ def init_relatorios_routes(app: Any):
         return render_template(
             "relatorio_unified.html",
             func=dados["func"],
+            # Com a folha ligada, o valor devido ao CLT e o do holerite, nao este.
+            estimativa_sem_descontos=configuracao_folha.ativa() and aplica_horario_fixo(dados["func"]),
             days=dados["days"],
             vales=dados["vales"],
             ajustes=dados["ajustes"],
