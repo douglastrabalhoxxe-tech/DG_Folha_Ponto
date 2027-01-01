@@ -446,7 +446,7 @@ Pedido do usuário: refazer toda a documentação, clara e detalhada, sem citar 
 
 Falta a aprovação do usuário. O PR não deve ser juntado antes do aviso do merge único.
 
-## 2027-01-01 — Ordem alfabética das listas e anexos no pacote completo
+## 2027-01-01 — Ordem alfabética das listas e anexos no pacote completo (PR #236)
 
 - **Listas:** várias telas, relatórios e avisos ordenavam pelo nome cifrado, então a ordem não era alfabética e mudava a cada troca de chave. Agora ordenam pelo nome aberto, sem diferenciar acento nem maiúscula (`ordem_nome`, em `nucleo/field_crypto.py`, também disponível nas consultas). Os valores calculados não mudam.
 - **Pacote completo:** passa a levar e a devolver os anexos dos funcionários e a logo própria, mesmo quando ficam fora da pasta do sistema. Na restauração, arquivos mais novos que o pacote não são apagados. Se o banco cita anexos e a pasta sumiu, o pacote é recusado em vez de sair incompleto.
