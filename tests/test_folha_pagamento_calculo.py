@@ -522,3 +522,15 @@ def test_lancamento_cancelado_nao_e_encerrado():
     with pytest.raises(ValueError, match="já cancelado"):
         cadastro.encerrar_lancamento(item, {"fim": "2026-07"}, usuario="rh")
     assert cadastro.lancamentos(fid)[0]["fim"] == "2026-06"
+
+
+def test_cancelado_por_outro_processo_nao_volta_a_valer(monkeypatch):
+    calculo = gravar(clt(), "mensal", "2026-05")
+    lido = registro.abrir(calculo)
+    cancelar(calculo)
+    monkeypatch.setattr(registro, "abrir", lambda _id: lido)
+    monkeypatch.setattr(registro, "pendencias_para_aprovar", lambda _calculo: [])
+    with pytest.raises(ValueError, match="mudou"):
+        registro.avancar(calculo, "aprovar", {}, usuario="u", ator_id=None)
+    monkeypatch.undo()
+    assert registro.abrir(calculo)["status"] == "cancelado"

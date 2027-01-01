@@ -187,7 +187,12 @@ def avancar(calculo_id: int, acao: str, payload: Payload, *, usuario: str, ator_
             raise ValueError("Esta ação não vale para a situação atual do cálculo.")
         nomes = ", ".join(f"{campo}=?" for campo in campos)
         with get_conn() as conn:
-            conn.execute(f"UPDATE folha_calculos SET {nomes} WHERE id=?", (*campos.values(), calculo_id))
+            # A trava vale neste processo; conferir a situacao no banco cobre os outros.
+            if not conn.execute(
+                f"UPDATE folha_calculos SET {nomes} WHERE id=? AND status=?",
+                (*campos.values(), calculo_id, calculo["status"]),
+            ).rowcount:
+                raise ValueError("A situação do cálculo mudou. Abra de novo.")
             log_acao(usuario, f"FOLHA_CALCULO_{campos['status'].upper()}", "folha_calculos",
                      registro_id=calculo_id, detalhes={"tipo": calculo["tipo"]}, conn=conn)
             conn.commit()
