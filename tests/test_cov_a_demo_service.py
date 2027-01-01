@@ -137,11 +137,17 @@ def test_demo_legacy_meta_clear_cleanup_e_calendario(monkeypatch):
     class FakeDate(date):
         @classmethod
         def today(cls):
-            return date(2026, 1, 31)
+            # Mês fixo com os dias 3 e 17 úteis: as faltas da demonstração caem neles.
+            return date(2026, 3, 31)
 
     monkeypatch.setattr(demo_service, "date", FakeDate)
     r = demo_service.seed_demo_data(force=True)
     assert r["username"] == "demo_admin"
+    with get_conn() as conn:
+        faltas = conn.execute(
+            "SELECT data FROM registros_ponto WHERE status_dia='Falta' ORDER BY data"
+        ).fetchall()
+    assert [linha["data"] for linha in faltas] == ["2026-03-03", "2026-03-17"]
 
     # Falha de DROP/DELETE individual e ignorada pelo limpador.
     with get_conn() as conn:

@@ -1,14 +1,10 @@
-{% extends "layout.html" %}
+{% extends "painel_layout.html" %}
 {% block page_title %}Empresas{% endblock %}
 {% block page_heading %}Empresas{% endblock %}
 
 {% block content_inner %}
-{% set menu_grupo = 'administracao' %}
-{% set menu_ativo = 'empresas' %}
-{% include '_menu_modulos.html' %}
-
 <div class="row justify-content-center">
-<div class="col-xl-11">
+<div class="col-12">
     {% for categoria, mensagem in get_flashed_messages(with_categories=true) %}
     <div class="alert alert-{{ categoria }}" role="alert">{{ mensagem }}</div>
     {% endfor %}
@@ -91,7 +87,7 @@
                         <tr data-empresa="{{ item.id }}">
                             <td class="app-card-title" data-label="Empresa">
                                 <span class="fw-semibold">{{ item.nome }}</span><br>
-                                <span class="small text-muted text-break">{{ item.endereco or 'Feito na tela anterior. Só vira empresa se você confirmar.' }}</span>
+                                <span class="small text-muted text-break">{{ item.endereco }}</span>
                             </td>
                             <td data-label="Situação">
                                 <span class="badge text-bg-{{ item.cor }}" data-situacao-de="{{ item.id }}">{{ item.situacao }}</span>
@@ -100,7 +96,6 @@
                             </td>
                             <td class="text-end app-card-actions" data-label="Ações">
                                 {% for acao, rotulo, estilo, url, pergunta in [
-                                    ('criar', 'Criar empresa', 'primary', url_for('admin_empresas_acesso', empresa_id=item.id), ''),
                                     ('repetir', 'Tentar de novo', 'primary', url_for('admin_empresas_acesso', empresa_id=item.id), ''),
                                     ('senha', 'Nova senha', 'secondary', url_for('admin_empresas_acesso', empresa_id=item.id), 'A senha atual do admin de ' ~ item.nome ~ ' deixa de valer.'),
                                     ('suspender', 'Suspender', 'secondary', url_for('admin_empresas_mudar', empresa_id=item.id, acao='suspender'), 'Ninguém de ' ~ item.nome ~ ' vai conseguir entrar nem bater ponto até você reativar. Os dados continuam guardados.'),

@@ -1,6 +1,10 @@
-## 3.3.50 - 2026-12-31 (PR #233)
+## 3.3.50 - 2027-01-01 (PR #233)
 
 - feat(folha): folha de pagamento CLT, desligada por padrão e em conferência
+
+## 3.3.49 - 2027-01-01 (PR #232)
+
+- feat(empresas): painel separado do sistema principal
 
 ## 3.3.48 - 2026-12-31 (PR #231)
 

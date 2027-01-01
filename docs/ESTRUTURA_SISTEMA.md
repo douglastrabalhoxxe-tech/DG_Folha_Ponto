@@ -50,9 +50,9 @@ O acesso externo passa pelo `cloudflared`. O serviço Windows
 | `runtime/`         | APKs publicados, chaves e logs ativos                           | dado operacional; sempre ignorado pelo Git                                |
 | `documentação/`    | anexos organizados por funcionário                              | preservar em backup e transferência                                       |
 
-## Empresas criadas pela tela
+## Painel de empresas
 
-`servicos/empresas/` cria e mantém uma instância por empresa: `pedidos.py` (lista e fila), `instalacao.py` (pasta, chaves e ambiente), `preparo.py` (banco e primeiro acesso), `supervisor.py` (processos e endereços), `backup.py` (backup completo e restauração) e `configuracao.py`. `nucleo/identidade_empresa.py` impede abrir o banco de outra empresa. Uso e instalação em [EMPRESAS.md](EMPRESAS.md).
+`servicos/empresas/` cria e mantém o painel e uma instância por empresa: `pedidos.py` (lista e fila), `instalacao.py` (pasta, chaves e ambiente), `preparo.py` (banco e primeiro acesso), `supervisor.py` (processos e endereços), `backup.py` (backup completo e restauração) e `configuracao.py`. `nucleo/identidade_empresa.py` impede abrir o banco de outra empresa. Uso e instalação em [EMPRESAS.md](EMPRESAS.md).
 
 ## Inicialização
 
