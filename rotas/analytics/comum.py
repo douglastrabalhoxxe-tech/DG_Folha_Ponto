@@ -171,12 +171,11 @@ def _load_filter_options() -> dict[str, Any]:
                 """
                 + scope_clause
                 + """
-                ORDER BY nome
+                ORDER BY ordem_nome(nome)
                 """,
                 scope_params,
             ).fetchall()
         ]
-        funcionarios.sort(key=lambda item: str(item["nome"]).lower())
         turnos = [row[0] for row in conn.execute("""
                 SELECT DISTINCT turno
                 FROM fato_ponto_dia

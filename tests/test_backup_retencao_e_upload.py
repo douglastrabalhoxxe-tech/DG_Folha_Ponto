@@ -236,6 +236,55 @@ def test_stage_apply_restore_preserva_codigo_e_cria_safety(tmp_path, monkeypatch
     assert full_pkg.apply_pending_restore(base) is None
 
 
+@pytest.mark.parametrize("onde", ["ambiente", "env", "padrao"])
+def test_pacote_completo_leva_e_devolve_anexos(tmp_path, monkeypatch, onde):
+    monkeypatch.setenv("FOLHA_PONTO_FULL_BACKUP_KEY", TEST_FULL_KEY)
+    monkeypatch.delenv("FOLHA_PONTO_DOCUMENTACAO_DIR", raising=False)
+    monkeypatch.delenv("FOLHA_PONTO_BRANDING_DIR", raising=False)
+    base = _new_full_base(tmp_path)
+    anexos = base / "documentação" if onde == "padrao" else tmp_path / "fora" / "anexos"
+    if onde == "ambiente":
+        monkeypatch.setenv("FOLHA_PONTO_DOCUMENTACAO_DIR", str(anexos))
+    elif onde == "env":
+        with (base / ".env").open("a", encoding="utf-8") as env:
+            env.write(f'# comentario\nFOLHA_PONTO_DOCUMENTACAO_DIR="{anexos}"\n')
+    logo = base / "branding" / "logo.png"
+    atestado = anexos / "Ana_1" / "atestado.pdf"
+    for arquivo in (logo, atestado):
+        arquivo.parent.mkdir(parents=True)
+        arquivo.write_bytes(b"original")
+    pacote = full_pkg.create(base, base / "runtime" / "full_backups")
+
+    atestado.write_bytes(b"alterado")
+    novo = atestado.with_name("depois-da-copia.pdf")
+    novo.write_bytes(b"novo")
+    logo.unlink()
+    logo.parent.rmdir()
+    full_pkg.stage_restore(pacote, base)
+    safety = full_pkg.apply_pending_restore(base)
+    assert atestado.read_bytes() == b"original"
+    assert novo.read_bytes() == b"novo"
+    assert logo.read_bytes() == b"original"
+    assert (safety / "documentação" / "Ana_1" / "atestado.pdf").read_bytes() == b"alterado"
+
+
+def test_pacote_completo_recusa_quando_os_anexos_sumiram(tmp_path, monkeypatch):
+    monkeypatch.setenv("FOLHA_PONTO_FULL_BACKUP_KEY", TEST_FULL_KEY)
+    monkeypatch.setenv("FOLHA_PONTO_DOCUMENTACAO_DIR", str(tmp_path / "sumiu"))
+    base = _new_full_base(tmp_path)
+    (base / ".env").unlink()
+    saida = tmp_path / "copias"
+    with sqlite3.connect(base / "dados" / "folha_ponto.db") as conn:
+        conn.execute("CREATE TABLE documentos_solicitados (arquivo TEXT)")
+        conn.execute("INSERT INTO documentos_solicitados VALUES ('')")
+    assert full_pkg.create(base, saida).is_file()
+    with sqlite3.connect(base / "dados" / "folha_ponto.db") as conn:
+        conn.execute("INSERT INTO documentos_solicitados VALUES ('documentos_rh/1/a.pdf')")
+    with pytest.raises(RuntimeError, match="anexos"):
+        full_pkg.create(base, saida)
+    assert len(list(saida.iterdir())) == 1
+
+
 def test_discard_pending_restore(tmp_path, monkeypatch):
     monkeypatch.setenv("FOLHA_PONTO_FULL_BACKUP_KEY", TEST_FULL_KEY)
     base = _new_full_base(tmp_path)

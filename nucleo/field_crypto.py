@@ -7,6 +7,7 @@ import json
 import logging
 import os
 import sqlite3
+import unicodedata
 from collections.abc import Mapping
 from decimal import Decimal, InvalidOperation
 from functools import lru_cache
@@ -307,6 +308,19 @@ def abrir_valor(value: object) -> object:
     O cache existe porque o painel repete o salario em cada dia de ponto.
     """
     return _abrir_valor(str(value), _key_bytes()) if is_encrypted(value) else value
+
+
+def ordem_nome(value: object) -> str:
+    """Chave alfabetica do nome, sem acento nem maiuscula; tambem e funcao SQL.
+
+    O texto cifrado muda a cada gravacao: ordenar por ele embaralha a lista.
+    """
+    try:
+        nome = decrypt_text(value)
+    except (RuntimeError, ValueError):
+        return ""
+    letras = unicodedata.normalize("NFKD", nome)
+    return "".join(letra for letra in letras if not unicodedata.combining(letra)).strip().casefold()
 
 
 def encrypt_funcionario_payload(

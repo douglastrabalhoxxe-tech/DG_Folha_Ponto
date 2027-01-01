@@ -9,6 +9,7 @@ from typing import cast
 
 from nucleo import paths
 from nucleo.database import get_conn, get_current_db_path, get_current_user
+from nucleo.field_crypto import ordem_nome
 from servicos.privacidade_service import AVISO_VERSAO
 from servicos.reconhecimento_facial_service import MotorFacialIndisponivel, validate_face_image_bytes
 from servicos.tablet.acesso import (
@@ -356,7 +357,7 @@ def listar_biometrias() -> list[Record]:
             FROM tablet_biometrias b
             JOIN tablet_funcionarios f
               ON f.funcionario_id_sistema = b.funcionario_id_sistema
-            ORDER BY f.nome
+            ORDER BY b.id
             """).fetchall()
     items: list[Record] = []
     for row in rows:
@@ -369,7 +370,7 @@ def listar_biometrias() -> list[Record]:
             f"/api/tablet-piloto/biometrias/{item['funcionario_id_sistema']}/foto"
         )
         items.append(item)
-    items.sort(key=lambda item: str(item.get("nome") or "").casefold())
+    items.sort(key=lambda item: ordem_nome(item.get("nome")))
     return items
 
 

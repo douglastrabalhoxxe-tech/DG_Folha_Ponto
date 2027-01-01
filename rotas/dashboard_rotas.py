@@ -112,7 +112,7 @@ def init_dashboard_routes(app: Any):
                 return []
             query += " AND rp.funcionario_id = ?"
             params.append(fid)
-        query += " ORDER BY f.nome, rp.data"
+        query += " ORDER BY ordem_nome(f.nome), rp.data"
 
         agrupados: dict[int, dict[str, Any]] = {}
         with get_conn() as conn:
@@ -648,7 +648,7 @@ def init_dashboard_routes(app: Any):
                 if fid:
                     query += " AND rp.funcionario_id = ?"
                     params.append(fid)
-            query += " ORDER BY rp.data DESC, f.nome"
+            query += " ORDER BY rp.data DESC, ordem_nome(f.nome)"
 
             rows = conn.execute(query, params).fetchall()
             for row in rows:

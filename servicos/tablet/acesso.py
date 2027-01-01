@@ -4,6 +4,7 @@ import json
 import secrets
 from collections.abc import Mapping
 
+from nucleo.field_crypto import ordem_nome
 from servicos.tablet.comum import (
     _codigo_pareamento_expirado,
     _dispositivo_aplica_direto,
@@ -39,7 +40,7 @@ def listar_funcionarios_terminal() -> list[Record]:
             LEFT JOIN tablet_biometrias b
               ON b.funcionario_id_sistema = f.funcionario_id_sistema
             WHERE f.autorizado_piloto=1 AND f.status='Ativo'
-            ORDER BY f.nome
+            ORDER BY f.funcionario_id_sistema
             """).fetchall()
     funcionarios: list[Record] = []
     for row in rows:
@@ -72,7 +73,7 @@ def listar_funcionarios_terminal() -> list[Record]:
         item.pop("foto_cadastro_path", None)
         item.pop("foto_cadastro_hash", None)
         funcionarios.append(item)
-    return funcionarios
+    return sorted(funcionarios, key=lambda item: ordem_nome(item.get("nome")))
 
 
 def funcionario_autorizado_piloto(funcionario_id: int | str | None):
@@ -106,7 +107,7 @@ def _candidatos_reconhecimento() -> list[Record]:
             LEFT JOIN tablet_biometrias b
               ON b.funcionario_id_sistema = f.funcionario_id_sistema
             WHERE f.autorizado_piloto=1 AND f.status='Ativo'
-            ORDER BY f.nome
+            ORDER BY f.funcionario_id_sistema
             """).fetchall()
     candidatos: list[Record] = []
     for row in rows:

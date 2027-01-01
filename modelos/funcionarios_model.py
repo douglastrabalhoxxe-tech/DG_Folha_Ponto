@@ -21,6 +21,7 @@ from nucleo.field_crypto import (
     encrypt_decimal,
     encrypt_funcionario_payload,
     encrypt_json,
+    ordem_nome,
 )
 from nucleo.money import MoneyInput
 from nucleo.utils import row_has_key
@@ -119,7 +120,7 @@ def get_funcionarios(apenas_ativos: Any=False, force_all: Any=False, *, system_a
             _decorate_funcionario(decrypt_funcionario(row))
             for row in conn.execute(q, params).fetchall()
         ]
-        return sorted(rows, key=lambda item: item.get("nome", "").lower())
+        return sorted(rows, key=lambda item: ordem_nome(item.get("nome")))
 
 
 def get_funcionario(fid: Any, force_all: Any=False, *, system_access: Any=False):

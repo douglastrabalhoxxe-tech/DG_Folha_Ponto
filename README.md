@@ -51,6 +51,6 @@ Este repositório é público. Nunca envie `.env`, `config.ini`, bancos, fotos, 
 
 ## Referências
 
-- Versão: arquivo `VERSION` (3.3.53)
+- Versão: arquivo `VERSION` (3.3.54)
 
 [Regras para agentes](AGENTS.md) · [Histórico de versões](CHANGELOG.md) · [Estrutura do código](docs/ESTRUTURA_SISTEMA.md)

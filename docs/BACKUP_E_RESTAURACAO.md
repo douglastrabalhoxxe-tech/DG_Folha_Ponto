@@ -7,10 +7,12 @@ Uma cópia só serve se abrir. Teste a restauração em uma pasta separada pelo 
 | Tipo | O que leva | Quando |
 |---|---|---|
 | Automática do banco | Só o banco, cifrado | Todo dia, na hora configurada (padrão: 12h) |
-| Pacote completo | Banco, configuração, chaves, fotos, biometria, aplicativos e programa | Quando você pedir |
+| Pacote completo | Banco, configuração, chaves, fotos, biometria, anexos, logo própria, aplicativos e programa | Quando você pedir |
 | Backup das empresas | Cada empresa criada pelo painel | Todo dia. Ver [Empresas](EMPRESAS.md#backup) |
 
-> **O pacote completo não inclui a pasta de anexos dos funcionários** (`documentação/` ou a que estiver em `FOLHA_PONTO_DOCUMENTACAO_DIR`), nem a pasta de logo própria. Copie as duas à parte.
+> **Pacotes feitos antes desta versão não têm a pasta de anexos dos funcionários nem a de logo própria.** Guarde uma cópia à parte das duas até fazer um pacote novo.
+
+O pacote procura os anexos em `FOLHA_PONTO_DOCUMENTACAO_DIR` ou, sem ela, em `documentação/`. Se o banco citar anexos e a pasta não existir, o pacote é recusado. Aberto em uma pasta nova, os anexos ficam sempre em `documentação/` e a logo em `branding/`.
 
 Por padrão, ficam as 3 cópias automáticas mais recentes, no mesmo disco do sistema. **Leve uma cópia para outro disco ou lugar.** O sistema principal não faz isso sozinho.
 

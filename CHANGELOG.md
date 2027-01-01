@@ -1,3 +1,7 @@
+## 3.3.54 - 2027-01-01 (PR #236)
+
+- fix(listas): ordem alfabética e anexos no pacote completo
+
 ## 3.3.53 - 2026-12-31 (PR #235)
 
 - docs: refaz toda a documentação do sistema

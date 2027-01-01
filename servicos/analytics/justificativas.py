@@ -37,7 +37,7 @@ class AnalyticsJustificativas(AnalyticsSincronizacao):
             FROM escalas_funcionarios e
             JOIN funcionarios f ON f.id = e.funcionario_id
             WHERE {" AND ".join(clauses)}
-            ORDER BY f.nome, e.ativo DESC, e.nome
+            ORDER BY ordem_nome(f.nome), e.ativo DESC, e.nome
             """,
             params,
         ).fetchall()
