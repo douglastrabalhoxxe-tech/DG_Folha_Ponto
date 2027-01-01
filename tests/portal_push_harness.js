@@ -55,6 +55,7 @@ const contexto = {
         if (url.endsWith('/diagnostico')) chamadas.diagnosticos.push(JSON.parse(opcoes.body));
         if (url.endsWith('/inscricoes')) chamadas.inscricoes += 1;
         const data = url.endsWith('/chave-publica') ? {publicKey: chaveAtual.toString('base64url')} : {};
+        if (url.endsWith('/inscricoes') && cenario.servidorRecusa) return {ok: false, status: 500, corpo: {}};
         return {ok: true, status: 200, corpo: {ok: true, data}};
     }
 };
@@ -70,7 +71,17 @@ vm.runInContext(fs.readFileSync('static/js/pages/funcionario_app_base.js', 'utf8
         ouvintes.pagehide();
         chamadas.botao = elementos['portal-push-banner-btn'].textContent;
     } else if (cenario.falhaAutomatica) {
-        for (let i = 0; i < 3; i += 1) await vm.runInContext('ensurePortalWebPushSubscription(false)', contexto);
+        const abrir = () => vm.runInContext('ensurePortalWebPushSubscription(false)', contexto);
+        const passar = (minutos) => {
+            const [quando, falhas] = guardado['folhaPonto:pushFalhouEm'].split(':').map(Number);
+            guardado['folhaPonto:pushFalhouEm'] = `${quando - minutos * 60000}:${falhas}`;
+        };
+        chamadas.automaticas = [];
+        for (const minutos of [0, 0, 16, 16, 61]) {
+            if (minutos) passar(minutos);
+            await abrir();
+            chamadas.automaticas.push(chamadas.subscribe);
+        }
         await contexto.ativarNotificacoesPortal();
     } else if (cenario.retomada) {
         guardado['folhaPonto:pushPedidoEm'] = String(Date.now());

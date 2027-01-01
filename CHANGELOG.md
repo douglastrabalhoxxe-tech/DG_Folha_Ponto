@@ -1,3 +1,7 @@
+## 3.3.52 - 2027-01-01 (PR #230)
+
+- feat(portal): registra os avisos enviados e espaça as tentativas de ativação
+
 ## 3.3.51 - 2027-01-01 (PR #234)
 
 - feat(projecao): projeta o pagamento pela jornada cadastrada
