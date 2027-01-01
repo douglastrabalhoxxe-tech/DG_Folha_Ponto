@@ -8,6 +8,7 @@
 {% block app_content %}
 <div class="fa-main">
     <h1 class="h4">Meu RH</h1>
+    {% if folha_ativa %}<a class="btn btn-outline-primary w-100 mb-3" href="{{ url_for('funcionario_app_holerites') }}">Meus demonstrativos de pagamento</a>{% endif %}
 
     <section class="fa-card">
         <div class="fa-card-header">Documentos pedidos pelo RH</div>

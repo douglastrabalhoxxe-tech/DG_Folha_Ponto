@@ -18,6 +18,7 @@ from nucleo.security_integrity import sign_user
 from servicos.analytics_projecao_pagamento import obter_projecao_pagamento
 from servicos.cache_service import CacheManager
 from servicos.fechamento_pacote_service import _calcular_financeiro_funcionario
+from servicos.folha import configuracao as configuracao_folha
 from servicos.turnos_funcionario_service import salvar_turnos
 
 OITO_HORAS = ("08:00", "12:00", "13:00", "17:00")
@@ -172,3 +173,12 @@ def test_telas_mostram_a_projecao_em_reais(pessoa, app):
     painel = cliente.get("/analytics/financeiro").get_data(as_text=True)
     assert "Já pago em vales" in painel
     assert "Horas previstas" in painel
+
+
+def test_clt_com_a_folha_ligada_avisa_que_falta_o_inss(pessoa, app):
+    fid = pessoa(carga_horaria=8)
+    cliente = _entrar(app, "admin", os.environ["FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD"])
+    aviso = "Estimativa sem INSS e imposto de renda"
+    assert aviso not in cliente.get(f"/perfil/{fid}").get_data(as_text=True)
+    configuracao_folha.ligar(True, usuario="admin")
+    assert aviso in cliente.get(f"/perfil/{fid}").get_data(as_text=True)

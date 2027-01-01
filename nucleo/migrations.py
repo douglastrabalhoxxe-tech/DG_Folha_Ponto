@@ -1348,6 +1348,106 @@ def _migration_036_cifrar_valores(conn: sqlite3.Connection) -> None:
             )
 
 
+def _migration_037_folha_pagamento(conn: sqlite3.Connection) -> None:
+    # Dados de pessoas ficam cifrados (nucleo.field_crypto); so datas e situacoes ficam abertas.
+    _execute_script(conn, """
+        CREATE TABLE IF NOT EXISTS folha_config (
+            id INTEGER PRIMARY KEY CHECK (id = 1),
+            ativo INTEGER NOT NULL DEFAULT 0,
+            opcoes TEXT NOT NULL DEFAULT '{}',
+            aprovados TEXT NOT NULL DEFAULT '{}',
+            atualizado_por TEXT NOT NULL DEFAULT '',
+            atualizado_em TEXT NOT NULL DEFAULT ''
+        );
+        CREATE TABLE IF NOT EXISTS folha_tabelas (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            tipo TEXT NOT NULL,
+            inicio TEXT NOT NULL,
+            fim TEXT NOT NULL DEFAULT '',
+            dados TEXT NOT NULL,
+            fonte TEXT NOT NULL,
+            criado_por TEXT NOT NULL,
+            criado_em TEXT NOT NULL,
+            conferido_por TEXT NOT NULL DEFAULT '',
+            conferido_em TEXT NOT NULL DEFAULT ''
+        );
+        CREATE TABLE IF NOT EXISTS folha_fichas (
+            funcionario_id INTEGER PRIMARY KEY,
+            dados TEXT NOT NULL,
+            atualizado_por TEXT NOT NULL,
+            atualizado_em TEXT NOT NULL,
+            FOREIGN KEY (funcionario_id) REFERENCES funcionarios(id) ON DELETE CASCADE
+        );
+        CREATE TABLE IF NOT EXISTS folha_salarios (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            funcionario_id INTEGER NOT NULL,
+            vigencia TEXT NOT NULL,
+            valor TEXT NOT NULL,
+            motivo TEXT NOT NULL,
+            criado_por TEXT NOT NULL,
+            criado_em TEXT NOT NULL,
+            FOREIGN KEY (funcionario_id) REFERENCES funcionarios(id) ON DELETE CASCADE
+        );
+        CREATE INDEX IF NOT EXISTS idx_folha_salarios ON folha_salarios (funcionario_id, vigencia);
+        CREATE TABLE IF NOT EXISTS folha_dependentes (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            funcionario_id INTEGER NOT NULL,
+            dados TEXT NOT NULL,
+            inicio TEXT NOT NULL,
+            fim TEXT NOT NULL DEFAULT '',
+            criado_por TEXT NOT NULL,
+            criado_em TEXT NOT NULL,
+            FOREIGN KEY (funcionario_id) REFERENCES funcionarios(id) ON DELETE CASCADE
+        );
+        CREATE INDEX IF NOT EXISTS idx_folha_dependentes ON folha_dependentes (funcionario_id);
+        CREATE TABLE IF NOT EXISTS folha_lancamentos (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            funcionario_id INTEGER NOT NULL,
+            verba TEXT NOT NULL,
+            inicio TEXT NOT NULL,
+            fim TEXT NOT NULL DEFAULT '',
+            dados TEXT NOT NULL,
+            cancelado INTEGER NOT NULL DEFAULT 0,
+            criado_por TEXT NOT NULL,
+            criado_em TEXT NOT NULL,
+            FOREIGN KEY (funcionario_id) REFERENCES funcionarios(id) ON DELETE CASCADE
+        );
+        CREATE INDEX IF NOT EXISTS idx_folha_lancamentos ON folha_lancamentos (funcionario_id);
+        CREATE TABLE IF NOT EXISTS folha_classificacoes (
+            origem TEXT NOT NULL CHECK (origem IN ('vale', 'ajuste')),
+            origem_id INTEGER NOT NULL,
+            verba TEXT NOT NULL,
+            PRIMARY KEY (origem, origem_id)
+        );
+        CREATE TABLE IF NOT EXISTS folha_calculos (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            funcionario_id INTEGER NOT NULL,
+            tipo TEXT NOT NULL,
+            referencia TEXT NOT NULL,
+            competencia TEXT NOT NULL,
+            data_pagamento TEXT NOT NULL,
+            versao INTEGER NOT NULL,
+            status TEXT NOT NULL,
+            parametros TEXT NOT NULL,
+            resultado TEXT NOT NULL,
+            motivo TEXT NOT NULL DEFAULT '',
+            criado_por TEXT NOT NULL,
+            criado_em TEXT NOT NULL,
+            aprovado_por TEXT NOT NULL DEFAULT '',
+            aprovado_em TEXT NOT NULL DEFAULT '',
+            pago_por TEXT NOT NULL DEFAULT '',
+            pago_em TEXT NOT NULL DEFAULT '',
+            FOREIGN KEY (funcionario_id) REFERENCES funcionarios(id) ON DELETE CASCADE
+        );
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_folha_calculo_vigente
+            ON folha_calculos (funcionario_id, tipo, referencia)
+            WHERE status IN ('conferencia', 'aprovado', 'pago')
+        """)
+    from servicos.folha.tabelas import semear
+
+    semear(conn)
+
+
 MIGRATIONS = (
     Migration(1, "operational_core", _migration_001_operational_core),
     Migration(2, "audit_outbox_telemetry", _migration_002_audit_outbox_telemetry),
@@ -1449,6 +1549,7 @@ MIGRATIONS = (
     Migration(34, "banco_horas_fechamento", _migration_034_banco_horas_fechamento),
     Migration(35, "turnos_funcionario", _migration_035_turnos_funcionario),
     Migration(36, "cifrar_valores", _migration_036_cifrar_valores),
+    Migration(37, "folha_pagamento", _migration_037_folha_pagamento),
 )
 
 

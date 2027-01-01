@@ -95,6 +95,10 @@ compartilham. As partes não importam o ponto de entrada; a exceção é
 Nos testes, para trocar um nome usado pelas partes, use `trocar_nas_partes`, de
 `tests/_partes.py`: trocar só no ponto de entrada não tem efeito.
 
+A folha de pagamento CLT fica em pacotes próprios: `servicos/folha/` (cadastro,
+tabelas legais, uma conta por arquivo, registro e documentos), `rotas/folha/` e
+`templates/folha/`. Tabelas `folha_*`, da migração 37. O módulo nasce desligado.
+
 O estilo geral e a tela do ponto são editados em `telas/style/` e
 `telas/tablet_ponto/`. Depois de editar, rode `python scripts/montar_telas.py`,
 que junta as partes em `static/style.css` e

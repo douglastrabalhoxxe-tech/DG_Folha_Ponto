@@ -1,0 +1,66 @@
+{% extends "layout.html" %}
+{% import '_rh_macros.html' as rh with context %}
+{% import 'folha/_macros.html' as fp with context %}
+{% block page_title %}Folha de pagamento{% endblock %}
+{% block page_heading %}Folha de pagamento{% endblock %}
+{% block content_inner %}
+{{ fp.cabecalho() }}
+<form method="get" class="row g-2 align-items-end mb-3">
+    <div class="col-7 col-md-3">
+        <label class="form-label small mb-0" for="folha-mes">Mês trabalhado</label>
+        <input type="month" class="form-control" id="folha-mes" name="mes" value="{{ mes }}" min="2026-01" required>
+    </div>
+    <div class="col-5 col-md-2"><button type="submit" class="btn btn-primary w-100">Ver</button></div>
+    <div class="col-6 col-md-3"><a class="btn btn-outline-primary w-100" href="{{ url_for('folha_planilha', mes=mes) }}">Planilha do contador</a></div>
+    <div class="col-6 col-md-3"><a class="btn btn-outline-secondary w-100" href="{{ url_for('folha_configuracao') }}">Configuração</a></div>
+</form>
+{% if 'mensal' not in aprovados %}
+<div class="alert alert-info py-2">O contador ainda não aprovou a folha mensal. Dá para calcular e conferir, mas não para liberar ao funcionário.</div>
+{% endif %}
+<div class="card shadow-sm mb-3">
+    <div class="card-body d-flex flex-wrap gap-4">
+        <div><div class="small">Prontos</div><strong>{{ totais.pessoas }}</strong></div>
+        <div><div class="small">Com pendência</div><strong>{{ totais.pendentes }}</strong></div>
+        <div><div class="small">A receber</div><strong>R$ {{ brl(totais.proventos) }}</strong></div>
+        <div><div class="small">Descontos</div><strong>R$ {{ brl(totais.descontos) }}</strong></div>
+        <div><div class="small">Líquido</div><strong>R$ {{ brl(totais.liquido) }}</strong></div>
+        <div><div class="small">FGTS da empresa</div><strong>R$ {{ brl(totais.fgts) }}</strong></div>
+    </div>
+</div>
+<div class="card shadow-sm mb-3">
+    <div class="card-header fw-semibold">Funcionários em {{ comp_br(mes) }}</div>
+    <div class="card-body p-2">
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead><tr><th>Funcionário</th><th>Situação</th><th class="text-end">Líquido</th><th>Ações</th></tr></thead>
+                <tbody>
+                    {% for i in itens %}
+                    <tr>
+                        <td>{{ i.nome }}{% if i.resultado.bloqueios %}<ul class="small text-danger mb-0 ps-3">{% for b in i.resultado.bloqueios %}<li>{{ b }}</li>{% endfor %}</ul>{% endif %}</td>
+                        <td>{% if i.calculo %}{{ fp.situacao(i.calculo.status) }}{% if i.mudou %}<div class="small text-danger">Algum dado mudou. Grave de novo.</div>{% endif %}{% else %}Não gravada{% endif %}</td>
+                        <td class="text-end">{% if i.resultado.liquido is defined %}R$ {{ brl(i.resultado.liquido) }}{% else %}-{% endif %}</td>
+                        <td>
+                            {% if has_permission('folha.manage') %}<a class="btn btn-sm btn-outline-primary" href="{{ url_for('folha_funcionario', funcionario_id=i.funcionario_id, mes=mes) }}">Abrir ficha</a>{% endif %}
+                            {% if i.calculo %}<a class="btn btn-sm btn-primary" href="{{ url_for('folha_calculo', calculo_id=i.calculo.id) }}">Ver cálculo</a>{% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="4" class="text-center">Nenhum funcionário CLT com salário mensal.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% if has_permission('folha.manage') %}
+<form method="post" action="{{ url_for('api_v1_folha_mes') }}" data-rh="json" class="row g-2 align-items-end">
+    <input type="hidden" name="mes" value="{{ mes }}">
+    <div class="col-12 col-md-3">
+        <label class="form-label small mb-0" for="folha-pagamento">Data de pagamento (vazio usa a regra)</label>
+        <input type="date" class="form-control" id="folha-pagamento" name="data_pagamento">
+    </div>
+    <div class="col-12 col-md-4"><button type="submit" class="btn btn-success w-100">Gravar quem está sem pendência</button></div>
+</form>
+{% endif %}
+{% endblock %}
+{% block page_scripts %}{{ rh.script() }}{% endblock %}

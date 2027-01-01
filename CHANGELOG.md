@@ -1,6 +1,10 @@
-## 3.3.50 - 2027-01-01 (PR #234)
+## 3.3.51 - 2027-01-01 (PR #234)
 
 - feat(projecao): projeta o pagamento pela jornada cadastrada
+
+## 3.3.50 - 2027-01-01 (PR #233)
+
+- feat(folha): folha de pagamento CLT, desligada por padrão e em conferência
 
 ## 3.3.49 - 2027-01-01 (PR #232)
 

@@ -622,6 +622,8 @@ def calcular_banco_horas(
             continue
         saldo_credito += c["restante"]
         item: dict[str, int | str] = {
+            "pagavel": int(c["pagavel"]),
+            "minutos_100": min(c["a_100"], c["restante"]),
             "mes": c["mes"],
             "ano": c["ano"],
             "minutos": c["restante"],

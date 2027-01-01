@@ -410,5 +410,22 @@ Decisão do usuário: a projeção deixa de usar a média dos meses anteriores e
 - **Jornada:** quem tem turnos cadastrados segue os dias e horários deles; os demais, a jornada diária de segunda a sexta. O campo Jornada Diária aparece também no cadastro de quem recebe por hora.
 - **Uma conta só:** usa `servicos/folha_valores_service.py`; no fim do mês o valor é o mesmo do fechamento.
 - **Telas:** Perfil do portal, Perfil do cadastro e painéis Financeiro e Executivo, que passam a projetar o mês escolhido. O Perfil mostra também o mês seguinte e avisa quando os feriados do ano não foram cadastrados. Valores no formato "R$ 0,00" pelo filtro `brl`.
+- **Folha CLT ligada:** o Perfil avisa que o valor do CLT é uma estimativa sem INSS e imposto de renda.
 
 Testes em `tests/test_projecao_pagamento.py`, com dados sintéticos. Pendente: validação na 5002.
+
+## Folha de pagamento CLT, em conferência (2026-12-31)
+
+Pedido do usuário: folha CLT com INSS, imposto de renda, 13º, férias e rescisão. Decisões dele: o sistema calcula e gera o holerite; o contador confere e envia ao governo. PR #233.
+
+- **Desligada por padrão:** Folha de pagamento > Configuração. Ligada, tudo aparece "em conferência" até o contador aprovar cada tipo de cálculo. Sem aprovação, nada vai para o Portal. Mudar uma regra derruba as aprovações; mudou uma conta no código, some 1 em `VERSAO_CALCULO` (`servicos/folha/configuracao.py`).
+- **Tabelas legais com vigência, fonte e conferência:** INSS, salário-família e salário mínimo de 2026, imposto de renda de 2026 em diante e salário mínimo de 2027. Mês sem tabela válida não é calculado: o INSS de 2027 precisa ser cadastrado na tela quando for publicado.
+- **Contas:** folha mensal a partir do ponto, vales e lançamentos; 13º em duas parcelas e diferença; férias com 1/3 e abono; rescisão por cinco motivos, com aviso, projeção, férias, 13º, saldo do banco de horas e estimativa da multa do FGTS. INSS segue o mês trabalhado; imposto de renda segue a data do pagamento e soma os pagamentos do mesmo mês.
+- **Regras sem resposta viraram opções:** falta de dia inteiro, descanso perdido por falta, descanso sobre extras, sábado, mês de entrada ou saída, média das extras e dia de pagamento.
+- **Caso sem conta segura fica bloqueado com o motivo:** férias fora do prazo (dobro), mais de 15 dias de atestado em 60 dias, vale sem tipo, desconto maior que o valor a receber e reajuste no meio do mês.
+- **Retrato por versão:** cada cálculo gravado guarda linhas, regras e tabelas usadas. Correção cria outra versão. Se o ponto ou a ficha mudar, a tela avisa e impede a liberação.
+- **Privacidade:** salário, dependentes, lançamentos e resultados cifrados; consultas e downloads na auditoria, sem valores; permissões próprias `folha.manage` e `folha.approve`; dados na cópia do funcionário; exclusão definitiva recusada com folha dos últimos 5 anos; aviso de privacidade 1.1, que pede nova ciência.
+- **Também muda:** com a folha ligada, o total do relatório do CLT passa a se chamar "Estimativa sem INSS e imposto de renda".
+- **Não faz:** transmissão ao eSocial, DCTFWeb ou FGTS Digital, pagamento, afastamento pelo INSS, pensão calculada por percentual e rescisão antecipada de contrato por prazo.
+
+Testes em `tests/test_folha_pagamento_calculo.py` e `tests/test_folha_pagamento_telas.py`, com dados sintéticos. Pendente: respostas e casos do contador, dois meses em paralelo e validação na 5002.

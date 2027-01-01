@@ -254,7 +254,7 @@
                         {% elif total_ajustes < 0 %}
                         <tr><td class="summary-text-critical">- Ajustes financeiros:</td><td class="summary-text-critical text-end">-{{ fmt_brl(-total_ajustes) }}</td></tr>
                         {% endif %}
-                        <tr class="total-row"><td>Líquido a Pagar:</td><td class="report-text-end">{{ fmt_brl(valor_final) }}</td></tr>
+                        <tr class="total-row"><td>{{ 'Estimativa sem INSS e imposto de renda:' if estimativa_sem_descontos else 'Líquido a Pagar:' }}</td><td class="report-text-end">{{ fmt_brl(valor_final) }}</td></tr>
                     </table>
                 </div>
             </div>

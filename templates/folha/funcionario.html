@@ -1,0 +1,213 @@
+{% extends "layout.html" %}
+{% import '_rh_macros.html' as rh with context %}
+{% import 'folha/_macros.html' as fp with context %}
+{% block page_title %}Ficha da folha{% endblock %}
+{% block page_heading %}Ficha da folha{% endblock %}
+
+{% macro salvar(acao) %}method="post" action="{{ url_for('api_v1_folha_funcionario', funcionario_id=func.id, acao=acao) }}" data-rh="json"{% endmacro %}
+{% macro simular(tipo) %}
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<input type="hidden" name="tipo" value="{{ tipo }}">
+<input type="hidden" name="funcionario_id" value="{{ func.id }}">
+{% endmacro %}
+{% macro opcoes_verba(lista, atual='') %}{% for v in lista %}<option value="{{ v.codigo }}"{% if v.codigo == atual %} selected{% endif %}>{{ v.nome }}</option>{% endfor %}{% endmacro %}
+{% macro campo_pagamento(id) %}
+<label class="form-label small mb-0" for="{{ id }}">Data de pagamento (vazio usa o prazo)</label>
+<input type="date" class="form-control form-control-sm mb-2" id="{{ id }}" name="data_pagamento">
+{% endmacro %}
+
+{% block content_inner %}
+{{ fp.cabecalho() }}
+<h2 class="h5">{{ func.nome }} <span class="small fw-normal">{{ func.cargo or '' }} · admissão {{ rh.br(func.data_admissao) }}</span></h2>
+<div class="row g-3">
+    <div class="col-lg-5">
+        <div class="card shadow-sm mb-3">
+            <div class="card-header fw-semibold">Contrato</div>
+            <form class="card-body" {{ salvar('ficha') }}>
+                <div class="form-check mb-2">
+                    <input type="checkbox" class="form-check-input" id="f-clt" name="clt" value="1"{% if ficha %} checked{% endif %} required>
+                    <label class="form-check-label" for="f-clt">Confirmo que o contrato é CLT</label>
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6">
+                        <label class="form-label small mb-0" for="f-categoria">Categoria</label>
+                        <select class="form-select form-select-sm" id="f-categoria" name="categoria">{% for c, nome in categorias.items() %}<option value="{{ c }}"{% if ficha and ficha.categoria == c %} selected{% endif %}>{{ nome }}</option>{% endfor %}</select>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small mb-0" for="f-matricula">Matrícula</label>
+                        <input type="text" class="form-control form-control-sm" id="f-matricula" name="matricula" maxlength="30" value="{{ ficha.matricula if ficha else '' }}">
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small mb-0" for="f-cbo">CBO</label>
+                        <input type="text" class="form-control form-control-sm" id="f-cbo" name="cbo" maxlength="7" inputmode="numeric" value="{{ ficha.cbo if ficha else '' }}">
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small mb-0" for="f-vt">Vale-transporte: custo por mês</label>
+                        <input type="text" class="form-control form-control-sm" id="f-vt" name="vt_custo" inputmode="decimal" placeholder="0,00" value="{{ brl(ficha.vt_custo) if ficha else '' }}">
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small mb-0" for="f-insalubridade">Insalubridade</label>
+                        <select class="form-select form-select-sm" id="f-insalubridade" name="insalubridade">{% for g in graus %}<option value="{{ g }}"{% if ficha and ficha.insalubridade == g %} selected{% endif %}>{{ 'Não' if g == '0' else g + '%' }}</option>{% endfor %}</select>
+                    </div>
+                    <div class="col-6 d-flex align-items-end">
+                        <div class="form-check">
+                            <input type="checkbox" class="form-check-input" id="f-periculosidade" name="periculosidade" value="1"{% if ficha and ficha.periculosidade %} checked{% endif %}>
+                            <label class="form-check-label" for="f-periculosidade">Periculosidade (30%)</label>
+                        </div>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-sm btn-success w-100">Salvar contrato</button>
+            </form>
+        </div>
+        <div class="card shadow-sm mb-3">
+            <div class="card-header fw-semibold">Salário</div>
+            <div class="card-body">
+                <ul class="small">{% for s in salarios %}<li>Desde {{ rh.br(s.vigencia) }}: R$ {{ brl(s.valor) }} ({{ s.motivo }})</li>{% else %}<li>Nenhum salário informado.</li>{% endfor %}</ul>
+                <form {{ salvar('salario') }} class="row g-2">
+                    <div class="col-6">
+                        <label class="form-label small mb-0" for="s-vigencia">Vale desde</label>
+                        <input type="date" class="form-control form-control-sm" id="s-vigencia" name="vigencia" value="{{ func.data_admissao if not salarios else '' }}" required>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small mb-0" for="s-valor">Valor por mês</label>
+                        <input type="text" class="form-control form-control-sm" id="s-valor" name="valor" inputmode="decimal" placeholder="0,00" value="{{ brl(func.salario_mensal or 0) if not salarios else '' }}" required>
+                    </div>
+                    <div class="col-8"><input type="text" class="form-control form-control-sm" name="motivo" aria-label="Motivo" placeholder="Admissão, reajuste…" minlength="3" maxlength="200" required></div>
+                    <div class="col-4"><button type="submit" class="btn btn-sm btn-success w-100">Registrar</button></div>
+                </form>
+            </div>
+        </div>
+        <div class="card shadow-sm mb-3">
+            <div class="card-header fw-semibold">Dependentes</div>
+            <div class="card-body">
+                <p class="small">Informe só quem conta para o imposto de renda ou para o salário-família.</p>
+                {% for d in dependentes %}
+                <div class="border-bottom pb-2 mb-2 small">
+                    <strong>{{ d.nome }}</strong>, nascimento {{ rh.br(d.nascimento) }}<br>
+                    {{ [('Imposto de renda' if d.irrf else ''), ('Salário-família' if d.salario_familia else '')]|select|join(' e ') }}, desde {{ comp_br(d.inicio) }}{% if d.fim %} até {{ comp_br(d.fim) }}{% endif %}
+                    {% if not d.fim %}
+                    <form method="post" action="{{ url_for('api_v1_folha_dependente', dependente_id=d.id) }}" data-rh="json" class="d-flex gap-1 mt-1">
+                        <input type="month" class="form-control form-control-sm" name="fim" aria-label="Último mês" required>
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Encerrar</button>
+                    </form>
+                    {% endif %}
+                </div>
+                {% endfor %}
+                <form {{ salvar('dependente') }} class="row g-2">
+                    <div class="col-12"><input type="text" class="form-control form-control-sm" name="nome" aria-label="Nome do dependente" placeholder="Nome" minlength="2" maxlength="120" required></div>
+                    <div class="col-6"><label class="form-label small mb-0" for="d-nascimento">Nascimento</label><input type="date" class="form-control form-control-sm" id="d-nascimento" name="nascimento" required></div>
+                    <div class="col-6"><label class="form-label small mb-0" for="d-inicio">Conta desde</label><input type="month" class="form-control form-control-sm" id="d-inicio" name="inicio" value="{{ mes }}" required></div>
+                    <div class="col-12">
+                        <div class="form-check form-check-inline"><input type="checkbox" class="form-check-input" id="d-irrf" name="irrf" value="1"><label class="form-check-label small" for="d-irrf">Imposto de renda</label></div>
+                        <div class="form-check form-check-inline"><input type="checkbox" class="form-check-input" id="d-familia" name="salario_familia" value="1"><label class="form-check-label small" for="d-familia">Salário-família (até 14 anos)</label></div>
+                    </div>
+                    <div class="col-12"><button type="submit" class="btn btn-sm btn-success w-100">Incluir dependente</button></div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <div class="card shadow-sm mb-3">
+            <div class="card-header fw-semibold">Vales e ajustes de {{ comp_br(mes) }}</div>
+            <div class="card-body">
+                <form method="get" class="d-flex gap-2 mb-3">
+                    <input type="month" class="form-control form-control-sm" name="mes" aria-label="Mês" value="{{ mes }}" required>
+                    <button type="submit" class="btn btn-sm btn-primary text-nowrap flex-shrink-0">Trocar mês</button>
+                </form>
+                {% for v in vales %}
+                <form {{ salvar('classificar') }} class="row g-2 mb-2 align-items-center">
+                    <input type="hidden" name="mes" value="{{ mes }}"><input type="hidden" name="origem" value="{{ v.origem }}"><input type="hidden" name="origem_id" value="{{ v.id }}">
+                    <div class="col-5 small">{{ v.descricao }}<br>R$ {{ brl(v.valor) }}</div>
+                    <div class="col-5"><select class="form-select form-select-sm" name="verba" aria-label="Tipo de {{ v.descricao }}" required><option value="">Escolha o tipo</option>{{ opcoes_verba(verbas.manuais(v.provento), v.verba) }}</select></div>
+                    <div class="col-2"><button type="submit" class="btn btn-sm btn-outline-primary w-100">Salvar</button></div>
+                </form>
+                {% else %}<p class="small mb-0">Nenhum vale ou ajuste neste mês.</p>{% endfor %}
+            </div>
+        </div>
+        <div class="card shadow-sm mb-3">
+            <div class="card-header fw-semibold">Outros lançamentos</div>
+            <div class="card-body">
+                {% for i in lancamentos if not i.cancelado %}
+                <div class="border-bottom pb-2 mb-2 small d-flex flex-wrap gap-2 justify-content-between">
+                    <span>{{ i.nome }}: R$ {{ brl(i.valor) }} ({{ i.descricao }})<br>{{ comp_br(i.inicio) }}{% if not i.fim %} em diante, todo mês{% elif i.fim != i.inicio %} até {{ comp_br(i.fim) }}{% endif %}</span>
+                    <span class="d-flex gap-1">
+                        {% if not i.fim %}
+                        <form method="post" action="{{ url_for('api_v1_folha_lancamento', lancamento_id=i.id, acao='encerrar') }}" data-rh="json" class="d-flex gap-1">
+                            <input type="month" class="form-control form-control-sm" name="fim" aria-label="Último mês" required>
+                            <button type="submit" class="btn btn-sm btn-outline-secondary">Encerrar</button>
+                        </form>
+                        {% endif %}
+                        {{ rh.acao(url_for('api_v1_folha_lancamento', lancamento_id=i.id, acao='cancelar'), 'Cancelar', 'outline-danger', confirma='Cancelar este lançamento?') }}
+                    </span>
+                </div>
+                {% endfor %}
+                <form {{ salvar('lancamento') }} class="row g-2">
+                    <div class="col-12 col-sm-6"><select class="form-select form-select-sm" name="verba" aria-label="Tipo de lançamento" required><option value="">Escolha o tipo</option><optgroup label="A receber">{{ opcoes_verba(verbas.manuais(true)) }}</optgroup><optgroup label="Desconto">{{ opcoes_verba(verbas.manuais(false)) }}</optgroup></select></div>
+                    <div class="col-6 col-sm-3"><input type="text" class="form-control form-control-sm" name="valor" aria-label="Valor" inputmode="decimal" placeholder="0,00" required></div>
+                    <div class="col-6 col-sm-3"><input type="month" class="form-control form-control-sm" name="inicio" aria-label="Mês" value="{{ mes }}" required></div>
+                    <div class="col-12"><input type="text" class="form-control form-control-sm" name="descricao" aria-label="Descrição" placeholder="Descrição" minlength="3" maxlength="200" required></div>
+                    <div class="col-7"><div class="form-check"><input type="checkbox" class="form-check-input" id="l-repete" name="repete" value="1"><label class="form-check-label small" for="l-repete">Repetir todo mês</label></div></div>
+                    <div class="col-5"><button type="submit" class="btn btn-sm btn-success w-100">Lançar</button></div>
+                </form>
+            </div>
+        </div>
+        <div class="card shadow-sm mb-3">
+            <div class="card-header fw-semibold">Calcular</div>
+            <div class="card-body">
+                <form method="post" action="{{ url_for('folha_simular') }}" class="border-bottom pb-3 mb-3">
+                    {{ simular('mensal') }}
+                    <label class="form-label small mb-0" for="c-mes">Folha do mês</label>
+                    <input type="month" class="form-control form-control-sm mb-2" id="c-mes" name="referencia" value="{{ mes }}" required>
+                    {{ campo_pagamento('c-mes-pagamento') }}
+                    <button type="submit" class="btn btn-sm btn-primary">Calcular o mês</button>
+                </form>
+                <form method="post" action="{{ url_for('folha_simular') }}" class="border-bottom pb-3 mb-3">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="funcionario_id" value="{{ func.id }}">
+                    <label class="form-label small mb-0" for="c-13">13º salário</label>
+                    <div class="d-flex gap-2 mb-2">
+                        <select class="form-select form-select-sm" id="c-13" name="tipo">{% for t in ('decimo1', 'decimo2', 'decimo3') %}<option value="{{ t }}">{{ tipos[t] }}</option>{% endfor %}</select>
+                        <input type="number" class="form-control form-control-sm" name="referencia" aria-label="Ano do 13º" min="2026" max="2099" value="{{ mes[:4] }}" required>
+                    </div>
+                    {{ campo_pagamento('c-13-pagamento') }}
+                    <button type="submit" class="btn btn-sm btn-primary">Calcular o 13º</button>
+                </form>
+                <div class="border-bottom pb-3 mb-3">
+                    <div class="small">Férias aprovadas</div>
+                    {% for f in ferias %}
+                    <form method="post" action="{{ url_for('folha_simular') }}" class="d-flex flex-wrap gap-2 align-items-center mb-1">
+                        {{ simular('ferias') }}<input type="hidden" name="referencia" value="{{ f.id }}">
+                        <span class="small">{{ rh.br(f.inicio) }} a {{ rh.br(f.fim) }}{% if f.abono %}, {{ f.abono }} dias vendidos{% endif %}</span>
+                        <input type="date" class="form-control form-control-sm w-auto" name="data_pagamento" aria-label="Data de pagamento das férias">
+                        <button type="submit" class="btn btn-sm btn-primary">Calcular férias</button>
+                    </form>
+                    {% else %}<p class="small mb-0">Nenhuma. As férias são pedidas e aprovadas em Pessoas, Férias.</p>{% endfor %}
+                </div>
+                <form method="post" action="{{ url_for('folha_simular') }}">
+                    {{ simular('rescisao') }}
+                    <div class="small mb-1">Rescisão</div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-6"><label class="form-label small mb-0" for="r-saida">Último dia de contrato</label><input type="date" class="form-control form-control-sm" id="r-saida" name="saida" required></div>
+                        <div class="col-6"><label class="form-label small mb-0" for="r-saldo">Saldo do FGTS (FGTS Digital)</label><input type="text" class="form-control form-control-sm" id="r-saldo" name="saldo_fgts" inputmode="decimal" placeholder="0,00"></div>
+                        <div class="col-12 col-sm-6"><label class="form-label small mb-0" for="r-motivo">Motivo</label><select class="form-select form-select-sm" id="r-motivo" name="motivo_saida">{% for c, nome in motivos.items() %}<option value="{{ c }}">{{ nome }}</option>{% endfor %}</select></div>
+                        <div class="col-12 col-sm-6"><label class="form-label small mb-0" for="r-aviso">Aviso prévio</label><select class="form-select form-select-sm" id="r-aviso" name="aviso">{% for c, nome in avisos_previos.items() %}<option value="{{ c }}">{{ nome }}</option>{% endfor %}</select></div>
+                    </div>
+                    {{ campo_pagamento('r-pagamento') }}
+                    <button type="submit" class="btn btn-sm btn-primary">Calcular a rescisão</button>
+                </form>
+            </div>
+        </div>
+        <div class="card shadow-sm">
+            <div class="card-header fw-semibold">Cálculos gravados</div>
+            <div class="card-body">
+                {% for c in calculos %}
+                <div class="border-bottom pb-2 mb-2 small d-flex flex-wrap gap-2 justify-content-between">
+                    <span>{{ c.titulo }} · {{ comp_br(c.competencia) }} · versão {{ c.versao }} {{ fp.situacao(c.status) }}<br>Líquido R$ {{ brl(c.liquido) }}</span>
+                    <a class="btn btn-sm btn-outline-primary align-self-center" href="{{ url_for('folha_calculo', calculo_id=c.id) }}">Ver</a>
+                </div>
+                {% else %}<p class="small mb-0">Nenhum cálculo gravado.</p>{% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block page_scripts %}{{ rh.script() }}{% endblock %}

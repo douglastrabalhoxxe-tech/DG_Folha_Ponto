@@ -119,6 +119,7 @@
             <div class="text-muted small mt-2">
                 {% if projecao_pagamento.tipo_pagamento == 'mensal' %}
                 Salário do mês, mais as horas extras e menos as faltas já registradas, menos os vales já pagos.
+                {% if projecao_pagamento.sem_descontos %}Estimativa sem INSS e imposto de renda: o valor a receber é o do holerite.{% endif %}
                 {% elif projecao_pagamento.dias_previstos %}
                 Estimativa com as horas que você já trabalhou mais a sua jornada nos {{ projecao_pagamento.dias_previstos }} dia(s) de trabalho que faltam no mês, menos os vales já pagos.
                 {% else %}

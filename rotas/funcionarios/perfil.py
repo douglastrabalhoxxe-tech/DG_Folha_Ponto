@@ -8,6 +8,7 @@ from typing import cast
 
 from flask import url_for
 
+from nucleo.jornada import aplica_horario_fixo
 from rotas.funcionarios.comum import (
     AnalyticsServiceProtocol,
     Record,
@@ -22,6 +23,7 @@ from rotas.funcionarios.comum import (
 )
 from rotas.funcionarios.dias import _build_resumo_salario_comparativo
 from servicos.analytics_common import periodo_seguinte
+from servicos.folha import configuracao as configuracao_folha
 
 
 def criar_perfil_somente_leitura(
@@ -135,6 +137,8 @@ def criar_perfil_somente_leitura(
             projecao_funcionario = {
                 **projecao_funcionario,
                 "proximo_mes": projetar(*periodo_seguinte(mes_atual, ano_atual)),
+                # Com a folha ligada, o valor devido ao CLT e o do holerite, nao este.
+                "sem_descontos": configuracao_folha.ativa() and aplica_horario_fixo(func),
             }
 
         # Comparativo do mês corrente (perfil) — mesmo helper da home

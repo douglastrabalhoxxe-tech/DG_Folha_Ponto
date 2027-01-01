@@ -179,6 +179,18 @@ PERMISSION_CATALOG = [
         "category": "Financeiro",
     },
     {
+        "key": "folha.manage",
+        "label": "Folha de pagamento",
+        "description": "Permite ver salários, manter a ficha da folha, calcular e liberar demonstrativos.",
+        "category": "Financeiro",
+    },
+    {
+        "key": "folha.approve",
+        "label": "Conferência da folha (contador)",
+        "description": "Permite ligar a folha, conferir tabelas, definir regras e aprovar cada tipo de cálculo.",
+        "category": "Financeiro",
+    },
+    {
         "key": "analytics.view",
         "label": "Analytics",
         "description": "Acessa dashboards analíticos, impactos, gestão avançada e relatórios estratégicos.",
