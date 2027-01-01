@@ -1,5 +1,7 @@
 # Empresas
 
+> O painel está pronto no código, mas ainda não foi instalado em nenhum computador.
+
 O **Painel de empresas** é um sistema à parte, com endereço, banco, chaves e login próprios. Ele só cria e acompanha empresas; não tem ponto, funcionários nem relatórios. O sistema principal e cada empresa funcionam sem depender dele.
 
 O usuário `admin` do painel é o dono do sistema. O `admin` de cada empresa existe só no banco dela e não entra no painel nem nas outras empresas.
@@ -67,7 +69,7 @@ O endereço geral (`*`) é criado uma vez. Empresa nova não exige mexer no DNS.
 
 ## Instalar na nuvem (Linux)
 
-1. Instale o sistema como em [MIGRACAO_LINUX.md](MIGRACAO_LINUX.md).
+1. Instale o sistema como em [Instalação no Linux](INSTALACAO_E_OPERACAO.md#linux).
 2. Crie a pasta das empresas, com dono igual ao usuário do serviço e permissão `0700`.
 3. Com o usuário do serviço e `FOLHA_PONTO_EMPRESAS_DIR` apontando para essa pasta, rode `python scripts/empresas.py painel` e anote o primeiro acesso.
 4. Preencha `scripts/linux/folha-ponto-empresas.service.template`, copie para `/etc/systemd/system/folha-ponto-empresas.service` e ligue com `systemctl enable --now folha-ponto-empresas`.

@@ -1,189 +1,74 @@
-# Procedimento de atualizacao e rollback dos APKs internos
+# Aplicativos Android: publicar, atualizar e voltar
 
-Este procedimento vale para os APKs internos distintos `Portal do Funcionario`
-(consulta e ciencia no celular do colaborador) e
-`Kiosque Fixo`, distribuidos somente pelo painel autenticado do sistema.
+Há dois aplicativos internos, distribuídos pela própria empresa:
 
-## Estado verificado em 03/11/2026
+| Aplicativo | Uso | Identificador | Versão no código |
+|---|---|---|---|
+| Portal do Funcionário | Celular de cada pessoa | `br.com.dgprojetos.folhaponto` | 1.0.0-interno.8 (código 8) |
+| Kiosque Fixo | Aparelho da empresa | `com.example.folhaponto.ponto` | 1.0.0-interno.31 (código 31) |
 
-- **Fonte:** Kiosque Fixo `1.0.0-interno.31` (`versionCode 31`) e Portal do
-  Funcionário `1.0.0-interno.8` (`versionCode 8`) nos respectivos Gradle.
-- **Artefatos em disco:** `runtime/apk/Kiosque-Fixo-1.0.0-interno.31.apk`
-  (SHA-256 `13e0a959763fb911672abc41350d617eaa0618394d8eb54990d7d7f00ba24b0b`)
-  e `runtime/apk/Portal-do-Funcionario-1.0.0-interno.8.apk`
-  (SHA-256 `812c1b7db6b4d8ee971042eefb6d9ca7a5db9493c0059490131f5e7f2a14a154`).
-  O catálogo do código usa esses arquivos como padrão. O release v31 foi
-  previamente registrado com assinaturas v1/v2/v3 e certificado igual ao da v26.
-- **Publicação HTTP:** não conferida nesta rodada; arquivo no disco e caminho
-  padrão no código não comprovam resposta do servidor após reinício.
-- **Serviço após reinício:** `/health`, `/ready` e `/api/v1/system/health`
-  responderam HTTP 200; `/tablet/ponto` respondeu HTTP 200 com a referência
-  `1.0.0-interno.31`. Isso não verifica o download autenticado do APK.
-- **Instalação e aceite por aparelho:** não conferidos para v31 nem para o
-  Portal v8 nesta rodada. Registrar versão, aparelho e responsável na etapa
-  de implantação, sem dados pessoais no documento compartilhado.
-- **Homologação operacional anterior:** em 23/09/2026, o usuário confirmou a
-  homologação das versões anteriores; essa evidência não valida o APK v31.
+A versão publicada e o SHA-256 que valem são os mostrados em **Ponto Facial > APK e sincronização**. A versão do código não prova o que está instalado em cada aparelho.
 
-## Estado da revisao de 13/08/2026
+## Antes
 
-- **Implementado:** Kiosque Fixo `1.0.0-interno.19` no projeto Android.
-- **Validado:** suite completa 890/890 — 888 testes principais em 128,52 s, 1
-  teste demo em 4,40 s e 1 teste em navegador real em 14,87 s. O total inclui 8
-  contratos direcionados do portal/dispositivos e 7 testes do painel.
-  JavaScript, CSS e CSP foram aprovados; `pip check` terminou sem
-  inconsistencias; `pip-audit`, sem vulnerabilidades conhecidas; Bandit, sem
-  achados de severidade alta; e `assembleDebug` passou nos dois APKs. A
-  validacao usou Node.js portatil `22.23.2`, e `cryptography` esta fixada em
-  `50.0.0`.
-- **Pendente:** builds assinados, publicacao no servidor e homologacao em
-  aparelho real.
+1. Faça uma cópia de segurança e veja se a **Saúde técnica** está normal.
+2. Confira se a chave de assinatura está em `runtime/keys/android` e se há cópia segura fora do servidor.
+3. Guarde a versão atual e o SHA-256 dela. Em `runtime/apk`, mantenha a atual e a anterior.
+4. Use só arquivo de distribuição assinado. Versão de teste (debug) não vai para aparelhos.
+5. **Sincronize todas as batidas pendentes.**
 
-Um APK debug comprova compilacao, mas nao esta autorizado para distribuicao
-operacional. A versao efetivamente publicada continua sendo a exibida no painel,
-acompanhada de hash e registro de aceite.
+## Gerar o Kiosque Fixo
 
-## 1. Antes de atualizar
-
-1. Gere ou confirme um backup recente em `/configuracoes`.
-2. Confira `/sistema/saude` e exporte o resumo tecnico em
-   `/api/v1/system/health/export`.
-3. Confirme que a chave interna esta em
-   `runtime/keys/android/folha-ponto-internal.jks`.
-4. Copie os APKs atualmente publicados para um arquivo externo criptografado,
-   identificado com versao, data e SHA-256. Em `runtime/apk/`, mantenha apenas
-   a versão atual e a versão reservada para rollback imediato: Kiosque Fixo
-   v31 e v30, além do Portal v8.
-5. Confira os hashes SHA-256 mostrados em `/tablet/piloto`.
-6. Confirme que o artefato candidato e release assinado; nao publique o APK
-   debug usado na validacao tecnica.
-
-## 2. Distribuicao interna
-
-O download direto do Portal do Funcionário fica em
-<https://example.com/apk>, sem login. A rota escolhe a maior
-versão `Portal-do-Funcionario-*.apk` em `runtime/apk/` e informa versão e
-SHA-256 nos cabeçalhos. Para publicar uma nova versão, coloque somente o APK
-release assinado e validado nesse diretório; a próxima requisição usará a
-versão mais alta. Se houver um caminho de APK configurado fora desse diretório,
-ele também entra na comparação quando segue o padrão de nome do Portal.
-Em 03/11/2026, a rota pública respondeu HTTP 200 sem login; o download integral
-da v8 teve SHA-256 idêntico ao arquivo publicado. Essa conferência prova o
-endereço atual, sem antecipar a versão instalada nos aparelhos.
-
-O download manual no painel deve ser feito apenas por usuario administrador:
-
-- Portal: `/tablet/apk/android/download?apk=portal`;
-- Kiosque Fixo: `/tablet/apk/android/download?apk=ponto`.
-
-O endpoint retorna `X-APK-SHA256`. O hash baixado deve bater com o hash exibido
-no painel.
-
-No Kiosque Fixo atual, a consulta e o download automatico de uma nova versao usam
-sempre a origem publica `https://example.com`, inclusive quando a
-LAN estiver habilitada para as APIs operacionais. A autenticacao do dispositivo,
-a validacao do SHA-256 e a assinatura continuam obrigatorias. A escolha LAN/
-internet permanece independente e vale para ponto e referencias faciais.
-
-Para gerar a versao assinada do Kiosque Fixo, incluindo o shell e os modelos
-faciais de execucao:
+No Windows, com o Android SDK e a chave:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts/windows/gerar_apk_kiosque_offline.ps1
 ```
 
-O script usa um cache Gradle isolado em `runtime/gradle-cache`, publica o APK em
-`runtime/apk/` e grava o arquivo `.sha256` correspondente. As referencias
-faciais dos funcionarios nao sao empacotadas; depois do provisionamento elas
-permanecem no aparelho. O servidor e consultado no provisionamento inicial e na
-recuperacao quando o pacote local estiver ausente ou invalido; com um pacote
-valido e pronto, nao ha consulta repetitiva a cada abertura, reconexao ou batida.
-Novos cadastros e alteracoes sao buscados pela acao `Atualizar faciais locais`
-nas configuracoes nativas. O resultado deve informar quantidade ou erro; a
-selecao de LAN/internet nao equivale a uma atualizacao concluida.
-Na v23, essa acao nao inicializa ONNX/YuNet/SFace: ela baixa, valida, persiste e
-rele o pacote, usando `operation_id` para separar timeout, cancelamento e
-callback tardio. O motor e carregado apenas na captura facial.
+O script inclui a tela e os modelos faciais, grava o APK em `runtime/apk` e cria o arquivo `.sha256`. Fotos e referências de funcionários não entram no pacote.
 
-## 3. Atualizacao em aparelho autorizado
+## Publicar
 
-Com ADB disponivel:
+Coloque o arquivo assinado em `runtime/apk` e confira na tela de APK a versão e o SHA-256.
 
-```powershell
-D:\Android\sdk\platform-tools\adb.exe devices
-D:\Android\sdk\platform-tools\adb.exe install -r <apk-portal-atual>
-D:\Android\sdk\platform-tools\adb.exe install -r <apk-kiosque-atual>
-```
+- O Portal pode ser baixado em `/apk`, sem login. O endereço entrega a maior versão publicada.
+- O Kiosque e o Portal também podem ser baixados pelo painel, por administrador.
+- O Kiosque procura versão nova depois do pareamento e a cada 6 horas, sempre no endereço público fixo gravado no aplicativo. Isso não depende da escolha entre rede local e internet para as batidas.
 
-Depois da instalacao:
+O aparelho confere o SHA-256 e a assinatura antes de instalar. Em aparelho comum, o Android ainda pede a confirmação de uma pessoa.
 
-1. abra o app;
-2. nao limpe os dados ao atualizar uma instalacao existente;
-3. execute pareamento/sync apenas se o aparelho ainda nao estiver pareado;
-4. confira que a fila anterior continua visivel;
-   a fila nao possui TTL de descarte e nao pode ser apagada por tempo decorrido;
-5. use `Atualizar faciais locais` e aguarde a confirmacao com quantidade; em
-   caso de erro, preserve os dados do app e corrija a conectividade antes de
-   tentar novamente;
-6. confira em `/tablet/piloto` se o aparelho informou a versao esperada;
-7. registre a simulacao de atualizacao no bloco `Atualizacao e rollback dos APKs`.
+## Atualizar um aparelho
 
-Antes de considerar a atualizacao concluida, faca uma batida com rede e outra
-sem rede. A batida offline deve continuar presente depois de fechar e reabrir o
-app. Ao restaurar a rede ou usar `Sincronizar pendentes`, confirme que o mesmo
-UUID recebeu recibo oficial com `status_aplicacao=aplicado`,
-`registro_ponto_id` e `campo_ponto`, e que o horario entrou em
-`registros_ponto`. Nao aceite apenas `POST 200` ou contador zerado como prova.
+1. Confirme que a fila está vazia. Com batida pendente, o Kiosque bloqueia a atualização.
+2. Instale por cima. **Não desinstale nem limpe os dados.** Pelo cabo, use `adb install -r arquivo.apk`.
+3. Abra o aplicativo e confira o pareamento.
+4. Use **Atualizar faciais locais** e espere a quantidade.
+5. Faça uma batida com internet e outra sem.
+6. Feche e abra o aplicativo: a batida sem internet precisa continuar na lista.
+7. Ligue a rede, sincronize e veja se o horário entrou no ponto da pessoa.
+8. Confira a versão no painel e clique em **Registrar atualização OK**.
 
-Se houver rotacao de credencial, a fila AES-GCM v2 deve ser migrada e relida
-antes de a nova credencial ser salva. Qualquer falha preserva a credencial e as
-pendencias anteriores.
+Uma mensagem de sucesso do servidor não basta. Confira a batida no registro de ponto.
 
-## 4. Rollback
+## Voltar à versão anterior
 
-Se a nova versao falhar, recupere do arquivo externo os APKs que estavam
-publicados antes da atualizacao e valide seus hashes:
+1. Não faça isso com batidas pendentes.
+2. Confira o SHA-256 do arquivo antigo.
+3. Instale o arquivo. O Android pode recusar um código de versão menor. Nesse caso, gere uma versão nova com o conteúdo anterior.
+4. Sincronize, repita o teste das duas batidas e clique em **Registrar rollback OK**.
 
-```powershell
-D:\Android\sdk\platform-tools\adb.exe install -r <apk-portal-anterior-validado>
-D:\Android\sdk\platform-tools\adb.exe install -r <apk-kiosque-anterior-validado>
-```
+Desinstalar apaga a fila e o pareamento. Só faça isso com a fila comprovadamente vazia.
 
-Depois:
+## Chave de assinatura
 
-1. abra o app antigo;
-2. execute sync;
-3. confirme no painel que a versao informada mudou;
-4. registre a simulacao de rollback no bloco `Atualizacao e rollback dos APKs`;
-5. mantenha a versao anterior no arquivo externo ate a nova versao ficar aceita.
+Sem a mesma chave, o Android não atualiza o aplicativo instalado. Guarde o arquivo `.jks`, o nome da chave e as senhas em cofre, com cópia fora do servidor e um responsável definido. Nunca coloque senha em documento, log ou Git.
 
-Nao tente rollback enquanto houver batidas pendentes. A troca de pacote e
-bloqueada pelo aplicativo para impedir que a fila fique inacessivel; primeiro
-obtenha e confira os recibos oficiais.
+## Aceite
 
-## 5. Recuperacao da chave
+Cada versão precisa de um aceite próprio:
 
-Sem a chave `folha-ponto-internal.jks`, o Android nao permite atualizar os APKs
-assinados ja instalados sem desinstalar o app. A recuperacao deve conferir:
+- **técnico:** arquivo, assinatura, instalação e volta conferidos;
+- **operacional:** uso real confirmado;
+- **jurídico:** política aplicável aprovada pelo responsável.
 
-- arquivo `.jks`;
-- arquivo `.properties` local com alias e senhas;
-- fingerprint SHA-256 documentado;
-- backup externo criptografado da chave;
-- responsavel pela custodia.
-
-Nunca registrar senha da chave neste documento, em Git ou em logs.
-
-## 6. Aceite final
-
-Registrar no painel:
-
-- aceite tecnico: TI confirma hash, assinatura, instalacao e rollback;
-- aceite operacional: responsavel confirma uso real do ponto/portal;
-- aceite juridico: responsavel confirma que politica aplicavel foi aprovada.
-
-Cada nova versao exige um novo registro de validacao. Nao reutilize aceite de
-uma versao anterior.
-
-O registro operacional histórico da v24 permanece no [changelog](../CHANGELOG.md).
-Ele não substitui a conferência da versão publicada e instalada atualmente.
+Aceite de uma versão não vale para outra.

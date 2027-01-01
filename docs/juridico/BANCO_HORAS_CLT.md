@@ -1,61 +1,29 @@
-# Banco de horas — base legal (orientativa)
+# Banco de horas na CLT
 
-**Versao:** 1.0 · **Data:** 2026-07-13  
-**Status:** nota tecnica para RH/juridico (nao substitui parecer)
+> Nota técnica para o RH e o advogado. **Não substitui parecer.** A convenção coletiva pode mudar prazos e percentuais.
 
-## 1. Fundamento
+## Prazos
 
-O Folha Ponto implementa banco de horas com prazos parametrizados a partir da
-**CLT, art. 59** (redacao da Lei 13.467/2017 — Reforma Trabalhista):
+| Acordo | Base | Prazo para compensar |
+| --- | --- | --- |
+| Individual escrito | CLT, art. 59, § 5º | 6 meses |
+| Acordo ou convenção coletiva | CLT, art. 59, § 2º | 1 ano |
+| Compensação dentro do mesmo mês | CLT, art. 59, § 6º | No próprio mês |
 
-| Instrumento | Dispositivo | Prazo maximo de compensacao |
-|-------------|-------------|------------------------------|
-| Acordo **individual escrito** | art. 59, **§5º** | **6 meses** |
-| Acordo ou convencao **coletiva** | art. 59, **§6º** | **1 ano** (12 meses) |
+Hora não compensada no prazo deve ser paga como extra. O banco não elimina os limites de jornada nem os intervalos.
 
-Outros pontos da mesma disciplina:
+## Como o sistema aplica
 
-- Compensacao de jornada depende de acordo/convencao (art. 59, §2º e
-  correlatos).
-- Horas extraordinarias nao compensadas no prazo devem ser **pagas** com o
-  adicional legal/convencional — o sistema marca esses saldos como
-  **expiracao**.
-- Limites de jornada diaria/semanal e intervalo **nao** sao derrogados pelo
-  banco; o motor de ponto continua calculando extras e faltas.
+- O banco é ligado para cada funcionário.
+- A empresa escolhe acordo individual ou coletivo, e pode ajustar a validade de 1 a 24 meses. O sistema avisa quando ela passa do prazo do acordo.
+- O uso consome primeiro o crédito mais antigo.
+- A partir de dezembro de 2026, a extra que vai para o banco não é paga no mês, e a vencida é paga como extra no mês do vencimento.
+- O RH pode lançar ajustes, que ficam registrados.
 
-## 2. Como o sistema aplica
+O cálculo completo está em [Fechamento e banco de horas](../FECHAMENTO_E_BANCO_DE_HORAS.md#banco-de-horas).
 
-1. **Ativacao por funcionario** (`banco_horas_ativo` no cadastro). Sem flag,
-   nada aparece no portal.
-2. **Politica da empresa** (`/api/v1/configuracao/time-bank-policy`):
-   - `tipo_acordo`: `individual` (padrao, 6 meses) ou `coletivo` (12 meses);
-   - `validade_meses`: pode ser ajustado; alertas se ultrapassar o teto tipico.
-3. **Movimento mensal automatico** a partir do ponto:
-   - mensalista: extras − faltas;
-   - horista com banco: trabalhado − esperado (dias uteis).
-4. **Ajustes manuais do RH** (compensacao formal, pagamento, correcao).
-5. **FIFO**: debitos consomem creditos mais antigos primeiro.
-6. **Validade**: credito do mes M expira em fim(M) + N meses; se nao
-   compensado → linha de expiracao (pagar como extra).
+## O que a empresa precisa ter
 
-## 3. O que a empresa ainda precisa
-
-- Instrumento real (acordo individual escrito ou CCT/ACT) com o texto da
-  politica de banco.
-- Homologacao dos parametros no sistema com o juridico.
-- Definir se, apos expiracao, o pagamento e lancado na folha (processo RH;
-  o sistema **indica**, nao gera holerite sozinho).
-
-## 4. APIs
-
-| Rota | Quem |
-|------|------|
-| `GET /api/v1/portal/banco-horas` | Colaborador (se ativo) |
-| `GET /api/v1/funcionarios/<id>/time-bank` | Admin / proprio |
-| `GET/PUT /api/v1/configuracao/time-bank-policy` | Admin / config |
-| `POST /api/v1/funcionarios/<id>/time-bank-adjustments` | Admin |
-
-## 5. Aviso
-
-Prazos e interpretacoes podem variar com **norma coletiva**, **sumulas** e
-orientacoes da empresa. Validar sempre com assessoria juridica trabalhista.
+- O acordo escrito, individual ou coletivo.
+- As opções do sistema conferidas com esse acordo.
+- Orientação do contador para o pagamento das horas vencidas e da rescisão.

@@ -112,7 +112,7 @@ confirmação de escopo pelo usuário — sem alteração silenciosa de regra de
 Arquivos lidos: `templates/logs.html`, `static/js/pages/logs.js`.
 
 1. **Estatísticas fora do contexto do filtro** — `loadStats()` chama `/api/v1/logs/estatisticas`
-   sem parâmetros: com filtro `usuario=douglas`, o painel mostra "Total de Eventos 7" e
+   sem parâmetros: com filtro `usuario=<usuário>`, o painel mostra "Total de Eventos 7" e
    "Usuários Ativos: admin" enquanto a tabela diz "0 registros". Os cards são globais;
    o título não deixa isso claro. Corrigir rótulo/contexto ou alinhar ao filtro.
 2. **`renderLogs()` não limpa `renderedLogs` no estado vazio** (linha 72): restam logs

@@ -1,7 +1,7 @@
 # Tarefas — correções de UX e funcionamento (2026-11-29 → 2026-11-30)
 
 Origem: relatos do usuário com evidências visuais (páginas reais em
-`https://ponto.tail4df93c.ts.net`). Nenhuma tarefa abaixo autorizou tocar dados
+`https://ponto.exemplo.com.br`). Nenhuma tarefa abaixo autorizou tocar dados
 operacionais fora do que o usuário pediu explicitamente (retenção de backups).
 
 ## P0 — Bloqueiam o uso da tela de Configurações

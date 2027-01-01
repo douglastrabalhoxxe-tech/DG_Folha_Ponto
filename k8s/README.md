@@ -1,257 +1,75 @@
-# DG Folha Ponto - Kubernetes Deployment with Kiri
+# Kubernetes local com Kiri
 
-This directory contains Kubernetes manifests for deploying DG Folha Ponto using [Kiri](https://runkiri.com) - a lightweight, fast container runtime with built-in Kubernetes support.
+Modelo para rodar o sistema em um Kubernetes local do [Kiri](https://runkiri.com). Para uso normal, prefira a [instalação comum](../docs/INSTALACAO_E_OPERACAO.md).
 
-## Prerequisites
+> **Não use em produção como está.** Os anexos de funcionários ficam em área temporária e **somem quando o pod é recriado**. O mesmo vale para as chaves de fotos e de aparelhos guardadas em `/app/config`. O modelo também não foi validado para várias empresas.
 
-- [Kiri](https://runkiri.com) installed and running
-- `kubectl` configured to use Kiri's context (`kiri`)
+## Antes de começar
 
-### Install Kiri
+Você precisa do Kiri, do `kubectl` usando o contexto `kiri` e de três itens que não vêm no repositório:
 
-**macOS:**
-```bash
-brew install --cask libracoder/kiri/kiri
-```
+1. **Segredos**, em `k8s/.env.secrets`:
 
-**Windows:**
-Download installer from [runkiri.com/releases](https://runkiri.com/releases/)
+   ```bash
+   cp k8s/.env.secrets.example k8s/.env.secrets
+   ```
 
-**Linux:**
-```bash
-# Ubuntu/Debian
-wget https://runkiri.com/releases/kiri_latest_amd64.deb
-sudo dpkg -i kiri_latest_amd64.deb
-```
+   Preencha `FOLHA_PONTO_SECRET`, `FOLHA_PONTO_BACKUP_KEY`, `FOLHA_PONTO_BACKUP_PASSWORD`, `FOLHA_PONTO_AUDIT_KEY`, `FOLHA_PONTO_FIELD_KEY` e `REDIS_PASSWORD`. O arquivo mostra como gerar cada um. Nunca o envie ao GitHub.
 
-## Quick Start
+2. **Configuração**, em `k8s/config.ini`, com o mesmo conteúdo da seção `config.ini` de `configmap.example.yaml` e os valores preenchidos.
 
-### 1. Prepare Secrets
+3. **Banco inicial**, na pasta `/var/lib/folha-ponto/seed/dados` do nó, com `folha_ponto.db`. Ele só é copiado se o volume estiver vazio. Sem a pasta, o pod não inicia. Use dados inventados.
 
-```bash
-cd k8s
-cp .env.secrets.example .env.secrets
-# Edit .env.secrets with your actual values
-```
+Troque também `FOLHA_PONTO_TRUSTED_HOSTS` em `deployment.yaml` pelos nomes que você vai usar, e confira se o volume é gravável pelo usuário 1000, que roda o sistema.
 
-**Required secrets:**
-- `FOLHA_PONTO_SECRET` - Flask secret key (generate: `python -c "import secrets; print(secrets.token_urlsafe(48))"`)
-- `FOLHA_PONTO_BACKUP_KEY` - Fernet key for backups (generate: `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`)
-- `REDIS_PASSWORD` - Secure password for Redis
+## Comandos
 
-### 2. Deploy
+No Windows, use `k8s\deploy-kiri.bat` no lugar de `./k8s/deploy-kiri.sh`.
 
-**Linux/macOS:**
-```bash
-./deploy-kiri.sh start
-```
+| Comando | O que faz |
+| --- | --- |
+| `./k8s/deploy-kiri.sh build` | Monta a imagem |
+| `./k8s/deploy-kiri.sh start` | Liga o Kubernetes e instala o sistema. Não monta a imagem |
+| `./k8s/deploy-kiri.sh status` | Mostra a situação |
+| `./k8s/deploy-kiri.sh logs` | Acompanha os registros |
+| `./k8s/deploy-kiri.sh shell` | Abre o terminal do container |
+| `./k8s/deploy-kiri.sh stop` | Desliga o Kubernetes |
+| `./k8s/deploy-kiri.sh import` | Traz imagens de outro programa de containers |
 
-**Windows:**
-```cmd
-deploy-kiri.bat start
-```
-
-This will:
-1. Start Kiri's Kubernetes cluster (`kiri k8s start`)
-2. Build the Docker image (`docker --context kiri build -t folha-ponto:latest .`)
-3. Deploy all Kubernetes resources
-4. Provision TLS certificates via Kiri's internal CA
-
-### 3. Access the Application
-
-After deployment, access at:
-- **Main App:** https://folha-ponto.kiri.local
-- **API:** https://api.folha-ponto.kiri.local
-- **Tablet/Quiosque:** https://tablet.folha-ponto.kiri.local
-
-Kiri automatically provisions HTTPS certificates via its internal CA for `*.kiri.local` domains.
-
-## Commands
-
-| Command | Description |
-|---------|-------------|
-| `./deploy-kiri.sh start` | Start k8s cluster and deploy |
-| `./deploy-kiri.sh stop` | Stop k8s cluster |
-| `./deploy-kiri.sh status` | Show deployment status |
-| `./deploy-kiri.sh logs` | Follow application logs |
-| `./deploy-kiri.sh shell` | Open shell in app container |
-| `./deploy-kiri.sh build` | Build Docker image |
-| `./deploy-kiri.sh import` | Import from Docker Desktop/OrbStack |
-
-## Architecture
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│                    Kiri Kubernetes (k3s)                    │
-├─────────────────────────────────────────────────────────────┤
-│  Ingress (nginx) ──────► Service (folha-ponto:5000)        │
-│         │                                                    │
-│         ▼                                                    │
-│  Deployment (folha-ponto)                                    │
-│  ┌─────────────────────────────────────────────────────┐    │
-│  │ Pod: folha-ponto                                     │    │
-│  │   - Container: folha-ponto:latest                    │    │
-│  │   - Ports: 5000                                      │    │
-│  │   - Volumes: dados, backup, config, runtime          │    │
-│  └─────────────────────────────────────────────────────┘    │
-│         │                  │                                │
-│         ▼                  ▼                                │
-│  PVC: folha-ponto-data   PVC: folha-ponto-backup           │
-│         │                  │                                │
-│         ▼                  ▼                                │
-│  Service: redis ──────► Deployment: redis                  │
-│                            │                                │
-│                            ▼                                │
-│                      PVC: redis-data                        │
-└─────────────────────────────────────────────────────────────┘
-```
-
-## Resource Requirements
-
-| Component | CPU Request | CPU Limit | Memory Request | Memory Limit | Storage |
-|-----------|-------------|-----------|----------------|--------------|---------|
-| folha-ponto | 250m | 1000m | 512Mi | 1Gi | 5Gi (data) + 10Gi (backup) |
-| redis | 100m | 500m | 128Mi | 512Mi | 2Gi |
-
-## Configuration
-
-### ConfigMap (template: `configmap.example.yaml`)
-- Application settings (Jornada, security, jobs, Redis)
-- Mounted as `/app/config.ini` (read-only)
-- O arquivo `configmap.yaml` com valores reais **não é versionado**: copie o
-  template e preencha localmente (chaves reais ficam fora do repositório).
-
-### Secrets (template: `secrets.example.yaml`)
-- `FOLHA_PONTO_SECRET` - Flask session encryption
-- `FOLHA_PONTO_BACKUP_KEY` - Fernet key for backup encryption
-- `REDIS_PASSWORD` - Redis authentication
-- `EXTERNAL_HEALTHCHECK_URLS` - Optional external monitoring URLs
-
-### Persistent Volumes
-- `folha-ponto-data` (5Gi) - SQLite database, uploads, documents
-- `folha-ponto-backup` (10Gi) - Encrypted backups
-- `redis-data` (2Gi) - Redis persistence
-
-## Local Development with Kiri
-
-Kiri provides a local development experience that mirrors production:
+Rode `build` antes do primeiro `start` e a cada versão nova. Depois de montar uma imagem nova, reinicie com:
 
 ```bash
-# Start Kubernetes cluster
-kiri k8s start
-
-# Build and deploy
-docker --context kiri build -t folha-ponto:latest .
-kubectl apply -k k8s/
-
-# View logs
-kubectl logs -n folha-ponto -l app=folha-ponto -f
-
-# Access container shell
-kubectl exec -n folha-ponto -it deployment/folha-ponto -- /bin/sh
-
-# Run tests in cluster
-kubectl exec -n folha-ponto deployment/folha-ponto -- pytest -q
-
-# Stop cluster when done
-kiri k8s stop
-```
-
-## SSL/TLS Certificates
-
-Kiri automatically provisions TLS certificates for `*.kiri.local` domains using its internal Certificate Authority (kiri-ca). No manual certificate management needed.
-
-The ingress is configured with:
-- Automatic HTTPS redirect
-- HSTS headers
-- Automatic certificate provisioning via cert-manager with Kiri's internal CA
-- Wildcard certificate for `*.folha-ponto.kiri.local`
-
-## Monitoring
-
-The deployment includes Prometheus metrics at `/metrics` endpoint.
-Add Prometheus scrape annotations to the deployment for monitoring.
-
-## Backup Strategy
-
-Backups are handled by the application's internal backup service:
-- Scheduled daily at 22:00 (configurable)
-- Encrypted with `FOLHA_PONTO_BACKUP_KEY`
-- Stored in `/app/backup` (10Gi PVC)
-- Can be restored via application UI or CLI
-
-## Troubleshooting
-
-### Pod stuck in Pending
-```bash
-kubectl describe pod -n folha-ponto -l app=folha-ponto
-# Check events for resource constraints or PVC binding issues
-```
-
-### ImagePullBackOff
-```bash
-# Ensure image is built in Kiri context
-docker --context kiri build -t folha-ponto:latest .
-```
-
-### PVC not binding
-```bash
-kubectl get pvc -n folha-ponto
-# Check storage class availability
-kubectl get storageclass
-```
-
-### Certificate issues
-```bash
-# Check cert-manager status
-kubectl get certificate -n folha-ponto
-kubectl describe certificate folha-ponto-tls -n folha-ponto
-```
-
-## Import from Docker Desktop / OrbStack
-
-If migrating from Docker Desktop or OrbStack:
-
-```bash
-# Import images, volumes, and containers
-kiri import
-
-# Then deploy
-./deploy-kiri.sh start
-```
-
-## Updating
-
-```bash
-# Build new image
-docker --context kiri build -t folha-ponto:v1.2.3 .
-
-# Update deployment
-kubectl set image deployment/folha-ponto folha-ponto=folha-ponto:v1.2.3 -n folha-ponto
-
-# Or rollout restart
 kubectl rollout restart deployment/folha-ponto -n folha-ponto
 ```
 
-## Cleanup
+## Endereços
 
-```bash
-# Stop and remove everything
-./deploy-kiri.sh stop
-kiri k8s delete  # Removes the k3s cluster
+- `https://folha-ponto.kiri.local`
+- `https://api.folha-ponto.kiri.local`
+- `https://tablet.folha-ponto.kiri.local`
 
-# Or just remove the namespace (keeps cluster)
-kubectl delete namespace folha-ponto
-```
+O certificado é emitido pelo Kiri e vale só no computador local.
 
-## Security Notes
+## O que fica guardado
 
-- All secrets stored in Kubernetes Secrets (base64 encoded, not encrypted at rest by default)
-- Consider enabling encryption at rest for etcd in production
-- Network policies can be added for additional isolation
-- Redis password is required and passed via secret
-- Flask sessions use server-side storage with HMAC signing
+| Volume | Tamanho | Conteúdo |
+| --- | --- | --- |
+| `folha-ponto-data` | 5 GB | Banco e demais arquivos de `/app/dados` |
+| `folha-ponto-backup` | 10 GB | Cópias de segurança |
+| `redis-data` | 2 GB | Dados temporários do Redis |
 
-## License
+Use **uma réplica só**: o banco é SQLite. `kubectl delete namespace folha-ponto` apaga o sistema e os volumes; faça e teste uma [cópia](../docs/BACKUP_E_RESTAURACAO.md) antes.
 
-Part of DG Folha Ponto project. See root LICENSE for details.
+## Saúde e métricas
+
+O Kubernetes consulta `/health`. As métricas do sistema ficam em `/api/v1/system/metrics` e exigem login com permissão. A rota `/metrics`, que ainda aparece nas anotações do `deployment.yaml`, não existe.
+
+## Problemas comuns
+
+| O que aparece | O que verificar |
+| --- | --- |
+| Pod parado em `Init` ou `ContainerCreating` | A pasta do banco inicial e o arquivo `folha_ponto.db` |
+| `ImagePullBackOff` | Rode `build` antes |
+| Volume sem ligação | `kubectl get pvc -n folha-ponto` |
+| Erro 400 | `FOLHA_PONTO_TRUSTED_HOSTS` |
+| Erro de certificado | `kubectl get certificate -n folha-ponto` |

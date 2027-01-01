@@ -13,12 +13,39 @@ Crie branches de trabalho a partir de teste e dirija os PRs a teste. Integre alt
 - Prefira dados sintéticos e bancos temporários. A autorização para consultar dados reais na 5002 não permite alterá-los ou exportá-los. O repositório é público: nunca comite dados reais, credenciais, chaves, fotos pessoais ou backups, nem os envie a relatórios ou serviços externos.
 - Trate deploy, alterações de infraestrutura, permissões, segredos e dados operacionais como etapas separadas, sujeitas a autorização específica. Só altere Android/TWA quando estiver no escopo solicitado.
 
-### Pastas locais e acesso (estado em 2026-12-16)
+### Pastas locais e acesso
 
-- `D:\DG_Folha_Ponto` — pasta da produção (`main`, porta 5001, `https://ponto.tail4df93c.ts.net`). Não desenvolver nela: o checkout atual não está em `main` e tem alterações não commitadas. Não trocar de branch nela sem autorização.
-- `D:\DG_Folha_Ponto_dev` — worktree de `teste` para desenvolvimento e validação.
-- `D:\DG_Folha_Ponto_tenants\teste` — demonstração da Empresa Teste (porta 5002, `https://ponto.tail4df93c.ts.net:8443`). Não é repositório Git.
-- Os acessos externos passam pelo Tailscale Funnel; qualquer alteração de `tailscale serve` ou `funnel` exige autorização.
+- Produção, desenvolvimento e Empresa Teste usam pastas diferentes. Descubra a pasta, a branch e a porta no próprio serviço antes de agir; não suponha o caminho.
+- Não desenvolva na pasta da produção, não troque a branch dela sem autorização e preserve alterações que encontrar.
+- Alterar a publicação na internet (`tailscale serve`, `funnel` ou outro túnel) exige autorização.
+- O repositório é público: não escreva endereço do servidor, caminho de computador, nome de usuário ou onde ficam as cópias.
+
+## Branches
+
+- Só `main` (5001) e `teste` (5002) são permanentes. As demais são temporárias, criadas a partir de `teste` e apagadas depois do merge, após conferir que não têm trabalho pendente.
+- Mudança só de documentação não precisa da conferência na `teste` nem da suíte completa. Use branch e PR; publicar direto na `main` ainda depende da autorização do usuário.
+
+## LGPD
+
+- Considere a LGPD em todo trabalho que toque dados de pessoas: colete o mínimo, limite quem vê, cifre o que for sensível, registre o acesso e defina quando descartar. Veja [Privacidade](docs/PRIVACIDADE.md).
+- Não declare o sistema totalmente conforme nem trate as minutas de `docs/juridico/` como aprovadas. A validação é da empresa e do advogado.
+- Não publique falha de segurança aberta nem diga onde houve chave exposta.
+
+## Regras do sistema que não podem ser quebradas
+
+- **Meses finalizados não mudam.** PJ e horista não recebem adicional noturno. Veja [Regras de cálculo](docs/REGRAS_DE_CALCULO.md).
+- Batida repetida da mesma pessoa em até 3 minutos é recusada em qualquer aparelho.
+- O ponto facial usa uma só foto cadastrada, sem etapas extras no cadastro ou na batida.
+- O Kiosque Fixo não pede obra nem local e tem um único acesso nativo às configurações, fora da área do relógio e da página.
+- Atualizar as referências faciais sempre informa a quantidade ou o erro. Primeiro valida, grava e relê o pacote; o motor facial só é carregado na captura. Cada operação tem `operation_id`, e respostas atrasadas ou canceladas são ignoradas.
+- O APK procura atualização sempre na origem pública fixa configurada na compilação, qualquer que seja o servidor escolhido para o ponto.
+- Batida só conta como entregue com o recibo oficial: `status_aplicacao=aplicado`, `registro_ponto_id` e `campo_ponto`.
+- A fila do quiosque é cifrada (AES-GCM v2), não repete evento (UUID) e nunca expira. Uma credencial nova só substitui a atual depois de migrar e conferir toda a fila.
+- O token facial v2 do portal vale para a mesma batida, pessoa, aparelho e horário original, mesmo quando entregue depois.
+- Aparelho com histórico protegido não pode ser excluído. Revogar bloqueia o uso novo e preserva as provas.
+- O modo de demonstração fica separado dos dados reais e não deve ser removido sem pedido.
+- O projeto separado de folha, cancelado em 30/10/2026, não deve ser retomado. A folha atual é o módulo descrito em [Folha CLT](docs/FOLHA_CLT.md), desligado até o contador aprovar.
+- Regra legal, contábil ou fiscal precisa de fonte, vigência e validação humana. Não transmita eSocial, DCTFWeb ou FGTS Digital nem faça pagamentos sem autorização específica.
 
 ## Fluxo de trabalho
 
@@ -27,6 +54,7 @@ Crie branches de trabalho a partir de teste e dirija os PRs a teste. Integre alt
 3. Antes de qualquer limpeza, reescrita de histórico, `rebase`, `reset` ou troca que sobrescreva arquivos, execute `git status --short`. Salve as alterações da tarefa em commit e publique a branch antes de prosseguir. Não opere sobre uma árvore suja. São proibidos push forçado e `git reset --hard`.
 4. A cada pedido com alterações, revise o diff, adicione apenas os arquivos da tarefa, faça commit e push e abra ou atualize o PR. Registre o commit e o PR em `CHANGELOG.md` e no registro de tarefas. Publique também esses registros antes de iniciar a suíte global ou reescrever o histórico.
 5. Informe o que foi inspecionado, alterado e efetivamente testado, com evidências e limitações. Mantenha relatórios, resultados e pendências fora deste arquivo.
+6. Cada arquivo tem um único responsável por vez, mesmo com vários agentes.
 
 ## Graphify
 
@@ -46,7 +74,7 @@ Cada alteração integrada à main deve entregar uma nova versão. O fluxo .gith
 - Localmente, rode a suíte sintética com `FOLHA_PONTO_DISABLE_REDIS=1`, banco temporário e dados sintéticos. Não rode testes com dados reais.
 - Senhas de teste nunca são literais no repositório (ele é público). `tests/conftest.py` gera a senha admin e as senhas de usuário a cada execução e as expõe por `os.environ` (`FOLHA_PONTO_DEFAULT_ADMIN_PASSWORD`, `FOLHA_PONTO_SENHA_TESTE`, `FOLHA_PONTO_SENHA_NOVA_TESTE`, `FOLHA_PONTO_SENHA_DEMO_TESTE`). Não escreva senhas em código, testes, CI, docs ou `.opencode/`.
 - A validação manual na Empresa Teste (porta 5002) é complementar à CI e não a substitui.
-- Quando precisar de arquivos temporários, use uma subpasta exclusiva em `D:\temp`. Não salve artefatos de teste na pasta do projeto. Apague os temporários ao terminar, sem tocar em recursos de outros trabalhos.
+- Quando precisar de arquivos temporários, use uma subpasta exclusiva na área temporária do computador. Não salve artefatos de teste na pasta do projeto. Apague os temporários ao terminar, sem tocar em recursos de outros trabalhos.
 
 ## Validação
 
@@ -55,6 +83,13 @@ Cada alteração integrada à main deve entregar uma nova versão. O fluxo .gith
 
 - Nos testes, respeite o isolamento de `tests/conftest.py`, use banco temporário por teste e desative o Redis com `FOLHA_PONTO_DISABLE_REDIS=1`. Compare o recorte alterado com a referência nas mesmas condições.
 - Respeite a configuração de `pyproject.toml` e o portão de cobertura da CI. Não aumente exclusões nem adicione pragmas para esconder lacunas de cobertura. Diferencie resultados parciais dos globais.
+
+## Documentação
+
+- O índice é [docs/README.md](docs/README.md). Atualize o documento do assunto no mesmo PR que muda o comportamento.
+- Separe o que está pronto, desligado, planejado e testado.
+- Nunca mencione outros aplicativos ou produtos usados como referência ou inspiração, nem em textos antigos. Bibliotecas que o sistema usa podem ser citadas.
+- Escreva em português claro, com dados e telas inventados. Relatório com data vai para `docs/arquivo/`.
 
 ## Terminal e portabilidade
 

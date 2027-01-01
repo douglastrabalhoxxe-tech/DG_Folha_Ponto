@@ -20,4 +20,4 @@
 - [ ] suíte canônica verde (comandos exatos e resultado)
 - [ ] nenhum segredo/dado pessoal incluído
 - [ ] docs afetados atualizados
-- [ ] política de governança (`docs/GOVERNANCA_GITHUB.md`) respeitada
+- [ ] política de governança (`docs/DESENVOLVIMENTO_E_PUBLICACAO.md`) respeitada
