@@ -157,11 +157,8 @@ class LogAcaoProtocol(Protocol):
 
 
 class AnalyticsServiceProtocol(Protocol):
-    def obter_projecao_pagamento_proximo_mes(
-        self,
-        referencia_mes: int,
-        referencia_ano: int,
-        filters: Mapping[str, object] | None = None,
+    def obter_projecao_pagamento(
+        self, mes: int, ano: int, filters: Mapping[str, object] | None = None
     ) -> Record: ...
 
     def listar_justificativas(

@@ -64,27 +64,27 @@
             <div class="row g-3">
                 <div class="col-12 col-md-3">
                     <div class="analytics-mini-stat">
-                        <div class="analytics-mini-stat-label">Folha bruta projetada</div>
-                        <div class="analytics-mini-stat-value">R$ {{ "%.2f"|format(dados.projecao_pagamento.total_bruto_projetado) }}</div>
+                        <div class="analytics-mini-stat-label">Folha bruta do mês</div>
+                        <div class="analytics-mini-stat-value">{{ dados.projecao_pagamento.total_bruto_projetado | brl }}</div>
                     </div>
                 </div>
                 <div class="col-12 col-md-3">
                     <div class="analytics-mini-stat">
-                        <div class="analytics-mini-stat-label">Vales projetados</div>
-                        <div class="analytics-mini-stat-value">R$ {{ "%.2f"|format(dados.projecao_pagamento.total_vales_projetado) }}</div>
+                        <div class="analytics-mini-stat-label">Já pago em vales</div>
+                        <div class="analytics-mini-stat-value">{{ dados.projecao_pagamento.total_vales_projetado | brl }}</div>
                     </div>
                 </div>
                 <div class="col-12 col-md-3">
                     <div class="analytics-mini-stat">
-                        <div class="analytics-mini-stat-label">Folha líquida projetada</div>
-                        <div class="analytics-mini-stat-value">R$ {{ "%.2f"|format(dados.projecao_pagamento.total_liquido_projetado) }}</div>
+                        <div class="analytics-mini-stat-label">Falta pagar</div>
+                        <div class="analytics-mini-stat-value">{{ dados.projecao_pagamento.total_liquido_projetado | brl }}</div>
                     </div>
                 </div>
                 <div class="col-12 col-md-3">
                     <div class="analytics-mini-stat">
-                        <div class="analytics-mini-stat-label">Base histórica</div>
-                        <div class="analytics-mini-stat-value">{{ dados.projecao_pagamento.meses_historico_medio }}</div>
-                        <div class="analytics-kpi-meta">mês(es) em média por funcionário</div>
+                        <div class="analytics-mini-stat-label">Horas previstas</div>
+                        <div class="analytics-mini-stat-value">{{ dados.projecao_pagamento.total_horas_previstas | horas_hm }}</div>
+                        <div class="analytics-kpi-meta">até o fim do mês, pela jornada de cada um</div>
                     </div>
                 </div>
             </div>
@@ -95,7 +95,7 @@
                     <thead class="table-light">
                         <tr>
                             <th>Funcionário</th>
-                            <th class="text-end">Horas projetadas</th>
+                            <th class="text-end">Horas do mês</th>
                             <th class="text-end">Bruto</th>
                             <th class="text-end">Líquido</th>
                         </tr>
@@ -104,16 +104,16 @@
                         {% for item in dados.projecao_pagamento.top_funcionarios[:3] %}
                         <tr>
                             <td>{{ item.nome }}</td>
-                            <td class="text-end">{{ "%.2f"|format(item.horas_projetadas) }}h</td>
-                            <td class="text-end">R$ {{ "%.2f"|format(item.valor_bruto_projetado) }}</td>
-                            <td class="text-end fw-semibold">R$ {{ "%.2f"|format(item.valor_liquido_projetado) }}</td>
+                            <td class="text-end">{{ item.horas_projetadas | horas_hm }}</td>
+                            <td class="text-end">{{ item.valor_bruto_projetado | brl }}</td>
+                            <td class="text-end fw-semibold">{{ item.valor_liquido_projetado | brl }}</td>
                         </tr>
                         {% endfor %}
                     </tbody>
                 </table>
             </div>
             {% else %}
-            <div class="analytics-empty-state mt-3">Ainda não há base histórica suficiente para projetar pagamentos.</div>
+            <div class="analytics-empty-state mt-3">Nenhum funcionário para projetar com esses filtros.</div>
             {% endif %}
         </div>
     </section>

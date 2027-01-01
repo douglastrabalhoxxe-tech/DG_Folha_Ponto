@@ -139,6 +139,7 @@ from nucleo.database import (
 )
 from nucleo.identidade_empresa import conferir_identidade
 from nucleo.security_headers import request_is_secure as _request_is_secure
+from nucleo.utils import fmt_brl
 from rotas import init_app_routes
 from servicos.branding_service import branding_version
 from servicos.demo_service import seed_demo_data_if_enabled
@@ -919,7 +920,7 @@ def _register_context_processors(app: Flask) -> None:
 
 
 def _register_template_filter(app: Flask) -> None:
-    """Filtro Jinja horas_hm."""
+    """Filtros Jinja horas_hm, from_json e brl."""
     def horas_hm(valor: object) -> str:
         try:
             val = float(str(valor))
@@ -936,6 +937,7 @@ def _register_template_filter(app: Flask) -> None:
 
     app.add_template_filter(horas_hm, "horas_hm")
     app.add_template_filter(json.loads, "from_json")
+    app.add_template_filter(fmt_brl, "brl")
 
 
 def _register_health_routes(app: Flask) -> None:

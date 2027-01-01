@@ -13,7 +13,6 @@ Nenhuma regra de negócio alterada, nenhum arquivo de aplicação editado.
 import os
 import sys
 import tempfile
-from datetime import date
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
@@ -236,36 +235,6 @@ def test_suporte_structured_errors_com_falha():
 # ------------------------- analytics_projecao_pagamento -------------------------
 
 
-def test_to_float():
-    import pytest
-
-    from servicos.analytics_projecao_pagamento import _to_float
-
-    assert _to_float("") == 0.0
-    assert _to_float(None) == 0.0
-    assert _to_float("2.5") == 2.5
-
-    with pytest.raises(TypeError):
-        _to_float(object())
-
-
-def test_montar_projecao_as_of_passado():
-    from servicos.analytics_projecao_pagamento import montar_projecao_funcionario
-
-    func = {"tipo_pagamento": "hora", "valor_hora": "50", "id": 1, "nome": "Ana", "departamento": "Ops", "cargo": "Analista"}
-    historico = [
-        {"mes": 1, "ano": 2025, "horas": 100.0, "extras_50": 20.0, "extras_100": 5.0, "faltas": 0.0, "vales": 100.0},
-        {"mes": 2, "ano": 2026, "horas": 90.0, "extras_50": 10.0, "extras_100": 0.0, "faltas": 2.0, "vales": 150.0},
-    ]
-    r = montar_projecao_funcionario(
-        func,
-        historico,
-        alvo_mes=3,
-        alvo_ano=2026,
-        meses_historico=2,
-        as_of_date=date(2025, 2, 1),
-    )
-    assert isinstance(r, dict) or hasattr(r, "tipo_pagamento")
 
 
 def test_lista_funcionarios_com_turno():
@@ -987,26 +956,3 @@ def test_telemetry_loop_maintenance_active(monkeypatch):
     )
     svc._loop()
     assert state["n"] >= 2
-
-
-def test_montar_projecao_mes_fechado():
-    from datetime import date as _date
-
-    from servicos.analytics_projecao_pagamento import montar_projecao_funcionario
-
-    func = {"tipo_pagamento": "hora", "valor_hora": "50", "id": 1, "nome": "Ana", "departamento": "Ops", "cargo": "Analista"}
-    historico = [
-        {"mes": 1, "ano": 2026, "horas": 100.0, "extras_50": 20.0, "extras_100": 5.0, "faltas": 0.0, "vales": 100.0},
-    ]
-    # ultimo dia de fevereiro (mes_em_aberto=False) → arc (358,365)
-    r = montar_projecao_funcionario(
-        func,
-        historico,
-        alvo_mes=3,
-        alvo_ano=2026,
-        meses_historico=2,
-        as_of_date=_date(2025, 2, 28),
-    )
-    assert isinstance(r, dict) or hasattr(r, "tipo_pagamento")
-
-

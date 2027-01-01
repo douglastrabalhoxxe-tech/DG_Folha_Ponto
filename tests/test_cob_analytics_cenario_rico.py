@@ -126,7 +126,7 @@ def test_projecoes_e_previsoes():
     with app.app_context():
         assert svc.prever_absenteismo_e_custos(1, 2026) is not None
         assert svc.prever_absenteismo_e_custos_sazonal(1, 2026) is not None
-        assert svc.obter_projecao_pagamento_proximo_mes(f1) is not None
+        assert svc.obter_projecao_pagamento(1, 2026, {"funcionario_id": f1}) is not None
         assert svc.obter_simulador_cenarios(1, 2026) is not None
         assert svc.obter_comparador_cenarios_estrategicos(1, 2026) is not None
         assert svc.obter_comparador_mensal_automatico(1, 2026) is not None

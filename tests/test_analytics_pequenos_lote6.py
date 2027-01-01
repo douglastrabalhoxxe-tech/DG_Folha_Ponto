@@ -26,13 +26,6 @@ def test_normalizar_data_base_datetime():
     assert normalizar_data_base(None) is not None
 
 
-def test_projecao_to_float():
-    from servicos.analytics_projecao_pagamento import _to_float
-
-    assert _to_float(None) == 0.0
-    assert _to_float("") == 0.0
-    assert _to_float("2") == 2.0
-
 
 def test_regras_obter_regras_fallback(tmp_path):
     from app import create_app

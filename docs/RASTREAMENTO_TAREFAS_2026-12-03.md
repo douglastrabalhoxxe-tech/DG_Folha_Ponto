@@ -398,3 +398,16 @@ Continuação do pedido de adequação à LGPD. Nenhum cálculo muda.
 - **Justificativas e ajustes de ponto:** o texto e a localização ficam cifrados. Os campos estão em `CAMPOS_TEXTO` (`nucleo/field_crypto.py`); leia com `abrir_textos`.
 - **Migração 36:** converte o que já existe. Depois dela, uma versão antiga do sistema não lê esses campos: para voltar, restaure o backup.
 - **Continuam sem cifra:** os totais já calculados (fechamentos e resumos do analytics), porque são somados em SQL.
+
+## 2026-12-31 — Projeção de pagamento pela jornada cadastrada
+
+Decisão do usuário: a projeção deixa de usar a média dos meses anteriores e passa a mostrar quanto falta receber no mês em andamento.
+
+- **Por hora:** horas já trabalhadas, mais a jornada diária do cadastro nos dias úteis que faltam (sem feriados cadastrados), vezes o valor da hora.
+- **Mensal:** salário, mais extras e menos faltas já registradas. Turno noturno cadastrado soma o adicional dos dias que faltam, só para CLT.
+- **Para todos:** desconta os vales do mês e soma ou abate os ajustes. O dia de hoje vale a jornada prevista até ela ser completada. Dia já marcado como férias, folga ou falta segue a marcação.
+- **Jornada:** quem tem turnos cadastrados segue os dias e horários deles; os demais, a jornada diária de segunda a sexta. O campo Jornada Diária aparece também no cadastro de quem recebe por hora.
+- **Uma conta só:** usa `servicos/folha_valores_service.py`; no fim do mês o valor é o mesmo do fechamento.
+- **Telas:** Perfil do portal, Perfil do cadastro e painéis Financeiro e Executivo, que passam a projetar o mês escolhido. O Perfil mostra também o mês seguinte e avisa quando os feriados do ano não foram cadastrados. Valores no formato "R$ 0,00" pelo filtro `brl`.
+
+Testes em `tests/test_projecao_pagamento.py`, com dados sintéticos. Pendente: validação na 5002.

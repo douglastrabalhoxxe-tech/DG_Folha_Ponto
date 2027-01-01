@@ -56,10 +56,10 @@
                 <strong>{{ 'Mensal' if func.tipo_pagamento == 'mensal' else 'Por Hora' }}</strong>
             </div>
             {% if func.tipo_pagamento == 'mensal' %}
-            <div class="fa-profile-line"><span>Salário:</span> <strong class="fa-profile-money">{% if privacy_unlocked %}R$ {{ "%.2f"|format(func.salario_mensal or 0) }}{% else %}R$ ••••{% endif %}</strong></div>
+            <div class="fa-profile-line"><span>Salário:</span> <strong class="fa-profile-money">{% if privacy_unlocked %}{{ func.salario_mensal | brl }}{% else %}R$ ••••{% endif %}</strong></div>
             <div class="fa-profile-line"><span>Carga Horária:</span> {{ func.carga_horaria or 8 }}h/dia ({{ func.carga_horaria_mensal or 220 }}h/mês)</div>
             {% else %}
-            <div class="fa-profile-line"><span>Valor/Hora:</span> <strong class="fa-profile-money">{% if privacy_unlocked %}R$ {{ "%.2f"|format(func.valor_hora or 0) }}{% else %}R$ ••••{% endif %}</strong></div>
+            <div class="fa-profile-line"><span>Valor/Hora:</span> <strong class="fa-profile-money">{% if privacy_unlocked %}{{ func.valor_hora | brl }}{% else %}R$ ••••{% endif %}</strong></div>
             {% endif %}
         </div>
     </section>
@@ -113,33 +113,64 @@
             <span class="fa-profile-section-title"><i class="bi bi-graph-up-arrow"></i>Projeção de Pagamento</span>
         </div>
         <div class="fa-card-body">
-            <div class="text-muted small mb-1">Próximo período estimado</div>
-            <div class="h5 mb-1">{{ projecao_pagamento.periodo_projetado_label }}</div>
-            <div class="fa-profile-projection-value">{% if privacy_unlocked %}R$ {{ "%.2f"|format(projecao_pagamento.valor_liquido_projetado) }}{% else %}R$ ••••{% endif %}</div>
+            {% macro dinheiro(valor) %}{% if privacy_unlocked %}{{ valor | brl }}{% else %}R$ ••••{% endif %}{% endmacro %}
+            <div class="text-muted small mb-1">Falta receber em {{ projecao_pagamento.periodo_projetado_label }}</div>
+            <div class="fa-profile-projection-value">{{ dinheiro(projecao_pagamento.valor_liquido_projetado) }}</div>
             <div class="text-muted small mt-2">
-                Estimativa somente leitura com base em {{ projecao_pagamento.meses_utilizados }} mês(es) anteriores.
+                {% if projecao_pagamento.tipo_pagamento == 'mensal' %}
+                Salário do mês, mais as horas extras e menos as faltas já registradas, menos os vales já pagos.
+                {% elif projecao_pagamento.dias_previstos %}
+                Estimativa com as horas que você já trabalhou mais a sua jornada nos {{ projecao_pagamento.dias_previstos }} dia(s) de trabalho que faltam no mês, menos os vales já pagos.
+                {% else %}
+                Não há mais dias de trabalho previstos neste mês. O valor usa as horas trabalhadas, menos os vales já pagos.
+                {% endif %}
             </div>
-            {% set is_clt_mensal = (func.tipo_pagamento or '') == 'mensal' %}
             <div class="fa-profile-kpi-grid">
                 <div class="fa-profile-kpi">
-                    <span>Bruto projetado</span>
-                    <strong>{% if privacy_unlocked %}R$ {{ "%.2f"|format(projecao_pagamento.valor_bruto_projetado) }}{% else %}R$ ••••{% endif %}</strong>
+                    <span>Bruto do mês</span>
+                    <strong>{{ dinheiro(projecao_pagamento.valor_bruto_projetado) }}</strong>
                 </div>
                 <div class="fa-profile-kpi">
-                    <span>Vales projetados</span>
-                    <strong>{% if privacy_unlocked %}R$ {{ "%.2f"|format(projecao_pagamento.vales_projetados) }}{% else %}R$ ••••{% endif %}</strong>
+                    <span>Já pago em vales</span>
+                    <strong>{{ dinheiro(projecao_pagamento.vales_projetados) }}</strong>
+                </div>
+                {% if projecao_pagamento.ajustes_projetados %}
+                <div class="fa-profile-kpi">
+                    <span>Ajustes</span>
+                    <strong>{{ dinheiro(projecao_pagamento.ajustes_projetados) }}</strong>
+                </div>
+                {% endif %}
+                <div class="fa-profile-kpi">
+                    <span>Horas trabalhadas</span>
+                    <strong>{{ projecao_pagamento.horas_trabalhadas | horas_hm }}</strong>
                 </div>
                 <div class="fa-profile-kpi">
-                    <span>Horas projetadas</span>
-                    <strong>{{ "%.2f"|format(projecao_pagamento.horas_projetadas) }}h</strong>
+                    <span>Horas previstas até o fim do mês</span>
+                    <strong>{{ projecao_pagamento.horas_previstas | horas_hm }}</strong>
                 </div>
-                {% if is_clt_mensal %}
+                {% if projecao_pagamento.extras_projetadas %}
                 <div class="fa-profile-kpi">
-                    <span>Extras projetadas</span>
-                    <strong>{{ "%.2f"|format(projecao_pagamento.extras_50_projetadas + projecao_pagamento.extras_100_projetadas) }}h</strong>
+                    <span>Horas extras</span>
+                    <strong>{{ projecao_pagamento.extras_projetadas | horas_hm }}</strong>
+                </div>
+                {% endif %}
+                {% if projecao_pagamento.faltas_projetadas %}
+                <div class="fa-profile-kpi">
+                    <span>Faltas</span>
+                    <strong>{{ projecao_pagamento.faltas_projetadas | horas_hm }}</strong>
+                </div>
+                {% endif %}
+                {% set proximo = projecao_pagamento.proximo_mes %}
+                {% if proximo %}
+                <div class="fa-profile-kpi">
+                    <span>Bruto previsto em {{ proximo.periodo_projetado_label }} ({{ proximo.dias_previstos }} dias, {{ proximo.horas_projetadas | horas_hm }} horas)</span>
+                    <strong>{{ dinheiro(proximo.valor_bruto_projetado) }}</strong>
                 </div>
                 {% endif %}
             </div>
+            {% if proximo and proximo.tipo_pagamento != 'mensal' and not proximo.feriados_cadastrados %}
+            <div class="text-muted small mt-2">Os feriados de {{ proximo.periodo_projetado[:4] }} ainda não foram cadastrados e podem reduzir a previsão.</div>
+            {% endif %}
         </div>
     </section>
     {% endif %}

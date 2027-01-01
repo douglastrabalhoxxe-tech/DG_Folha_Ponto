@@ -29,12 +29,12 @@
         </div>
         {% if projecao_pagamento %}
         <div>
-            <span>Próximo líquido</span>
-            <strong>R$ {{ "%.2f"|format(projecao_pagamento.valor_liquido_projetado) }}</strong>
+            <span>Falta receber em {{ projecao_pagamento.periodo_projetado_label }}</span>
+            <strong>{{ projecao_pagamento.valor_liquido_projetado | brl }}</strong>
         </div>
         <div>
-            <span>Horas previstas</span>
-            <strong>{{ "%.2f"|format(projecao_pagamento.horas_projetadas) }}h</strong>
+            <span>Horas do mês</span>
+            <strong>{{ projecao_pagamento.horas_projetadas | horas_hm }}</strong>
         </div>
         {% endif %}
     </div>
@@ -178,48 +178,71 @@
                 <i class="bi bi-graph-up-arrow me-2"></i>Projeção de Pagamento
             </div>
             <div class="card-body">
-                <div class="text-muted small mb-1">Próximo período estimado</div>
-                <div class="h5 mb-1">{{ projecao_pagamento.periodo_projetado_label }}</div>
-                <div class="display-6 fw-semibold text-success mb-1">R$ {{ "%.2f"|format(projecao_pagamento.valor_liquido_projetado) }}</div>
+                <div class="text-muted small mb-1">Falta receber em {{ projecao_pagamento.periodo_projetado_label }}</div>
+                <div class="display-6 fw-semibold text-success mb-1">{{ projecao_pagamento.valor_liquido_projetado | brl }}</div>
                 <div class="text-muted small mb-3">
-                    Líquido estimado com base em {{ projecao_pagamento.meses_utilizados }} mês(es) anteriores.
+                    {% if projecao_pagamento.tipo_pagamento == 'mensal' %}
+                    Salário do mês, mais as horas extras e menos as faltas já registradas, menos os vales já pagos.
+                    {% else %}
+                    Horas já trabalhadas mais a jornada cadastrada nos {{ projecao_pagamento.dias_previstos }} dia(s) de trabalho que faltam no mês, menos os vales já pagos.
+                    {% endif %}
                 </div>
 
                 <div class="row g-2">
                     <div class="col-6">
                         <div class="border rounded p-2 h-100">
-                            <div class="text-muted small">Bruto projetado</div>
-                            <div class="fw-semibold">R$ {{ "%.2f"|format(projecao_pagamento.valor_bruto_projetado) }}</div>
+                            <div class="text-muted small">Bruto do mês</div>
+                            <div class="fw-semibold">{{ projecao_pagamento.valor_bruto_projetado | brl }}</div>
                         </div>
                     </div>
                     <div class="col-6">
                         <div class="border rounded p-2 h-100">
-                            <div class="text-muted small">Vales projetados</div>
-                            <div class="fw-semibold">R$ {{ "%.2f"|format(projecao_pagamento.vales_projetados) }}</div>
+                            <div class="text-muted small">Já pago em vales</div>
+                            <div class="fw-semibold">{{ projecao_pagamento.vales_projetados | brl }}</div>
+                        </div>
+                    </div>
+                    {% if projecao_pagamento.ajustes_projetados %}
+                    <div class="col-6">
+                        <div class="border rounded p-2 h-100">
+                            <div class="text-muted small">Ajustes</div>
+                            <div class="fw-semibold">{{ projecao_pagamento.ajustes_projetados | brl }}</div>
+                        </div>
+                    </div>
+                    {% endif %}
+                    <div class="col-6">
+                        <div class="border rounded p-2 h-100">
+                            <div class="text-muted small">Horas trabalhadas</div>
+                            <div class="fw-semibold">{{ projecao_pagamento.horas_trabalhadas | horas_hm }}</div>
                         </div>
                     </div>
                     <div class="col-6">
                         <div class="border rounded p-2 h-100">
-                            <div class="text-muted small">Horas projetadas</div>
-                            <div class="fw-semibold">{{ "%.2f"|format(projecao_pagamento.horas_projetadas) }}h</div>
+                            <div class="text-muted small">Horas previstas até o fim do mês</div>
+                            <div class="fw-semibold">{{ projecao_pagamento.horas_previstas | horas_hm }}</div>
+                        </div>
+                    </div>
+                    {% if func.tipo_pagamento == 'mensal' %}
+                    <div class="col-6">
+                        <div class="border rounded p-2 h-100">
+                            <div class="text-muted small">Horas extras</div>
+                            <div class="fw-semibold">{{ projecao_pagamento.extras_projetadas | horas_hm }}</div>
                         </div>
                     </div>
                     <div class="col-6">
                         <div class="border rounded p-2 h-100">
-                            <div class="text-muted small">Extras projetadas</div>
-                            <div class="fw-semibold">{{ "%.2f"|format(projecao_pagamento.extras_50_projetadas + projecao_pagamento.extras_100_projetadas) }}h</div>
+                            <div class="text-muted small">Faltas</div>
+                            <div class="fw-semibold">{{ projecao_pagamento.faltas_projetadas | horas_hm }}</div>
                         </div>
                     </div>
+                    {% endif %}
                 </div>
-
-                {% if projecao_pagamento.historico_utilizado %}
+                {% set proximo = projecao_pagamento.proximo_mes %}
+                {% if proximo %}
                 <hr class="my-3 app-border-color">
-                <div class="text-muted small mb-2">Base histórica utilizada</div>
-                <div class="d-flex flex-wrap gap-2">
-                    {% for item in projecao_pagamento.historico_utilizado %}
-                    <span class="badge text-bg-light border">{{ item.periodo_label }}: R$ {{ "%.0f"|format(item.valor_liquido) }}</span>
-                    {% endfor %}
-                </div>
+                <div class="text-muted small">Bruto previsto em {{ proximo.periodo_projetado_label }}: <strong class="text-body">{{ proximo.valor_bruto_projetado | brl }}</strong> ({{ proximo.dias_previstos }} dias, {{ proximo.horas_projetadas | horas_hm }} horas)</div>
+                {% if proximo.tipo_pagamento != 'mensal' and not proximo.feriados_cadastrados %}
+                <div class="text-warning small mt-1">Os feriados de {{ proximo.periodo_projetado[:4] }} ainda não foram cadastrados em Configurações e podem reduzir a previsão.</div>
+                {% endif %}
                 {% endif %}
             </div>
         </div>
@@ -549,7 +572,7 @@
                         <label class="form-label fw-semibold small" for="ep-carga-horaria-mensal">Carga Mensal (h)</label>
                         <input type="number" class="form-control form-control-sm" id="ep-carga-horaria-mensal" step="0.5" min="1" value="{{ func.carga_horaria_mensal or 220 }}">
                     </div>
-                    <div class="col-md-4" id="ep-campo-carga-diaria" hidden>
+                    <div class="col-md-4" id="ep-campo-carga-diaria">
                         <label class="form-label fw-semibold small" for="ep-carga-horaria">Jornada Diária</label>
                         <input type="time" class="form-control form-control-sm" id="ep-carga-horaria" value="">
                     </div>
