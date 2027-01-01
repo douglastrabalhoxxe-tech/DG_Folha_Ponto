@@ -1,3 +1,7 @@
+## 3.3.49 - 2027-01-01 (PR #234)
+
+- feat(projecao): projeta o pagamento pela jornada cadastrada
+
 ## 3.3.48 - 2026-12-31 (PR #231)
 
 - feat(privacidade): cifra salários e textos de justificativa
