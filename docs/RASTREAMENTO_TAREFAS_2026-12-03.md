@@ -390,3 +390,12 @@ Decisão do usuário: o CLT que falta em um turno e passa do horário no outro t
 - **Caixas de marcar:** o estilo geral apagava a marca em todas as telas; agora ela aparece nos temas claro e escuro.
 
 Testes em `tests/test_turnos_funcionario.py`, com dados sintéticos. Pendente: validação na 5002.
+
+## 2026-12-31 — Salários e textos de justificativa cifrados (PR #231)
+
+Continuação do pedido de adequação à LGPD. Nenhum cálculo muda.
+
+- **Salário e valor da hora:** passam a ficar cifrados em `funcionarios`. Em SQL, leia com `abrir_valor(coluna)`; em Python, `get_funcionario` já devolve o número. As colunas `*_centavos` ficam em zero no banco.
+- **Justificativas e ajustes de ponto:** o texto e a localização ficam cifrados. Os campos estão em `CAMPOS_TEXTO` (`nucleo/field_crypto.py`); leia com `abrir_textos`.
+- **Migração 36:** converte o que já existe. Depois dela, uma versão antiga do sistema não lê esses campos: para voltar, restaure o backup.
+- **Continuam sem cifra:** os totais já calculados (fechamentos e resumos do analytics), porque são somados em SQL.

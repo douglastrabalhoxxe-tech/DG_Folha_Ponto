@@ -9,6 +9,7 @@ import os
 import sqlite3
 from collections.abc import Mapping
 from decimal import Decimal, InvalidOperation
+from functools import lru_cache
 from typing import cast
 
 from cryptography.fernet import Fernet, InvalidToken
@@ -18,6 +19,12 @@ from nucleo import paths
 logger = logging.getLogger(__name__)
 
 ENC_PREFIX = "enc:v1:"
+# Texto livre e localizacao que podem revelar saude ou rotina da pessoa.
+CAMPOS_TEXTO = {
+    "justificativas_ponto": ("descricao", "latitude", "longitude"),
+    "ponto_ajuste_aceites": ("motivo", "resposta", "latitude", "longitude"),
+    "ponto_marcacao_historico": ("justificativa",),
+}
 
 _BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _CONFIG_PATH = str(paths.config_file())
@@ -272,7 +279,34 @@ def decrypt_funcionario(
     for field in ("nome", "cpf", "cnpj_terceirizado", "pix"):
         if field in data:
             data[field] = decrypt_text(data[field])
+    for field in ("valor_hora", "salario_mensal"):
+        if is_encrypted(data.get(field)):
+            data[field] = decrypt_decimal(data[field])
+            if f"{field}_centavos" in data:
+                data[f"{field}_centavos"] = round(decrypt_decimal(data[field]) * 100)
     return data
+
+
+def abrir_textos(tabela: str, row: sqlite3.Row | Mapping[str, object]) -> dict[str, object]:
+    """Linha com os campos de ``CAMPOS_TEXTO`` da tabela em claro."""
+    data = cast(dict[str, object], dict(row))
+    for field in CAMPOS_TEXTO[tabela]:
+        if field in data:
+            data[field] = decrypt_text(data[field])
+    return data
+
+
+@lru_cache(maxsize=4096)
+def _abrir_valor(value: str, _chave: bytes) -> float:
+    return decrypt_decimal(value)
+
+
+def abrir_valor(value: object) -> object:
+    """Funcao SQL ``abrir_valor(coluna)``; numero ainda sem cifra passa direto.
+
+    O cache existe porque o painel repete o salario em cada dia de ponto.
+    """
+    return _abrir_valor(str(value), _key_bytes()) if is_encrypted(value) else value
 
 
 def encrypt_funcionario_payload(

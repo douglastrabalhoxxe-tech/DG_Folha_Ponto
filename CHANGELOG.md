@@ -1,6 +1,10 @@
-## 3.3.48 - 2026-12-31 (PR #232)
+## 3.3.49 - 2027-01-01 (PR #232)
 
 - feat(empresas): painel separado do sistema principal
+
+## 3.3.48 - 2026-12-31 (PR #231)
+
+- feat(privacidade): cifra salários e textos de justificativa
 
 ## 3.3.47 - 2026-12-31 (PR #227)
 

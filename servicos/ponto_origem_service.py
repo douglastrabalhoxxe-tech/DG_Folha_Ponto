@@ -3,6 +3,7 @@ from contextlib import contextmanager
 from typing import Any, cast
 
 from nucleo.database import get_conn
+from nucleo.field_crypto import abrir_textos, encrypt_text
 
 CAMPOS_MARCACAO = (
     "entrada1",
@@ -152,7 +153,7 @@ def registrar_origem(
                 previous_details,
                 detalhes_json,
                 str(evento or "registro"),
-                str(justificativa or ""),
+                encrypt_text(justificativa or ""),
                 str(usuario or "system"),
             ),
         )
@@ -238,7 +239,7 @@ def obter_historico(
         ).fetchall()
     result: list[dict[str, Any]] = []
     for row in rows:
-        item = dict(row)
+        item = abrir_textos("ponto_marcacao_historico", row)
         item["campo_label"] = CAMPO_LABELS[campo]
         origem_anterior = str(item.get("origem_anterior") or "")
         origem_nova = str(item.get("origem_nova") or "")
