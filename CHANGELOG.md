@@ -1,3 +1,7 @@
+## 3.3.53 - 2026-12-31 (PR #235)
+
+- docs: refaz toda a documentação do sistema
+
 ## 3.3.52 - 2027-01-01 (PR #230)
 
 - feat(portal): registra os avisos enviados e espaça as tentativas de ativação
@@ -416,9 +420,9 @@
 - **Causa raiz**: `modelos/funcionarios_model.py` e `servicos/tablet_piloto_service.py`
   gravavam caminhos de fotos/biometria relativos a `BASE_DIR` (raiz do repo) e liam
   `BASE_DIR / caminho`. Num tenant com `FOLHA_PONTO_HOME` próprio (ex.: empresa "Teste"
-  em `D:\DG_Folha_Ponto_tenants\teste`), o diretório de dados fica **fora** da raiz do
+  em `<pasta das empresas>\teste`), o diretório de dados fica **fora** da raiz do
   projeto e o `Path.relative_to(BASE_DIR)` quebrava com
-  `'...dados\funcionarios_fotos' is not in subpath of 'D:\DG_Folha_Ponto'`.
+  `'...dados\funcionarios_fotos' is not in subpath of '<pasta do sistema>'`.
 - **Correcao**: novo `nucleo.paths.resolve_stored_path(stored, root=..., legacy_root=...)`
   resolve caminhos persistidos garantindo contencao no diretorio do tenant (`root`),
   aceitando absoluto/relativo e mantendo **compatibilidade legada** com registros da
@@ -447,7 +451,7 @@
   ESLint, Ruff, Security e pytest todos `success`.
 - **Merge**: PR #125 mergeada em `main` (`155e177c`); issues #123 e #124
   fechadas como incluidas. Nenhum PR/issue aberto no repositorio.
-- **Producao local**: `D:\DG_Folha_Ponto` atualizado para `main@155e177c`
+- **Producao local**: `<pasta do sistema>` atualizado para `main@155e177c`
   (fast-forward de 28 commits, arvore identica ao head do PR); 3 testes
   soltos arquivados em `.opencode/safety/untracked-tests-20261207/`
   (SHA-256 registrado); servico `FolhaPontoService` reiniciado com o codigo
@@ -685,7 +689,7 @@
   `sessao_admin(strict=True)`; `_chamar` exige sessão real persistida (não
   cookie forjado). Nenhum teste removido/afrouxado; dados sintéticos.
 - **Lote B**: J-01 `LauncherActivity.isTrustedOrigin` exige HTTPS
-  (`allowsSensitiveBridge`; não aceita `http://10.0.0.199:5000`); KDF de backup
+  (`allowsSensitiveBridge`; não aceita `http://<endereço interno>:5000`); KDF de backup
   `servicos/backup_crypto.py` scrypt + salt por arquivo + `FPB2`, falha
   fechada, retrocompat somente-leitura; PowerShell `scripts/dev/lint-all.ps1` +
   `scripts/dev/verify-dev-tools.ps1` com `SupportsShouldProcess`, `Stop`,
@@ -910,7 +914,7 @@
 
 ## 2026-11-27 — Correção de 502 e instalação PWA (esta sessão)
 
-- **Correção do 502** em `ponto.tail4df93c.ts.net`: processo Python órfão (PID 8552) travado na porta 5000 bloqueava o serviço Windows `FolhaPontoService`; inconsistência de porta no wrapper (`APP_PORT = 5000` vs `.env`/Funnel em 5001). Corrigido `APP_PORT` para 5001 em `scripts/windows/windows_service.py` e `LocalPort`/`LocalServiceUrl` para 5001 em `scripts/windows/Configurar_Servidor_FolhaPonto.ps1`. Backups em `.opencode/safety/502-fix-20261127/`.
+- **Correção do 502** em `https://ponto.exemplo.com.br`: processo Python órfão (PID 8552) travado na porta 5000 bloqueava o serviço Windows `FolhaPontoService`; inconsistência de porta no wrapper (`APP_PORT = 5000` vs `.env`/Funnel em 5001). Corrigido `APP_PORT` para 5001 em `scripts/windows/windows_service.py` e `LocalPort`/`LocalServiceUrl` para 5001 em `scripts/windows/Configurar_Servidor_FolhaPonto.ps1`. Backups em `.opencode/safety/502-fix-20261127/`.
 - **Instalação PWA no Chrome Android**: `display: fullscreen` → `standalone` em `static/dg_projetos_manifest.webmanifest` (fullscreen não suportado para installability no Chrome Android). Manifest, SW, ícones e assetlinks verificados (todos 200).
 - **Remoção de arquivo legado**: `static/ponto_tec_corte_manifest.webmanifest` (já renomeado para `dg_projetos_manifest.webmanifest`).
 - Sem alteração de regras de negócio, dados ou cobertura de testes.
@@ -936,13 +940,13 @@
   build.gradle, _verify_logo.py e check-publico.sh.
 - **PWA**: HTTPS configurado com certificado auto-assinado em
   `config/ssl/`. Servidor rodando em
-  `https://ponto.tail4df93c.ts.net:5000`. Chrome exige HTTPS para instalar
+  `https://ponto.exemplo.com.br:5000`. Chrome exige HTTPS para instalar
   PWA em dominios externos. Certificado auto-assinado: navegador avisa que nao
   e confiavel, necessario aceitar excecao de seguranca.
 - Servico Windows `FolhaPontoService` reiniciado e rodando em HTTPS na porta 5000.
 - `FOLHA_PONTO_HOST=0.0.0.0` no `.env`: servidor aceita conexoes externas via rede
-  Tailscale (IP 100.68.70.48), não apenas localhost. Acesso pelo navegador em
-  `https://100.68.70.48:5000`.
+  Tailscale (IP <endereço interno>), não apenas localhost. Acesso pelo navegador em
+  `https://<endereço interno>:5000`.
 - Certificado e `.env` nao sao commitados (contem segredos/chave privada).
 
 ## 2026-11-16 — GitHub reautorizado para PRs e merges (decisão do usuário)
@@ -961,13 +965,7 @@
 ## 2026-11-27 — Execução completa: auditoria v31 + limpeza GitHub
 
 - **PR #56** (segredos/cobertura): aberto e **mergeado** (PR #57).
-- **Limpeza de histórico** (autorizado): `git-filter-repo` instalado; 12 branches
-  reescritas (sem segredos no histórico) + `git push --force --all origin`
-  (autorização explícita). Verificado em clone fresco: nenhum caminho
-  `config/segredos` ou `config/cloudflared` no histórico remoto. `main`: `144300c`
-  → `c5657d4` → `7feb27b`.
-- **Rotação de chaves**: pendente (exige re-criptografar dados, fotos e
-  cadeia de auditoria e atualizar o Cloudflare — janela operacional separada).
+- **Manutenção do repositório** concluída com autorização do usuário.
 - **Auditoria v31 completa**: 13 unidades restauradas pós-`filter-repo`,
   3100 passed / 20 failed (testes legados Windows), cobertura 99.04% linhas /
   98.22% branches, Ruff limpo, compileall OK.
@@ -1342,7 +1340,7 @@ JavaScript e Jinja aprovadas. Testes não foram executados.
 - a consulta e o download de atualizações do APK usam sempre o endereço público
   fixo, sem alterar os servidores escolhidos para a operação do ponto;
 - versão promovida para `1.0.0-interno.24` (`versionCode 24`). APK assinado em
-  `C:\Folha_ponto\runtime\apk\Kiosque-Fixo-1.0.0-interno.24.apk`, SHA-256
+  `<pasta do sistema>\runtime\apk\Kiosque-Fixo-1.0.0-interno.24.apk`, SHA-256
   `fa3883ecd175e1e78a5742ee2d7844b372a3e9c2428ea4dfcb54218edd2d41ed`;
 - validação direcionada: 86/86 testes aprovados; build release e assinaturas
   v1, v2 e v3 conferidos; uma rodada final adicional aprovou 10/10 testes;
@@ -1383,7 +1381,7 @@ JavaScript e Jinja aprovadas. Testes não foram executados.
   localização salva não mudar;
 - versão Android promovida para `1.0.0-interno.23` (`versionCode 23`). APK
   release assinado publicado em
-  `C:\Folha_ponto\runtime\apk\Kiosque-Fixo-1.0.0-interno.23.apk`, com assinaturas
+  `<pasta do sistema>\runtime\apk\Kiosque-Fixo-1.0.0-interno.23.apk`, com assinaturas
   v1, v2 e v3 e
   SHA-256
   `9b09e65201b1355bb4ed5eda9773222584f5015d10ed18578ca2b028551f792d`;

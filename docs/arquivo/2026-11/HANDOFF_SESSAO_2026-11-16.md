@@ -45,7 +45,7 @@ Fechar as 180 linhas / 196 branches restantes para 100% de cobertura sobre a can
 
 ### 1. Rodar testes analytics em isolamento (válido para cobertura)
 ```bash
-cd /home/douglas/Projetos/DG_Folha_Ponto
+cd /home/<usuário>/Projetos/DG_Folha_Ponto
 D=/tmp/opencode/audit-lote15-analytics-$(date +%Y%m%d-%H%M%S) && mkdir -p $D
 TMPDIR=$D TMP=$D FOLHA_PONTO_DISABLE_REDIS=1 COVERAGE_FILE=$D/coverage.data XDG_CACHE_HOME=$D/xdg \
   .venv/bin/python -m pytest -q --basetemp $D/basetemp -o cache_dir=$D/pytest-cache \

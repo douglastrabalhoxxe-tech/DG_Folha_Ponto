@@ -66,7 +66,7 @@ Comandos de validação executados (todos com prefixo PYTEST do recorte, únicos
 diretórios exclusivos e `COVERAGE_FILE` próprio):
 
 ```bash
-cd /home/douglas/Projetos/DG_Folha_Ponto
+cd /home/<usuário>/Projetos/DG_Folha_Ponto
 /usr/bin/python3 /tmp/opencode/run_audit_targeted_20261112.py \
   --basetemp /tmp/opencode/audit-lote14-combined-20261115-001 \
   -- tests/test_lote13_varie.py tests/test_lote14_residuais.py

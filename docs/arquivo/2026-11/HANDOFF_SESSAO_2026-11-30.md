@@ -1,7 +1,7 @@
 # Handoff — 2026-11-30 (restauração de backups, retenção e UX de Configurações)
 
-Escopo: apenas `D:\DG_Folha_Ponto`. Sem Git, sem workspaces novos, sem alterar a
-senha do usuário `douglas`. Produção em `https://ponto.tail4df93c.ts.net`
+Escopo: apenas `<pasta do sistema>`. Sem Git, sem workspaces novos, sem alterar a
+senha do usuário `<usuário>`. Produção em `https://ponto.exemplo.com.br`
 (Funnel → `127.0.0.1:5001`, WinSW `FolhaPontoService`, app como `LocalSystem`).
 
 ## 1. Implementado (código)
@@ -55,7 +55,7 @@ senha do usuário `douglas`. Produção em `https://ponto.tail4df93c.ts.net`
 - UI real (Playwright, admin): upload multipart de 5,8 MB validado; preparar
   restauração → aviso pendente → **cancelar pela UI**; zero erros de console;
   botões todos visíveis. Relatórios e screenshots em
-  `C:\Users\Douglas-Casa\AppData\Local\Temp\opencode\fix-ux-20261129\`.
+  `<temp>\opencode\fix-ux-20261129\`.
 - Retenção real: 5 pacotes → **3** após nova criação; o arquivo enviado pelo
   usuário foi preservado.
 - `ruff` limpo nos arquivos novos de teste; `py_compile` OK; `node --check` OK.

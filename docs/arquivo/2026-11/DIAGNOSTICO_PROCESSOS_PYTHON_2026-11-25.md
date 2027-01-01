@@ -7,10 +7,10 @@ provenientes de dois diretórios diferentes:
 
 | PID | Pai | Caminho do executável | Papel |
 |---:|---:|---|---|
-| 3032 | 1824 (`FolhaPontoService.exe`) | `C:\DG_Folha_Ponto\.venv\Scripts\python.exe` | launcher do supervisor |
-| 1720 | 3032 | `C:\DG_Folha_Ponto\tools\python\python.exe` | supervisor `windows_service.py console` |
-| 7004 | 1720 | `C:\DG_Folha_Ponto\.venv\Scripts\python.exe` | launcher da aplicação |
-| 5788 | 7004 | `C:\DG_Folha_Ponto\tools\python\python.exe` | aplicação `app.py` (porta 5000) |
+| 3032 | 1824 (`FolhaPontoService.exe`) | `<pasta do sistema>\.venv\Scripts\python.exe` | launcher do supervisor |
+| 1720 | 3032 | `<pasta do sistema>\tools\python\python.exe` | supervisor `windows_service.py console` |
+| 7004 | 1720 | `<pasta do sistema>\.venv\Scripts\python.exe` | launcher da aplicação |
+| 5788 | 7004 | `<pasta do sistema>\tools\python\python.exe` | aplicação `app.py` (porta 5000) |
 
 A aplicação era uma só (`netstat` mostrava apenas 5788 em `127.0.0.1:5000`) e o
 `/health` respondia 200. Não havia serviço duplicado, tarefa agendada extra nem
@@ -18,7 +18,7 @@ segunda instância do app: era **duplicação de processo por inicialização**.
 
 ## Causa raiz comprovada
 
-1. `C:\DG_Folha_Ponto\.venv\Scripts\python.exe` tinha 255.320 bytes e
+1. `<pasta do sistema>\.venv\Scripts\python.exe` tinha 255.320 bytes e
    `VersionInfo.InternalName = "Python Launcher"` / `OriginalFilename = "py.exe"`.
 2. `tools\python\Lib\venv\__init__.py` (Python 3.14.3) instala
    `venvlauncher.exe`/`venvwlauncher.exe` como `Scripts\python.exe`/`pythonw.exe`
@@ -52,7 +52,7 @@ Sem defeito na aplicação: `windows_service.resolve_python()` apenas devolve
 ## Resultado validado
 
 - Processos após reinício do serviço: **2**, ambos
-  `C:\DG_Folha_Ponto\.venv\Scripts\python.exe`:
+  `<pasta do sistema>\.venv\Scripts\python.exe`:
   - 6408 (filho de `FolhaPontoService.exe` 7500): supervisor;
   - 6468 (filho de 6408): `app.py`, dono de `127.0.0.1:5000`.
 - `/health` → 200 `{"status":"ok"}`; log do supervisor registra
@@ -74,7 +74,7 @@ Get-CimInstance Win32_Process -Filter "Name='python.exe'" |
   Select-Object ProcessId,ParentProcessId,ExecutablePath,CommandLine
 netstat -ano | Select-String ':5000'
 Invoke-WebRequest -UseBasicParsing http://127.0.0.1:5000/health
-C:\DG_Folha_Ponto\.venv\Scripts\python.exe -c "import sys; print(sys.prefix)"
+<pasta do sistema>\.venv\Scripts\python.exe -c "import sys; print(sys.prefix)"
 ```
 
 ## Riscos e limites

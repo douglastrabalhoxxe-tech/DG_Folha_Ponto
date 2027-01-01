@@ -5,7 +5,7 @@
 
 ## Resumo do problema
 O servidor `folha-ponto.service` estava travando com `code=dumped, status=11/SEGV` devido a fechamento de conexões SQLite de outras threads vivas. Isso causava:
-- 502 Bad Gateway no `https://ponto.tail4df93c.ts.net`
+- 502 Bad Gateway no `https://ponto.exemplo.com.br`
 - Erros "internal server error"
 - Lentidão extrema do sistema
 
@@ -55,30 +55,30 @@ curl -s http://127.0.0.1:5000/health
 
 O arquivo `local_server.log` está congelado em 1.730.474 B e registra apenas falhas antigas de bind do Werkzeug (`Address already in use`: 801; `Starting`: 0; `starts_werkzeug`: 0; `bind=`: 0; `traceback`: 1; `segv`/`SIGSEGV`: 0). Não há novo processo gerando 502 por `Restart=always`.
 
-**Não reabilitar o drop-in `~/.config/systemd/user/folha-ponto.service.d/tailscale.conf` sem revisão.** Ele define `FOLHA_PONTO_COOKIE_SECURE=1` (⇒ `SESSION_COOKIE_SECURE=True` e `PREFERRED_URL_SCHEME=https`), restringe `FOLHA_PONTO_TRUSTED_HOSTS` a `pontos.tail4df93c.ts.net,localhost,127.0.0.1` e liga `WatchdogSec=30` em `Type=simple` sem `sd_notify`; isso quebra login local por HTTP e pode reiniciar o serviço de forma independente. O PID em produção usa somente `FOLHA_PONTO_USE_WAITRESS=1`.
+**Não reabilitar o drop-in `~/.config/systemd/user/folha-ponto.service.d/tailscale.conf` sem revisão.** Ele define `FOLHA_PONTO_COOKIE_SECURE=1` (⇒ `SESSION_COOKIE_SECURE=True` e `PREFERRED_URL_SCHEME=https`), restringe `FOLHA_PONTO_TRUSTED_HOSTS` a `exemplo.ts.net,localhost,127.0.0.1` e liga `WatchdogSec=30` em `Type=simple` sem `sd_notify`; isso quebra login local por HTTP e pode reiniciar o serviço de forma independente. O PID em produção usa somente `FOLHA_PONTO_USE_WAITRESS=1`.
 
 ## Reparo de identidade (`usuarios`)
-O problema relatado ("douglas" resolver para "Demo Funcionario") foi corrigido com mutação mínima no banco operacional: exclusão apenas de `usuarios.id=3` (`demo_funcionario`, `funcionario_id=1`), ausente de todos os backups candidatos. Nenhum outro funcionário, registro de ponto, pagamento ou linha de histórico foi alterado/substituído.
+O problema relatado ("<usuário>" resolver para "Demo Funcionario") foi corrigido com mutação mínima no banco operacional: exclusão apenas de `usuarios.id=3` (`demo_funcionario`, `funcionario_id=1`), ausente de todos os backups candidatos. Nenhum outro funcionário, registro de ponto, pagamento ou linha de histórico foi alterado/substituído.
 
 Backups consistentes (segundo snapshot criado porque o original foi preservado intacto):
-- `.opencode/safety/douglas-usuarios-20261120/folha_ponto.before-usuarios-20261120.db` — 3.092.480 B, SHA-256 `1492b384db0978000c96d85116c3927b791717d1419ab8c1286e7710f4d340f4`, `usuarios=3` no manifesto (`manifest.json`, `integrity_check=ok`).
-- `.opencode/safety/douglas-usuarios-20261120/folha_ponto.pre-mutation-20261120-1420.db` — SHA-256 `c58f2da2993244bd56ffac9ba430708ac1989f7d4cea1d5b903b6467ee813c22`, criado em `2026-11-20T14:20:00-03:00`, `live_sha256_at_copy=67bae9de858a850b9250b2d2a2ff3065ada0bcc30277f1db1bcb168ec8d68045`, `logical_equal=true` (`manifest-pre-mutation-20261120-1420.json`).
+- `.opencode/safety/<usuário>-usuarios-20261120/folha_ponto.before-usuarios-20261120.db` — 3.092.480 B, SHA-256 `1492b384db0978000c96d85116c3927b791717d1419ab8c1286e7710f4d340f4`, `usuarios=3` no manifesto (`manifest.json`, `integrity_check=ok`).
+- `.opencode/safety/<usuário>-usuarios-20261120/folha_ponto.pre-mutation-20261120-1420.db` — SHA-256 `c58f2da2993244bd56ffac9ba430708ac1989f7d4cea1d5b903b6467ee813c22`, criado em `2026-11-20T14:20:00-03:00`, `live_sha256_at_copy=67bae9de858a850b9250b2d2a2ff3065ada0bcc30277f1db1bcb168ec8d68045`, `logical_equal=true` (`manifest-pre-mutation-20261120-1420.json`).
 
 `mutation-result-20261120.json` registra `before_sha256 == after_sha256 == 67bae9de858a850b9250b2d2a2ff3065ada0bcc30277f1db1bcb168ec8d68045`, `integrity=ok`, `fk=[]`, `counts.usuarios=2` e `douglas_sessions_active=3`. Como jobs em segundo plano continuam gravando no banco vivo, a verificação é **lógica**, não por igualdade de hash do arquivo atual.
 
 Leitura pela camada de aplicação (somente leitura, `FOLHA_PONTO_DB` apontando para o banco operacional, sem `create_app` e sem escrita):
 ```
-get_usuario_by_func(1) -> {'id': 2, 'username': 'douglas', 'role': 'padrao'}
+get_usuario_by_func(1) -> {'id': 2, 'username': '<usuário>', 'role': 'padrao'}
 ```
 
-Estado final dos usuários: `admin` (id=1, `funcionario_id=null`, role `admin`, `authz_version=1`) e `douglas` (id=2, `funcionario_id=1`, role `padrao`, `authz_version=5`). As sessões do demo foram revogadas com `revoked_at=2026-11-20T17:13:23+00:00` e `revoke_reason='demo_usuario_removido_2026-11-20'` (ids 62, 63, 64, 66, 67, 70), sem exclusão; restam **0 sessões ativas do demo** e **3 sessões ativas de douglas**. O seed demo está desabilitado em runtime: não há `DEMO`/`seed` em `.env` ou `config.ini`, e `seed_demo_data_if_enabled()` retorna `False` salvo `FOLHA_PONTO_DEMO_MODE` truthy.
+Estado final dos usuários: `admin` (id=1, `funcionario_id=null`, role `admin`, `authz_version=1`) e `<usuário>` (id=2, `funcionario_id=1`, role `padrao`, `authz_version=5`). As sessões do demo foram revogadas com `revoked_at=2026-11-20T17:13:23+00:00` e `revoke_reason='demo_usuario_removido_2026-11-20'` (ids 62, 63, 64, 66, 67, 70), sem exclusão; restam **0 sessões ativas do demo** e **3 sessões ativas de <usuário>**. O seed demo está desabilitado em runtime: não há `DEMO`/`seed` em `.env` ou `config.ini`, e `seed_demo_data_if_enabled()` retorna `False` salvo `FOLHA_PONTO_DEMO_MODE` truthy.
 
-Verificação de durabilidade feita diretamente do banco principal (`immutable=1`): somente `admin` + `douglas`, 0 sessões demo ativas, 6 revogadas, `integrity_check=ok`, `foreign_key_check=[]`. Histórico inalterado em relação ao manifesto pré-mutação: `registros_ponto` 11, `fato_ponto_dia` 11, `ponto_integridade_log` 50, `ponto_marcacao_historico` 46, `ponto_marcacao_origens` 32, `push_subscriptions` 2, `sessoes_ativas` 77, `funcionarios` 1. `funcionarios.id=1` preservado (`cargo=Projetista`, `departamento=Administrativo`, `valor_hora=35.0`, `carga_horaria=8.75`, `carga_horaria_mensal=220.0`, `relogio_id=1`; `nome_hash=hmac:v1:aea8698e…`, `cpf_hash=hmac:v1:0ebcbae6…`, `foto_hash=4b098630…`).
+Verificação de durabilidade feita diretamente do banco principal (`immutable=1`): somente `admin` + `<usuário>`, 0 sessões demo ativas, 6 revogadas, `integrity_check=ok`, `foreign_key_check=[]`. Histórico inalterado em relação ao manifesto pré-mutação: `registros_ponto` 11, `fato_ponto_dia` 11, `ponto_integridade_log` 50, `ponto_marcacao_historico` 46, `ponto_marcacao_origens` 32, `push_subscriptions` 2, `sessoes_ativas` 77, `funcionarios` 1. `funcionarios.id=1` preservado (`cargo=Projetista`, `departamento=Administrativo`, `valor_hora=35.0`, `carga_horaria=8.75`, `carga_horaria_mensal=220.0`, `relogio_id=1`; `nome_hash=hmac:v1:aea8698e…`, `cpf_hash=hmac:v1:0ebcbae6…`, `foto_hash=4b098630…`).
 
 ## Propriedade do servidor
 A unit de usuário foi desabilitada via terminal TUI; evidência em `/tmp/opencode/systemctl-disable-20261120.txt`:
 ```
-Removed "/home/douglas/.config/systemd/user/default.target.wants/folha-ponto.service".
+Removed "/home/<usuário>/.config/systemd/user/default.target.wants/folha-ponto.service".
 DISABLE_EXIT=0
 MainPID=0
 ActiveState=inactive
@@ -91,15 +91,15 @@ Não há caminho de inicialização de servidor em `scripts/linux/folha_ponto_tr
 A fila `job_queue` apresenta 989 linhas `completed` e 41 `running`. Amostragem das linhas `running` mostra jobs antigos de `analytics.invalidate_cache` do boot, com leases expirados e mensagem `Lease expirado; job recuperado.`; não são indício de servidor travado nem de múltiplos processos ouvindo a porta. A profundidade observada no log do tray caiu 58 → 33 → 19 enquanto `/health` continuou respondendo `200`. O hash do banco vivo muda por causa dessas gravações de jobs, portanto não é usado como critério de integridade do reparo. `local_server.log` segue com `segv=0`/`SIGSEGV=0`.
 
 ## Backup
-Além de `.opencode/safety/final-backup-2026-11-20/` (`nucleo_database.py.previous`, `test_connection_pool.py.previous`), os snapshots do reparo de identidade estão em `.opencode/safety/douglas-usuarios-20261120/` (dois bancos e os manifestos `manifest.json`, `manifest-pre-mutation-20261120-1420.json`, `mutation-result-20261120.json`). Nenhum backup operacional, credential, foto pessoal ou chaveiro foi copiado para fora da árvore de segurança.
+Além de `.opencode/safety/final-backup-2026-11-20/` (`nucleo_database.py.previous`, `test_connection_pool.py.previous`), os snapshots do reparo de identidade estão em `.opencode/safety/<usuário>-usuarios-20261120/` (dois bancos e os manifestos `manifest.json`, `manifest-pre-mutation-20261120-1420.json`, `mutation-result-20261120.json`). Nenhum backup operacional, credential, foto pessoal ou chaveiro foi copiado para fora da árvore de segurança.
 
 ---
 
 # MEDIÇÃO DE LATÊNCIA — 2026-11-20
 
 ## Contexto de rede
-- **Tailscale**: v1.104.7; interface `ponto` = `100.121.35.30`
-- **Funnel**: `https://ponto.tail4df93c.ts.net` (serve/funnel proxy `/` → `http://127.0.0.1:5000`)
+- **Tailscale**: v1.104.7; interface `ponto` = `<endereço interno>`
+- **Funnel**: `https://ponto.exemplo.com.br` (serve/funnel proxy `/` → `http://127.0.0.1:5000`)
 - **netcheck**: UDP true; DERP `sao` `20.1ms`
 - **Login local**: `200`, HTTP/1.1, 4.213 bytes, `0.006749s`
 
@@ -174,7 +174,7 @@ Além de `.opencode/safety/final-backup-2026-11-20/` (`nucleo_database.py.previo
 | 3   | 918       | 2,5      | 7,2       | http/1.1  | 15       | 447.385 B           |
 | **Média** | **901** | **3,3** | **11,3** | http/1.1  | 15       | **447.385 B**       |
 
-#### Tailscale (`https://ponto.tail4df93c.ts.net/login`) — HTTP/2 (h2)
+#### Tailscale (`https://ponto.exemplo.com.br/login`) — HTTP/2 (h2)
 | Run | Wall (ms) | Connect (ms) | TLS (ms) | TTFB (ms) | Protocolo | Recursos | Transferência total |
 |-----|-----------|--------------|----------|-----------|-----------|----------|---------------------|
 | 1   | 923       | 42,6         | 42,6     | 15,9      | h2        | 15       | 447.385 B           |
@@ -220,7 +220,7 @@ O documento lista "falhas conhecidas" (429, keyring, isolamento). Baseline docum
 | Componente | Estado | Evidência |
 |------------|--------|-----------|
 | SIGSEGV thread-local | **Corrigido e testado** | 18 testes, `compileall`, Ruff limpo |
-| Identidade douglas | **Reparada** | 2 backups, leitura app, histórico intacto |
+| Identidade <usuário> | **Reparada** | 2 backups, leitura app, histórico intacto |
 | Topologia servidor | **Único PID 758623** | systemd disabled, log congelado, `segv=0` |
 | Gzip estáticos | **Ativo e efetivo** | 78 curls + 3 runs Playwright (CSS/JS ~70–86%) |
 | Latência Tailscale | **<1s página completa** | 974ms média (vs 901ms local), HTTP/2, DERP 40ms |

@@ -78,7 +78,7 @@ ramificações não cobertas na v20 e são documentadas aqui.
 ## Como verificar
 
 ```bash
-cd /home/douglas/Projetos/DG_Folha_Ponto
+cd /home/<usuário>/Projetos/DG_Folha_Ponto
 FOLHA_PONTO_DISABLE_REDIS=1 .venv/bin/python -m pytest \
   tests/test_relatorios_cobertura_lote2.py \
   tests/test_config_rotas_cobertura.py \

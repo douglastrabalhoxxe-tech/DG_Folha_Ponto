@@ -1,46 +1,46 @@
 # Termo de tratamento de biometria e imagem facial
 
-**Versao rascunho:** 1.0 · **Data:** 2026-07-13  
-**Status:** minuta para revisao juridica
-**Empresa:** [RAZAO SOCIAL] · CNPJ [00.000.000/0000-00]  
-**Controlador:** [RAZAO SOCIAL / e-mail DPO ou encarregado]
+**Versão rascunho:** 1.0 · **Data:** 2026-07-13  
+**Status:** minuta para revisão jurídica
+**Empresa:** [RAZÃO SOCIAL] · CNPJ [00.000.000/0000-00]  
+**Controlador:** [RAZÃO SOCIAL / e-mail DPO ou encarregado]
 
 ---
 
 ## 1. Finalidades
 
-A biometria facial e/ou a captura de imagem sao utilizadas somente para:
+A biometria facial e/ou a captura de imagem são utilizadas somente para:
 
-1. **identificacao** no registro de ponto (terminal / tablet / kiosque), quando
+1. **identificação** no registro de ponto (terminal / tablet / kiosque), quando
    habilitado;
-2. **comprovacao de identidade** na ciencia digital do espelho de ponto;
-3. **seguranca e auditoria** (prevenir fraude de ponto e aceite indevido).
+2. **comprovação de identidade** na ciência digital do espelho de ponto;
+3. **segurança e auditoria** (prevenir fraude de ponto e aceite indevido).
 
-Nao se utiliza biometria para perfilamento comercial, marketing ou decisao
+Não se utiliza biometria para perfilamento comercial, marketing ou decisão
 automatizada alheia a jornada de trabalho.
 
 ## 2. Dados tratados
 
-- Template ou vetor biometrico derivado da face (conforme motor utilizado);
-- Fotografias de cadastro e de aceite, quando aplicavel;
-- Metadados tecnicos (data/hora, dispositivo, resultado da comparacao).
+- Template ou vetor biométrico derivado da face (conforme motor utilizado);
+- Fotografias de cadastro e de aceite, quando aplicável;
+- Metadados técnicos (data/hora, dispositivo, resultado da comparação).
 
-Dados biometricos sao **dados pessoais sensiveis** (LGPD, art. 5º, II e art. 11).
+Dados biométricos são **dados pessoais sensíveis** (LGPD, art. 5º, II e art. 11).
 
-## 3. Base legal (a validar pelo juridico)
+## 3. Base legal (a validar pelo jurídico)
 
-Sugestao de enquadramento a ser confirmada:
+Sugestão de enquadramento a ser confirmada:
 
-- execucao de contrato de trabalho / procedimento preliminar (art. 7º, V e/ou
-  art. 11, II, “a” ou “g”, conforme orientacao juridica);
-- cumprimento de obrigacao legal ou regulatoria, se aplicavel;
+- execução de contrato de trabalho / procedimento preliminar (art. 7º, V e/ou
+  art. 11, II, “a” ou “g”, conforme orientação jurídica);
+- cumprimento de obrigação legal ou regulatória, se aplicável;
 - **consentimento** quando a empresa adotar essa via — neste caso, o
-  colaborador deve poder recusar alternativas razoaveis (ex.: outro meio de
-  autenticacao) sem prejuizo desproporcional, se assim determinar o juridico.
+  colaborador deve poder recusar alternativas razoáveis (ex.: outro meio de
+  autenticação) sem prejuízo desproporcional, se assim determinar o jurídico.
 
 ## 4. Compartilhamento
 
-Dados biometricos e fotos de aceite **nao** sao vendidos. Podem ser acessados
+Dados biométricos e fotos de aceite **não** são vendidos. Podem ser acessados
 por:
 
 - RH / administradores autorizados do sistema;
@@ -48,43 +48,43 @@ por:
   confidencialidade;
 - autoridades, mediante ordem legal.
 
-## 5. Armazenamento e seguranca
+## 5. Armazenamento e segurança
 
-- Acesso restrito por perfil e autenticacao;
-- comunicacao preferencialmente em HTTPS;
-- backups sujeitos a politica de retencao da empresa;
-- logs de auditoria de aceites e operacoes sensiveis.
+- Acesso restrito por perfil e autenticação;
+- comunicação preferencialmente em HTTPS;
+- backups sujeitos à política de retenção da empresa;
+- logs de auditoria de aceites e operações sensíveis.
 
-## 6. Retencao e eliminacao
+## 6. Retenção e eliminação
 
-Prazos devem ser definidos pelo RH/juridico (ex.: duracao do contrato + X
-anos para defesa em reclamacoes). Apos o prazo ou a pedido legitimo, os dados
-serao eliminados ou anonimizados, salvo obrigacao legal de guarda.
+Prazos devem ser definidos pelo RH/jurídico (ex.: duração do contrato + X
+anos para defesa em reclamações). Após o prazo ou a pedido legítimo, os dados
+serão eliminados ou anonimizados, salvo obrigação legal de guarda.
 
 ## 7. Direitos do titular
 
-Nos termos da LGPD: confirmacao, acesso, correcao, anonimizacao/bloqueio/
-eliminacao (quando cabivel), informacao sobre compartilhamentos, revogacao de
-consentimento (se essa for a base), peticao a ANPD.
+Nos termos da LGPD: confirmação, acesso, correção, anonimização/bloqueio/
+eliminação (quando cabível), informação sobre compartilhamentos, revogação de
+consentimento (se essa for a base), petição à ANPD.
 
 **Canal:** [e-mail do RH / encarregado] · [telefone]
 
-## 8. GPS / localizacao (se utilizado)
+## 8. GPS / localização (se utilizado)
 
-Quando o ponto exigir localizacao, o uso limita-se a validar batida no
+Quando o ponto exigir localização, o uso limita-se a validar batida no
 contexto de trabalho (ex.: proximidade do estabelecimento), sem rastreamento
-continuo fora do ato de registro, salvo politica especifica aprovada.
+contínuo fora do ato de registro, salvo política específica aprovada.
 
-## 9. Texto curto de aceite no cadastro biometrico
+## 9. Texto curto de aceite no cadastro biométrico
 
 > Autorizo o tratamento da minha biometria facial e imagens exclusivamente
-> para registro de ponto e ciencia do espelho, conforme a politica de
+> para registro de ponto e ciência do espelho, conforme a política de
 > privacidade da empresa. Li e compreendi as finalidades e meus direitos.
 
-## 10. Controle de versao
+## 10. Controle de versão
 
-| Versao       | Data       | Observacao          |
+| Versão       | Data       | Observação          |
 | ------------ | ---------- | ------------------- |
-| 1.0 rascunho | 2026-07-13 | Aguardando juridico |
+| 1.0 rascunho | 2026-07-13 | Aguardando jurídico |
 
-**Aprovacao:** ───────────────── Data: ──/──/────
+**Aprovação:** ───────────────── Data: ──/──/────

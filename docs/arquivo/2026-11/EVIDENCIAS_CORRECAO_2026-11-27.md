@@ -34,25 +34,25 @@ Início após a auditoria (global v31, madrugada de 27/11).
 ## O que NÃO era problema (verificado)
 
 - **Não houve perda de dados.** Backup cifrado de 26/11 12:00 descriptografado e
-  comparado: 1 funcionário (Douglas Gonzaga, id=1), 2 usuários (admin, douglas),
+  comparado: 1 funcionário (<funcionário>, id=1), 2 usuários (nomes omitidos),
   17 registros de ponto, 18 batidas — idêntico ao estado atual. O banco sempre
   teve apenas 1 funcionário.
 - **Integridade do ponto intacta**: os 17 `registros_ponto` conferem
   (`verify_ponto_integrity` ok) e as 24 permissões conferem.
-- **Permissões não regrediram**: `admin` com 13 permissões e `douglas` com 11 —
+- **Permissões não regrediram**: `admin` com 13 permissões e `<usuário>` com 11 —
   igual aos backups de 19/11 e 26/11.
 - **Endpoints e assets ok**: `/api/v1/dashboard`, `/api/v1/dashboard/month-climate`,
   `/api/v1/dispositivos/*`, `/api/v1/funcionarios` respondem 200 com sessão válida
   (publicados por sonda Bearer temporária contra o servidor em execução) e todos
   os arquivos estáticos do painel respondem 200.
 - **A sessão `admin` tem acesso total** às telas de dispositivo/batidas
-  (403 só para `douglas`, que usa o portal) — o painel admin é o caminho correto.
+  (403 só para `<usuário>`, que usa o portal) — o painel admin é o caminho correto.
 
 ## Correções aplicadas (com cópia de segurança antes)
 
 | # | Ação | Evidência |
 |---|---|---|
-| 1 | Removido o usuário invasor `portal.func` (id=4) pelo caminho auditado `delete_usuario_audited(4, actor="admin")` | `usuarios` restantes: `admin` (id=1) e `douglas` (id=2), ambos `verify_user_integrity: ok`; entrada `DELETE_USER` na cadeia |
+| 1 | Removido o usuário invasor `portal.func` (id=4) pelo caminho auditado `delete_usuario_audited(4, actor="admin")` | `usuarios` restantes: `admin` (id=1) e `<usuário>` (id=2), ambos `verify_user_integrity: ok`; entrada `DELETE_USER` na cadeia |
 | 2 | Re-assinados os ids 222–225 com a chave real, **preservando conteúdo**, e re-encadeado o resto da cadeia (222→243, 28 registros) | `verify_audit_chain: {'ok': True, 'invalid_id': None, 'checked': 249, 'complete': True}` |
 | 3 | Remediação registrada na própria cadeia (`REASSINAR_AUDITORIA`, id=243) com motivo e ids | auditoria_log |
 | 4 | Cópias de segurança do banco antes de cada escrita | `dados/backup/folha_ponto_pre_fix_portalfunc_2026-11-27_102855.db` e `dados/backup/folha_ponto_pre_fix_auditoria_2026-11-27_110811.db` |
@@ -62,16 +62,16 @@ Início após a auditoria (global v31, madrugada de 27/11).
 - `/api/v1/system/health` ⇒ **200 `{"status":"ok"}`**
 - `/api/v1/system/operations-summary` ⇒ `status: ok`, `alerts: 0`,
   `database_ok: true`, `jobs failed 0`, worker vivo, backup do dia anterior.
-- `/api/v1/dashboard?mes=11&ano=2026` ⇒ resumo com **Douglas Gonzaga**,
+- `/api/v1/dashboard?mes=11&ano=2026` ⇒ resumo com **<funcionário>**,
   **95,08 h**, **R$ 3.327,92** a pagar, 17 dias em `horas_dia`, 1 ativo.
-- `/api/v1/dispositivos/funcionarios` ⇒ Douglas Gonzaga listado e autorizado.
+- `/api/v1/dispositivos/funcionarios` ⇒ <funcionário> listado e autorizado.
 
 ## Como bater o ponto agora
 
-1. Acesse `http://127.0.0.1:5000` (ou `https://ponto.tail4df93c.ts.net`).
+1. Acesse `http://127.0.0.1:5000` (ou `https://ponto.exemplo.com.br`).
 2. Login **admin** (sua senha de administrador).
-3. Menu **Batidas** → selecione **Douglas Gonzaga** → registrar a batida.
-   (O painel do admin é o caminho correto: o usuário `douglas` é o do portal e
+3. Menu **Batidas** → selecione **<funcionário>** → registrar a batida.
+   (O painel do admin é o caminho correto: o usuário `<usuário>` é o do portal e
    recebe 403 nas telas de dispositivo.)
 4. Se a página aparecer “carregando”, pressione **Ctrl+Shift+R** (recarregar
    forçado) ou abra uma janela anônima — o print da ocorrência foi tirado 1
@@ -96,4 +96,4 @@ Scripts usados (diagnóstico apenas em cópias do banco + sessões temporárias
 revogadas): `tmp_diag/` desta sessão — `diag_users.py`, `diag_integridade.py`,
 `diag_keys222.py`, `repro_portal_login.py`, `fix_portal_func.py`,
 `fix_audit_chain.py`, `fix_audit_tail.py`, `probe_live_dashboard_full.py`,
-`probe_live_douglas.py`, `probe_final_health.py`.
+`probe_live_usuario.py`, `probe_final_health.py`.

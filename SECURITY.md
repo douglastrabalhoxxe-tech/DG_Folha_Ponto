@@ -1,20 +1,35 @@
-# Segurança do DG Folha Ponto
+# Política de segurança
 
-## Ambientes e limites
+## Relatar uma falha
 
-A empresa de produção usa a porta 5001. Qualquer acesso ou intervenção exige autorização explícita prévia do responsável. As verificações locais do serviço usam a empresa Teste na porta 5002. A suíte automatizada usa bancos temporários e dados sintéticos.
+Não abra uma issue pública com detalhes que permitam explorar a falha. Use o relato privado do GitHub (aba **Security > Report a vulnerability**), se estiver disponível, ou fale diretamente com o responsável pelo projeto.
 
-O escopo inclui aplicação Flask, API, portal do funcionário, quiosque, sincronização, banco, cópias de segurança e clientes Android. Avalie cada fluxo no contexto da empresa, da identidade autenticada e das permissões concedidas.
+Informe a versão, o ambiente, o que esperava, o que aconteceu e o impacto. Use dados inventados e diga o que foi testado e o que é suposição.
 
-## Propriedades esperadas
+## O que pode ser testado
 
-- Cada empresa mantém seus próprios caminhos, banco e arquivos. Uma operação deve respeitar a empresa ativa e os limites do perfil do usuário.
-- Documentos e dados pessoais do portal exigem vínculo com o funcionário autorizado. A revogação da sessão deve encerrar o acesso. Operações autenticadas por cookie devem respeitar a proteção CSRF.
-- Registros de ponto e suas alterações devem preservar autoria e rastreabilidade. A sincronização deve preservar a atribuição ao dispositivo e à empresa.
-- Fotos, biometria, credenciais, chaves, backups e registros pessoais ficam fora dos relatórios, repositórios e ambientes externos de teste. Uma falha de autenticação de dados cifrados deve interromper a leitura.
+- Use uma cópia própria, com banco temporário e dados inventados.
+- A empresa Teste (porta 5002) só pode ser testada com autorização.
+- **A produção (porta 5001) está fora**, salvo autorização explícita e prévia do responsável.
+- Não acesse, copie ou altere dados de pessoas.
 
-## Evidências e comunicação
+O escopo inclui servidor, API, portal, quiosque, sincronização, banco, cópias e aplicativos Android.
 
-Registre em canal privado a versão, o ambiente, o controle esperado, o resultado observado e o impacto. Use exemplos sintéticos. Separe resultados de testes executados, observações por leitura e hipóteses pendentes. A resposta de prontidão do serviço não atesta integridade dos registros nem isolamento entre empresas.
+## O que o sistema deve garantir
 
-O repositório é público. Nunca versione dados reais, credenciais, chaves, certificados, fotos pessoais ou backups. Segredos de CI ficam apenas nos segredos do GitHub Actions. Nenhuma exceção de risco ou exclusão de componente foi aprovada neste documento.
+- Cada empresa usa os próprios caminhos, banco, chaves e arquivos.
+- Documentos e dados do portal só abrem para a própria pessoa ou para quem tem permissão e escopo.
+- Encerrar uma sessão corta o acesso. Ações com cookie respeitam a proteção CSRF.
+- O ponto e suas alterações guardam autor, origem e histórico.
+- Dado cifrado que não passar na conferência interrompe a leitura.
+- A resposta de `/health` não prova que os registros estão íntegros nem que as empresas estão isoladas.
+
+Os controles estão em [Segurança](docs/SEGURANCA.md).
+
+## Dados e chaves
+
+O repositório é público. Nunca versione dados reais, credenciais, chaves, certificados, fotos pessoais, telas com pessoas reais ou cópias de segurança. Segredos da verificação automática ficam nos segredos do GitHub Actions.
+
+Chave exposta precisa ser **trocada**. Apagar o arquivo não basta. Use o [procedimento de troca](docs/BACKUP_E_RESTAURACAO.md#trocar-as-chaves).
+
+Nenhuma exceção de risco foi aprovada neste documento. As dependências com alerta aberto estão em [Pendências](docs/PENDENCIAS.md#dependência-externa).

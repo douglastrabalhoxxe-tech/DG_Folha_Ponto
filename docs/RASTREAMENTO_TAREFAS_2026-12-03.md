@@ -116,7 +116,7 @@ Em 14/12/2026, python -B scripts/contrato_5002/local.py consultou somente 127.0.
 
 O contrato verifica tipo de conteúdo, política de referência, enquadramento, isolamento de origem (COOP e CORP), permissões e bloqueio de detecção automática de MIME. A prontidão usa SELECT 1 e o inventário de migrações com cache (servicos/monitoring_service.py, função build_database_readiness_snapshot). Isso não comprova a integridade dos registros.
 
-O comando python scripts/contrato_5002/contract.py passou em 20/20 casos sintéticos, localmente e no [Kaggle privado v2](https://www.kaggle.com/code/douglasgonzaga/dg-contract-5002-20261214). O Kaggle recebeu somente o verificador sintético e seus metadados. Ruff passou nos dois scripts.
+O comando python scripts/contrato_5002/contract.py passou em 20/20 casos sintéticos, localmente e no Kaggle privado v2. O Kaggle recebeu somente o verificador sintético e seus metadados. Ruff passou nos dois scripts.
 
 Por leitura, tests/test_r06_logout_csrf.py verifica o estado da sessão após logout e tests/test_field_crypto_security_properties.py verifica cifragem e rejeição de conteúdo adulterado. Esses testes não foram executados neste lote. A revisão não equivale à auditoria completa da Cloudflare.
 
@@ -222,7 +222,7 @@ Por decisão do usuário, PJ e horista não recebem adicional nem hora reduzida.
 
 ## 2026-12-26 — Promoção para produção (PRs #199 e #200)
 
-PR #200 trouxe o histórico da `main` para a `teste`, sem mudar código. PR #199 (`b621175`) levou os PRs #194–#198 para a produção (3.3.24), com autorização e após teste na 5002. Backup em `D:\Backups\producao-pre-20261226`; saúde, login e integridade do banco conferidos.
+PR #200 trouxe o histórico da `main` para a `teste`, sem mudar código. PR #199 (`b621175`) levou os PRs #194–#198 para a produção (3.3.24), com autorização e após teste na 5002. Backup em `<disco>\Backups\producao-pre-20261226`; saúde, login e integridade do banco conferidos.
 
 ## 2026-12-27 — Alerta do Pillow (GHSA-rr9w-vmjp-9cg9, moderado)
 
@@ -256,7 +256,7 @@ Decisão do usuário. O fechamento guiado passa a gravar com qual regra o mês f
 
 ## 2026-12-31 — Pentest ARTEX na Empresa Teste + reparos no login (PR #215, branch `fix/login-footer-info-disclosure-20261231`)
 
-ARTEX (pentest autônomo por LLM) autoinstalado em Docker/WSL2 e executado contra a Empresa Teste (5002, alvo `172.31.0.1:5002`), com modelos NVIDIA Nemotron. Produção (5001) não foi tocada. A task fechou os 5 objetivos: 1 achado **baixo** verificado (`/login` expunha versão + link do repositório GitHub a anônimos); a "fixação de sessão" (médio) foi confirmada **falso-positivo** na revisão de código (login faz `session.clear()` + cria `sid` novo; cookie sem `sid` é rejeitado); injeção e controle de acesso vieram limpos. Relatório completo em `docs/PENTEST_ARTEX_EMPRESA_TESTE_2026-12-31.md`.
+ARTEX (pentest autônomo por LLM) autoinstalado em Docker/WSL2 e executado contra a Empresa Teste (5002, alvo `<endereço interno>:5002`), com modelos NVIDIA Nemotron. Produção (5001) não foi tocada. A task fechou os 5 objetivos: 1 achado **baixo** verificado (`/login` expunha versão + link do repositório GitHub a anônimos); a "fixação de sessão" (médio) foi confirmada **falso-positivo** na revisão de código (login faz `session.clear()` + cria `sid` novo; cookie sem `sid` é rejeitado); injeção e controle de acesso vieram limpos. Relatório completo em `docs/PENTEST_ARTEX_EMPRESA_TESTE_2026-12-31.md`.
 
 Auditoria `/ponytail-audit` do repo: saudável, sem "must fix"; único reparo o `last_activity` ingênuo no login.
 
@@ -431,3 +431,17 @@ Pedido do usuário: folha CLT com INSS, imposto de renda, 13º, férias e rescis
 - **Não faz:** transmissão ao eSocial, DCTFWeb ou FGTS Digital, pagamento, afastamento pelo INSS, pensão calculada por percentual e rescisão antecipada de contrato por prazo.
 
 Testes em `tests/test_folha_pagamento_calculo.py` e `tests/test_folha_pagamento_telas.py`, com dados sintéticos. Pendente: respostas e casos do contador, dois meses em paralelo e validação na 5002.
+
+## 2027-01-01 — Documentação refeita (PR #235)
+
+Pedido do usuário: refazer toda a documentação, clara e detalhada, sem citar aplicativos usados como referência. Conferida no código da 3.3.52. Nenhum código muda.
+
+- **Entrada:** `README.md` e [índice](README.md), com visão geral e glossário.
+- **Uso:** manuais da gestão, do funcionário e do terminal, com telas do modo de demonstração e pessoas inventadas.
+- **Regras:** ponto, fechamento, banco de horas, férias, atrasos, avisos e folha CLT.
+- **Técnica:** instalação, configuração, cópias, segurança, privacidade, banco de dados, API, aplicativos, estrutura e publicação.
+- **Antigos:** relatórios com data foram para [arquivo](arquivo/README.md). Evidências soltas e o manual em HTML ficam só no histórico do Git. Os caminhos `docs/...` citados acima podem estar agora em `docs/arquivo/`.
+- **Limpeza:** endereços de servidor, caminhos de computador e nomes de usuário saíram dos textos.
+- **O que falta no sistema:** [Pendências](PENDENCIAS.md).
+
+Falta a aprovação do usuário. O PR não deve ser juntado antes do aviso do merge único.

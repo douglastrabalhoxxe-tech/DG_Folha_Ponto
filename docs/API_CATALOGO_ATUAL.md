@@ -1,21 +1,21 @@
 # Catalogo atual das APIs
 
-> Gerado automaticamente em 2026-11-03 por `scripts/auditar_apis.py`.
+> Gerado automaticamente em 2027-01-01 por `scripts/auditar_apis.py`.
 > Nao edite a tabela manualmente.
 
 ## Resumo
 
-- regras sob `/api/`: 221;
-- operacoes HTTP: 263;
-- regras versionadas: 220;
+- regras sob `/api/`: 265;
+- operacoes HTTP: 310;
+- regras versionadas: 264;
 - regras de documentacao: 1;
 - regras sem versao: 0;
-- caminhos documentados no Swagger: 207;
-- operacoes documentadas no Swagger: 262;
-- caminhos v1 reais: 207;
-- operacoes v1 reais: 262;
-- cobertura OpenAPI v1 por caminho: 207/207; faltantes: 0;
-- cobertura OpenAPI v1 por operacao: 262/262; faltantes: 0.
+- caminhos documentados no Swagger: 251;
+- operacoes documentadas no Swagger: 309;
+- caminhos v1 reais: 251;
+- operacoes v1 reais: 309;
+- cobertura OpenAPI v1 por caminho: 251/251; faltantes: 0;
+- cobertura OpenAPI v1 por operacao: 309/309; faltantes: 0.
 
 Este inventario foi gerado pela aplicacao em modo de teste, sem validar
 autenticacao, respostas HTTP ou fluxos funcionais em producao.
@@ -25,33 +25,43 @@ Autenticacao e respostas abaixo sao declaracoes do OpenAPI, nao resultados de te
 
 | Metodo | Caminho | Seguranca OpenAPI | Respostas HTTP declaradas |
 |---|---|---|---|
+| `GET` | `/api/v1/portal/ponto/aceites` | CookieSession | 200, 403 |
+| `POST` | `/api/v1/portal/ponto/aceites/{aceite_id}` | CookieSession | 200, 400, 403 |
+| `GET` | `/api/v1/portal/ponto/avisos` | CookieSession | 200, 403 |
+| `POST` | `/api/v1/portal/ponto/avisos` | CookieSession | 200, 403 |
 | `POST` | `/api/v1/portal/ponto/batidas` | BearerAuth, CookieSession | 200, 400, 401, 403, 404, 409, 503 |
 | `POST` | `/api/v1/portal/ponto/batidas/lote` | BearerAuth, CookieSession | 200, 400, 401, 403, 404, 409, 413, 503 |
 | `POST` | `/api/v1/portal/ponto/batidas/recibos` | BearerAuth, CookieSession | 200, 400, 401, 403, 404, 409, 503 |
 | `POST` | `/api/v1/portal/ponto/contexto` | BearerAuth, CookieSession | 200, 400, 401, 403, 404, 409, 503 |
+| `POST` | `/api/v1/portal/ponto/diagnosticos` | BearerAuth, CookieSession | 200, 400, 401, 403, 404, 409, 503 |
 | `GET` | `/api/v1/portal/ponto/foto/{funcionario_id}` | BearerAuth, CookieSession | 200, 400, 401, 403, 404, 409, 503 |
+| `POST` | `/api/v1/portal/ponto/offline/modelos/{model_id}` | BearerAuth, CookieSession | 200, 400, 401, 403, 404, 409, 503 |
+| `POST` | `/api/v1/portal/ponto/offline/provisionar` | BearerAuth, CookieSession | 200, 400, 401, 403, 404, 409, 503 |
 | `POST` | `/api/v1/portal/ponto/reconhecimento` | BearerAuth, CookieSession | 200, 400, 401, 403, 404, 409, 503 |
 
 ## Modulos
 
 | Modulo | Regras |
 |---|---:|
+| `admin` | 1 |
 | `analytics` | 47 |
 | `auditoria` | 1 |
 | `auth` | 4 |
-| `configuracao` | 17 |
+| `configuracao` | 28 |
 | `conta` | 1 |
 | `dashboard` | 2 |
 | `dispositivos` | 48 |
 | `docs` | 1 |
-| `funcionarios` | 8 |
+| `folha` | 9 |
+| `funcionarios` | 10 |
 | `logs` | 3 |
 | `notifications` | 2 |
 | `perfis-permissao` | 1 |
 | `permissoes` | 1 |
-| `ponto` | 7 |
-| `portal` | 32 |
+| `ponto` | 8 |
+| `portal` | 44 |
 | `relatorios` | 20 |
+| `rh` | 8 |
 | `sessoes` | 3 |
 | `system` | 11 |
 | `trabalho` | 3 |
@@ -62,6 +72,7 @@ Autenticacao e respostas abaixo sao declaracoes do OpenAPI, nao resultados de te
 
 | Modulo | Metodos | Caminho | Endpoint Flask | Versao |
 |---|---|---|---|---|
+| `admin` | `GET` | `/api/v1/admin/security/alerts` | `api_security_alerts` | v1+ |
 | `analytics` | `GET` | `/api/v1/analytics/alert-decisions` | `api_v1_analytics_alert_decisions` | v1+ |
 | `analytics` | `PUT` | `/api/v1/analytics/alert-decisions/<path:alert_key>` | `api_v1_analytics_alert_decision_put` | v1+ |
 | `analytics` | `GET` | `/api/v1/analytics/alerts` | `api_v1_analytics_alerts` | v1+ |
@@ -119,17 +130,28 @@ Autenticacao e respostas abaixo sao declaracoes do OpenAPI, nao resultados de te
 | `configuracao` | `GET` | `/api/v1/configuracao/backup-events` | `api_backup_events` | v1+ |
 | `configuracao` | `GET` | `/api/v1/configuracao/backup-policy` | `api_config_backup_get` | v1+ |
 | `configuracao` | `PUT` | `/api/v1/configuracao/backup-policy` | `api_config_backup` | v1+ |
+| `configuracao` | `POST` | `/api/v1/configuracao/backup/upload` | `api_backup_upload` | v1+ |
 | `configuracao` | `GET` | `/api/v1/configuracao/backups` | `api_backups_list` | v1+ |
 | `configuracao` | `POST` | `/api/v1/configuracao/backups` | `api_backup` | v1+ |
 | `configuracao` | `GET` | `/api/v1/configuracao/backups/<path:filename>/download` | `api_backup_download` | v1+ |
 | `configuracao` | `POST` | `/api/v1/configuracao/backups/<path:filename>/restore` | `api_v1_backup_restore` | v1+ |
+| `configuracao` | `POST` | `/api/v1/configuracao/busca-cep` | `api_v1_busca_cep` | v1+ |
+| `configuracao` | `POST` | `/api/v1/configuracao/busca-cnpj` | `api_v1_busca_cnpj` | v1+ |
 | `configuracao` | `PATCH` | `/api/v1/configuracao/caminhos` | `api_config_paths_post` | v1+ |
-| `configuracao` | `GET, PUT` | `/api/v1/configuracao/empresa` | `api_empresa` | v1+ |
+| `configuracao` | `GET, POST, PUT` | `/api/v1/configuracao/empresa` | `api_empresa` | v1+ |
 | `configuracao` | `POST` | `/api/v1/configuracao/feriados` | `api_v1_feriados_post` | v1+ |
+| `configuracao` | `POST` | `/api/v1/configuracao/feriados-importar` | `api_v1_feriados_importar` | v1+ |
 | `configuracao` | `GET` | `/api/v1/configuracao/feriados/<int:ano>` | `api_v1_feriados_get` | v1+ |
 | `configuracao` | `DELETE` | `/api/v1/configuracao/feriados/<string:data>` | `api_v1_feriados_delete` | v1+ |
+| `configuracao` | `POST` | `/api/v1/configuracao/full-backup/create` | `api_full_backup_create` | v1+ |
+| `configuracao` | `GET` | `/api/v1/configuracao/full-backup/download/<path:filename>` | `api_full_backup_download` | v1+ |
+| `configuracao` | `GET` | `/api/v1/configuracao/full-backup/list` | `api_full_backup_list` | v1+ |
+| `configuracao` | `POST` | `/api/v1/configuracao/full-backup/restore` | `api_full_backup_restore` | v1+ |
+| `configuracao` | `POST` | `/api/v1/configuracao/full-backup/restore/cancel` | `api_full_backup_restore_cancel` | v1+ |
+| `configuracao` | `POST` | `/api/v1/configuracao/full-backup/upload` | `api_full_backup_upload` | v1+ |
 | `configuracao` | `GET, POST` | `/api/v1/configuracao/jobs` | `api_jobs` | v1+ |
 | `configuracao` | `GET, PUT` | `/api/v1/configuracao/jornada` | `api_config_jornada` | v1+ |
+| `configuracao` | `POST` | `/api/v1/configuracao/servico/reiniciar` | `api_servico_reiniciar` | v1+ |
 | `configuracao` | `GET, PUT` | `/api/v1/configuracao/time-bank-policy` | `api_banco_horas_politica` | v1+ |
 | `conta` | `PUT` | `/api/v1/conta/senha` | `api_v1_conta_senha` | v1+ |
 | `dashboard` | `GET` | `/api/v1/dashboard` | `api_v1_dashboard` | v1+ |
@@ -183,6 +205,15 @@ Autenticacao e respostas abaixo sao declaracoes do OpenAPI, nao resultados de te
 | `dispositivos` | `POST` | `/api/v1/dispositivos/sincronizacoes/comandos/<int:comando_id>/resultado` | `api_v1_dispositivos_12` | v1+ |
 | `dispositivos` | `GET` | `/api/v1/dispositivos/sincronizacoes/logs` | `api_v1_dispositivos_37` | v1+ |
 | `docs` | `GET` | `/api/docs` | `flasgger.apidocs` | documentacao |
+| `folha` | `POST` | `/api/v1/folha/calculos` | `api_v1_folha_gravar` | v1+ |
+| `folha` | `POST` | `/api/v1/folha/calculos/<int:calculo_id>/<acao>` | `api_v1_folha_avancar` | v1+ |
+| `folha` | `POST` | `/api/v1/folha/configuracao/<acao>` | `api_v1_folha_configuracao` | v1+ |
+| `folha` | `POST` | `/api/v1/folha/dependentes/<int:dependente_id>/encerrar` | `api_v1_folha_dependente` | v1+ |
+| `folha` | `POST` | `/api/v1/folha/funcionarios/<int:funcionario_id>/<acao>` | `api_v1_folha_funcionario` | v1+ |
+| `folha` | `POST` | `/api/v1/folha/lancamentos/<int:lancamento_id>/<acao>` | `api_v1_folha_lancamento` | v1+ |
+| `folha` | `POST` | `/api/v1/folha/mes` | `api_v1_folha_mes` | v1+ |
+| `folha` | `POST` | `/api/v1/folha/tabelas` | `api_v1_folha_tabelas` | v1+ |
+| `folha` | `POST` | `/api/v1/folha/tabelas/<int:tabela_id>/conferir` | `api_v1_folha_tabela_conferir` | v1+ |
 | `funcionarios` | `GET, POST` | `/api/v1/funcionarios` | `api_v1_employees_collection` | v1+ |
 | `funcionarios` | `DELETE, GET, PATCH, PUT` | `/api/v1/funcionarios/<int:fid>` | `api_v1_employee_resource` | v1+ |
 | `funcionarios` | `DELETE, GET, PUT` | `/api/v1/funcionarios/<int:fid>/foto` | `api_v1_employee_photo` | v1+ |
@@ -190,7 +221,9 @@ Autenticacao e respostas abaixo sao declaracoes do OpenAPI, nao resultados de te
 | `funcionarios` | `GET` | `/api/v1/funcionarios/<int:fid>/time-bank` | `api_v1_employee_time_bank` | v1+ |
 | `funcionarios` | `POST` | `/api/v1/funcionarios/<int:fid>/time-bank-adjustments` | `api_v1_employee_time_bank_adjustments` | v1+ |
 | `funcionarios` | `GET` | `/api/v1/funcionarios/<int:fid>/timeline` | `api_v1_employee_timeline` | v1+ |
+| `funcionarios` | `GET, PUT` | `/api/v1/funcionarios/<int:fid>/turnos` | `api_v1_funcionario_turnos` | v1+ |
 | `funcionarios` | `POST, PUT` | `/api/v1/funcionarios/form` | `api_v1_employee_form_create` | v1+ |
+| `funcionarios` | `GET` | `/api/v1/funcionarios/turnos/pendentes` | `api_v1_turnos_pendentes` | v1+ |
 | `logs` | `GET` | `/api/v1/logs` | `api_logs_get` | v1+ |
 | `logs` | `GET` | `/api/v1/logs/estatisticas` | `logs_stats` | v1+ |
 | `logs` | `GET` | `/api/v1/logs/exportacao.csv` | `export_logs` | v1+ |
@@ -200,6 +233,7 @@ Autenticacao e respostas abaixo sao declaracoes do OpenAPI, nao resultados de te
 | `permissoes` | `GET` | `/api/v1/permissoes` | `api_v1_permissions_catalog` | v1+ |
 | `ponto` | `GET` | `/api/v1/ponto` | `api_v1_ponto_get` | v1+ |
 | `ponto` | `POST` | `/api/v1/ponto` | `api_v1_ponto_post` | v1+ |
+| `ponto` | `POST` | `/api/v1/ponto/avisos/confirmar` | `api_ponto_avisos_confirmar` | v1+ |
 | `ponto` | `POST` | `/api/v1/ponto/importacoes` | `api_v1_ponto_import_apply` | v1+ |
 | `ponto` | `POST` | `/api/v1/ponto/importacoes/preview` | `api_v1_ponto_import_preview` | v1+ |
 | `ponto` | `GET` | `/api/v1/ponto/inconsistencias` | `api_v1_ponto_inconsistencies` | v1+ |
@@ -219,21 +253,33 @@ Autenticacao e respostas abaixo sao declaracoes do OpenAPI, nao resultados de te
 | `portal` | `GET` | `/api/v1/portal/justificativas` | `api_v1_portal_justificativas_get` | v1+ |
 | `portal` | `POST` | `/api/v1/portal/justificativas` | `api_v1_portal_justificativas_post` | v1+ |
 | `portal` | `GET` | `/api/v1/portal/mes` | `api_v1_portal_mes` | v1+ |
+| `portal` | `GET` | `/api/v1/portal/meus-dados` | `api_v1_portal_meus_dados` | v1+ |
 | `portal` | `GET` | `/api/v1/portal/notificacoes` | `api_v1_portal_notificacoes` | v1+ |
 | `portal` | `PATCH` | `/api/v1/portal/notificacoes/<int:nid>` | `api_v1_portal_notificacao_lida` | v1+ |
 | `portal` | `GET` | `/api/v1/portal/onboarding` | `api_v1_portal_onboarding_get` | v1+ |
 | `portal` | `PATCH` | `/api/v1/portal/onboarding` | `api_v1_portal_onboarding_patch` | v1+ |
 | `portal` | `GET` | `/api/v1/portal/perfil` | `api_v1_portal_perfil` | v1+ |
+| `portal` | `GET` | `/api/v1/portal/ponto/aceites` | `api_v1_portal_ponto_aceites` | v1+ |
+| `portal` | `POST` | `/api/v1/portal/ponto/aceites/<int:aceite_id>` | `api_v1_portal_ponto_aceite` | v1+ |
+| `portal` | `GET, POST` | `/api/v1/portal/ponto/avisos` | `api_v1_portal_ponto_avisos` | v1+ |
 | `portal` | `POST` | `/api/v1/portal/ponto/batidas` | `api_portal_ponto_batidas` | v1+ |
 | `portal` | `POST` | `/api/v1/portal/ponto/batidas/lote` | `api_portal_ponto_lote` | v1+ |
 | `portal` | `POST` | `/api/v1/portal/ponto/batidas/recibos` | `api_portal_ponto_recibo` | v1+ |
 | `portal` | `POST` | `/api/v1/portal/ponto/contexto` | `api_portal_ponto_contexto` | v1+ |
+| `portal` | `POST` | `/api/v1/portal/ponto/diagnosticos` | `api_portal_ponto_diagnosticos` | v1+ |
 | `portal` | `GET` | `/api/v1/portal/ponto/foto/<int:funcionario_id>` | `api_portal_ponto_foto` | v1+ |
+| `portal` | `POST` | `/api/v1/portal/ponto/offline/modelos/<model_id>` | `api_portal_ponto_offline_modelo` | v1+ |
+| `portal` | `POST` | `/api/v1/portal/ponto/offline/provisionar` | `api_portal_ponto_offline_provisionar` | v1+ |
 | `portal` | `POST` | `/api/v1/portal/ponto/reconhecimento` | `api_portal_ponto_reconhecimento` | v1+ |
 | `portal` | `DELETE, GET, POST` | `/api/v1/portal/privacidade` | `api_v1_portal_privacy` | v1+ |
+| `portal` | `POST` | `/api/v1/portal/privacidade/ciencia` | `api_v1_portal_privacidade_ciencia` | v1+ |
 | `portal` | `GET` | `/api/v1/portal/push/chave-publica` | `api_v1_portal_push_vapid_public` | v1+ |
+| `portal` | `POST` | `/api/v1/portal/push/diagnostico` | `api_v1_portal_push_diagnostico` | v1+ |
 | `portal` | `DELETE` | `/api/v1/portal/push/inscricoes` | `api_v1_portal_push_unsubscribe` | v1+ |
 | `portal` | `POST` | `/api/v1/portal/push/inscricoes` | `api_v1_portal_push_subscribe` | v1+ |
+| `portal` | `POST` | `/api/v1/portal/rh/documentos/<int:documento_id>` | `api_v1_portal_rh_documento` | v1+ |
+| `portal` | `POST` | `/api/v1/portal/rh/equipamentos/<int:entrega_id>/ciencia` | `api_v1_portal_rh_ciencia` | v1+ |
+| `portal` | `POST` | `/api/v1/portal/rh/ferias` | `api_v1_portal_rh_ferias` | v1+ |
 | `portal` | `GET, POST` | `/api/v1/portal/solicitacoes-cadastrais` | `api_v1_portal_profile_requests` | v1+ |
 | `portal` | `GET` | `/api/v1/portal/vales/ciencia` | `api_v1_portal_vales_ciencia_get` | v1+ |
 | `portal` | `POST` | `/api/v1/portal/vales/ciencia` | `api_v1_portal_vales_ciencia_post` | v1+ |
@@ -257,6 +303,14 @@ Autenticacao e respostas abaixo sao declaracoes do OpenAPI, nao resultados de te
 | `relatorios` | `GET` | `/api/v1/relatorios/fechamentos/pacote` | `api_v1_relatorio_pacote_fechamento` | v1+ |
 | `relatorios` | `GET` | `/api/v1/relatorios/fechamentos/pacote-rh` | `api_v1_relatorio_pacote_rh` | v1+ |
 | `relatorios` | `GET` | `/api/v1/relatorios/termo-ciencia` | `api_v1_relatorio_termo_ciencia` | v1+ |
+| `rh` | `POST` | `/api/v1/rh/documentos` | `api_v1_rh_documentos` | v1+ |
+| `rh` | `POST` | `/api/v1/rh/documentos/<int:documento_id>/<acao>` | `api_v1_rh_documento_decidir` | v1+ |
+| `rh` | `POST` | `/api/v1/rh/equipamentos` | `api_v1_rh_equipamentos` | v1+ |
+| `rh` | `POST` | `/api/v1/rh/equipamentos/entregas` | `api_v1_rh_entregas` | v1+ |
+| `rh` | `POST` | `/api/v1/rh/equipamentos/entregas/<int:entrega_id>/<acao>` | `api_v1_rh_entrega_baixar` | v1+ |
+| `rh` | `POST` | `/api/v1/rh/ferias` | `api_v1_rh_ferias` | v1+ |
+| `rh` | `POST` | `/api/v1/rh/ferias/<int:ferias_id>/<acao>` | `api_v1_rh_ferias_decidir` | v1+ |
+| `rh` | `POST` | `/api/v1/rh/locais` | `api_v1_rh_locais` | v1+ |
 | `sessoes` | `DELETE` | `/api/v1/sessoes` | `api_v1_sessoes_delete_collection` | v1+ |
 | `sessoes` | `GET` | `/api/v1/sessoes` | `api_v1_sessoes_list` | v1+ |
 | `sessoes` | `DELETE` | `/api/v1/sessoes/<int:sid>` | `api_v1_sessoes_delete` | v1+ |
