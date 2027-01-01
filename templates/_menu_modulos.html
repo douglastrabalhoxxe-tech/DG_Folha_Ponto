@@ -153,11 +153,11 @@
         <span class="app-section-nav-hint">Diagnóstico e procedimentos internos</span>
     </a>
     {% endif %}
-    {% if painel_de_empresas and dono_do_sistema() %}
-    <a class="app-section-nav-button {% if modulo_atual == 'empresas' %}active{% endif %}" href="{{ url_for('admin_empresas') }}" {% if modulo_atual == 'empresas' %}aria-current="page"{% endif %}>
+    {% if dono_do_sistema() and endereco_do_painel() %}
+    <a class="app-section-nav-button" href="{{ endereco_do_painel() }}" target="_blank" rel="noopener">
         <i class="bi bi-buildings" aria-hidden="true"></i>
         <span class="app-section-nav-label">Empresas</span>
-        <span class="app-section-nav-hint">Criar e acompanhar empresas</span>
+        <span class="app-section-nav-hint">Abrir o painel, que é separado</span>
     </a>
     {% endif %}
 </nav>

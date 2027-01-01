@@ -1,6 +1,10 @@
 # Empresas
 
-A tela **Administração > Empresas** aparece só para o dono do sistema, o usuário `admin` da instalação principal. Informe o nome e clique em **Criar empresa**. O sistema cria:
+O **Painel de empresas** é um sistema à parte, com endereço, banco, chaves e login próprios. Ele só cria e acompanha empresas; não tem ponto, funcionários nem relatórios. O sistema principal e cada empresa funcionam sem depender dele.
+
+O usuário `admin` do painel é o dono do sistema. O `admin` de cada empresa existe só no banco dela e não entra no painel nem nas outras empresas.
+
+No painel, informe o nome e clique em **Criar empresa**. O sistema cria:
 
 - o banco de dados da empresa, vazio e separado dos demais;
 - as chaves de segurança, geradas só para ela;
@@ -11,7 +15,7 @@ CNPJ, logo e demais dados são preenchidos depois, em Configurações, dentro da
 
 ## Como funciona
 
-A tela só registra o pedido. Quem cria e mantém as empresas no ar é um serviço à parte, o supervisor (`scripts/empresas.py servir`), um por servidor. Cada empresa roda em processo próprio, que só atende o próprio servidor. Se uma cair, ele a liga de novo; as outras não são afetadas.
+A tela só registra o pedido. Quem cria e mantém as empresas no ar é um serviço à parte, o supervisor (`scripts/empresas.py servir`), um por servidor. O painel e cada empresa rodam em processos próprios, que só atendem o próprio servidor. O painel fica em `painel.localhost:5098` ou, com o site, em `painel.meusite.com.br`. Se uma cair, ele a liga de novo; as outras não são afetadas.
 
 Se a criação falhar no meio, o que foi criado é desfeito e a tela oferece **Tentar de novo**. Uma pasta que já existia nunca é aproveitada nem apagada.
 
@@ -23,14 +27,14 @@ Se a criação falhar no meio, o que foi criado é desfeito e a tela oferece **T
 | Backup completo | arquivos e chave próprios de cada empresa |
 | Chaves de sessão, campos, backup, auditoria, quiosque e fotos | geradas por empresa, em `config/` da pasta dela |
 | Banco trocado ou de outra empresa | a empresa não liga, e a restauração do backup é recusada |
-| Ambiente da instalação principal (`.env`) | nunca é entregue às empresas |
-| Pacote completo, caminhos e atalhos do Windows | só na instalação principal |
+| Chaves e banco do sistema principal | o painel e as empresas não os leem; do `.env` só são usadas as variáveis abaixo |
+| Pacote completo, caminhos e atalhos do Windows | só no sistema principal |
 
 O programa, os APKs e os modelos de reconhecimento facial são os mesmos para todas. No servidor, os processos usam a mesma conta do sistema operacional.
 
 ## Configuração
 
-Variáveis do `.env` da instalação principal. Depois de alterá-las, reinicie o serviço principal e o de empresas.
+Variáveis do `.env` do servidor. Depois de alterá-las, reinicie o serviço de empresas.
 
 | Variável | Uso |
 |---|---|
@@ -49,7 +53,7 @@ No PowerShell como Administrador:
 .\scripts\windows\instalar_servico_empresas.ps1
 ```
 
-O serviço principal não é alterado. Pedidos feitos na tela anterior não são criados sozinhos: aparecem como **Pedido antigo**, com os botões **Criar empresa** e **Descartar**.
+O instalador cria o painel e mostra o endereço, o usuário e a senha provisória dele, uma única vez. Se perder a senha: `python scripts/empresas.py nova-senha`. O sistema principal não é alterado; pedidos feitos na tela antiga dele não viram empresas.
 
 ## Publicar na internet
 
@@ -65,9 +69,10 @@ O endereço geral (`*`) é criado uma vez. Empresa nova não exige mexer no DNS.
 
 1. Instale o sistema como em [MIGRACAO_LINUX.md](MIGRACAO_LINUX.md).
 2. Crie a pasta das empresas, com dono igual ao usuário do serviço e permissão `0700`.
-3. Preencha `scripts/linux/folha-ponto-empresas.service.template`, copie para `/etc/systemd/system/folha-ponto-empresas.service` e ligue com `systemctl enable --now folha-ponto-empresas`.
+3. Com o usuário do serviço e `FOLHA_PONTO_EMPRESAS_DIR` apontando para essa pasta, rode `python scripts/empresas.py painel` e anote o primeiro acesso.
+4. Preencha `scripts/linux/folha-ponto-empresas.service.template`, copie para `/etc/systemd/system/folha-ponto-empresas.service` e ligue com `systemctl enable --now folha-ponto-empresas`.
 
-Para mudar de servidor, pare o serviço, leve a pasta das empresas e o banco da instalação principal, que guarda a lista e as portas, e ligue no novo.
+Para mudar de servidor, pare o serviço, leve a pasta das empresas inteira, que inclui o painel (`_painel`), e ligue no novo.
 
 ## Suspender e reativar
 
@@ -95,7 +100,7 @@ São guardados os 7 backups mais recentes de cada empresa. Para resistir à perd
 
 ### Restaurar
 
-No mesmo servidor, suspenda a empresa antes. Em um servidor novo, basta ter o sistema instalado.
+No mesmo servidor, suspenda a empresa antes. Em um servidor novo, instale antes o painel.
 
 ```
 python scripts/empresas.py restaurar CAMINHO.dados CAMINHO.chaves
