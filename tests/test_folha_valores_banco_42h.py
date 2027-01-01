@@ -14,7 +14,6 @@ from nucleo.database import get_conn, set_current_session
 from nucleo.jornada import divisor_da_hora
 from servicos.analytics_dashboard_financeiro import _sql_custo_horas_extras
 from servicos.analytics_profitability import _itens_custo
-from servicos.analytics_projecao_pagamento import calcular_valor_bruto_mensalista
 from servicos.analytics_service import AnalyticsService
 from servicos.banco_horas_service import add_ajuste, calcular_banco_horas, save_politica_banco_horas
 from servicos.dashboard_service import get_resumo_mes
@@ -129,12 +128,9 @@ def test_domingo_e_pago_em_dobro_mesmo_com_banco(pessoa):
     assert _mes(fid, 1, 2027)["valor_bruto"] == get_resumo_mes(1, 2027)[0]["valor_bruto"] == 2300
     assert calcular_banco_horas(fid, 1, 2027, force_all=True)["saldo_acumulado_min"] == 120
     assert resumo_jornada_funcionario(fid, 1, 2027, force_all=True)["saldo_min"] == 120
-    func = {"tipo_pagamento": "mensal", "salario_mensal": 2100, "banco_horas_ativo": 1}
-    assert calcular_valor_bruto_mensalista(func, 2, 10, 0, referencia=date(2027, 1, 28)) == 2300
     _domingo_no_banco()
     assert _mes(fid, 1, 2027)["valor_bruto"] == 2100
     assert resumo_jornada_funcionario(fid, 1, 2027, force_all=True)["saldo_min"] == 720
-    assert calcular_valor_bruto_mensalista(func, 2, 10, 0, referencia=date(2027, 1, 28)) == 2100
 
 
 def test_domingo_de_mes_fechado_segue_a_opcao_da_epoca(pessoa):
@@ -234,10 +230,3 @@ def test_mes_fechado_pela_regra_anterior_conserva_o_valor(pessoa):
         conn.execute("UPDATE fechamento_mensal_guiado SET regra_calculo=2")
         conn.commit()
     assert _mes(fid, 12, 2026)["pagamento_ext_50"] == 30
-
-
-def test_projecao_usa_a_mesma_regra():
-    func = {"tipo_pagamento": "mensal", "salario_mensal": 2100, "carga_horaria_mensal": 220}
-    dia = date(2027, 1, 28)
-    assert calcular_valor_bruto_mensalista(func, 2, 0, 0, referencia=dia) == 2130
-    assert calcular_valor_bruto_mensalista({**func, "banco_horas_ativo": 1}, 2, 0, 3, referencia=dia) == 2100

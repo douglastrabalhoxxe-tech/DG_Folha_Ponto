@@ -20,7 +20,7 @@ from servicos.analytics_common import normalizar_data_base, periodo_anterior
 from servicos.analytics_converters import _as_float, _as_mapping
 from servicos.analytics_dashboard_financeiro import obter_dashboard_financeiro as calcular_dashboard_financeiro
 from servicos.analytics_projecao_pagamento import (
-    obter_projecao_pagamento_proximo_mes as calcular_projecao_pagamento_proximo_mes,
+    obter_projecao_pagamento as calcular_projecao_pagamento,
 )
 from servicos.cache_service import CacheManager
 from servicos.kpi_service import KPIService
@@ -41,25 +41,8 @@ class _DashboardCacheAdapter:
 class AnalyticsPaineis(AnalyticsBase):
     """Painéis principal, RH, financeiro e operacional, consolidado mensal e comparações."""
 
-    def obter_projecao_pagamento_proximo_mes(
-        self,
-        referencia_mes: int | None = None,
-        referencia_ano: int | None = None,
-        filters: Filters = None,
-        meses_historico: int = 3,
-        as_of_date: date | datetime | None = None,
-    ) -> AnalyticsResult:
-        return cast(
-            AnalyticsResult,
-            calcular_projecao_pagamento_proximo_mes(
-                self.cache,
-                referencia_mes=referencia_mes,
-                referencia_ano=referencia_ano,
-                filters=filters,
-                meses_historico=meses_historico,
-                as_of_date=as_of_date,
-            ),
-        )
+    def obter_projecao_pagamento(self, mes: int, ano: int, filters: Filters = None) -> AnalyticsResult:
+        return cast(AnalyticsResult, calcular_projecao_pagamento(self.cache, mes, ano, filters))
 
     def obter_dashboard_principal(
         self, mes: int | None = None, ano: int | None = None, filters: Filters = None
@@ -192,7 +175,7 @@ class AnalyticsPaineis(AnalyticsBase):
             mes,
             ano,
             filters,
-            self.obter_projecao_pagamento_proximo_mes,
+            self.obter_projecao_pagamento,
         )
 
     def obter_dashboard_operacional(

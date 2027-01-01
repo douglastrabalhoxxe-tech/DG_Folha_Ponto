@@ -400,6 +400,20 @@ Continuação do pedido de adequação à LGPD. Nenhum cálculo muda.
 - **Migração 36:** converte o que já existe. Depois dela, uma versão antiga do sistema não lê esses campos: para voltar, restaure o backup.
 - **Continuam sem cifra:** os totais já calculados (fechamentos e resumos do analytics), porque são somados em SQL.
 
+## 2026-12-31 — Projeção de pagamento pela jornada cadastrada
+
+Decisão do usuário: a projeção deixa de usar a média dos meses anteriores e passa a mostrar quanto falta receber no mês em andamento.
+
+- **Por hora:** horas já trabalhadas, mais a jornada diária do cadastro nos dias úteis que faltam (sem feriados cadastrados), vezes o valor da hora.
+- **Mensal:** salário, mais extras e menos faltas já registradas. Turno noturno cadastrado soma o adicional dos dias que faltam, só para CLT.
+- **Para todos:** desconta os vales do mês e soma ou abate os ajustes. O dia de hoje vale a jornada prevista até ela ser completada. Dia já marcado como férias, folga ou falta segue a marcação.
+- **Jornada:** quem tem turnos cadastrados segue os dias e horários deles; os demais, a jornada diária de segunda a sexta. O campo Jornada Diária aparece também no cadastro de quem recebe por hora.
+- **Uma conta só:** usa `servicos/folha_valores_service.py`; no fim do mês o valor é o mesmo do fechamento.
+- **Telas:** Perfil do portal, Perfil do cadastro e painéis Financeiro e Executivo, que passam a projetar o mês escolhido. O Perfil mostra também o mês seguinte e avisa quando os feriados do ano não foram cadastrados. Valores no formato "R$ 0,00" pelo filtro `brl`.
+- **Folha CLT ligada:** o Perfil avisa que o valor do CLT é uma estimativa sem INSS e imposto de renda.
+
+Testes em `tests/test_projecao_pagamento.py`, com dados sintéticos. Pendente: validação na 5002.
+
 ## Folha de pagamento CLT, em conferência (2026-12-31)
 
 Pedido do usuário: folha CLT com INSS, imposto de renda, 13º, férias e rescisão. Decisões dele: o sistema calcula e gera o holerite; o contador confere e envia ao governo. PR #233.

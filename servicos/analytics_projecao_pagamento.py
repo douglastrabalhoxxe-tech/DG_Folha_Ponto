@@ -1,39 +1,33 @@
+"""Quanto cada funcionario deve receber no mes, antes de o mes acabar.
+
+Os dias passados entram como estao no ponto e os que faltam entram pela jornada
+cadastrada de cada um. A conta em dinheiro e a mesma do fechamento, por isso a
+estimativa vira o valor do fechamento quando o mes termina.
+"""
+
 from __future__ import annotations
 
+import calendar
 import sqlite3
-from collections.abc import Callable, Mapping, Sequence
-from datetime import date, datetime
-from typing import Protocol, TypedDict, cast
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from datetime import date
+from typing import Any, Protocol, TypedDict, cast
 
 import nucleo.database as database
 import nucleo.field_crypto as field_crypto
-from nucleo.jornada import INICIO_BANCO_SEM_PAGAR, divisor_da_hora
-from servicos.analytics_common import (
-    formatar_periodo,
-    media_ponderada,
-    mes_em_aberto,
-    normalizar_data_base,
-    periodo_seguinte,
-)
-from servicos.banco_horas_service import get_politica_banco_horas
+from modelos.feriados_model import get_feriados, is_feriado
+from modelos.financeiro_model import get_ajustes_lote
+from servicos.analytics_common import formatar_periodo
+from servicos.folha_valores_service import valores_horista, valores_mensalista
 from servicos.kpi_service import KPIService
-from servicos.ponto_service import valor_adicional_noturno
+from servicos.ponto_service import calcular_mensalista_dia
+from servicos.turnos_funcionario_service import Turno, turnos_por_dia
 
 SqlParam = str | int | float | bytes | None
 Filtros = dict[str, str | int]
 Funcionario = dict[str, object]
-
-
-class HistoricoPagamento(TypedDict):
-    ano: int
-    mes: int
-    periodo: str
-    periodo_label: str
-    horas: float
-    extras_50: float
-    extras_100: float
-    faltas: float
-    vales: float
+Dia = dict[str, Any]
+BATIDAS = ("entrada1", "saida1", "entrada2", "saida2", "entrada3", "saida3")
 
 
 class ProjecaoFuncionario(TypedDict):
@@ -42,15 +36,15 @@ class ProjecaoFuncionario(TypedDict):
     tipo_pagamento: str
     periodo_projetado: str
     periodo_projetado_label: str
-    mes_projetado: int
-    ano_projetado: int
-    meses_utilizados: int
-    historico_utilizado: list[dict[str, object]]
+    dias_previstos: int
+    feriados_cadastrados: bool
+    horas_trabalhadas: float
+    horas_previstas: float
     horas_projetadas: float
-    extras_50_projetadas: float
-    extras_100_projetadas: float
+    extras_projetadas: float
     faltas_projetadas: float
     vales_projetados: float
+    ajustes_projetados: float
     valor_bruto_projetado: float
     valor_liquido_projetado: float
 
@@ -84,112 +78,133 @@ _BUILD_FUNCIONARIO_FILTER_SQL = cast(
 )
 
 
-def _to_float(value: object, default: float = 0.0) -> float:
-    if value in (None, ""):
-        return default
-    if isinstance(value, (str, bytes, bytearray, int, float)):
-        return float(value)
-    raise TypeError(f"Valor numerico invalido: {type(value).__name__}")
-
-
-def calcular_valor_bruto_mensalista(
-    funcionario: Mapping[str, object],
-    extras_50: float,
-    extras_100: float,
-    faltas: float,
-    adicional_noturno_min: float = 0,
-    referencia: date | None = None,
-) -> float:
-    """Estimativa pelo valor da hora do dia de referencia (padrao: hoje)."""
-    dia = referencia or date.today()
-    salario_base = _to_float(funcionario.get("salario_mensal"))
-    divisor = divisor_da_hora(funcionario, dia)
-    valor_hora = salario_base / divisor if divisor > 0 else 0
-    if funcionario.get("banco_horas_ativo") and dia >= INICIO_BANCO_SEM_PAGAR:
-        extras_50 = faltas = 0  # ficam no banco, fora da folha
-        if get_politica_banco_horas()["domingo_no_banco"]:
-            extras_100 = 0
-    return (
-        salario_base
-        + (extras_50 * valor_hora * 1.5)
-        + (extras_100 * valor_hora * 2.0)
-        - (faltas * valor_hora)
-        + valor_adicional_noturno(adicional_noturno_min, valor_hora)
-    )
-
-
-def obter_projecao_pagamento_proximo_mes(
+def obter_projecao_pagamento(
     cache: CacheProtocol,
-    referencia_mes: int | None = None,
-    referencia_ano: int | None = None,
+    mes: int,
+    ano: int,
     filters: Mapping[str, object] | None = None,
-    meses_historico: int = 3,
-    as_of_date: date | datetime | None = None,
+    hoje: date | None = None,
 ) -> dict[str, object]:
-    if not referencia_mes:
-        referencia_mes = datetime.now().month
-    if not referencia_ano:
-        referencia_ano = datetime.now().year
-
+    hoje = hoje or date.today()
     filtros = _KPI_SERVICE.normalizar_filtros(filters)
-    alvo_mes, alvo_ano = periodo_seguinte(referencia_mes, referencia_ano)
-    cache_key = (
-        f"projection_pagamento:{referencia_mes}:{referencia_ano}:"
-        f"{meses_historico}:{_cache_suffix(filtros)}"
-    )
-    resultado_cache = cache.get(cache_key)
-    cache_mapping = (
-        cast(dict[object, object], resultado_cache) if isinstance(resultado_cache, dict) else {}
-    )
-    if cache_mapping and all(isinstance(key, str) for key in cache_mapping):
-        # já garantido pelo all() acima
-        return cast(dict[str, object], cache_mapping)
+    cache_key = f"projection_pagamento:{mes}:{ano}:{hoje}:{_cache_suffix(filtros)}"
+    guardado = cache.get(cache_key)
+    if isinstance(guardado, dict):
+        return cast(dict[str, object], guardado)
 
-    funcionarios = listar_funcionarios_para_projecao(referencia_mes, referencia_ano, filtros)
-    historico = carregar_historico_pagamento(list(funcionarios.keys()), alvo_mes, alvo_ano)
-
+    funcionarios = listar_funcionarios_para_projecao(mes, ano, filtros)
+    ids = list(funcionarios)
+    dias = [date(ano, mes, dia) for dia in range(1, calendar.monthrange(ano, mes)[1] + 1)]
+    registros = _registros(ids, dias)
+    turnos = turnos_por_dia(ids, dias)
+    vales = _vales(ids, mes, ano)
+    ajustes = _ajustes(ids, mes, ano)
     projecoes = [
-        montar_projecao_funcionario(
-            funcionario,
-            historico.get(funcionario_id, []),
-            alvo_mes,
-            alvo_ano,
-            meses_historico=meses_historico,
-            as_of_date=as_of_date,
+        _projetar(
+            func, dias, hoje, registros.get(fid, {}), turnos.get(fid, {}),
+            vales.get(fid, 0.0), ajustes.get(fid, 0.0),
         )
-        for funcionario_id, funcionario in funcionarios.items()
+        for fid, func in funcionarios.items()
     ]
     projecoes.sort(key=lambda item: item["valor_liquido_projetado"], reverse=True)
 
-    total_bruto = round(sum(item["valor_bruto_projetado"] for item in projecoes), 2)
-    total_vales = round(sum(item["vales_projetados"] for item in projecoes), 2)
-    total_liquido = round(sum(item["valor_liquido_projetado"] for item in projecoes), 2)
-    media_bruta = round(total_bruto / len(projecoes), 2) if projecoes else 0.0
-    meses_base_media = round(
-        sum(item["meses_utilizados"] for item in projecoes) / len(projecoes),
-        1,
-    ) if projecoes else 0.0
-
     resultado: dict[str, object] = {
-        "referencia_mes": referencia_mes,
-        "referencia_ano": referencia_ano,
-        "periodo_projetado": f"{alvo_ano}-{alvo_mes:02d}",
-        "periodo_projetado_label": formatar_periodo(alvo_mes, alvo_ano),
+        "periodo_projetado": f"{ano}-{mes:02d}",
+        "periodo_projetado_label": formatar_periodo(mes, ano),
         "filters": filtros,
         "funcionarios_considerados": len(projecoes),
-        "funcionarios_com_base_historica": sum(1 for item in projecoes if item["meses_utilizados"] > 0),
-        "meses_historico_considerados": meses_historico,
-        "meses_historico_medio": meses_base_media,
-        "total_bruto_projetado": total_bruto,
-        "total_vales_projetado": total_vales,
-        "total_liquido_projetado": total_liquido,
-        "ticket_medio_bruto_projetado": media_bruta,
+        "feriados_cadastrados": bool(get_feriados(ano)),
+        "total_horas_previstas": round(sum(item["horas_previstas"] for item in projecoes), 2),
+        "total_bruto_projetado": round(sum(item["valor_bruto_projetado"] for item in projecoes), 2),
+        "total_vales_projetado": round(sum(item["vales_projetados"] for item in projecoes), 2),
+        "total_liquido_projetado": round(sum(item["valor_liquido_projetado"] for item in projecoes), 2),
         "top_funcionarios": projecoes[:5],
         "funcionarios": projecoes,
     }
-
     cache.set(cache_key, resultado, ttl=300)
     return resultado
+
+
+def _projetar(
+    func: Funcionario,
+    dias: Sequence[date],
+    hoje: date,
+    registros: Mapping[str, Mapping[str, Any]],
+    turnos: Mapping[str, list[Turno]],
+    vales: float,
+    ajustes: float,
+) -> ProjecaoFuncionario:
+    do_mes: list[Dia] = []
+    trabalhado_min = dias_previstos = 0
+    for dia in dias:
+        iso = dia.isoformat()
+        registro = registros.get(iso)
+        real, status = None, "Trabalho"
+        if registro:
+            status = registro["status_dia"] or "Trabalho"
+            calculo = calcular_mensalista_dia(func, iso, *(registro[campo] or "" for campo in BATIDAS), status)
+            real = {**calculo, "data": iso, "total_min": calculo["total"]}
+            if dia <= hoje:
+                trabalhado_min += real["total_min"]
+        previsto = _dia_previsto(func, dia, turnos.get(iso)) if dia >= hoje else None
+        # O dia de hoje ainda pode estar no meio: ate completar a jornada, vale a prevista.
+        if real and (not previsto or status != "Trabalho" or real["total_min"] >= previsto["total_min"]):
+            do_mes.append(real)
+        elif previsto:
+            do_mes.append(previsto)
+            dias_previstos += 1
+
+    tipo = str(func.get("tipo_pagamento") or "hora")
+    mes, ano = dias[0].month, dias[0].year
+    mensal = tipo == "mensal"
+    valores = valores_mensalista(func, do_mes, mes, ano) if mensal else valores_horista(func, do_mes)
+    bruto = round(valores["valor_bruto"], 2)
+    total_min = sum(dia["total_min"] for dia in do_mes)
+    extras_min = sum(dia["extras_50_min"] + dia["extras_100_min"] for dia in do_mes) if mensal else 0
+    faltas_min = sum(dia["faltas_min"] for dia in do_mes) if mensal else 0
+    return {
+        "funcionario_id": func["id"],
+        "nome": func["nome"],
+        "tipo_pagamento": tipo,
+        "periodo_projetado": f"{ano}-{mes:02d}",
+        "periodo_projetado_label": formatar_periodo(mes, ano),
+        "dias_previstos": dias_previstos,
+        "feriados_cadastrados": bool(get_feriados(ano)),
+        "horas_trabalhadas": round(trabalhado_min / 60, 2),
+        "horas_previstas": round((total_min - trabalhado_min) / 60, 2),
+        "horas_projetadas": round(total_min / 60, 2),
+        "extras_projetadas": round(extras_min / 60, 2),
+        "faltas_projetadas": round(faltas_min / 60, 2),
+        "vales_projetados": round(vales, 2),
+        "ajustes_projetados": round(ajustes, 2),
+        "valor_bruto_projetado": bruto,
+        "valor_liquido_projetado": round(bruto - vales + ajustes, 2),
+    }
+
+
+def _dia_previsto(func: Funcionario, dia: date, turnos: list[Turno] | None) -> Dia | None:
+    """Dia de trabalho pelo cadastro; None em folga, feriado ou antes da admissao.
+
+    Com turnos cadastrados valem os dias e horarios deles, com o adicional noturno.
+    Sem turnos, vale a jornada diaria de segunda a sexta. Extra e falta so entram
+    depois de registradas no ponto.
+    """
+    iso = dia.isoformat()
+    if is_feriado(iso) or iso < str(func.get("data_admissao") or ""):
+        return None
+    if turnos is None:
+        noturno = 0
+        minutos = int(float(str(func.get("carga_horaria") or 8.0)) * 60) if dia.weekday() < 5 else 0
+    else:
+        horas = [hora for par in turnos for hora in par] or [""] * 4
+        calculo = calcular_mensalista_dia(func, iso, *horas, "", "")
+        minutos, noturno = calculo["total"], calculo["noturno_min"]
+    if not minutos:
+        return None
+    return {
+        "data": iso, "total_min": minutos, "adicional_noturno_min": noturno,
+        "extras_50_min": 0, "extras_100_min": 0, "faltas_min": 0,
+    }
 
 
 def listar_funcionarios_para_projecao(
@@ -237,215 +252,47 @@ def listar_funcionarios_para_projecao(
     return funcionarios
 
 
-def carregar_historico_pagamento(
-    funcionario_ids: Sequence[int],
-    alvo_mes: int,
-    alvo_ano: int,
-) -> dict[int, list[HistoricoPagamento]]:
-    if not funcionario_ids:
-        return {}
-
-    db = _GET_DB()
-    cursor = db.cursor()
-    placeholders = ", ".join("?" for _ in funcionario_ids)
-
-    registros_rows = cursor.execute(
-        f"""
-        SELECT
-            rp.funcionario_id,
-            CAST(strftime('%Y', rp.data) AS INTEGER) AS ano,
-            CAST(strftime('%m', rp.data) AS INTEGER) AS mes,
-            ROUND(SUM(COALESCE(rp.total_horas, 0)), 2) AS total_horas,
-            ROUND(SUM(COALESCE(rp.horas_extras, 0)), 2) AS extras_50,
-            ROUND(SUM(COALESCE(rp.horas_extras_100, 0)), 2) AS extras_100,
-            ROUND(SUM(COALESCE(rp.horas_falta, 0)), 2) AS faltas,
-            SUM(CASE WHEN rp.funcionario_id IN (
-                    SELECT id FROM funcionarios
-                    WHERE tipo_pagamento = 'mensal'
-                      AND COALESCE(cnpj_terceirizado_hash, '') = ''
-                ) THEN COALESCE(rp.adicional_noturno_min, 0) ELSE 0 END) AS noturno_min
-        FROM registros_ponto rp
-        WHERE (
-                CAST(strftime('%Y', rp.data) AS INTEGER) < ?
-             OR (
-                    CAST(strftime('%Y', rp.data) AS INTEGER) = ?
-                AND CAST(strftime('%m', rp.data) AS INTEGER) < ?
-             )
-        )
-          AND rp.funcionario_id IN ({placeholders})
-        GROUP BY rp.funcionario_id, ano, mes
-        ORDER BY ano, mes
-        """,
-        [alvo_ano, alvo_ano, alvo_mes, *funcionario_ids],
-    ).fetchall()
-
-    vales_rows = cursor.execute(
-        f"""
-        SELECT
-            funcionario_id,
-            CAST(COALESCE(NULLIF(mes_desconto, ''), strftime('%m', data)) AS INTEGER) AS mes,
-            CAST(COALESCE(NULLIF(ano_desconto, ''), strftime('%Y', data)) AS INTEGER) AS ano,
-            valor
-        FROM vales
-        WHERE (
-                CAST(COALESCE(NULLIF(ano_desconto, ''), strftime('%Y', data)) AS INTEGER) < ?
-             OR (
-                    CAST(COALESCE(NULLIF(ano_desconto, ''), strftime('%Y', data)) AS INTEGER) = ?
-                AND CAST(COALESCE(NULLIF(mes_desconto, ''), strftime('%m', data)) AS INTEGER) < ?
-             )
-        )
-          AND funcionario_id IN ({placeholders})
-        ORDER BY ano, mes
-        """,
-        [alvo_ano, alvo_ano, alvo_mes, *funcionario_ids],
-    ).fetchall()
-
-    historico: dict[int, dict[tuple[int, int], HistoricoPagamento]] = {}
-    for row in registros_rows:
-        ano = int(row["ano"])
-        mes = int(row["mes"])
-        funcionario_id = int(row["funcionario_id"])
-        periodo = (ano, mes)
-        item = historico.setdefault(funcionario_id, {})
-        item[periodo] = {
-            "ano": ano,
-            "mes": mes,
-            "periodo": f"{ano}-{mes:02d}",
-            "periodo_label": formatar_periodo(mes, ano),
-            "horas": round(_to_float(row["total_horas"]), 2),
-            "extras_50": round(_to_float(row["extras_50"]), 2),
-            "extras_100": round(_to_float(row["extras_100"]), 2),
-            "faltas": round(_to_float(row["faltas"]), 2),
-            "noturno_min": _to_float(row["noturno_min"]),
-            "vales": 0.0,
-        }
-
-    for row in vales_rows:
-        ano = int(row["ano"])
-        mes = int(row["mes"])
-        funcionario_id = int(row["funcionario_id"])
-        periodo = (ano, mes)
-        item = historico.setdefault(funcionario_id, {})
-        payload = item.setdefault(
-            periodo,
-            {
-                "ano": ano,
-                "mes": mes,
-                "periodo": f"{ano}-{mes:02d}",
-                "periodo_label": formatar_periodo(mes, ano),
-                "horas": 0.0,
-                "extras_50": 0.0,
-                "extras_100": 0.0,
-                "faltas": 0.0,
-                "vales": 0.0,
-            },
-        )
-        payload["vales"] = round(
-            payload["vales"] + _DECRYPT_DECIMAL(row["valor"]),
-            2,
-        )
-
-    return {
-        funcionario_id: [
-            periodos[periodo]
-            for periodo in sorted(periodos)
-        ]
-        for funcionario_id, periodos in historico.items()
-    }
+def _marcadores(ids: Sequence[int]) -> str:
+    return ", ".join("?" for _ in ids)
 
 
-def montar_projecao_funcionario(
-    funcionario: Mapping[str, object],
-    historico_disponivel: Sequence[HistoricoPagamento],
-    alvo_mes: int,
-    alvo_ano: int,
-    meses_historico: int = 3,
-    as_of_date: date | datetime | None = None,
-) -> ProjecaoFuncionario:
-    referencia_base = normalizar_data_base(as_of_date)
-    historico_valido = list(historico_disponivel or [])
+def _registros(ids: Sequence[int], dias: Sequence[date]) -> dict[int, dict[str, sqlite3.Row]]:
+    linhas = _GET_DB().execute(
+        f"SELECT funcionario_id, data, status_dia, {', '.join(BATIDAS)} FROM registros_ponto "
+        f"WHERE data BETWEEN ? AND ? AND funcionario_id IN ({_marcadores(ids)})",
+        [dias[0].isoformat(), dias[-1].isoformat(), *ids],
+    )
+    registros: dict[int, dict[str, sqlite3.Row]] = {}
+    for linha in linhas:
+        registros.setdefault(linha["funcionario_id"], {})[linha["data"]] = linha
+    return registros
 
-    periodo_em_aberto = (referencia_base.year, referencia_base.month)
-    if mes_em_aberto(periodo_em_aberto[1], periodo_em_aberto[0], referencia_base):
-        historico_valido = [
-            item
-            for item in historico_valido
-            if (item["ano"], item["mes"]) != periodo_em_aberto
-        ]
 
-    base = historico_valido[-meses_historico:]
-    horas_proj = round(media_ponderada([item["horas"] for item in base]), 2)
-    extras_50_proj = round(media_ponderada([item["extras_50"] for item in base]), 2)
-    extras_100_proj = round(media_ponderada([item["extras_100"] for item in base]), 2)
-    faltas_proj = round(media_ponderada([item["faltas"] for item in base]), 2)
-    vales_proj = round(media_ponderada([item["vales"] for item in base]), 2)
-    noturno_proj = media_ponderada([item.get("noturno_min", 0) for item in base])
+def _somar(itens: Iterable[tuple[int, float]]) -> dict[int, float]:
+    totais: dict[int, float] = {}
+    for fid, valor in itens:
+        totais[fid] = totais.get(fid, 0.0) + valor
+    return totais
 
-    tipo_pagamento = str(funcionario.get("tipo_pagamento") or "hora")
-    if tipo_pagamento == "mensal":
-        valor_bruto_proj = calcular_valor_bruto_mensalista(
-            funcionario,
-            extras_50_proj,
-            extras_100_proj,
-            faltas_proj,
-            noturno_proj,
-            date(alvo_ano, alvo_mes, 28),
-        )
-    else:
-        valor_hora = _to_float(funcionario.get("valor_hora"))
-        valor_bruto_proj = horas_proj * valor_hora + valor_adicional_noturno(
-            noturno_proj, valor_hora
-        )
 
-    if not base and tipo_pagamento == "mensal":
-        valor_bruto_proj = _to_float(funcionario.get("salario_mensal"))
+def _vales(ids: Sequence[int], mes: int, ano: int) -> dict[int, float]:
+    """Vales descontados no mes: o que ja foi pago adiantado."""
+    linhas = _GET_DB().execute(
+        "SELECT funcionario_id, valor FROM vales "
+        "WHERE CAST(COALESCE(NULLIF(mes_desconto, ''), strftime('%m', data)) AS INTEGER) = ? "
+        "AND CAST(COALESCE(NULLIF(ano_desconto, ''), strftime('%Y', data)) AS INTEGER) = ? "
+        f"AND funcionario_id IN ({_marcadores(ids)})",
+        [mes, ano, *ids],
+    )
+    return _somar((linha["funcionario_id"], _DECRYPT_DECIMAL(linha["valor"])) for linha in linhas)
 
-    valor_bruto_proj = round(valor_bruto_proj, 2)
-    valor_liquido_proj = round(valor_bruto_proj - vales_proj, 2)
 
-    historico_enriquecido: list[dict[str, object]] = []
-    for item in base:
-        if tipo_pagamento == "mensal":
-            valor_bruto = calcular_valor_bruto_mensalista(
-                funcionario,
-                item["extras_50"],
-                item["extras_100"],
-                item["faltas"],
-                item.get("noturno_min", 0),
-                date(int(item["ano"]), int(item["mes"]), 28),
-            )
-        else:
-            valor_hora = _to_float(funcionario.get("valor_hora"))
-            valor_bruto = item["horas"] * valor_hora + valor_adicional_noturno(
-                item.get("noturno_min", 0), valor_hora
-            )
-
-        historico_enriquecido.append(
-            {
-                **item,
-                "valor_bruto": round(valor_bruto, 2),
-                "valor_liquido": round(valor_bruto - item["vales"], 2),
-            }
-        )
-
-    return {
-        "funcionario_id": funcionario["id"],
-        "nome": funcionario["nome"],
-        "tipo_pagamento": tipo_pagamento,
-        "periodo_projetado": f"{alvo_ano}-{alvo_mes:02d}",
-        "periodo_projetado_label": formatar_periodo(alvo_mes, alvo_ano),
-        "mes_projetado": alvo_mes,
-        "ano_projetado": alvo_ano,
-        "meses_utilizados": len(base),
-        "historico_utilizado": historico_enriquecido,
-        "horas_projetadas": horas_proj,
-        "extras_50_projetadas": extras_50_proj,
-        "extras_100_projetadas": extras_100_proj,
-        "faltas_projetadas": faltas_proj,
-        "vales_projetados": vales_proj,
-        "valor_bruto_projetado": valor_bruto_proj,
-        "valor_liquido_projetado": valor_liquido_proj,
-    }
+def _ajustes(ids: Sequence[int], mes: int, ano: int) -> dict[int, float]:
+    return _somar(
+        (fid, float(item["valor"] or 0) * (1 if item["tipo"] == "credito" else -1))
+        for fid, itens in get_ajustes_lote(ids, mes, ano, conn=_GET_DB()).items()
+        for item in itens
+    )
 
 
 def _cache_suffix(filters: Mapping[str, object] | None = None) -> str:

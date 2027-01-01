@@ -35,15 +35,12 @@ def test_regras_fallback_sem_linha_seed():
     assert regras["cenario_semanal_horas"] == 40
 
 
-def test_common_normalizar_data_base_datetime_e_mes_fora():
+def test_common_normalizar_data_base_datetime():
     from datetime import datetime as dt
 
-    from servicos.analytics_common import mes_em_aberto, normalizar_data_base
+    from servicos.analytics_common import normalizar_data_base
 
     assert normalizar_data_base(dt(2026, 3, 15, 12, 0)) == date(2026, 3, 15)
-    assert mes_em_aberto(1, 2026, date(2026, 2, 5)) is False
-    assert mes_em_aberto(3, 2026, date(2026, 3, 31)) is False
-    assert mes_em_aberto(3, 2026, date(2026, 3, 1)) is True
 
 
 def test_comercial_valor_unitario_todos_ramos():

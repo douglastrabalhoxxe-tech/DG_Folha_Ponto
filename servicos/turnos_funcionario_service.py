@@ -59,6 +59,30 @@ def duracoes_previstas(funcionario_id: int, dia: str, carga_min: int) -> list[in
     return None
 
 
+def turnos_por_dia(ids: Iterable[int], dias: Iterable[date]) -> dict[int, dict[str, list[Turno]]]:
+    """Turnos de cada dia, com lista vazia na folga; fica fora o dia sem turnos cadastrados."""
+    escolhidos = list(ids)
+    with get_conn() as conn:
+        linhas = conn.execute(
+            "SELECT * FROM escalas_funcionarios WHERE ativo=1 AND inicio<>'' "
+            f"AND funcionario_id IN ({','.join('?' * len(escolhidos))}) ORDER BY id",
+            escolhidos,
+        ).fetchall()
+    versoes: dict[int, dict[str, list[Any]]] = {}
+    for linha in linhas:
+        versoes.setdefault(linha["funcionario_id"], {}).setdefault(linha["inicio"], []).append(linha)
+    previstos: dict[int, dict[str, list[Turno]]] = {}
+    for dia in dias:
+        iso, semana = dia.isoformat(), str(dia.weekday())
+        for fid, por_inicio in versoes.items():
+            vigente = max((inicio for inicio in por_inicio if inicio <= iso), default=None)
+            if vigente:
+                previstos.setdefault(fid, {})[iso] = next(
+                    (_pares(linha) for linha in por_inicio[vigente] if semana in linha["dias_semana"].split(",")), []
+                )
+    return previstos
+
+
 def _validar(grupos: object) -> list[dict[str, Any]]:
     if not isinstance(grupos, list) or not grupos:
         raise ValueError("Informe os turnos de pelo menos um dia da semana.")

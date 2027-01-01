@@ -8,6 +8,7 @@ from typing import cast
 
 from flask import url_for
 
+from nucleo.jornada import aplica_horario_fixo
 from rotas.funcionarios.comum import (
     AnalyticsServiceProtocol,
     Record,
@@ -21,6 +22,8 @@ from rotas.funcionarios.comum import (
     get_vales,
 )
 from rotas.funcionarios.dias import _build_resumo_salario_comparativo
+from servicos.analytics_common import periodo_seguinte
+from servicos.folha import configuracao as configuracao_folha
 
 
 def criar_perfil_somente_leitura(
@@ -125,17 +128,18 @@ def criar_perfil_somente_leitura(
             reverse=True,
         )
 
-        projecao_pagamento = analytics_service.obter_projecao_pagamento_proximo_mes(
-            referencia_mes=mes_atual,
-            referencia_ano=ano_atual,
-            filters={"funcionario_id": fid},
-        )
-        funcionarios_projetados = _record_list(
-            projecao_pagamento.get("funcionarios")
-        )
-        projecao_funcionario = (
-            funcionarios_projetados[0] if funcionarios_projetados else None
-        )
+        def projetar(mes: int, ano: int) -> Record | None:
+            projecao = analytics_service.obter_projecao_pagamento(mes, ano, {"funcionario_id": fid})
+            return next(iter(_record_list(projecao.get("funcionarios"))), None)
+
+        projecao_funcionario = projetar(mes_atual, ano_atual)
+        if projecao_funcionario:
+            projecao_funcionario = {
+                **projecao_funcionario,
+                "proximo_mes": projetar(*periodo_seguinte(mes_atual, ano_atual)),
+                # Com a folha ligada, o valor devido ao CLT e o do holerite, nao este.
+                "sem_descontos": configuracao_folha.ativa() and aplica_horario_fixo(func),
+            }
 
         # Comparativo do mês corrente (perfil) — mesmo helper da home
         resumo_atual: Record = next(

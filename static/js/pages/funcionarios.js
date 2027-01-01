@@ -467,7 +467,6 @@ function toggleTipoPagamento() {
     document.getElementById('mf-campo-valor-hora').hidden = tipo !== 'hora';
     document.getElementById('mf-campo-salario-mensal').hidden = tipo !== 'mensal';
     document.getElementById('mf-campo-carga-mensal').hidden = tipo !== 'mensal';
-    document.getElementById('mf-campo-carga-diaria').hidden = tipo !== 'mensal';
 }
 
 function formatarCPF(campo) {

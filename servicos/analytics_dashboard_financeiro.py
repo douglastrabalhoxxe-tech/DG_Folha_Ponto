@@ -24,9 +24,8 @@ class DashboardCache(Protocol):
 class ProjectionLoader(Protocol):
     def __call__(
         self,
-        *,
-        referencia_mes: int,
-        referencia_ano: int,
+        mes: int,
+        ano: int,
         filters: NormalizedFilters,
     ) -> dict[str, object]: ...
 
@@ -217,11 +216,7 @@ def obter_dashboard_financeiro(
         (custo_he / custo_total_periodo * 100) if custo_total_periodo else 0,
         2,
     )
-    projecao_pagamento = projection_loader(
-        referencia_mes=mes,
-        referencia_ano=ano,
-        filters=filtros,
-    )
+    projecao_pagamento = projection_loader(mes, ano, filtros)
 
     resultado: Dashboard = {
         "mes": mes,
