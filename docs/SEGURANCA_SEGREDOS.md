@@ -20,7 +20,7 @@
 ## Exemplo público seguro
 
 - `config.ini.example` ← base para criar um `config.ini` local (preencher com valores novos)
-- `deploy/oracle/provisioner.env.example` ← base para o provisioner (sem valores reais)
+- `.env.example` ← base para um `.env` local. As chaves de cada empresa criada pela tela são geradas no servidor ([EMPRESAS.md](EMPRESAS.md))
 
 ## Como provisionar uma nova máquina
 

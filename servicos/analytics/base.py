@@ -79,9 +79,9 @@ class AnalyticsBase:
             CASE
                 WHEN {funcionario_alias}.tipo_pagamento = 'mensal'
                      AND COALESCE({funcionario_alias}.carga_horaria_mensal, 0) > 0
-                    THEN COALESCE({funcionario_alias}.salario_mensal, 0)
+                    THEN COALESCE(abrir_valor({funcionario_alias}.salario_mensal), 0)
                          / {sql_divisor_da_hora(funcionario_alias)}
-                ELSE COALESCE({funcionario_alias}.valor_hora, 0)
+                ELSE COALESCE(abrir_valor({funcionario_alias}.valor_hora), 0)
             END
         """
 
@@ -189,8 +189,8 @@ class AnalyticsBase:
                 f.nome,
                 f.departamento,
                 f.tipo_pagamento,
-                f.valor_hora,
-                f.salario_mensal,
+                abrir_valor(f.valor_hora) AS valor_hora,
+                abrir_valor(f.salario_mensal) AS salario_mensal,
                 f.carga_horaria,
                 f.carga_horaria_mensal,
                 f.cnpj_terceirizado_hash,
@@ -225,8 +225,8 @@ class AnalyticsBase:
                 fv.funcionario_id,
                 f.nome,
                 f.tipo_pagamento,
-                f.salario_mensal,
-                f.valor_hora,
+                abrir_valor(f.salario_mensal) AS salario_mensal,
+                abrir_valor(f.valor_hora) AS valor_hora,
                 f.carga_horaria_mensal,
                 fv.valor_utilizado
             FROM fato_vales fv

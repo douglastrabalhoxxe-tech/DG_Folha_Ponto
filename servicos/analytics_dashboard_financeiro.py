@@ -283,9 +283,9 @@ def _sql_valor_hora_base(funcionario_alias: str = "f") -> str:
         CASE
             WHEN {funcionario_alias}.tipo_pagamento = 'mensal'
                  AND COALESCE({funcionario_alias}.carga_horaria_mensal, 0) > 0
-                THEN COALESCE({funcionario_alias}.salario_mensal, 0)
+                THEN COALESCE(abrir_valor({funcionario_alias}.salario_mensal), 0)
                      / {sql_divisor_da_hora(funcionario_alias)}
-            ELSE COALESCE({funcionario_alias}.valor_hora, 0)
+            ELSE COALESCE(abrir_valor({funcionario_alias}.valor_hora), 0)
         END
     """
 

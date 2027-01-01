@@ -7,6 +7,7 @@ from decimal import Decimal as D
 
 import pytest
 
+from nucleo.field_crypto import encrypt_decimal
 from servicos.folha import (
     cadastro,
     comum,
@@ -249,7 +250,7 @@ def test_muitos_dias_de_atestado_bloqueiam():
 
 def test_pagamento_atrasado_e_salario_diferente_avisam():
     fid = clt(salario="3000,00")
-    apoio.sql("UPDATE funcionarios SET salario_mensal=2900, salario_mensal_centavos=290000 WHERE id=?", fid)
+    apoio.sql("UPDATE funcionarios SET salario_mensal=? WHERE id=?", encrypt_decimal(2900), fid)
     avisos = " ".join(mensal.calcular(fid, "2026-05", date(2026, 6, 20))["avisos"])
     assert "quinto dia útil" in avisos and "diferente do cadastro" in avisos
 

@@ -9,6 +9,7 @@ from typing import Any, cast
 from flask import jsonify, request, send_file, session
 
 from modelos.backup_model import listar_backup_eventos, registrar_backup_evento
+from nucleo import paths
 from nucleo.api_response import api_v1_error, api_v1_ok
 from nucleo.auth import access_denied, login_required
 from rotas.config.comum import (
@@ -525,7 +526,7 @@ def registrar_backup(app: Any) -> None:
                 "size_mb": round(upload["size"] / (1024 * 1024), 2),
                 "uploaded": True,
             })
-        pending = full_backup_pending_info(BASE_DIR)
+        pending = None if paths.empresa_isolada() else full_backup_pending_info(BASE_DIR)
         if request.path.startswith("/api/v1/"):
             return api_v1_ok(files, meta={"count": len(files), "pending": pending})
         return jsonify(files)

@@ -12,7 +12,7 @@ from typing import Any
 
 from modelos.auditoria_model import log_acao
 from nucleo.database import get_conn
-from nucleo.field_crypto import decrypt_decimal, decrypt_text
+from nucleo.field_crypto import abrir_textos, decrypt_decimal, decrypt_text
 from nucleo.time_utils import local_today, utc_now_iso
 
 logger = logging.getLogger(__name__)
@@ -79,7 +79,8 @@ def copia_dos_dados(funcionario_id: int) -> dict[str, Any]:
 
         cadastro = linhas(
             "SELECT nome, cpf, cnpj_terceirizado, pix, cargo, departamento, data_admissao, status, "
-            "tipo_pagamento, valor_hora, salario_mensal, carga_horaria, foto_path<>'' AS tem_foto "
+            "tipo_pagamento, abrir_valor(valor_hora) AS valor_hora, abrir_valor(salario_mensal) AS salario_mensal, "
+            "carga_horaria, foto_path<>'' AS tem_foto "
             "FROM funcionarios WHERE id=?"
         )[0]
         for campo in ("nome", "cpf", "cnpj_terceirizado", "pix"):
@@ -98,6 +99,7 @@ def copia_dos_dados(funcionario_id: int) -> dict[str, Any]:
             "SELECT data, tipo, descricao, status, anexo_path<>'' AS tem_anexo, criado_em "
             "FROM justificativas_ponto WHERE funcionario_id=? ORDER BY data"
         )
+        justificativas = [abrir_textos("justificativas_ponto", item) for item in justificativas]
         aceites = linhas(
             "SELECT mes, ano, assinado_em, autenticacao_metodo, ip_address, user_agent "
             "FROM assinaturas_espelho_ponto WHERE funcionario_id=? ORDER BY ano, mes"

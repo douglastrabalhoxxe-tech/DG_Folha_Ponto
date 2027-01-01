@@ -1,3 +1,15 @@
+## 3.3.50 - 2026-12-31 (PR #233)
+
+- feat(folha): folha de pagamento CLT, desligada por padrão e em conferência
+
+## 3.3.48 - 2026-12-31 (PR #231)
+
+- feat(privacidade): cifra salários e textos de justificativa
+
+## 3.3.47 - 2026-12-31 (PR #227)
+
+- feat(empresas): cria empresa informando só o nome
+
 ## 3.3.46 - 2026-12-31 (PR #229)
 
 - feat(ponto): turnos de cada funcionário e falta separada da hora extra
