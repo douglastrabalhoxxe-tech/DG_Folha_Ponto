@@ -55,6 +55,7 @@ const contexto = {
         if (url.endsWith('/diagnostico')) chamadas.diagnosticos.push(JSON.parse(opcoes.body));
         if (url.endsWith('/inscricoes')) chamadas.inscricoes += 1;
         const data = url.endsWith('/chave-publica') ? {publicKey: chaveAtual.toString('base64url')} : {};
+        if (url.endsWith('/inscricoes') && cenario.servidorRecusa) return {ok: false, status: 500, corpo: {}};
         return {ok: true, status: 200, corpo: {ok: true, data}};
     }
 };

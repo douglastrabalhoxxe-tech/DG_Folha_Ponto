@@ -406,7 +406,8 @@ def test_notify_agrega_envios_do_titular_e_persiste_sem_criar_aceite(portal_db, 
                       for table in ("registros_ponto", "assinaturas_espelho_ponto"))
     assert after == before and len(subscriptions()) == 3
     with get_conn() as conn:
-        envio = dict(conn.execute("SELECT * FROM logs_auditoria WHERE resource='portal_push' AND action='envio'").fetchone())
+        (envio,) = map(dict, conn.execute(
+            "SELECT * FROM logs_auditoria WHERE resource='portal_push' AND action='envio'"))
     assert envio["error"] == "push aceito em 1 de 2" and envio["status"] == "success"
     assert ENDPOINT not in str(envio) and "Corpo sintetico" not in str(envio)
 

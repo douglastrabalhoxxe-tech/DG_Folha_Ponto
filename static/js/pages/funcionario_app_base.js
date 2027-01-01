@@ -451,7 +451,6 @@ async function ativarWebPushPortal(forcePrompt) {
     }
 
     if (!forcePrompt) {
-        if (pushFalhouHaPouco()) return {sub: null, motivo: 'aguardando-nova-tentativa'};
         const existente = await comPrazo(
             registration.pushManager.getSubscription(), 10000, 'TimeoutError'
         ).catch(() => null);
@@ -459,6 +458,7 @@ async function ativarWebPushPortal(forcePrompt) {
             hidePortalPushBanner();
             return {sub: existente, motivo: 'ok'};
         }
+        if (pushFalhouHaPouco()) return {sub: null, motivo: 'aguardando-nova-tentativa'};
     }
 
     portalPushEtapa = 'chave';
@@ -511,6 +511,7 @@ async function ativarWebPushPortal(forcePrompt) {
             status: saved?.status,
             resposta: savedData
         });
+        lembrarFalhaDoPush(true);
         showPortalPushBanner('permission');
         return {sub: null, motivo: `servidor-recuso-${saved?.status || 'rede'}`};
     }

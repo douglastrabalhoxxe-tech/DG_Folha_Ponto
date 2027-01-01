@@ -98,6 +98,11 @@ def test_falha_automatica_nao_insiste_a_cada_tela_mas_o_toque_tenta_na_hora():
     assert r["toasts"][0].startswith("Notificações ativadas")
 
 
+def test_recusa_do_servidor_tambem_espera_antes_de_tentar_sozinho():
+    """Tres aberturas seguidas com o servidor recusando: um so envio."""
+    assert _ativar(automatico=True, servidorRecusa=True)["inscricoes"] == 1
+
+
 def test_portal_e_bater_ponto_registram_o_mesmo_endereco_de_service_worker():
     """Enderecos diferentes reinstalavam o SW (13 MB) e recarregavam a tela."""
     base = (RAIZ / "templates/funcionario_app_base.html").read_text(encoding="utf-8")
