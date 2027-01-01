@@ -3,12 +3,17 @@
 from __future__ import annotations
 
 import json
+import threading
+from collections.abc import Callable
+from functools import wraps
 from typing import Any
 
 from modelos.auditoria_model import log_acao
 from nucleo.database import get_conn
 from nucleo.time_utils import utc_now_iso
 from servicos.rh_comum_service import Payload, texto
+
+_TRAVA = threading.Lock()
 
 # Some 1 quando uma conta mudar: a aprovacao do contador precisa ser refeita.
 VERSAO_CALCULO = 1
@@ -57,6 +62,15 @@ def ativa() -> bool:
     return bool(carregar()["ativo"])
 
 
+def _uma_por_vez[**P, R](funcao: Callable[P, R]) -> Callable[P, R]:
+    """Ler, mudar e gravar sem outra mudanca no meio, para nao aprovar uma regra que acabou de mudar."""
+    @wraps(funcao)
+    def protegida(*args: P.args, **kwargs: P.kwargs) -> R:
+        with _TRAVA:
+            return funcao(*args, **kwargs)
+    return protegida
+
+
 def _gravar(config: dict[str, Any], usuario: str, acao: str, detalhes: dict[str, Any]) -> None:
     with get_conn() as conn:
         conn.execute(
@@ -69,12 +83,14 @@ def _gravar(config: dict[str, Any], usuario: str, acao: str, detalhes: dict[str,
         conn.commit()
 
 
+@_uma_por_vez
 def ligar(ligado: bool, *, usuario: str) -> None:
     config = carregar()
     config["ativo"] = ligado
     _gravar(config, usuario, "FOLHA_LIGADA" if ligado else "FOLHA_DESLIGADA", {})
 
 
+@_uma_por_vez
 def salvar_opcoes(payload: Payload, *, usuario: str) -> bool:
     """Mudar uma regra derruba as aprovacoes: o contador aprovou a conta anterior."""
     config = carregar()
@@ -92,6 +108,7 @@ def salvar_opcoes(payload: Payload, *, usuario: str) -> bool:
     return mudou
 
 
+@_uma_por_vez
 def aprovar_tipo(tipo: str, payload: Payload, *, usuario: str) -> None:
     if tipo not in TIPOS:
         raise ValueError("Tipo de cálculo inválido.")
@@ -103,6 +120,7 @@ def aprovar_tipo(tipo: str, payload: Payload, *, usuario: str) -> None:
     _gravar(config, usuario, "FOLHA_TIPO_APROVADO", {"tipo": tipo})
 
 
+@_uma_por_vez
 def retirar_aprovacao(tipo: str, *, usuario: str) -> None:
     config = carregar()
     if not config["aprovados"].pop(tipo, None):

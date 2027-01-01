@@ -207,7 +207,9 @@ def imposto_do_mes(
     antes = [
         c["resultado"]["irrf"][grupo]
         for c in ctx.calculos
-        if grupo in c["resultado"]["irrf"]
+        # A versao anterior deste mesmo calculo sera substituida: nao e outro pagamento.
+        if (c["tipo"], c["referencia"]) != (ctx.tipo, ctx.referencia)
+        and grupo in c["resultado"]["irrf"]
         and c["data_pagamento"][:7] == comp(pagamento)
         and (c["data_pagamento"], c["tipo"], c["referencia"]) < (pagamento.isoformat(), ctx.tipo, ctx.referencia)
     ]

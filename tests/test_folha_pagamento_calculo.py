@@ -498,3 +498,27 @@ def test_media_ignora_meses_antes_da_admissao():
     ctx = contexto.abrir("mensal", "2026-05", fid)
     assert contexto.media(ctx, ["2026-03", "2026-04"], D("3000")) == 0
     assert registro.mes_padrao()[:2] == "20"
+
+
+# --- revisao do PR ------------------------------------------------------------
+
+
+def test_gravar_de_novo_com_outra_data_nao_soma_a_versao_anterior_no_imposto():
+    fid = clt(salario="9000,00")
+    primeira = apoio.gravar(fid, "mensal", "2026-05", data_pagamento="2026-06-03")
+    segunda = apoio.gravar(fid, "mensal", "2026-05", data_pagamento="2026-06-05")
+    antes, depois = (registro.abrir(c)["resultado"] for c in (primeira, segunda))
+    assert D(antes["irrf"]["mensal"]["imposto"]) > 0
+    assert depois["irrf"] == antes["irrf"]
+    assert not registro.mudou(registro.abrir(segunda))
+
+
+def test_lancamento_cancelado_nao_e_encerrado():
+    fid = clt()
+    apoio.lancar(fid, "5210", "50,00", repete="1")
+    item = cadastro.lancamentos(fid)[0]["id"]
+    cadastro.encerrar_lancamento(item, {"fim": "2026-06"}, usuario="rh")
+    cadastro.cancelar_lancamento(item, usuario="rh")
+    with pytest.raises(ValueError, match="já cancelado"):
+        cadastro.encerrar_lancamento(item, {"fim": "2026-07"}, usuario="rh")
+    assert cadastro.lancamentos(fid)[0]["fim"] == "2026-06"

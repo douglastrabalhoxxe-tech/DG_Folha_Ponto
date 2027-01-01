@@ -153,14 +153,15 @@ def salvar_dependente(funcionario_id: int, payload: Payload, *, usuario: str) ->
 
 def _encerrar(tabela: str, registro_id: int, fim: str, usuario: str, acao: str) -> None:
     with get_conn() as conn:
-        linha = conn.execute(f"SELECT funcionario_id, inicio FROM {tabela} WHERE id=?", (registro_id,)).fetchone()
-        if not linha:
-            raise ValueError("Registro não encontrado.")
+        linha = conn.execute(f"SELECT * FROM {tabela} WHERE id=?", (registro_id,)).fetchone()
+        if not linha or dict(linha).get("cancelado"):
+            raise ValueError("Registro não encontrado ou já cancelado.")
         funcionario(linha["funcionario_id"])
         if fim < linha["inicio"]:
             raise ValueError("O último mês precisa ser igual ou depois do início.")
         conn.execute(f"UPDATE {tabela} SET fim=? WHERE id=?", (fim, registro_id))
-        log_acao(usuario, acao, tabela, registro_id=registro_id, detalhes={"fim": fim}, conn=conn)
+        log_acao(usuario, acao, tabela, registro_id=registro_id,
+                 detalhes={"fim": fim, "fim_anterior": linha["fim"]}, conn=conn)
         conn.commit()
 
 

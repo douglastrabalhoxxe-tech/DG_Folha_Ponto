@@ -1,6 +1,7 @@
 """Tabelas legais com data de vigencia, fonte e quem conferiu.
 
-Mes sem tabela valida nao e calculado: o sistema nunca reaproveita a do ano anterior.
+Mes sem tabela valida nao e calculado. INSS, salario-familia e salario minimo mudam todo
+ano e sempre tem fim; a do imposto de renda vale ate uma nova lei, por isso pode ficar sem fim.
 """
 
 from __future__ import annotations
