@@ -24,9 +24,8 @@ class DashboardCache(Protocol):
 class ProjectionLoader(Protocol):
     def __call__(
         self,
-        *,
-        referencia_mes: int,
-        referencia_ano: int,
+        mes: int,
+        ano: int,
         filters: NormalizedFilters,
     ) -> dict[str, object]: ...
 
@@ -217,11 +216,7 @@ def obter_dashboard_financeiro(
         (custo_he / custo_total_periodo * 100) if custo_total_periodo else 0,
         2,
     )
-    projecao_pagamento = projection_loader(
-        referencia_mes=mes,
-        referencia_ano=ano,
-        filters=filtros,
-    )
+    projecao_pagamento = projection_loader(mes, ano, filtros)
 
     resultado: Dashboard = {
         "mes": mes,
@@ -283,9 +278,9 @@ def _sql_valor_hora_base(funcionario_alias: str = "f") -> str:
         CASE
             WHEN {funcionario_alias}.tipo_pagamento = 'mensal'
                  AND COALESCE({funcionario_alias}.carga_horaria_mensal, 0) > 0
-                THEN COALESCE({funcionario_alias}.salario_mensal, 0)
+                THEN COALESCE(abrir_valor({funcionario_alias}.salario_mensal), 0)
                      / {sql_divisor_da_hora(funcionario_alias)}
-            ELSE COALESCE({funcionario_alias}.valor_hora, 0)
+            ELSE COALESCE(abrir_valor({funcionario_alias}.valor_hora), 0)
         END
     """
 

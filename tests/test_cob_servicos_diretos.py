@@ -129,7 +129,6 @@ def _servicos():
         "servicos.suporte_service",
         "servicos.system_events_service",
         "servicos.funcionario_timeline_service",
-        "servicos.tenant_provisioning_service",
         "servicos.apk_release_service",
         "servicos.android_apk_service",
         "servicos.facial_cleanup_service",

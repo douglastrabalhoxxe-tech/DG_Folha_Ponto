@@ -84,7 +84,8 @@
 </nav>
 
 {% elif menu_grupo == 'fechamento' %}
-<nav class="app-section-nav app-section-nav--4" aria-label="Áreas do Fechamento e Relatórios">
+{% set ve_folha = has_permission('folha.manage') or has_permission('folha.approve') %}
+<nav class="app-section-nav app-section-nav--{{ 5 if ve_folha else 4 }}" aria-label="Áreas do Fechamento e Relatórios">
     {% if acesso_funcionario or has_permission('relatorios.view') or has_permission('relatorios.close') %}
     <a class="app-section-nav-button {% if modulo_atual == 'relatorios' %}active{% endif %}" href="{{ url_for('relatorios') }}" {% if modulo_atual == 'relatorios' %}aria-current="page"{% endif %}>
         <i class="bi bi-file-earmark-bar-graph-fill" aria-hidden="true"></i>
@@ -97,6 +98,13 @@
         <i class="bi bi-list-check" aria-hidden="true"></i>
         <span class="app-section-nav-label">Fechamento mensal</span>
         <span class="app-section-nav-hint">Conferência, bloqueios e encerramento</span>
+    </a>
+    {% endif %}
+    {% if ve_folha %}
+    <a class="app-section-nav-button {% if modulo_atual == 'folha' %}active{% endif %}" href="{{ url_for('folha') }}" {% if modulo_atual == 'folha' %}aria-current="page"{% endif %}>
+        <i class="bi bi-cash-stack" aria-hidden="true"></i>
+        <span class="app-section-nav-label">Folha de pagamento</span>
+        <span class="app-section-nav-hint">Em conferência com o contador</span>
     </a>
     {% endif %}
     {% if session.get('role') == 'admin' or has_permission('relatorios.view') or has_permission('relatorios.close') or has_permission('fechamento.manage') %}
@@ -151,6 +159,13 @@
         <i class="bi bi-tools" aria-hidden="true"></i>
         <span class="app-section-nav-label">Suporte</span>
         <span class="app-section-nav-hint">Diagnóstico e procedimentos internos</span>
+    </a>
+    {% endif %}
+    {% if dono_do_sistema() and endereco_do_painel() %}
+    <a class="app-section-nav-button" href="{{ endereco_do_painel() }}" target="_blank" rel="noopener">
+        <i class="bi bi-buildings" aria-hidden="true"></i>
+        <span class="app-section-nav-label">Empresas</span>
+        <span class="app-section-nav-hint">Abrir o painel, que é separado</span>
     </a>
     {% endif %}
 </nav>

@@ -6,6 +6,7 @@ from typing import Any, cast
 
 from flask import jsonify, request, session
 
+from nucleo import paths
 from nucleo.api_response import api_v1_error, api_v1_ok
 from nucleo.auth import access_denied, has_permission, login_required
 from nucleo.database import validate_managed_path
@@ -178,7 +179,7 @@ def registrar_sistema(app: Any) -> None:
         """
         if not _can_manage_config():
             return access_denied()
-        runtime_dir = BASE_DIR / "runtime"
+        runtime_dir = paths.runtime_dir(BASE_DIR)
         try:
             runtime_dir.mkdir(parents=True, exist_ok=True)
             (runtime_dir / "restart_requested").write_text(

@@ -61,6 +61,10 @@ type ContextValues = dict[str, object]
 
 
 def _load_local_env() -> None:
+    # O .env do projeto guarda as chaves da instalacao principal: a instancia
+    # de outra empresa nunca o le (o supervisor ja entrega o ambiente dela).
+    if os.getenv("FOLHA_PONTO_TENANT", "").strip():
+        return
     env_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env")
     try:
         with open(env_path, encoding="utf-8") as env_file:
@@ -123,7 +127,7 @@ from nucleo.api_retirement import (
 )
 from nucleo.app_assets import static_asset_version as _static_asset_version
 from nucleo.app_docs import configure_app_docs
-from nucleo.auth import has_permission, permission_required
+from nucleo.auth import has_permission, is_super_admin, permission_required
 from nucleo.database import (
     get_conn,
     init_db,
@@ -133,7 +137,9 @@ from nucleo.database import (
 from nucleo.database import (
     init_app as init_database_app,
 )
+from nucleo.identidade_empresa import conferir_identidade
 from nucleo.security_headers import request_is_secure as _request_is_secure
+from nucleo.utils import fmt_brl
 from rotas import init_app_routes
 from servicos.branding_service import branding_version
 from servicos.demo_service import seed_demo_data_if_enabled
@@ -596,6 +602,8 @@ def _bootstrap_database(app: Flask, testing: bool) -> None:
         _app_config_value(app, "SKIP_DB_BOOTSTRAP", False)
     )
     if not skip_db_bootstrap:
+        # Antes de abrir o banco: empresa com pasta ou chave trocada nao sobe.
+        conferir_identidade()
         init_db()
         init_tablet_piloto_db()
     if not testing:
@@ -856,7 +864,7 @@ def _register_response_hooks(app: Flask) -> None:
 def _register_context_processors(app: Flask) -> None:
     """Context processors de permissoes, empresa, demo, csp_nonce e config."""
     def inject_security_helpers() -> ContextValues:
-        return {"has_permission": has_permission}
+        return {"has_permission": has_permission, "dono_do_sistema": is_super_admin}
 
     app.context_processor(inject_security_helpers)
 
@@ -912,7 +920,7 @@ def _register_context_processors(app: Flask) -> None:
 
 
 def _register_template_filter(app: Flask) -> None:
-    """Filtro Jinja horas_hm."""
+    """Filtros Jinja horas_hm, from_json e brl."""
     def horas_hm(valor: object) -> str:
         try:
             val = float(str(valor))
@@ -929,6 +937,7 @@ def _register_template_filter(app: Flask) -> None:
 
     app.add_template_filter(horas_hm, "horas_hm")
     app.add_template_filter(json.loads, "from_json")
+    app.add_template_filter(fmt_brl, "brl")
 
 
 def _register_health_routes(app: Flask) -> None:

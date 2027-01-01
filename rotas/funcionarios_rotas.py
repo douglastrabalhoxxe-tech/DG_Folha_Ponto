@@ -41,6 +41,7 @@ from rotas.funcionarios.perfil import criar_perfil_somente_leitura
 from rotas.funcionarios.portal_api import registrar_portal_api
 from rotas.funcionarios.portal_avisos import registrar_portal_avisos
 from rotas.funcionarios.portal_paginas import registrar_portal_paginas
+from rotas.funcionarios.turnos import registrar_turnos
 from servicos.analytics_service import AnalyticsService
 
 
@@ -52,3 +53,4 @@ def init_funcionarios_routes(app: Flask) -> None:
     registrar_portal_avisos(app)
     registrar_portal_paginas(app, _build_profile_readonly_context)
     registrar_cadastro(app, _build_profile_readonly_context)
+    registrar_turnos(app)

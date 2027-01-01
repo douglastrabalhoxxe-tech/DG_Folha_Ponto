@@ -176,7 +176,6 @@ def test_turno_com_falta_desconta_sem_mudar_mes_ja_fechado(app, equipe):
 
 def test_pj_e_horista_sem_adicional_mesmo_com_valor_antigo_gravado(app, equipe):
     from servicos.analytics_profitability import _itens_custo
-    from servicos.analytics_projecao_pagamento import carregar_historico_pagamento
     from servicos.dashboard_service import get_resumo_mes
 
     sem = (equipe["pj"], equipe["horista"])
@@ -186,9 +185,13 @@ def test_pj_e_horista_sem_adicional_mesmo_com_valor_antigo_gravado(app, equipe):
             conn.execute("UPDATE registros_ponto SET adicional_noturno_min=600 WHERE funcionario_id IN (?, ?)", sem)
             conn.commit()
         assert {i["funcionario_id"]: i["custo_total"] for i in _itens_custo(MES, ANO, {})} == custos
-        historico = carregar_historico_pagamento(list(equipe.values()), MES + 1, ANO)
-        assert [historico[fid][0]["noturno_min"] for fid in sem] == [0, 0]
-        assert historico[equipe["clt"]][0]["noturno_min"] > 0
+        projecao = {
+            item["funcionario_id"]: item["valor_bruto_projetado"]
+            for item in AnalyticsService().obter_projecao_pagamento(MES, ANO)["funcionarios"]
+        }
+        for fid in equipe.values():
+            func = dict(get_funcionario(fid, system_access=True))
+            assert projecao[fid] == _calcular_financeiro_funcionario(func, MES, ANO, force_all=True)["valor_bruto"]
         resumo = {i["id"]: i["adicional_noturno"] for i in get_resumo_mes(MES, ANO)}
         assert [resumo[fid] for fid in sem] == [0, 0]
         assert resumo[equipe["clt"]] > 0

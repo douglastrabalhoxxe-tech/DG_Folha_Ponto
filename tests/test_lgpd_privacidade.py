@@ -2,14 +2,22 @@
 
 from __future__ import annotations
 
+import sqlite3
+
 import pytest
 from werkzeug.security import generate_password_hash
 
-from modelos.funcionarios_model import delete_funcionario, excluir_foto_funcionario
+from modelos.funcionarios_model import (
+    add_funcionario,
+    delete_funcionario,
+    excluir_foto_funcionario,
+    get_funcionario,
+)
 from modelos.ponto_model import upsert_registro
 from modelos.vales_model import add_vale
-from nucleo import anexos_seguranca
+from nucleo import anexos_seguranca, field_crypto
 from nucleo.database import get_conn, set_current_session
+from nucleo.migrations import _migration_036_cifrar_valores
 from nucleo.security_integrity import sign_user
 from rotas import auditoria_rotas, tablet_rotas
 from servicos import privacidade_service as privacidade
@@ -35,6 +43,9 @@ def test_aviso_publico_ciencia_e_copia_dos_dados(portal_db):
     set_current_session("admin", "admin", None)
     upsert_registro(fid, "2026-01-05", "08:00", "12:00", "", "", "", "")
     add_vale(fid, "2026-01-05", 50, "vale sintetico", 1, 2026)
+    with get_conn() as conn:
+        conn.execute("INSERT INTO escalas_funcionarios(funcionario_id,saida1,inicio) VALUES(?,'12:00','2026-02-01')", (fid,))
+        conn.commit()
 
     client, headers = login(app)
     assert 'id="privacidade-ciente"' in client.get("/privacidade").get_data(as_text=True)
@@ -51,6 +62,7 @@ def test_aviso_publico_ciencia_e_copia_dos_dados(portal_db):
     dados = resposta.get_json()
     assert dados["cadastro"]["nome"] and not dados["cadastro"]["nome"].startswith("enc:")
     assert [r["data"] for r in dados["ponto"]] == ["2026-01-05"]
+    assert [(h["inicio"], h["saida1"]) for h in dados["horarios"]] == [("2026-02-01", "12:00")]
     assert dados["vales"][0]["valor"] == 50.0 and dados["vales"][0]["descricao"] == "vale sintetico"
     assert "COPIA_MEUS_DADOS" in _acoes()
 
@@ -197,3 +209,51 @@ def test_foto_facial_audita_a_pessoa_e_nao_o_aparelho(portal_db, monkeypatch):
     client, _headers = login(app, "admin", _senha_admin())
     assert client.get(url).status_code == 200
     assert _acoes().count("VISUALIZACAO_FOTO_FACIAL") == 1
+
+
+def test_migracao_cifra_salario_e_textos_sem_mudar_o_valor(portal_db):
+    _app, fid, outro = portal_db
+    with get_conn() as conn:
+        # Volta ao formato antigo, com os gatilhos que so aceitavam numero.
+        conn.execute("DROP TRIGGER trg_funcionarios_chk_upd_salario_mensal")
+        conn.execute(
+            "CREATE TRIGGER trg_funcionarios_chk_upd_salario_mensal BEFORE UPDATE OF salario_mensal ON funcionarios "
+            "WHEN NEW.salario_mensal > 1e12 BEGIN SELECT RAISE(ABORT, 'antigo'); END"
+        )
+        conn.execute(
+            "UPDATE funcionarios SET salario_mensal=3210.55, salario_mensal_centavos=321055, "
+            "valor_hora=17.9, valor_hora_centavos=0 WHERE id=?", (fid,)
+        )
+        conn.execute(
+            "INSERT INTO justificativas_ponto(funcionario_id,data,descricao,latitude) VALUES(?,'2026-01-06','consulta','-1.5')",
+            (fid,),
+        )
+        _migration_036_cifrar_valores(conn)
+        _migration_036_cifrar_valores(conn)
+        conn.commit()
+        linha = conn.execute("SELECT * FROM funcionarios WHERE id=?", (fid,)).fetchone()
+        assert linha["salario_mensal"].startswith("enc:v1:") and linha["salario_mensal_centavos"] == 0
+        assert linha["valor_hora"].startswith("enc:v1:")
+        assert conn.execute(
+            "SELECT abrir_valor(salario_mensal) + abrir_valor(valor_hora) + abrir_valor(1) FROM funcionarios WHERE id=?", (fid,)
+        ).fetchone()[0] == pytest.approx(3229.45)
+        with pytest.raises(sqlite3.IntegrityError):
+            conn.execute("UPDATE funcionarios SET salario_mensal=-1 WHERE id=?", (fid,))
+        parcial = conn.execute("SELECT salario_mensal FROM funcionarios WHERE id=?", (fid,)).fetchone()
+        assert field_crypto.decrypt_funcionario(parcial) == {"salario_mensal": 3210.55}
+        guardada = conn.execute("SELECT * FROM justificativas_ponto").fetchone()
+        assert guardada["descricao"].startswith("enc:v1:") and guardada["longitude"] == ""
+        aberta = field_crypto.abrir_textos("justificativas_ponto", guardada)
+        assert (aberta["descricao"], aberta["latitude"]) == ("consulta", "-1.5")
+    func = get_funcionario(fid, system_access=True)
+    assert (func["salario_mensal"], func["salario_mensal_centavos"], func["valor_hora"]) == (3210.55, 321055, 17.9)
+    dados = privacidade.copia_dos_dados(fid)
+    assert dados["cadastro"]["salario_mensal"] == 3210.55
+    assert dados["justificativas"][0]["descricao"] == "consulta"
+    assert get_funcionario(outro, system_access=True)["salario_mensal"] >= 0
+
+
+@pytest.mark.parametrize("salario", [-1, 1e13])
+def test_salario_fora_da_faixa_continua_recusado(portal_db, salario):
+    with pytest.raises(sqlite3.IntegrityError, match="salario_mensal"):
+        add_funcionario("Sintetica", "", "", "", "Vigia", 1, "2026-01-01", "Ativo", salario_mensal=salario)

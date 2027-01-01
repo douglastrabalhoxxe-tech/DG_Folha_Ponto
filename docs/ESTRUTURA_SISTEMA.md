@@ -50,6 +50,10 @@ O acesso externo passa pelo `cloudflared`. O serviço Windows
 | `runtime/`         | APKs publicados, chaves e logs ativos                           | dado operacional; sempre ignorado pelo Git                                |
 | `documentação/`    | anexos organizados por funcionário                              | preservar em backup e transferência                                       |
 
+## Painel de empresas
+
+`servicos/empresas/` cria e mantém o painel e uma instância por empresa: `pedidos.py` (lista e fila), `instalacao.py` (pasta, chaves e ambiente), `preparo.py` (banco e primeiro acesso), `supervisor.py` (processos e endereços), `backup.py` (backup completo e restauração) e `configuracao.py`. `nucleo/identidade_empresa.py` impede abrir o banco de outra empresa. Uso e instalação em [EMPRESAS.md](EMPRESAS.md).
+
 ## Inicialização
 
 1. `app.py` carrega `.env` sem sobrescrever variáveis já definidas.
@@ -90,6 +94,10 @@ compartilham. As partes não importam o ponto de entrada; a exceção é
 
 Nos testes, para trocar um nome usado pelas partes, use `trocar_nas_partes`, de
 `tests/_partes.py`: trocar só no ponto de entrada não tem efeito.
+
+A folha de pagamento CLT fica em pacotes próprios: `servicos/folha/` (cadastro,
+tabelas legais, uma conta por arquivo, registro e documentos), `rotas/folha/` e
+`templates/folha/`. Tabelas `folha_*`, da migração 37. O módulo nasce desligado.
 
 O estilo geral e a tela do ponto são editados em `telas/style/` e
 `telas/tablet_ponto/`. Depois de editar, rode `python scripts/montar_telas.py`,

@@ -1,0 +1,26 @@
+{% extends "layout.html" %}
+{% import '_rh_macros.html' as rh with context %}
+{% import 'folha/_macros.html' as fp with context %}
+{% block page_title %}Conferir cálculo{% endblock %}
+{% block page_heading %}Conferir cálculo{% endblock %}
+{% block content_inner %}
+{{ fp.cabecalho() }}
+<div class="card shadow-sm">
+    <div class="card-header fw-semibold">{{ tipos[resultado.tipo] }}{% if resultado.nome %} · {{ resultado.nome }}{% endif %}</div>
+    <div class="card-body">
+        {% if resultado.data_pagamento %}<p>Pagamento: {{ rh.br(resultado.data_pagamento) }}</p>{% endif %}
+        {{ fp.resultado(resultado, brl) }}
+        <div class="d-flex flex-wrap gap-2 align-items-end">
+            <a class="btn btn-outline-secondary" href="{{ url_for('folha_funcionario', funcionario_id=resultado.funcionario_id) }}">Voltar sem gravar</a>
+            {% if not resultado.bloqueios %}
+            <form method="post" action="{{ url_for('api_v1_folha_gravar') }}" data-rh="json" data-destino="{{ url_for('folha_funcionario', funcionario_id=resultado.funcionario_id) }}" class="d-flex flex-wrap gap-2">
+                {% for campo, valor in pedido.items() %}<input type="hidden" name="{{ campo }}" value="{{ valor }}">{% endfor %}
+                <input type="text" class="form-control w-auto" name="motivo" aria-label="Motivo da correção" placeholder="Motivo, se for correção" maxlength="300">
+                <button type="submit" class="btn btn-success">Gravar este cálculo</button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block page_scripts %}{{ rh.script() }}{% endblock %}
