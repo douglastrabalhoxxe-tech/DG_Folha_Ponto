@@ -58,7 +58,6 @@ O planejamento antigo está no [arquivo](arquivo/2026-12/MULTIEMPRESA_TAREFAS_20
 ## Instalação e cópias
 
 - O instalador dos modelos faciais chama um arquivo que não existe. Até corrigir, faça o [download manual](INSTALACAO_E_OPERACAO.md#modelos-de-reconhecimento-facial).
-- O pacote completo não leva os anexos dos funcionários. [Copie a pasta à parte](BACKUP_E_RESTAURACAO.md).
 - O `docker-compose.yml` precisa do seu endereço e dos arquivos de chaves em pasta permanente. Veja [Container](INSTALACAO_E_OPERACAO.md#container).
 
 ## Limites conhecidos do ponto

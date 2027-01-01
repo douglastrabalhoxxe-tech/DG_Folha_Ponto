@@ -206,7 +206,7 @@ class AnalyticsJornada(AnalyticsSincronizacao):
             SELECT id, nome, departamento, tipo_pagamento, banco_horas_ativo, cnpj_terceirizado_hash
             FROM funcionarios f
             WHERE {where_sql}
-            ORDER BY nome
+            ORDER BY ordem_nome(nome)
             """,
             params,
         ).fetchall()
@@ -328,7 +328,7 @@ class AnalyticsJornada(AnalyticsSincronizacao):
                AND CAST(strftime('%Y', rp.data) AS INTEGER) = ?
             WHERE {where_sql}
             GROUP BY f.id
-            ORDER BY f.departamento, f.nome
+            ORDER BY f.departamento, ordem_nome(f.nome)
             """,
             [mes, ano, *params],
         ).fetchall()

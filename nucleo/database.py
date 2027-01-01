@@ -578,10 +578,11 @@ def _open_connection(db_path: str) -> sqlite3.Connection:
         conn.execute("PRAGMA journal_mode = WAL")
     _apply_security_pragmas(conn, reaffirm=True)
     conn.row_factory = sqlite3.Row
-    from nucleo.field_crypto import abrir_valor
+    from nucleo.field_crypto import abrir_valor, ordem_nome
 
     # Salario e valor da hora ficam cifrados; as somas em SQL abrem por aqui.
     conn.create_function("abrir_valor", 1, abrir_valor, deterministic=True)
+    conn.create_function("ordem_nome", 1, ordem_nome, deterministic=True)
     return conn
 
 

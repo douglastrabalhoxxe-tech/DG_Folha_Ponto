@@ -221,7 +221,7 @@ def listar_funcionarios_para_projecao(
         SELECT f.*
         FROM funcionarios f
         WHERE {where_sql}
-        ORDER BY f.nome
+        ORDER BY ordem_nome(f.nome)
         """,
         params,
     ).fetchall()

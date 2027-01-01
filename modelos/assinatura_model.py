@@ -399,7 +399,7 @@ def listar_status_aceites_espelho(mes: Any, ano: Any, *, apenas_obrigatorios: An
       - registrado: tem aceite mas ciencia nao esta mais obrigatoria no cadastro
     """
     from nucleo.access_scope import employee_scope_clause
-    from nucleo.field_crypto import decrypt_text
+    from nucleo.field_crypto import decrypt_text, ordem_nome
 
     mes = int(mes)
     ano = int(ano)
@@ -418,7 +418,7 @@ def listar_status_aceites_espelho(mes: Any, ano: Any, *, apenas_obrigatorios: An
             """
             + scope_clause
             + """
-            ORDER BY nome
+            ORDER BY id
             """,
             scope_params,
         ).fetchall()
@@ -552,7 +552,7 @@ def listar_status_aceites_espelho(mes: Any, ano: Any, *, apenas_obrigatorios: An
         "registrado": 3,
         "assinado": 4,
     }
-    itens.sort(key=lambda x: (ordem.get(x["status"], 9), (x["nome"] or "").lower()))
+    itens.sort(key=lambda x: (ordem.get(x["status"], 9), ordem_nome(x["nome"])))
 
     resumo = {
         "total": len(itens),

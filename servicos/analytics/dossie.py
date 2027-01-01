@@ -156,7 +156,7 @@ class AnalyticsDossie(AnalyticsInteligencia):
             SELECT id, nome, cargo, departamento, tipo_pagamento, cnpj_terceirizado_hash
             FROM funcionarios f
             WHERE {where_func}
-            ORDER BY nome
+            ORDER BY ordem_nome(nome)
             """,
             params_func,
         ).fetchall()

@@ -6,7 +6,7 @@ from modelos.feriados_model import get_feriados
 from modelos.financeiro_model import get_ajustes_lote
 from modelos.vales_model import get_vales
 from nucleo.database import get_conn, get_current_func_id, get_current_role
-from nucleo.field_crypto import decrypt_funcionario
+from nucleo.field_crypto import decrypt_funcionario, ordem_nome
 from servicos.folha_valores_service import valores_mensalista
 from servicos.ponto_service import calcular_mensalista_dia
 
@@ -41,7 +41,7 @@ def get_resumo_mes(mes: Any, ano: Any) -> list[dict[str, Any]]:
             for row in conn.execute(q_emps + " ORDER BY id", params_emps).fetchall()
             if (funcionario := decrypt_funcionario(row)) is not None
         ]
-        funcionarios.sort(key=lambda item: str(item.get('nome', '')).lower())
+        funcionarios.sort(key=lambda item: ordem_nome(item.get('nome')))
 
         params_rec: list[object] = list(_limites_mes(mes, ano))
         q_records = "SELECT * FROM registros_ponto WHERE data >= ? AND data < ?"

@@ -1,5 +1,6 @@
 """Autorização e revogação de funcionários nos aparelhos."""
 
+from nucleo.field_crypto import ordem_nome
 from servicos.tablet.biometria import excluir_biometria, sincronizar_biometria_com_foto_funcionario
 from servicos.tablet.comum import (
     _funcionario_principal_ativo,
@@ -188,8 +189,7 @@ def listar_funcionarios_piloto() -> list[Record]:
         rows = conn.execute("""
             SELECT *
             FROM tablet_funcionarios
-            ORDER BY nome
+            ORDER BY funcionario_id_sistema
             """).fetchall()
-    return [
-        _hydrate_funcionario_identity(_required_row_dict(row)) for row in rows
-    ]
+    itens = [_hydrate_funcionario_identity(_required_row_dict(row)) for row in rows]
+    return sorted(itens, key=lambda item: ordem_nome(item.get("nome")))

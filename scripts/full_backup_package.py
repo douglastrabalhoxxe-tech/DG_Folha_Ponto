@@ -30,8 +30,51 @@ FILES = (
     "docs", "nucleo", "rotas", "servicos", "modelos", "templates", "static",
     "scripts", "android", "typings",
 )
+# Pastas que podem ficar fora da base. No pacote, sempre com o nome padrao.
+PASTAS_CONFIGURAVEIS = {
+    "documentação": "FOLHA_PONTO_DOCUMENTACAO_DIR",
+    "branding": "FOLHA_PONTO_BRANDING_DIR",
+}
 DATABASES = ("dados/folha_ponto.db", "dados/ponto_tablet_piloto.db")
 TRANSIENT_PARTS = {"__pycache__", ".pytest_cache", ".gradle", "build", "node_modules"}
+
+
+def _valor_do_env(arquivo: Path, nome: str) -> str:
+    """Ultimo valor de ``nome`` no .env; linha de comando e servico nao o carregam."""
+    if not arquivo.is_file():
+        return ""
+    valor = ""
+    for linha in arquivo.read_text(encoding="utf-8-sig").splitlines():
+        chave, separador, conteudo = linha.partition("=")
+        if separador and chave.strip() == nome:
+            valor = conteudo.strip().strip('"').strip("'")
+    return valor
+
+
+def pasta_configuravel(base_dir: Path, relative: str) -> Path:
+    """Onde a instalacao guarda a pasta: ambiente, .env da base ou o padrao."""
+    nome = PASTAS_CONFIGURAVEIS[relative]
+    valor = os.environ.get(nome, "").strip() or _valor_do_env(base_dir / ".env", nome)
+    return (base_dir / (valor or relative)).resolve()
+
+
+def _conferir_anexos(base_dir: Path, pasta: Path) -> None:
+    """Recusa o pacote se o banco cita anexos e a pasta deles nao existe."""
+    if pasta.is_dir():
+        return
+    consultas = {
+        "justificativa_anexos": "SELECT COUNT(*) FROM justificativa_anexos",
+        "documentos_solicitados": "SELECT COUNT(*) FROM documentos_solicitados WHERE COALESCE(arquivo, '') <> ''",
+    }
+    conn = sqlite3.connect(str(base_dir / DATABASES[0]), timeout=20)
+    try:
+        conn.execute("PRAGMA query_only=ON")
+        tabelas = {linha[0] for linha in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        citados = sum(conn.execute(sql).fetchone()[0] for nome, sql in consultas.items() if nome in tabelas)
+    finally:
+        conn.close()
+    if citados:
+        raise RuntimeError("Pasta de anexos dos funcionarios nao encontrada; backup completo bloqueado.")
 
 
 def protect_private_directory(path: Path) -> None:
@@ -159,6 +202,8 @@ def create(base_dir: Path, output_dir: Path) -> Path:
     facial_keyring = base_dir / "config/segredos/fotos_faciais.keys.json"
     if facial_root.is_dir() and any(facial_root.rglob("*.fpae")) and not facial_keyring.is_file():
         raise RuntimeError("Fotos faciais cifradas sem keyring; backup completo bloqueado.")
+    pastas = {relative: pasta_configuravel(base_dir, relative) for relative in PASTAS_CONFIGURAVEIS}
+    _conferir_anexos(base_dir, pastas["documentação"])
     output_dir = output_dir.resolve(strict=False)
     output_dir.mkdir(parents=True, exist_ok=True)
     name = f"backup_sistema_{datetime.now():%Y%m%d_%H%M%S}_{uuid.uuid4().hex}.tar.gz.aesgcm"
@@ -177,6 +222,9 @@ def create(base_dir: Path, output_dir: Path) -> Path:
                 for relative in FILES:
                     source = base_dir / relative
                     if source.exists() and not source.is_symlink():
+                        tar.add(source, arcname=relative, filter=regular_only)
+                for relative, source in pastas.items():
+                    if source.is_dir():
                         tar.add(source, arcname=relative, filter=regular_only)
                 content = b"Backup completo cifrado. Chave externa ao pacote.\n"
                 info = tarfile.TarInfo("MANIFESTO.txt")
@@ -413,6 +461,15 @@ def apply_pending_restore(base_dir: Path) -> Path | None:
         source = pending / relative
         if source.exists():
             _copy_tree(source, base / relative)
+
+    # So depois do .env restaurado: e ele que diz onde o sistema vai procurar.
+    for relative in PASTAS_CONFIGURAVEIS:
+        source = pending / relative
+        if source.exists():
+            destino = pasta_configuravel(base, relative)
+            if destino.exists():
+                _copy_tree(destino, safety / relative)
+            _copy_tree(source, destino)
 
     # Banco restaurado e um snapshot consistente: WAL/SHM antigos nao valem.
     for relative in DATABASES:

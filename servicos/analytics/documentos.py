@@ -144,7 +144,7 @@ class AnalyticsDocumentos(AnalyticsJornada):
                    f.assinatura_digital_ativa, f.cnpj_terceirizado_hash
             FROM funcionarios f
             WHERE {where_sql}
-            ORDER BY f.nome
+            ORDER BY ordem_nome(f.nome)
             """,
             params,
         ).fetchall()

@@ -438,7 +438,7 @@ def _itens_custo(
          AND CAST(strftime('%Y', rp.data) AS INTEGER)=?
         WHERE {' AND '.join(clauses)}
         GROUP BY f.id
-        ORDER BY f.departamento, f.nome
+        ORDER BY f.departamento, ordem_nome(f.nome)
         """,
             params,
         )
