@@ -1,4 +1,8 @@
-"""Tela de empresas e limites das instâncias criadas por ela."""
+"""Painel de empresas e limites das instâncias criadas por ele.
+
+O mesmo programa roda de três jeitos: o sistema principal, uma empresa ou o
+painel. As telas de empresas só existem no painel, e o painel só tem elas.
+"""
 
 from __future__ import annotations
 
@@ -27,6 +31,34 @@ ACOES_DO_SERVIDOR = frozenset(
         "api_full_backup_upload",
     }
 )
+
+
+# Tudo o que o painel atende. O resto do sistema de ponto não existe nele.
+TELAS_DO_PAINEL = frozenset(
+    {
+        "admin_empresas",
+        "admin_empresas_acesso",
+        "admin_empresas_codigo",
+        "admin_empresas_mudar",
+        "admin_empresas_situacao",
+        "api_v1_conta_senha",
+        "conta_seguranca",
+        "health",
+        "login",
+        "logout",
+        "ready",
+        "static",
+    }
+)
+_ENTRADAS = frozenset({"index", "dashboard"})
+
+
+def _so_telas_do_painel() -> ResponseReturnValue | None:
+    if request.endpoint in _ENTRADAS:
+        return redirect(url_for("admin_empresas"))
+    if request.endpoint not in TELAS_DO_PAINEL:
+        abort(404)
+    return None
 
 
 def _bloquear_acao_do_servidor() -> ResponseReturnValue | None:
@@ -61,9 +93,7 @@ def _situacao(empresa: dict[str, Any]) -> dict[str, Any]:
     """Texto simples para a tela, sem os nomes internos da fila."""
     estado = empresa["status"]
     no_ar = estado in (pedidos.CONCLUIDO, pedidos.SUSPENSA) and respondendo(empresa["port"])
-    if estado in pedidos.ANTIGOS:
-        cor, texto = "secondary", "Pedido antigo"
-    elif estado == pedidos.ERRO:
+    if estado == pedidos.ERRO:
         cor, texto = "danger", "Não foi criada"
     elif estado == pedidos.SUSPENSA:
         cor, texto = ("warning", "Suspendendo") if no_ar else ("secondary", "Suspensa")
@@ -75,13 +105,12 @@ def _situacao(empresa: dict[str, Any]) -> dict[str, Any]:
         cor, texto = "success", "No ar"
     else:
         cor, texto = "danger", "Fora do ar"
-    antigo = estado in pedidos.ANTIGOS
     return {
         "id": empresa["id"],
-        "nome": empresa["empresa_nome"] or empresa["tenant"],
-        "endereco": "" if antigo else configuracao.endereco(empresa["tenant"], empresa["port"]),
+        "nome": empresa["empresa_nome"],
+        "endereco": configuracao.endereco(empresa["tenant"], empresa["port"]),
         "backup": _texto_do_backup(empresa),
-        "acoes": _ACOES.get(estado, []) if not antigo else ["criar", "descartar"],
+        "acoes": _ACOES.get(estado, []),
         "cor": cor,
         "situacao": texto,
         "mensagem": empresa["message"],
@@ -89,13 +118,18 @@ def _situacao(empresa: dict[str, Any]) -> dict[str, Any]:
 
 
 def init_empresas_routes(app: Flask) -> None:
-    painel = not paths.empresa_isolada()
+    painel = paths.empresa_isolada() == configuracao.PAINEL
     app.jinja_env.globals["painel_de_empresas"] = painel
-    if not painel:
+    app.jinja_env.globals["endereco_do_painel"] = (
+        str if paths.empresa_isolada() else configuracao.endereco_do_painel
+    )
+    if painel:
+        app.before_request(_so_telas_do_painel)
+    elif paths.empresa_isolada():
         app.before_request(_bloquear_acao_do_servidor)
 
     def _exigir_painel() -> None:
-        if paths.empresa_isolada():
+        if not painel:
             abort(404)
         if not is_super_admin():
             abort(403)
@@ -127,8 +161,16 @@ def init_empresas_routes(app: Flask) -> None:
         log_acao(str(session.get("username") or ""), "GERAR_CODIGO_DE_RECUPERACAO", "empresas")
         return codigo
 
-    # /admin/tenants é o endereço antigo; os links usam a rota mais próxima da função.
-    @app.route("/admin/tenants", methods=["GET", "POST"])
+    @app.route("/admin/tenants")
+    @login_required
+    def admin_tenants() -> ResponseReturnValue:
+        """Endereço antigo, no sistema principal: leva ao painel."""
+        if paths.empresa_isolada() or not configuracao.endereco_do_painel():
+            abort(404)
+        if not is_super_admin():
+            abort(403)
+        return redirect(configuracao.endereco_do_painel())
+
     @app.route("/admin/empresas", methods=["GET", "POST"])
     @login_required
     def admin_empresas() -> ResponseReturnValue:

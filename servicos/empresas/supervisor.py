@@ -1,4 +1,4 @@
-"""Programa que cria as empresas pedidas na tela e mantém todas no ar.
+"""Programa que mantém no ar o painel e as empresas, e cria as pedidas nele.
 
 É um serviço à parte, um por servidor: ``python scripts/empresas.py servir``.
 Cada empresa roda em processo próprio, ligado só no próprio servidor
@@ -210,9 +210,9 @@ class Supervisor:
         """Mantém o Caddy ligado e atualiza os endereços sem derrubar ninguém."""
         programa = os.getenv("FOLHA_PONTO_EMPRESAS_CADDY", "").strip()
         empresas = pedidos.listar(*pedidos.INSTALADAS, pedidos.SUSPENSA)
-        if not configuracao.dominio() or not programa or not empresas:
+        if not configuracao.dominio() or not programa:
             return
-        novo = caddyfile(empresas)
+        novo = caddyfile([{**instalacao.PAINEL, "status": pedidos.CONCLUIDO}, *empresas])
         ligado = self.caddy is not None and self.caddy.poll() is None
         if (ligado and novo == self.enderecos) or time.monotonic() < self.proximo_caddy:
             return
@@ -245,7 +245,7 @@ class Supervisor:
             return
         self.enderecos = novo
         self.proximo_caddy = 0.0 if ligado else time.monotonic() + 5
-        logger.info("Endereços publicados: %s.", len(empresas))
+        logger.info("Endereços publicados: %s.", len(empresas) + 1)
 
     # --- backup ------------------------------------------------------------
 
@@ -277,6 +277,7 @@ class Supervisor:
 
     def ciclo(self) -> None:
         configuracao.sinalizar_supervisor()
+        self.manter(instalacao.PAINEL)
         for empresa in pedidos.listar(*pedidos.INSTALADAS):
             self.manter(empresa)
         for empresa in pedidos.listar(pedidos.SUSPENSA):

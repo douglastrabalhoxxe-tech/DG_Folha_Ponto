@@ -1,5 +1,5 @@
 #requires -version 5.1
-# Instala o servico que cria as empresas pedidas na tela Empresas e as mantem no ar.
+# Instala o painel de empresas e o servico que o mantem no ar com as empresas criadas nele.
 # Nao altera nem reinicia o servico principal (FolhaPontoService).
 #
 #   .\instalar_servico_empresas.ps1              instala ou atualiza
@@ -74,7 +74,7 @@ function Write-WinSWConfig {
 <service>
   <id>$ServiceName</id>
   <name>Folha Ponto Empresas</name>
-  <description>Cria as empresas pedidas na tela Empresas e as mantem no ar.</description>
+  <description>Mantem no ar o painel de empresas e as empresas criadas nele.</description>
   <executable>$VenvPython</executable>
   <arguments>-u &quot;$BaseDir\scripts\empresas.py&quot; servir</arguments>
   <workingdirectory>$BaseDir</workingdirectory>
@@ -109,16 +109,15 @@ try {
     . "$ScriptDir\lib\Invoke-VerifiedDownload.ps1"
     New-Item -ItemType Directory -Path $RuntimeDir, $WinSWDir -Force | Out-Null
 
-    # Pedidos antigos (pendente) so viram empresa se forem confirmados na tela.
-    Write-Host "Empresas na lista neste momento:"
-    & $VenvPython (Join-Path $BaseDir "scripts\empresas.py") listar | Out-Host
-    if ($LASTEXITCODE -ne 0) {
-        throw "Nao foi possivel ler a lista de empresas."
-    }
-
     if ($ComSite) {
         Install-Caddy
     }
+    # Na primeira vez cria o painel e mostra a senha provisoria; depois so mostra o endereco.
+    & $VenvPython (Join-Path $BaseDir "scripts\empresas.py") painel | Out-Host
+    if ($LASTEXITCODE -ne 0) {
+        throw "Nao foi possivel instalar o painel de empresas."
+    }
+    # So mexe no servico que ja existe depois que o resto deu certo.
     Remove-ExistingService
     if (-not (Test-Path -LiteralPath $WinSWExe)) {
         Invoke-VerifiedDownload -Uri $WinSWUrl -OutFile $WinSWExe -ExpectedSha256 $WinSWSha256
@@ -132,7 +131,7 @@ try {
     if ($LASTEXITCODE -ne 0) {
         throw "Falha ao iniciar $ServiceName. Codigo: $LASTEXITCODE"
     }
-    Write-Host "[OK] Servico instalado. Abra Administracao > Empresas para criar uma empresa."
+    Write-Host "[OK] Servico instalado. Abra o painel no endereco acima para criar uma empresa."
     if ($ComSite) {
         Write-Host "No .env, preencha FOLHA_PONTO_EMPRESAS_DOMINIO e use:"
         Write-Host "FOLHA_PONTO_EMPRESAS_CADDY=$CaddyExe"
